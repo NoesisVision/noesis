@@ -1,5 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, expect } from 'bun:test';
+import type { Actor } from '#test/dsl/actors.ts';
 import { done, refused } from '#test/dsl/leave-requests.ts';
+import { manualProcess, path, refusal } from '#test/dsl/process.ts';
 import type { LeaveRequestsDriver } from '#test/drivers/driver.ts';
 import { openLeaveRequests } from '#test/drivers/open.ts';
 import {
@@ -8,35 +10,37 @@ import {
   THE_WEEK_AFTER,
 } from '#test/support/days.ts';
 import { Then, When } from '#test/support/spec-steps.ts';
-import { anna, marta } from '#test/support/world.ts';
+import { cast } from '#test/support/world.ts';
 
 let app: LeaveRequestsDriver;
+let anna: Actor<'Employee'>;
+let marta: Actor<'Employer'>;
 beforeEach(() => {
   app = openLeaveRequests();
+  ({ anna, marta } = cast(app));
 });
 afterEach(() => app.close());
 
 /*
  * A process is work in which someone meets the application more than once
- * and decides each next step themselves. Its test names who does it; each
- * `When` is one interaction, and the contract says which behavior it reaches.
+ * and decides each next step themselves. Each path is one way through it;
+ * each `When` is one interaction, by the person who makes it, and what they
+ * call names the step and the behavior it reaches.
  */
-describe('leave request processes', () => {
-  /**
-   * An employee asks for days off, and the employer grants them.
-   * @noesis actor Employee
-   * @noesis actor Employer
-   */
-  it('take a vacation', async () => {
+
+/** An employee takes days off, and the employer has the last word. */
+manualProcess('Take leave', () => {
+  /** The employer grants the days asked for. */
+  path('take a vacation', async () => {
     const filed = await When('Anna files a week in July', () =>
-      app.file(anna, A_WEEK_IN_JULY),
+      anna.do.file(A_WEEK_IN_JULY),
     );
     Then('it waits for the employer', () => {
       expect(done(filed).status).toBe('submitted');
     });
 
     const inbox = await When('Marta looks at every request', () =>
-      app.allRequests(marta),
+      marta.get.allRequests(),
     );
     Then("Anna's is the one waiting", () => {
       expect(done(inbox)).toMatchObject([
@@ -45,33 +49,29 @@ describe('leave request processes', () => {
     });
 
     const decided = await When('Marta accepts it', () =>
-      app.decide(marta, done(filed).id, { outcome: 'accepted' }),
+      marta.do.decide(done(filed).id, { outcome: 'accepted' }),
     );
     Then('the days are granted', () => {
       expect(done(decided).status).toBe('accepted');
     });
 
     const left = await When('Anna checks what she has left', () =>
-      app.allowance(anna),
+      anna.get.allowance(),
     );
     Then('the week is taken off her 26 days', () => {
       expect(done(left)).toEqual({ granted: 26, taken: 5, left: 21 });
     });
   });
 
-  /**
-   * The employer cannot spare the days asked for; the employee picks others.
-   * @noesis actor Employee
-   * @noesis actor Employer
-   */
-  it('correct a request the employer sent back', async () => {
+  /** The employer cannot spare the days asked for; the employee picks others. */
+  path('correct a request the employer sent back', async () => {
     const filed = await When('Anna files a week in July', () =>
-      app.file(anna, A_WEEK_IN_JULY),
+      anna.do.file(A_WEEK_IN_JULY),
     );
     const id = done(filed).id;
 
     const returned = await When('Marta sends it back, naming the reason', () =>
-      app.decide(marta, id, {
+      marta.do.decide(id, {
         outcome: 'returned',
         note: 'Two people are away that week',
       }),
@@ -81,7 +81,7 @@ describe('leave request processes', () => {
     });
 
     const again = await When('Anna sends it again for the week after', () =>
-      app.resubmit(anna, id, THE_WEEK_AFTER),
+      anna.do.resubmit(id, THE_WEEK_AFTER),
     );
     Then('it waits for the employer with the new days', () => {
       expect(done(again)).toMatchObject({
@@ -92,7 +92,7 @@ describe('leave request processes', () => {
     });
 
     const decided = await When('Marta accepts it', () =>
-      app.decide(marta, id, { outcome: 'accepted' }),
+      marta.do.decide(id, { outcome: 'accepted' }),
     );
     Then('the request is accepted, its whole story kept', () => {
       expect(done(decided)).toMatchObject({
@@ -107,24 +107,21 @@ describe('leave request processes', () => {
     });
   });
 
-  /**
-   * Plans change before the employer has answered.
-   * @noesis actor Employee
-   */
-  it('change plans before the employer answers', async () => {
+  /** Plans change before the employer has answered. */
+  path('change plans before the employer answers', async () => {
     const first = await When('Anna files next week', () =>
-      app.file(anna, NEXT_WEEK),
+      anna.do.file(NEXT_WEEK),
     );
 
     const withdrawn = await When('she withdraws it', () =>
-      app.withdraw(anna, done(first).id),
+      anna.do.withdraw(done(first).id),
     );
     Then('it is withdrawn', () => {
       expect(done(withdrawn).status).toBe('withdrawn');
     });
 
     const second = await When('she files the same days again', () =>
-      app.file(anna, NEXT_WEEK),
+      anna.do.file(NEXT_WEEK),
     );
     Then('the days are free to ask for, as a request of its own', () => {
       expect(done(second).status).toBe('submitted');
@@ -132,7 +129,7 @@ describe('leave request processes', () => {
     });
 
     const own = await When('she lists her requests', () =>
-      app.ownRequests(anna),
+      anna.get.ownRequests(),
     );
     Then('both are there, the withdrawn one and the new', () => {
       expect(done(own).map((request) => request.status).toSorted()).toEqual([
@@ -142,29 +139,25 @@ describe('leave request processes', () => {
     });
   });
 
-  /**
-   * A process of one step: an interaction the employee chooses to make.
-   * @noesis actor Employee
-   */
-  it('check the days left', async () => {
-    const left = await When('Anna checks what she has left', () =>
-      app.allowance(anna),
-    );
-    Then('she sees the 26 days of the year', () => {
-      expect(done(left)).toEqual({ granted: 26, taken: 0, left: 26 });
-    });
-  });
-
-  /**
-   * What the employer does not get to do.
-   * @noesis actor Employer
-   */
-  it('look for a request to file as the employer', async () => {
+  /** What the employer does not get to do. */
+  refusal('the employer files a request', async () => {
     const filed = await When('Marta files a week for herself', () =>
-      app.file(marta, NEXT_WEEK),
+      marta.do.file(NEXT_WEEK),
     );
     Then('the application has no such thing for her', () => {
       expect(filed).toEqual(refused());
+    });
+  });
+});
+
+/** A process of one step: an interaction the employee chooses to make. */
+manualProcess('Check the days left', () => {
+  path('check the days left', async () => {
+    const left = await When('Anna checks what she has left', () =>
+      anna.get.allowance(),
+    );
+    Then('she sees the 26 days of the year', () => {
+      expect(done(left)).toEqual({ granted: 26, taken: 0, left: 26 });
     });
   });
 });

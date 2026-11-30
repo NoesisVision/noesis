@@ -1,7 +1,17 @@
 import type { PersonAggregate } from '#backend/core/access/domain/person.ts';
-import type { DecisionInput } from '#backend/core/requests/application/decide-request.ts';
+import type {
+  DecideRequestHandler,
+  DecisionInput,
+} from '#backend/core/requests/application/decide-request.ts';
+import type { FileRequestHandler } from '#backend/core/requests/application/file-request.ts';
+import type { FindAllowanceHandler } from '#backend/core/requests/application/find-allowance.ts';
+import type { ListAllRequestsHandler } from '#backend/core/requests/application/list-all-requests.ts';
+import type { ListOwnRequestsHandler } from '#backend/core/requests/application/list-own-requests.ts';
+import type { ResubmitRequestHandler } from '#backend/core/requests/application/resubmit-request.ts';
+import type { WithdrawRequestHandler } from '#backend/core/requests/application/withdraw-request.ts';
 import type { DateRangeInput } from '#backend/core/shared/application/date-range-input.ts';
 import type { RequestStatus } from '#backend/core/requests/domain/leave-request.ts';
+import type { Reaches } from './process.ts';
 
 /*
  * What a spec may do to the application and what it may see of it, in the
@@ -9,7 +19,10 @@ import type { RequestStatus } from '#backend/core/requests/domain/leave-request.
  * this contract alone; a driver carries each call out at one layer: the
  * handlers, the HTTP API or the page (test/drivers).
  *
- * Each method is one interaction, and names the behavior it reaches.
+ * `LeaveRequests` is what a driver carries out, each call made as someone.
+ * `Commands` and `Queries` are the same interactions as a process spec makes
+ * them, by someone acting in their role (`actors.ts`); each names the
+ * behavior it reaches in its type, and its first sentence names the step.
  */
 
 /** A request as every layer can show it. */
@@ -40,34 +53,75 @@ export type Outcome<Value> =
   | { ok: false; violations: readonly string[] };
 
 export interface LeaveRequests {
-  /** @noesis invokes FileRequestHandler.handle */
   file(as: PersonAggregate, period: DateRangeInput): Promise<Outcome<RequestView>>;
 
-  /** @noesis invokes DecideRequestHandler.handle */
   decide(
     as: PersonAggregate,
     id: string,
     decision: DecisionInput,
   ): Promise<Outcome<RequestView>>;
 
-  /** @noesis invokes WithdrawRequestHandler.handle */
   withdraw(as: PersonAggregate, id: string): Promise<Outcome<RequestView>>;
 
-  /** @noesis invokes ResubmitRequestHandler.handle */
   resubmit(
     as: PersonAggregate,
     id: string,
     period: DateRangeInput,
   ): Promise<Outcome<RequestView>>;
 
-  /** @noesis invokes ListOwnRequestsHandler.handle */
   ownRequests(as: PersonAggregate): Promise<Outcome<RequestView[]>>;
 
-  /** @noesis invokes ListAllRequestsHandler.handle */
   allRequests(as: PersonAggregate): Promise<Outcome<RequestView[]>>;
 
-  /** @noesis invokes FindAllowanceHandler.handle */
   allowance(as: PersonAggregate): Promise<Outcome<AllowanceView>>;
+}
+
+/** What someone does to the application. */
+export interface Commands {
+  /** File a request. */
+  readonly file: Reaches<
+    FileRequestHandler,
+    (period: DateRangeInput) => Promise<Outcome<RequestView>>
+  >;
+
+  /** Decide a waiting request. */
+  readonly decide: Reaches<
+    DecideRequestHandler,
+    (id: string, decision: DecisionInput) => Promise<Outcome<RequestView>>
+  >;
+
+  /** Withdraw a waiting request. */
+  readonly withdraw: Reaches<
+    WithdrawRequestHandler,
+    (id: string) => Promise<Outcome<RequestView>>
+  >;
+
+  /** Resubmit a returned request. */
+  readonly resubmit: Reaches<
+    ResubmitRequestHandler,
+    (id: string, period: DateRangeInput) => Promise<Outcome<RequestView>>
+  >;
+}
+
+/** What someone sees of the application. */
+export interface Queries {
+  /** List own requests. */
+  readonly ownRequests: Reaches<
+    ListOwnRequestsHandler,
+    () => Promise<Outcome<RequestView[]>>
+  >;
+
+  /** List every request. */
+  readonly allRequests: Reaches<
+    ListAllRequestsHandler,
+    () => Promise<Outcome<RequestView[]>>
+  >;
+
+  /** Check the days left. */
+  readonly allowance: Reaches<
+    FindAllowanceHandler,
+    () => Promise<Outcome<AllowanceView>>
+  >;
 }
 
 /** The value of an interaction that must have gone through. */

@@ -5,6 +5,8 @@ import { createServices } from '#backend/boot/services.ts';
 import { DEMO_PEOPLE } from '#backend/core/access/domain/people.ts';
 import type { PersonAggregate } from '#backend/core/access/domain/person.ts';
 import { fixedClock } from '#backend/core/shared/domain/clock.ts';
+import { actor } from '#test/dsl/actors.ts';
+import type { LeaveRequests } from '#test/dsl/leave-requests.ts';
 
 /** The instant every spec runs at: Monday 2 March 2026. */
 export const NOW = '2026-03-02T09:00:00.000Z';
@@ -32,3 +34,12 @@ function who(id: string): PersonAggregate {
 export const anna = who('anna');
 export const piotr = who('piotr');
 export const marta = who('marta');
+
+/** The people of the demo, each in their role, acting on `app`. */
+export function cast(app: LeaveRequests) {
+  return {
+    anna: actor(app, anna, 'Employee'),
+    piotr: actor(app, piotr, 'Employee'),
+    marta: actor(app, marta, 'Employer'),
+  };
+}

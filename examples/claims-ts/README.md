@@ -111,27 +111,47 @@ describe('FileRequestHandler.handle', () => {
 });
 ```
 
-A process spec names who performs it, and each `When` is one step:
+A process spec tags nothing either. It is told in the DSL of
+`test/dsl/process.ts` and `test/dsl/actors.ts`: a process holds paths, each
+one way through it, and each `When` is one step, made by the person who
+calls it in their role:
 
 ```ts
-/**
- * An employee asks for days off, and the employer grants them.
- * @noesis actor Employee
- * @noesis actor Employer
- */
-it('take a vacation', async () => { … });
+/** An employee takes days off, and the employer has the last word. */
+manualProcess('Take leave', () => {
+  /** The employer grants the days asked for. */
+  path('take a vacation', async () => {
+    const filed = await When('Anna files a week in July', () =>
+      anna.do.file(A_WEEK_IN_JULY),
+    );
+    …
+  });
+  refusal('the employer files a request', async () => { … });
+});
 ```
+
+`anna` is an `Actor<'Employee'>` (`cast` in `test/support/world.ts`): what
+she does is under `do`, what she sees under `get`. The scanner reads the
+actor of a step from that type, and the step and its behavior from the
+member called (below). The tags it needs stand on the DSL's declarations,
+once: `@noesis suite process`, `@noesis test path`, `@noesis test refusal`,
+`@noesis invokes` on `Reaches` and `@noesis actingAs` on `Does` and `Gets`.
 
 **The spec says what, a driver says how.** Step and process specs are
 written against one contract, `test/dsl/leave-requests.ts`, in the words of
-the domain: `app.file(anna, period)`, `app.decide(marta, id, decision)`.
-Each of its methods is one interaction and names the behavior it reaches,
-once, for every spec and every layer:
+the domain. A step spec calls `LeaveRequests` as someone:
+`app.file(anna, period)`. A process spec calls the same interactions by
+someone, through `Commands` and `Queries`, each of which names the step in
+its first sentence and the behavior it reaches in its type, once, for every
+spec and every layer:
 
 ```ts
-export interface LeaveRequests {
-  /** @noesis invokes FileRequestHandler.handle */
-  file(as: PersonAggregate, period: DateRangeInput): Promise<Outcome<RequestView>>;
+export interface Commands {
+  /** File a request. */
+  readonly file: Reaches<
+    FileRequestHandler,
+    (period: DateRangeInput) => Promise<Outcome<RequestView>>
+  >;
   …
 }
 ```
@@ -183,8 +203,11 @@ Cases the parser and the builder have to meet, each small:
 - a class that `implements` a tagged interface;
 - an in adapter written as a function (`createApi`) beside its `ApiDeps`;
 - `#backend/*`, `#ui/*` and `#test/*` path aliases, and `.ts` in every import;
-- a process of one step, a process by two actors, and a process that
-  reaches one behavior at two steps (`correct a request the employer sent
-  back` decides twice);
+- a process of one step, and a process of three paths by two actors whose
+  merged steps branch (a decision accepts or returns) and loop (`correct a
+  request the employer sent back` decides twice), and a refusal beside them;
+- the step's actor and behavior in types (`Does<'Employee'>`,
+  `Reaches<FileRequestHandler, …>`), and wrappers of `describe` and `it`
+  that tags make a suite and a test;
 - steps whose text is always a literal, and `Given` and `Then` bodies that
   call the contract too, which are no steps of a process.
