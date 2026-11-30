@@ -3,15 +3,13 @@ import type {
   OutlineKind,
   OutlineNode,
 } from '#/features/design-docs/ui/model-tree/model-outline.ts';
-import { CHANGE_COLOUR } from '#/features/design-docs/ui/model-tree/outline-change.ts';
-import { Box } from '#/shared/design-system/box.tsx';
-import { VisuallyHidden } from '#/shared/design-system/visually-hidden.tsx';
 import { addressOf } from '#/shared/model/element-id.ts';
 import { kindLabelOf } from '#/shared/model/element-words.ts';
-import { titleCase } from '#/shared/ui/title-case.ts';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import { findById } from '../../../../change-set.ts';
 import { valueOf } from '../../../../design-doc-field.ts';
+import { ChangeBadge } from '../../change-badge.tsx';
+import { useChangeMarks } from '../../change-marks-context.ts';
 import { ElementLinkOrText } from '../../element-link-or-text.tsx';
 import { useElementNavigation } from '../../element-navigation.ts';
 import type { ElementRef } from '../../element-ref.ts';
@@ -36,7 +34,8 @@ interface ElementCardsSectionProps {
 /**
  * A module's submodules or building blocks as cards, drawn as properties are
  * drawn: each with the icon the tree gives it, its name — which opens its
- * row — what the design does to it, and the start of what the design says
+ * row — what the design does to it, edged in its colour with its badge on
+ * the edge as a rule's card has it, and the start of what the design says
  * about it. Cards of one pattern go together under it, the groups in the
  * order the tree reads them; elements with no pattern, modules among them,
  * are one grid with no caption.
@@ -119,12 +118,21 @@ function ElementCard({
   description: string | null;
 }) {
   const { has } = useElementNavigation();
-  const colour = CHANGE_COLOUR[node.change];
+  const marked = useChangeMarks() && node.change !== 'unchanged';
   const opens = has(node.path);
   return (
     // By its address on hover, and what the design gives it.
     <ElementTooltip name={addressOf(node.path)}>
-      <div className={classes.card} data-opens={opens || undefined}>
+      <div
+        className={classes.card}
+        data-opens={opens || undefined}
+        // Edged in the colour of what the design does to it, as a rule is.
+        data-change={marked ? node.change : undefined}
+      >
+        {/* Its badge on the card's top edge, as a rule's card has it. */}
+        <span className={classes.change}>
+          <ChangeBadge change={node.change} inline />
+        </span>
         <span className={classes.tile} aria-hidden="true">
           <KindIcon kind={node.kind} pattern={node.pattern} size={18} />
         </span>
@@ -150,13 +158,6 @@ function ElementCard({
             </div>
           )}
         </div>
-        {colour !== null && (
-          // A dot in the change's colour; the word is there for whoever
-          // cannot see the colour.
-          <Box component="span" className={classes.dot} bg={`${colour}.6`}>
-            <VisuallyHidden>{titleCase(node.change)}</VisuallyHidden>
-          </Box>
-        )}
       </div>
     </ElementTooltip>
   );
