@@ -866,6 +866,37 @@ describe('ElementDetail', () => {
     expect(html).toMatch(/> → <\/span><button[^>]*>(<[^>]+>)*Hold</);
   });
 
+  it('says a behavior that gives nothing back gives void, as its card does', () => {
+    const giving = (kind: string) =>
+      ({
+        ...document,
+        relations: {
+          ...document.relations,
+          added: document.relations.added.filter(
+            (relation) => relation.kind !== kind,
+          ),
+        },
+      }) satisfies DesignDocumentInput;
+    expect(behavior(true, giving('has_output'))).toMatch(
+      /> → <\/span><span[^>]*>void<\/span>/,
+    );
+    // Nor taking anything, it still reads as its signature.
+    const nothing = giving('has_output');
+    const html = behavior(true, {
+      ...nothing,
+      relations: {
+        ...nothing.relations,
+        added: nothing.relations.added.filter(
+          (relation) => relation.kind !== 'has_input',
+        ),
+      },
+    });
+    expect(html.match(/>Input \/ Output</g)).toHaveLength(1);
+    expect(html).toMatch(
+      /\(<\/span><span[^>]*>\)<\/span><span[^>]*> → <\/span><span[^>]*>void</,
+    );
+  });
+
   it("reads a model's behavior, with no change to mark, as its signature", () => {
     const html = behavior(false);
     expect(html.match(/>Input \/ Output</g)).toHaveLength(1);

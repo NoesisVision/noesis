@@ -236,9 +236,12 @@ function Shape({
         </Fragment>
       ))}
       <span className={classes.punctuation}>)</span>
-      {outputs.length > 0 && (
+      <span className={classes.punctuation}> → </span>
+      {/* Nothing given back is said as code says it, as its card does. */}
+      {outputs.length === 0 ? (
+        <span className={classes.punctuation}>void</span>
+      ) : (
         <>
-          <span className={classes.punctuation}> → </span>
           {outputs.map(({ change, label, type, cardinality, path }, index) => (
             <Fragment key={`${change}:${label}`}>
               {index > 0 && <span className={classes.punctuation}>, </span>}
