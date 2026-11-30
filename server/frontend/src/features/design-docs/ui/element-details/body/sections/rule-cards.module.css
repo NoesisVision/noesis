@@ -11,15 +11,18 @@
 
 /* A white card, softly rounded and only just lifted off the panel. */
 .card {
+  --rule-card: light-dark(
+    var(--mantine-color-white),
+    var(--mantine-color-dark-7)
+  );
+
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 12px;
   padding: 18px 20px;
   border-radius: 16px;
-  background: light-dark(
-    var(--mantine-color-white),
-    var(--mantine-color-dark-7)
-  );
+  background: var(--rule-card);
   box-shadow:
     0 1px 3px rgba(16, 24, 40, 0.06),
     0 0 0 1px
@@ -59,18 +62,31 @@
   }
 }
 
-/* The name in running text, the badge after its last word wherever that falls. */
+/* The name, in running text. */
 .titleLine {
   flex: 1;
 
   & > :first-child {
     display: inline;
   }
+}
 
-  & > :last-child {
-    display: inline-flex;
-    margin-inline-start: var(--mantine-spacing-xs);
-    vertical-align: 0.15em;
+/*
+ * What the design does to the rule: its badge centred on the card's top
+ * edge, at the right, just past the rounding of the corner. Backed by the
+ * card's own colour, so the edge does not run through the light badge.
+ */
+.change {
+  position: absolute;
+  top: 0;
+  right: 16px;
+  display: flex;
+  border-radius: 1000px;
+  background: var(--rule-card);
+  transform: translateY(-50%);
+
+  &:empty {
+    display: none;
   }
 }
 
@@ -189,8 +205,7 @@
 
 /*
  * Narrow, as on the canvas: no mark, the body the card's whole width; the
- * buttons still at the name's right, level with its first line, and the
- * badge after the name, or under it, with no gap of its own before it.
+ * buttons still at the name's right, level with its first line.
  */
 @container (max-width: 30rem) {
   .card {
@@ -203,17 +218,6 @@
 
   .head {
     align-items: flex-start;
-  }
-
-  .titleLine {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px var(--mantine-spacing-xs);
-
-    & > :last-child {
-      margin-inline-start: 0;
-    }
   }
 
   /* Their size less their own padding: the icons' tops on the name's. */

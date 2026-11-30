@@ -108,12 +108,16 @@ function RuleCard({
   const removed = change === 'removed' || undefined;
   return (
     <li className={classes.card}>
+      {/* What the design does to it, on the card's edge at its top right. */}
+      <span className={classes.change}>
+        <ChangeBadge change={change} inline />
+      </span>
       <span className={classes.mark} aria-hidden="true">
         <IconScale size={18} />
       </span>
       <div className={classes.body}>
         <div className={classes.head}>
-          {/* The name and its badge together; the buttons keep the end. */}
+          {/* The name; the buttons keep the end. */}
           <span className={classes.titleLine}>
             {path !== null && has(path) ? (
               <WrittenBy fields={whole}>
@@ -142,7 +146,6 @@ function RuleCard({
                 </span>
               </WrittenBy>
             )}
-            <ChangeBadge change={change} inline />
           </span>
           {owner !== null && (
             <Group gap={2} wrap="nowrap" className={classes.actions}>
