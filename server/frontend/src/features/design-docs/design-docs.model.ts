@@ -2,7 +2,6 @@ import {
   IconAffiliate,
   IconBinaryTree2,
   IconFileDescription,
-  IconHexagons,
   IconPencilBolt,
   IconTarget,
 } from '@tabler/icons-react';
@@ -19,14 +18,14 @@ export const DesignDocsIcon = IconPencilBolt;
 export const DESIGN_DOCS_TONE = 'violet' satisfies PageTone;
 
 /**
- * The ways a design document is read: as its overview, as a model, as
- * requirements, as hexagons, and explored as a diagram among what it touches.
+ * The ways a design document is read, in the order every menu names them: its
+ * overview, its requirements, its structure as a tree, and explored as a
+ * diagram among what it touches.
  */
 export const DESIGN_DOC_VIEWS = [
   'overview',
-  'model',
   'requirements',
-  'architecture',
+  'model',
   'exploration',
 ] as const;
 export type DesignDocViewName = (typeof DESIGN_DOC_VIEWS)[number];
@@ -42,9 +41,20 @@ export const DESIGN_DOC_VIEW_ICONS = {
   overview: IconFileDescription,
   model: IconBinaryTree2,
   requirements: IconTarget,
-  architecture: IconHexagons,
   exploration: IconAffiliate,
 } as const satisfies Record<DesignDocViewName, unknown>;
+
+/**
+ * What each view is called wherever it is named. The model's tree reads as
+ * the document's structure, so it is not mistaken for the exploration, which
+ * draws the same model; its address keeps the name `model`.
+ */
+export const DESIGN_DOC_VIEW_LABELS = {
+  overview: 'Overview',
+  requirements: 'Requirements',
+  model: 'Structure',
+  exploration: 'Exploration',
+} as const satisfies Record<DesignDocViewName, string>;
 
 export const isDesignDocView = (value: unknown): value is DesignDocViewName =>
   (DESIGN_DOC_VIEWS as readonly unknown[]).includes(value);
@@ -58,9 +68,8 @@ export const isDesignDocView = (value: unknown): value is DesignDocViewName =>
  * element the document no longer has falls back to the top of the tree.
  *
  * Each view keeps its own place: `node` and `q` are the model's, `entry` and
- * `entryQ` the requirements', `arch` and `archQ` the architecture's, so
- * switching from one to another and back returns to where the reader was in
- * each.
+ * `entryQ` the requirements', so switching from one to another and back
+ * returns to where the reader was in each.
  */
 export interface DesignDocSearch {
   view?: DesignDocViewName | undefined;
@@ -69,9 +78,6 @@ export interface DesignDocSearch {
   /** The row of the requirements tree in hand: a need, a rule under one, a group. */
   entry?: string | undefined;
   entryQ?: string | undefined;
-  /** What is in hand in the architecture: a row of its tree, or a card no row names. */
-  arch?: string | undefined;
-  archQ?: string | undefined;
 }
 
 const word = (value: unknown) =>
@@ -87,8 +93,6 @@ export const designDocSearch = (
   q: word(search.q),
   entry: word(search.entry),
   entryQ: word(search.entryQ),
-  arch: word(search.arch),
-  archQ: word(search.archQ),
 });
 
 /** The view an address opens: the one it names, else the model for an element in hand, else the overview. */

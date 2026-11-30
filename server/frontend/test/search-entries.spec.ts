@@ -143,7 +143,7 @@ describe('search', () => {
   });
 
   it('opens a design doc view at that view', () => {
-    const [here] = matchingGroups(groups, 'model');
+    const [here] = matchingGroups(groups, 'structure');
     expect(here?.entries[0]?.link).toEqual({
       to: '/changes/$changeId/design-docs/$docId',
       params: { changeId: '2026-09-17-weather', docId: 'doc' },

@@ -10,6 +10,7 @@ import {
   partKeyOf,
 } from '#/features/design-docs/design-doc-outline.ts';
 import {
+  DESIGN_DOC_VIEW_LABELS,
   DESIGN_DOC_VIEWS,
   DesignDocsIcon,
 } from '#/features/design-docs/design-docs.model.ts';
@@ -18,7 +19,6 @@ import { designOf } from '#/features/system-model/system-model.model.ts';
 import { parentAddressOf } from '#/shared/model/element-id.ts';
 import type { IconComponent } from '#/shared/ui/icon-heading.tsx';
 import { modelWordOf } from '#/shared/ui/title-case.ts';
-import { titleCase } from '#/shared/ui/title-case.ts';
 import type { ChangeWithEntries } from '#backend/app/changes/change-entry.ts';
 import type { SystemModel } from '#backend/app/system-model/system-model.ts';
 
@@ -146,7 +146,7 @@ function changeEntries(change: ChangeWithEntries): SearchEntry[] {
       // The overview is where the doc itself opens.
       ...DESIGN_DOC_VIEWS.filter((view) => view !== 'overview').map((view) => ({
         id: `design-doc:${entry.id}:${view}`,
-        label: titleCase(view),
+        label: DESIGN_DOC_VIEW_LABELS[view],
         context: `Design doc · ${entry.name}`,
         icon: DesignDocsIcon,
         link: { ...link, search: { view } },

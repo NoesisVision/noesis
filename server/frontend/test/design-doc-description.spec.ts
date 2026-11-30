@@ -26,7 +26,7 @@ const hrefIn = (markdown: string) =>
 describe('readableDescription', () => {
   it('turns a link to an element the outline has into a link to its row', () => {
     expect(read(`[Offer](noesis:${OFFER}) changes`)).toBe(
-      `[Offer](${PAGE}?view=model&node=building_block%7Csales.offer.Offer "Opens in Model") changes`,
+      `[Offer](${PAGE}?view=model&node=building_block%7Csales.offer.Offer "Opens in Structure") changes`,
     );
   });
 
@@ -44,7 +44,7 @@ describe('readableDescription', () => {
   });
 
   it('reads an id with spaces in angle brackets, or percent-encoded, and opens a rule at its row', () => {
-    const opened = `[Paid](${PAGE}?view=model&node=${encodeURIComponent(RULE_ROW).replaceAll('%20', '+')} "Opens in Model")`;
+    const opened = `[Paid](${PAGE}?view=model&node=${encodeURIComponent(RULE_ROW).replaceAll('%20', '+')} "Opens in Structure")`;
     expect(read(`[Paid](<noesis:${RULE}>)`)).toBe(opened);
     expect(read(`[Paid](noesis:${RULE.replaceAll(' ', '%20')})`)).toBe(opened);
     expect(read(`[Paid](noesis:${RULE})`)).toBe(`[Paid](noesis:${RULE})`);
@@ -89,7 +89,7 @@ describe('linkedViews', () => {
         `[R](noesis:need|refund-lines) and [Offer](noesis:${OFFER})`,
         resolve,
       ),
-    ).toEqual(['model', 'requirements']);
+    ).toEqual(['requirements', 'model']);
   });
 
   it('leaves out a link that opens nothing', () => {

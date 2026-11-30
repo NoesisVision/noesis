@@ -2,6 +2,7 @@ import { Link, useSearch } from '@tanstack/react-router';
 import type { ComponentProps } from 'react';
 import {
   DESIGN_DOC_VIEW_ICONS,
+  DESIGN_DOC_VIEW_LABELS,
   DESIGN_DOC_VIEWS,
   DESIGN_DOCS_TONE,
   DesignDocsIcon,
@@ -10,7 +11,6 @@ import {
 import { Box } from '#/shared/design-system/box';
 import { NavLink } from '#/shared/design-system/nav-link';
 import { ThemeIcon } from '#/shared/design-system/theme-icon';
-import { titleCase } from '#/shared/ui/title-case.ts';
 import {
   ACTIVE_OPTIONS,
   APP_PUBLIC_NAV,
@@ -62,7 +62,7 @@ export function DesignDocViews({ item, onNavigate }: DesignDocViewsProps) {
           <NavLink
             key={view}
             className={classes.view}
-            label={titleCase(view)}
+            label={DESIGN_DOC_VIEW_LABELS[view]}
             leftSection={<Icon size={15} stroke={1.7} />}
             onClick={onNavigate}
             renderRoot={(props) => (
