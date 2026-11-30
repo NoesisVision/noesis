@@ -52,10 +52,11 @@ export function ChangeListSection({
   const qualified = kind === 'building_block';
   const sortKey = (label: string) =>
     qualified ? shortName(label).type : label;
-  // Rules read in the design's own order, the newest added last, and a
-  // manual process's steps in theirs; the rest by name.
+  // Rules read in the design's own order, the newest added last, a manual
+  // process's steps in theirs, and a block's properties in its, as its card
+  // on the diagram has them; the rest by name.
   const sorted =
-    kind === 'rule' || kind === 'behavior'
+    kind === 'rule' || kind === 'behavior' || kind === 'property'
       ? items
       : [...items].sort((a, b) =>
           sortKey(a.label).localeCompare(sortKey(b.label)),

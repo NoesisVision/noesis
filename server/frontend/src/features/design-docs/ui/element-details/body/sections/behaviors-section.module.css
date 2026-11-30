@@ -79,6 +79,47 @@
   padding-top: 0;
 }
 
+/* A block's state: a field to a line, as its card on the diagram has it. */
+.state {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.field {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * A field's type as its card's state badge writes it (slot-badges.module.css):
+ * bold, in the state edge's word colour, underlined in its line's. Named
+ * with the signature, to win over the reset a linked type's button gets.
+ */
+.code .stateType {
+  --cardinality-mark-ink: var(--noesis-diagram-edge-state-word);
+
+  font: inherit;
+  font-weight: 650;
+  color: var(--noesis-diagram-edge-state-word);
+  text-decoration: underline;
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--noesis-diagram-edge-state) 50%,
+    transparent
+  );
+  text-underline-offset: 3px;
+
+  &[data-link]:hover {
+    text-decoration-color: currentColor;
+  }
+
+  &[data-link]:focus-visible {
+    outline: var(--noesis-focus-ring);
+    outline-offset: 2px;
+    border-radius: var(--mantine-radius-xs);
+  }
+}
+
 /* What it takes and gives, wrapping inside itself once it fills a line. */
 .shape {
   min-width: 0;

@@ -146,6 +146,48 @@ export function SignatureCard({
 }
 
 /**
+ * A block's state as its card on the diagram writes it: a field to a line,
+ * `name: Type`, in monospace, in the box a behavior's signature is read in.
+ * What the design removes is struck; a field it adds is named in place.
+ */
+export function StateCard({
+  items,
+  owner = null,
+}: {
+  items: readonly ChangeListItem[];
+  /** The block, where its properties may be written; none where they are only read. */
+  owner?: PartOwner | null;
+}) {
+  return (
+    <div className={`${classes.behavior} ${classes.alone}`}>
+      <code className={`${classes.code} ${classes.state}`}>
+        {items.map((item) => (
+          <span
+            key={`${item.change}:${item.label}`}
+            className={classes.field}
+            data-removed={item.change === 'removed' || undefined}
+          >
+            <WritableDeclarationName
+              item={item}
+              kind="property"
+              owner={owner}
+              className={classes.inputName}
+            />
+            <span className={classes.punctuation}>: </span>
+            <OutputType
+              label={item.type ?? item.name ?? 'unknown'}
+              cardinality={item.cardinality}
+              path={item.typePath ?? null}
+              className={classes.stateType}
+            />
+          </span>
+        ))}
+      </code>
+    </div>
+  );
+}
+
+/**
  * `(a: A, b: B) → C`: the inputs by name and type, the output by its type's
  * last segment; each type says what it is on hover. What the design removes
  * is left out of a block's list, and struck on the behavior's own page.
@@ -234,15 +276,18 @@ function OutputType({
   label,
   cardinality,
   path,
+  className = classes.output,
 }: {
   label: string;
+  /** Its look: a link's, or a slot's in its relation's colour. */
+  className?: string | undefined;
   /** How many of the type it holds, marked after the type, when not exactly one. */
   cardinality?: MarkedCardinality | undefined;
   path: string | null;
 }) {
   return (
     <ElementTooltip name={label} hint cardinality={cardinality}>
-      <ElementLinkOrText path={path} className={classes.output}>
+      <ElementLinkOrText path={path} className={className}>
         <QualifiedName name={label} />
         {cardinality !== undefined && (
           <CardinalityMark cardinality={cardinality} />
