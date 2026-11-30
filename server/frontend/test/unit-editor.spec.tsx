@@ -456,6 +456,9 @@ describe('the details over a card, where the design is written', () => {
   it("says what the design does to each of a block's behaviors", () => {
     const html = panel(BLOCK);
     const behaviors = html.slice(html.indexOf('Behaviors'));
-    expect(behaviors).toMatch(/settle[\s\S]*mantine-Badge-root[\s\S]*modified/);
+    // Edged in the change's colour, its badge on the edge, before its name.
+    expect(behaviors).toMatch(
+      /<li[^>]*data-change="modified"[^>]*>(?:(?!<\/li>)[\s\S])*mantine-Badge-root(?:(?!<\/li>)[\s\S])*modified(?:(?!<\/li>)[\s\S])*settle/,
+    );
   });
 });

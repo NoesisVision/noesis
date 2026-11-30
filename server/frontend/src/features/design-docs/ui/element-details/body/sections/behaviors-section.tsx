@@ -17,6 +17,7 @@ import {
   parameterItems,
   resultItems,
 } from '../../change-list-items.ts';
+import { useChangeMarks } from '../../change-marks-context.ts';
 import { useDesignDocument } from '../../design-document-context.ts';
 import { ElementLinkOrText } from '../../element-link-or-text.tsx';
 import type { ElementRef } from '../../element-ref.ts';
@@ -41,6 +42,7 @@ interface BehaviorsSectionProps {
  * opens its row; what it takes in full is on that row's own page.
  */
 export function BehaviorsSection({ behaviors }: BehaviorsSectionProps) {
+  const marked = useChangeMarks();
   return (
     <DetailSection
       title="Behaviors"
@@ -49,7 +51,18 @@ export function BehaviorsSection({ behaviors }: BehaviorsSectionProps) {
     >
       <ul className={classes.list}>
         {behaviors.map(({ node, behavior }) => (
-          <li key={node.path} className={classes.behavior}>
+          <li
+            key={node.path}
+            className={classes.behavior}
+            // Edged in the colour of what the design does to it, as a rule is.
+            data-change={
+              marked && node.change !== 'unchanged' ? node.change : undefined
+            }
+          >
+            {/* Its badge on the card's top edge, as a rule's card has it. */}
+            <span className={classes.change}>
+              <ChangeBadge change={node.change} inline />
+            </span>
             <div className={classes.signature}>
               <Mark node={node} />
               {/* The name never breaks; what it takes and gives moves under
@@ -62,10 +75,6 @@ export function BehaviorsSection({ behaviors }: BehaviorsSectionProps) {
                   </span>
                 )}
               </code>
-              {/* What the design does to it, as a rule's card says it. */}
-              <span className={classes.change}>
-                <ChangeBadge change={node.change} inline />
-              </span>
             </div>
             {behavior !== null && <Definition behavior={behavior} />}
           </li>
@@ -174,11 +183,11 @@ export function StateCard({
               className={classes.inputName}
             />
             <span className={classes.punctuation}>: </span>
-            <OutputType
+            <SlotType
               label={item.type ?? item.name ?? 'unknown'}
               cardinality={item.cardinality}
               path={item.typePath ?? null}
-              className={classes.stateType}
+              relation="state"
             />
           </span>
         ))}
@@ -227,10 +236,11 @@ function Shape({
               className={classes.inputName}
             />
             {': '}
-            <OutputType
+            <SlotType
               label={item.type ?? item.name ?? 'unknown'}
               cardinality={item.cardinality}
               path={item.path}
+              relation="input"
             />
           </span>
         </Fragment>
@@ -246,10 +256,11 @@ function Shape({
             <Fragment key={`${change}:${label}`}>
               {index > 0 && <span className={classes.punctuation}>, </span>}
               <Struck removed={change === 'removed'}>
-                <OutputType
+                <SlotType
                   label={type ?? label}
                   cardinality={cardinality}
                   path={path}
+                  relation="output"
                 />
               </Struck>
             </Fragment>
@@ -272,25 +283,31 @@ function Struck({
 }
 
 /**
- * What a behavior gives back, by its type's last segment: a link to that
- * type's row when the tree has one — a building block, not a primitive.
+ * A slot's type — what a behavior takes or gives back, what a block holds —
+ * by its last segment, as its card's badge writes it: bold, in its
+ * relation's colour. A link to that type's row when the tree has one — a
+ * building block, not a primitive.
  */
-function OutputType({
+function SlotType({
   label,
   cardinality,
   path,
-  className = classes.output,
+  relation,
 }: {
   label: string;
-  /** Its look: a link's, or a slot's in its relation's colour. */
-  className?: string | undefined;
+  /** Which slot it types, for its colour: an input's, an output's, the state's. */
+  relation: 'input' | 'output' | 'state';
   /** How many of the type it holds, marked after the type, when not exactly one. */
   cardinality?: MarkedCardinality | undefined;
   path: string | null;
 }) {
   return (
     <ElementTooltip name={label} hint cardinality={cardinality}>
-      <ElementLinkOrText path={path} className={className}>
+      <ElementLinkOrText
+        path={path}
+        className={classes.slotType}
+        data-relation={relation}
+      >
         <QualifiedName name={label} />
         {cardinality !== undefined && (
           <CardinalityMark cardinality={cardinality} />
