@@ -15,7 +15,13 @@ import type {
   SourceLocation,
   SystemModel,
 } from '#backend/app/system-model/system-model.ts';
-import { type ChangeSetInput, changed } from './change-set.ts';
+import {
+  type ChangeSetInput,
+  changed,
+  idsIn,
+  kept,
+  writtenIn,
+} from './change-set.ts';
 import { type DesignDocFieldInput, valueOf } from './design-doc-field.ts';
 import {
   CONTAINING_RELATION,
@@ -373,4 +379,64 @@ export function opensOnOf({ model, designed }: DesignOverlay): ElementChoice {
       added.add(at);
   }
   return { shown: new Set(), picks: { ...NO_PICKS, added } };
+}
+
+/** What a set of the design's names, by key; and the model's items it does not, carried as the model's own. */
+function withKept<Item extends object, Key>(
+  set: ChangeSetInput<Item, Key> | undefined,
+  model: ChangeSetInput<Item, Key> | undefined,
+  named: ReadonlySet<string>,
+  keyOf: (item: Item) => string,
+): ChangeSetInput<Item, Key> {
+  const carried = writtenIn(model)
+    .filter((item) => !named.has(keyOf(item)))
+    .map(kept);
+  return {
+    added: [...(set?.added ?? []), ...carried],
+    modified: set?.modified,
+    removed: set?.removed,
+  };
+}
+
+/**
+ * A design read in place among the model it changes: what it adds,
+ * modifies and removes, as it says, and beside it every element and
+ * relation of the model it leaves unsaid, carried as the model's own
+ * (`kept`), so a block the design changes still reads with the behaviors
+ * and properties the model gives it. `model` is the model's own reading
+ * (`designOf`), of the overlay: what the design names it already holds as
+ * the design has it, and is left to the design.
+ */
+export function readingOf(
+  design: DesignDocumentInput,
+  model: DesignDocumentInput,
+): DesignDocumentInput {
+  const byId = <Item extends { id: string }>(
+    set: ChangeSetInput<Item, string> | undefined,
+    of: ChangeSetInput<Item, string> | undefined,
+  ) => withKept(set, of, new Set(idsIn(set)), ({ id }) => id);
+  const relations = design.relations;
+  const namedRelations = new Set(
+    [
+      ...(relations?.added ?? []),
+      ...(relations?.modified ?? []),
+      ...(relations?.removed ?? []),
+    ].map(relationKeyOf),
+  );
+  return {
+    ...design,
+    modules: byId(design.modules, model.modules),
+    buildingBlocks: byId(design.buildingBlocks, model.buildingBlocks),
+    behaviors: byId(design.behaviors, model.behaviors),
+    rules: byId(design.rules, model.rules),
+    scenarios: byId(design.scenarios, model.scenarios),
+    actors: byId(design.actors, model.actors),
+    manualProcesses: byId(design.manualProcesses, model.manualProcesses),
+    relations: withKept(
+      relations,
+      model.relations,
+      namedRelations,
+      relationKeyOf,
+    ),
+  };
 }

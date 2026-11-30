@@ -2,11 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { ExplorationView } from '#/features/system-model/system-model-explorer.ts';
 import { newestSystemModel } from '#/features/system-model/system-model.api.ts';
+import { designOf } from '#/features/system-model/system-model.model.ts';
 import { Text } from '#/shared/design-system/text.tsx';
 import { LoadingPanel } from '#/shared/ui/loading-panel.tsx';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import type { SystemModel } from '#backend/app/system-model/system-model.ts';
-import { opensOnOf, overlayOf } from '../../design-doc-overlay.ts';
+import { opensOnOf, overlayOf, readingOf } from '../../design-doc-overlay.ts';
 import type { DesignDocDetail } from '../../design-docs.api.ts';
 
 /*
@@ -63,10 +64,12 @@ function OverlaidExploration({
   const overlay = useMemo(() => overlayOf(model, document), [model, document]);
   // What it opens on is read once: a diagram with steps kept opens on those.
   const [opensOn] = useState(() => opensOnOf(overlay));
-  // Its cards say what it does to them, and what it speaks of is read from it.
+  // Its cards say what it does to them, and what it speaks of is read from
+  // it — among the model, so a block it changes still reads with what the
+  // model gives it and the design leaves unsaid.
   const design = useMemo(
     () => ({
-      document,
+      document: readingOf(document, designOf(overlay.model)),
       changes: overlay.changes,
       designed: overlay.designed,
     }),

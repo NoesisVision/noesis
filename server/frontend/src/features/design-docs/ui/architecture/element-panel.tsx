@@ -54,7 +54,13 @@ export function ElementPanel({
       title={title}
       change={modelTree.byPath.get(id)?.change}
     >
-      <ElementBody id={id} document={document} modelTree={modelTree} />
+      {/* Read on a canvas of the model: the model's own, or a design among it. */}
+      <ElementBody
+        id={id}
+        document={document}
+        modelTree={modelTree}
+        amongModel
+      />
     </DetailsPanel>
   );
 }

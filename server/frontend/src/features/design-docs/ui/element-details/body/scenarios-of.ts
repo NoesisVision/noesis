@@ -4,7 +4,7 @@ import type {
   DesignDocumentInput,
   DesignedScenarioInput,
 } from '#backend/app/design-docs/design-doc.ts';
-import { findById, writtenIn } from '../../../change-set.ts';
+import { findById, isKept, writtenIn } from '../../../change-set.ts';
 import { partKeyOf } from '../../../design-doc-outline.ts';
 import {
   ruleNameOf,
@@ -23,7 +23,10 @@ export type ScenarioEntry = {
   rule?: string;
   ruleName?: string;
 } & (
-  | { change: 'added' | 'modified'; scenario: DesignedScenarioInput }
+  | {
+      change: 'added' | 'modified' | 'unchanged';
+      scenario: DesignedScenarioInput;
+    }
   | { change: 'removed'; scenario: null }
 );
 
@@ -46,7 +49,8 @@ export const scenarioEntriesOf = (
   });
   return [
     ...(set?.added ?? []).map((scenario): ScenarioEntry => ({
-      change: 'added',
+      // One the model has, carried to read in place, is no change.
+      change: isKept(scenario) ? 'unchanged' : 'added',
       ...named(scenario),
     })),
     ...(set?.modified ?? []).map((scenario): ScenarioEntry => ({

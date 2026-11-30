@@ -38,6 +38,21 @@ export const theme = createTheme({
       '#1e40af',
       '#1e3a8a',
     ],
+    // What a design modifies: an amber deep enough, unlike Mantine's
+    // yellow, for its icons and a light badge's word to hold their
+    // contrast on its own tint.
+    amber: [
+      '#fffbeb',
+      '#fef3c7',
+      '#fde68a',
+      '#fcd34d',
+      '#fbbf24',
+      '#f59e0b',
+      '#d97706',
+      '#b45309',
+      '#92400e',
+      '#78350f',
+    ],
   },
   fontFamily:
     "'Raleway Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
@@ -131,13 +146,16 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
       '--noesis-diagram-edge-dimmed': '0.2',
       // What a design does to an element, on its card: the colours the
       // change marks and badges take everywhere (CHANGE_COLOUR), filled, so
-      // a mark, a fill and an edge read in either scheme; and how much of
-      // the colour a card's fill and its edge take.
+      // a mark, a fill and an edge read in either scheme — a modification's
+      // amber is per scheme, below, as its filled shade is too dark on the
+      // light; and how much of the colour a card's fill and its edge take.
       '--noesis-diagram-change-added': 'var(--mantine-color-green-filled)',
-      '--noesis-diagram-change-modified': 'var(--mantine-color-cyan-filled)',
       '--noesis-diagram-change-removed': 'var(--mantine-color-red-filled)',
       '--noesis-diagram-change-fill': '14%',
       '--noesis-diagram-change-edge': '45%',
+      // A changed module's wash: fainter than a card's, as what it holds
+      // shows through it.
+      '--noesis-diagram-change-module-fill': '3%',
       // Their shapes (DIAGRAM_SHAPE), and a card's lift, more under the pointer.
       '--noesis-diagram-card-radius': `${DIAGRAM_SHAPE.cardRadius}px`,
       '--noesis-diagram-pill-radius': `${DIAGRAM_SHAPE.pillRadius}px`,
@@ -171,7 +189,8 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
       // enough to hold on the card's tinted fill at least the contrast the
       // gray ones hold on a plain card (3.3:1).
       '--noesis-diagram-change-added-ink': 'var(--mantine-color-green-9)',
-      '--noesis-diagram-change-modified-ink': 'var(--mantine-color-cyan-8)',
+      '--noesis-diagram-change-modified': 'var(--mantine-color-amber-5)',
+      '--noesis-diagram-change-modified-ink': 'var(--mantine-color-amber-7)',
       '--noesis-diagram-change-removed-ink': 'var(--mantine-color-red-8)',
       '--noesis-diagram-card-border': gray[3],
       '--noesis-diagram-card-border-hover': gray[4],
@@ -203,6 +222,10 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
       '--noesis-rail-surface': current.white,
       // The brand book's navy and cyan, the mark's two colours.
       '--noesis-brand-mark': '#2b2d3c',
+      // A modification's word on its light badge, and its mark in the tree,
+      // in the amber the diagrams use rather than Mantine's darkest shade,
+      // which reads brown: 4.5:1 on the badge's tint.
+      '--mantine-color-amber-light-color': 'var(--mantine-color-amber-7)',
     },
     dark: {
       ...softLightVariant(current),
@@ -226,7 +249,8 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
       // Light enough on the dark tinted fill to hold the gray icons'
       // contrast on a plain card (4.1:1).
       '--noesis-diagram-change-added-ink': 'var(--mantine-color-green-5)',
-      '--noesis-diagram-change-modified-ink': 'var(--mantine-color-cyan-5)',
+      '--noesis-diagram-change-modified': 'var(--mantine-color-amber-6)',
+      '--noesis-diagram-change-modified-ink': 'var(--mantine-color-amber-5)',
       '--noesis-diagram-change-removed-ink': 'var(--mantine-color-red-5)',
       '--noesis-diagram-card-border': dark[4],
       '--noesis-diagram-card-border-hover': dark[3],

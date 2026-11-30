@@ -195,6 +195,7 @@ export interface ExplorationViewProps {
 
 /** A design document drawn among the model it changes. */
 interface ExploredDesign {
+  /** The design, read among the model: what it leaves unsaid of an element it names, carried unmarked. */
   document: DesignDocumentInput;
   /** What it does to each element it names. */
   changes: ReadonlyMap<string, OutlineChange>;

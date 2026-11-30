@@ -1236,6 +1236,13 @@ it('marks what steps back from further off, and gives each card what its name is
     /data-part="slots-hidden"[^>]*data-tip="Show input and output"/,
   );
   expect(hid).toContain('input and output hidden"');
+  // A value object holding others keeps its cut corners as a frame: its
+  // face and edge one polygon under what it holds. Any other frame is a box.
+  const line = render('building_block|shop.orders.Line', true);
+  expect(holderOf(line)).toContain('data-shape="bevel"');
+  expect(line).toContain('data-part="bevel-frame"');
+  expect(orders).not.toContain('data-shape');
+  expect(render(ORDERS, true)).not.toContain('data-part="bevel-frame"');
 });
 
 it('picks from the tree without a tick box on any row', () => {
