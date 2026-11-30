@@ -576,7 +576,7 @@
  * What floats over the canvas — a card's menus, the picker and the quick
  * add, the visibility panel, the tooltips — as the HUD's panels: glass edged
  * in cyan, a gold rule along the top, square, lettered as the canvas is.
- * The menus, the picker, the quick add and the tooltips live at the page's
+ * The menus, the picker, the quick add, the find and the tooltips live at the page's
  * end and carry the theme themselves (diagram-theme-context.ts); the
  * visibility panel lies on the canvas. Mantine's own colours inside are set
  * to the theme's, so its inputs, rows and checkboxes follow.
@@ -585,6 +585,7 @@
     [data-part='menu'],
     [data-part='picker'],
     [data-part='quick-add'],
+    [data-part='find'],
     [data-part='tooltip']
   ),
 .theme[data-diagram-theme] [data-part='visibility'] {
@@ -676,7 +677,11 @@
 }
 
 /* The picker's and the quick add's filter: a dark slot edged cyan. */
-.theme[data-diagram-theme]:is([data-part='picker'], [data-part='quick-add'])
+.theme[data-diagram-theme]:is(
+    [data-part='picker'],
+    [data-part='quick-add'],
+    [data-part='find']
+  )
   :global(.mantine-Input-input) {
   border: 1px solid light-dark(rgb(0 137 163 / 0.45), rgb(2 215 242 / 0.45));
   background: var(--cy-void);
@@ -689,7 +694,11 @@
 }
 
 /* Its buttons: the one that does it a yellow slab, the rest edged cyan. */
-.theme[data-diagram-theme]:is([data-part='picker'], [data-part='quick-add'])
+.theme[data-diagram-theme]:is(
+    [data-part='picker'],
+    [data-part='quick-add'],
+    [data-part='find']
+  )
   :global(.mantine-Button-root) {
   border: 1px solid light-dark(rgb(0 137 163 / 0.5), rgb(2 215 242 / 0.5));
   background: transparent;

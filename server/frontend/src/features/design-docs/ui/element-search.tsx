@@ -9,6 +9,7 @@ import {
 import type {
   Ticked,
   TreeInactive,
+  TreeNote,
   TreeToggling,
 } from '#/features/design-docs/ui/model-tree/model-tree.tsx';
 import {
@@ -21,6 +22,7 @@ import { Stack } from '#/shared/design-system/stack.tsx';
 import { TextInput } from '#/shared/design-system/text-input.tsx';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import { outlineOf } from '../design-doc-outline.ts';
+import type { OutlineNode } from './model-tree/model-outline.ts';
 import { Outline } from './outline.tsx';
 import classes from './element-search.module.css';
 
@@ -48,7 +50,8 @@ const elementOf = (node: { path: string; elementId: string | null }) =>
  * saying how much of it the view draws — ticked for all of it, a dash for
  * only part, empty for none; a click on the row or its box, or Enter or
  * Space on the row, puts it in or takes it out. Picking: no boxes, and a click on an element's row, or Enter on
- * it, picks that element; a group's row only opens and shuts.
+ * it, picks that element; a group's row only opens and shuts. A search
+ * that picks can list its rows flat, by name, and only what the view draws.
  */
 export type ElementSearchProps = {
   document: DesignDocumentInput;
@@ -59,62 +62,124 @@ export type ElementSearchProps = {
       /** Adds the element to the view — more of it, when only part is in — or removes it. */
       onShow: (id: string, shown: boolean) => void;
       onPick?: never;
-      isDrawn?: never;
+      isOnDiagram?: never;
+      listing?: never;
     }
   | {
       /** The element a row stands for, clicked. */
       onPick: (id: string) => void;
       /**
-       * Whether the view draws an element already: one that is, is left
-       * out, unless something under it is not — then it shows greyed, to
-       * be opened, not picked.
+       * Whether the view draws an element already, for a search that finds
+       * it there: one that is keeps its row, says so, and is picked as any
+       * other.
        */
-      isDrawn?: (id: string) => boolean;
+      isOnDiagram?: (id: string) => boolean;
+      /** How the rows are listed; the model's tree, all of it, by default. */
+      listing?: Listing;
       isShown?: never;
       onShow?: never;
     }
 );
+
+/** How a search that picks lists its rows. */
+export interface Listing {
+  /**
+   * The elements alone, one under another, by name: no modules round them,
+   * a behavior named with its block's name (`Order.place`).
+   */
+  flat: boolean;
+  /** Only what the view draws (`isOnDiagram`); in a tree, with the way down to it. */
+  onlyOnDiagram: boolean;
+}
+
+const AS_A_TREE: Listing = { flat: false, onlyOnDiagram: false };
+
+const byName = new Intl.Collator(undefined, { sensitivity: 'base' });
 
 export function ElementSearch({
   document,
   isShown,
   onShow,
   onPick,
-  isDrawn,
+  isOnDiagram,
+  listing = AS_A_TREE,
 }: ElementSearchProps) {
+  const { flat } = listing;
+  const only = listing.onlyOnDiagram && isOnDiagram !== undefined;
+  const drawn = useCallback(
+    (node: { kind: string; path: string; elementId: string | null }) =>
+      SHOWABLE.has(node.kind) && isOnDiagram?.(elementOf(node)) === true,
+    [isOnDiagram],
+  );
   const nodes = useMemo(() => {
     const all = outlineOf(document).map((node) => ({
       ...node,
       change: 'unchanged' as const,
     }));
-    if (isDrawn === undefined) return all;
-    // What is drawn is left out, but for the way down to what is not.
-    const children = new Map<string | null, typeof all>();
-    for (const node of all)
-      children.set(node.parentPath, [
-        ...(children.get(node.parentPath) ?? []),
-        node,
-      ]);
+    if (flat) {
+      // Each element once — a manual process is a row under every actor
+      // that performs it — at the top, by name. A behavior, with nothing
+      // round it to say whose it is, is named with its block's name before
+      // its own, and found by either.
+      const parentOf = new Map(all.map((node) => [node.path, node]));
+      const nameOf = (node: (typeof all)[number]) => {
+        const owner =
+          node.kind === 'behavior' && node.parentPath !== null
+            ? parentOf.get(node.parentPath)
+            : undefined;
+        return owner === undefined ? node.name : `${owner.name}.${node.name}`;
+      };
+      const seen = new Set<string>();
+      return all
+        .filter((node) => {
+          if (!SHOWABLE.has(node.kind) || (only && !drawn(node))) return false;
+          const id = elementOf(node);
+          if (seen.has(id)) return false;
+          seen.add(id);
+          return true;
+        })
+        .map((node) => ({
+          ...node,
+          name: nameOf(node),
+          parentPath: null,
+          depth: 0,
+        }))
+        .toSorted((a, b) => byName.compare(a.name, b.name));
+    }
+    if (!only) return all;
+    // What is drawn, with the line of rows down to it.
+    const byPath = new Map(all.map((node) => [node.path, node]));
     const kept = new Set<string>();
-    const keep = (node: (typeof all)[number]): boolean => {
-      const under = (children.get(node.path) ?? []).map(keep).some(Boolean);
-      const wanted =
-        under || (SHOWABLE.has(node.kind) && !isDrawn(elementOf(node)));
-      if (wanted) kept.add(node.path);
-      return wanted;
-    };
-    for (const node of children.get(null) ?? []) keep(node);
+    for (const node of all) {
+      if (!drawn(node)) continue;
+      for (
+        let at: (typeof all)[number] | undefined = node;
+        at !== undefined && !kept.has(at.path);
+        at = at.parentPath === null ? undefined : byPath.get(at.parentPath)
+      )
+        kept.add(at.path);
+    }
     return all.filter(({ path }) => kept.has(path));
-  }, [document, isDrawn]);
+  }, [document, flat, only, drawn]);
+  // Listing only what is drawn, a row on the way down to it that is not is
+  // there to be opened, not picked.
   const inactive = useMemo<TreeInactive | undefined>(
     () =>
-      isDrawn === undefined
+      only && !flat
+        ? { is: (node) => !drawn(node), note: 'Not on the diagram' }
+        : undefined,
+    [only, flat, drawn],
+  );
+  const noted = useMemo<TreeNote | undefined>(
+    () =>
+      isOnDiagram === undefined || only
         ? undefined
         : {
-            is: (node) => SHOWABLE.has(node.kind) && isDrawn(elementOf(node)),
+            is: (node) =>
+              SHOWABLE.has(node.kind) && isOnDiagram(elementOf(node)),
             note: 'On the diagram',
           },
-    [isDrawn],
+    [isOnDiagram, only],
   );
   const [query, setQuery] = useState('');
   const tree = useRef<HTMLDivElement>(null);
@@ -130,38 +195,6 @@ export function ElementSearch({
           },
     [isShown, onShow],
   );
-  const kinds = useMemo(
-    () =>
-      new Map(
-        nodes.map((node) => [
-          node.path,
-          { kind: node.kind, id: elementOf(node) },
-        ]),
-      ),
-    [nodes],
-  );
-  const onSelect = useCallback(
-    (path: string, source: SelectSource) => {
-      if (onPick === undefined || source !== 'tree') return;
-      const row = kinds.get(path);
-      if (
-        row !== undefined &&
-        SHOWABLE.has(row.kind) &&
-        isDrawn?.(row.id) !== true
-      )
-        onPick(row.id);
-    },
-    [onPick, kinds, isDrawn],
-  );
-  const controller = useModelTree(nodes, {
-    // Nothing is read here: a row is put in or taken out, or picked.
-    selected: null,
-    onSelect,
-    query,
-    onQuery: setQuery,
-    opensAtTop: false,
-  });
-
   const intoTree = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'ArrowDown') return;
     event.preventDefault();
@@ -198,15 +231,91 @@ export function ElementSearch({
         />
       </Box>
       <Box ref={tree} px="xs" py={6} flex={1} className={classes.tree}>
-        <Outline
-          controller={controller}
-          label="The model"
-          empty="The model holds no elements."
-          nothingFound="Nothing in the model is called that."
+        <SearchTree
+          // Opened as a tree opens, afresh, when the rows are listed another
+          // way: a tree that came after a list would show only its top row.
+          key={`${flat}-${only}`}
+          nodes={nodes}
+          query={query}
+          onQuery={setQuery}
+          onPick={onPick}
+          empty={
+            only
+              ? 'Nothing is on the diagram yet.'
+              : 'The model holds no elements.'
+          }
+          nothingFound={
+            only
+              ? 'Nothing on the diagram is called that.'
+              : 'Nothing in the model is called that.'
+          }
           toggling={toggling}
           inactive={inactive}
+          noted={noted}
         />
       </Box>
     </Stack>
+  );
+}
+
+/** The rows themselves, as one listing of them opens. */
+function SearchTree({
+  nodes,
+  query,
+  onQuery,
+  onPick,
+  empty,
+  nothingFound,
+  toggling,
+  inactive,
+  noted,
+}: {
+  nodes: readonly OutlineNode[];
+  query: string;
+  onQuery: (query: string) => void;
+  onPick: ((id: string) => void) | undefined;
+  empty: string;
+  nothingFound: string;
+  toggling: TreeToggling | undefined;
+  inactive: TreeInactive | undefined;
+  noted: TreeNote | undefined;
+}) {
+  const kinds = useMemo(
+    () =>
+      new Map(
+        nodes.map((node) => [
+          node.path,
+          { kind: node.kind, id: elementOf(node) },
+        ]),
+      ),
+    [nodes],
+  );
+  const onSelect = useCallback(
+    (path: string, source: SelectSource) => {
+      if (onPick === undefined || source !== 'tree') return;
+      const row = kinds.get(path);
+      if (row !== undefined && SHOWABLE.has(row.kind)) onPick(row.id);
+    },
+    [onPick, kinds],
+  );
+  const controller = useModelTree(nodes, {
+    // Nothing is read here: a row is put in or taken out, or picked.
+    selected: null,
+    onSelect,
+    query,
+    onQuery,
+    opensAtTop: false,
+  });
+
+  return (
+    <Outline
+      controller={controller}
+      label="The model"
+      empty={empty}
+      nothingFound={nothingFound}
+      toggling={toggling}
+      inactive={inactive}
+      noted={noted}
+    />
   );
 }

@@ -97,6 +97,7 @@ import {
 } from './exploration-steps.ts';
 import { focusOn, RAISED_Z } from './exploration-timing.ts';
 import { type Drawing, ExplorationToolbar } from './exploration-toolbar.tsx';
+import { FindElement } from './find-element.tsx';
 import {
   FAR_NAME_SCALE,
   MODULE_NAME_SCALE,
@@ -480,7 +481,6 @@ export function ExplorationView({
     setSelection((held) => selectionAfterClick(held, id, adding));
   }, []);
   const letGo = useCallback(() => setSelection([]), []);
-  const readAlone = useCallback((id: string) => setSelection([id]), []);
   // A link in the details panel: read alone and, drawn, in the middle of
   // the canvas, as on every diagram.
   const readFromPanel = useCallback(
@@ -520,6 +520,22 @@ export function ExplorationView({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [pickable, picking]);
+  // Ctrl+F, or Cmd+F on a Mac, opens the search for an element from
+  // anywhere on the page but a field or a dialog, in place of the browser's.
+  const [finding, setFinding] = useState(false);
+  useEffect(() => {
+    if (!pickable || finding) return;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'f') return;
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey)
+        return;
+      if (isElsewhere(event.target)) return;
+      event.preventDefault();
+      setFinding(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pickable, finding]);
   // From further off less is seen, and the relations run between what is
   // (exploration-detail.ts); the cards stay placed as the whole graph is.
   const inDetail = useMemo(() => graphInDetail(graph, detail), [graph, detail]);
@@ -953,6 +969,25 @@ export function ExplorationView({
       },
     };
   }, [design, opensOn, exploration, choice]);
+  // An element found: drawn already, in hand in the middle of the canvas, as
+  // a link in the details panel does; else put on the diagram, which takes
+  // it in hand and brings it to the middle.
+  const find = useMemo(
+    () => (
+      <FindElement
+        opened={finding}
+        onOpened={setFinding}
+        document={document}
+        isDrawn={isShown}
+        onFind={(id) => {
+          if (drawn.has(id)) return readFromPanel(id);
+          onShowAll([id], true);
+          bringIn([id], null, true);
+        }}
+      />
+    ),
+    [finding, document, isShown, drawn, readFromPanel, onShowAll, bringIn],
+  );
   const toolbar = useMemo(
     () => (
       <ExplorationToolbar
@@ -967,11 +1002,23 @@ export function ExplorationView({
         onDrawing={setDrawing}
         onAutoPlace={autoPlace}
         onlyDesign={onlyDesign}
+        find={find}
       >
         <ZoomControls quiet {...zoom.controls} />
       </ExplorationToolbar>
     ),
-    [stepAt, undo, redo, seeing, veiled, drawing, autoPlace, onlyDesign, zoom],
+    [
+      stepAt,
+      undo,
+      redo,
+      seeing,
+      veiled,
+      drawing,
+      autoPlace,
+      onlyDesign,
+      find,
+      zoom,
+    ],
   );
   const selectionPanel = useMemo(
     () =>
@@ -1059,34 +1106,37 @@ export function ExplorationView({
     ],
   );
   const closeQuick = useCallback(() => setQuick(null), []);
+  // The picker opened where the reader right-clicked: what it puts on the
+  // diagram goes there, where there is a diagram to have a place on.
   const quickAdd = useMemo(
     () => (
       <QuickAdd
         spot={quick?.spot ?? null}
+        drawn={graph.elements.length}
+        total={exploration.elements.length}
         document={document}
-        isDrawn={isShown}
+        isShown={shownOf}
         onClose={closeQuick}
         onPick={(id) => {
           const at = quick?.at ?? null;
-          setQuick(null);
-          // One drawn already is shown, not drawn twice.
-          if (drawn.has(id)) return readAlone(id);
-          if (at !== null) placeBeside(at);
-          onShowAll([id], true);
-          bringIn([id], null, true);
+          if (at !== null && shownOf(id) !== true) placeBeside(at);
+          onPick(id);
         }}
+        onAddAll={addAll}
+        onClear={clear}
       />
     ),
     [
       quick,
+      graph,
+      exploration,
       document,
-      isShown,
+      shownOf,
       closeQuick,
-      drawn,
-      readAlone,
       placeBeside,
-      onShowAll,
-      bringIn,
+      onPick,
+      addAll,
+      clear,
     ],
   );
 

@@ -1256,29 +1256,100 @@ it('picks from the tree without a tick box on any row', () => {
   expect(html).not.toContain('CheckboxIndicator');
 });
 
-it('leaves out what is drawn, but greys the way down to what is not', () => {
-  const drawn = new Set([
-    'module|shop',
-    'module|shop.orders',
-    'building_block|shop.orders.Order',
-    'building_block|shop.orders.Line',
-  ]);
+it('finds what is drawn as well as what is not, saying which is on the diagram', () => {
   const html = renderToStaticMarkup(
     <MantineProvider>
       <ElementSearch
         document={designOf(model)}
-        isDrawn={(id) => drawn.has(id)}
+        isOnDiagram={(id) => id === 'module|shop'}
         onPick={() => {}}
       />
     </MantineProvider>,
   );
   const row = (path: string) =>
-    html.split('<li').find((chunk) => chunk.includes(`data-path="${path}"`));
-  expect(row('building_block|shop.orders.Line')).toBeUndefined();
-  for (const path of ['module|shop', 'module|shop.orders']) {
-    expect(row(path)).toContain('aria-disabled="true"');
-    expect(row(path)).toContain('On the diagram');
-  }
+    html
+      .split('<li')
+      .find((chunk) => chunk.includes(`data-path="${path}"`))
+      ?.split('role="group"')[0];
+  const shop = row('module|shop');
+  expect(shop).toContain('On the diagram');
+  expect(shop).not.toContain('aria-disabled');
+  const orders = row('module|shop.orders');
+  expect(orders).toBeDefined();
+  expect(orders).not.toContain('On the diagram');
+  expect(orders).not.toContain('aria-disabled');
+});
+
+describe('finding an element', () => {
+  const onDiagram = new Set([
+    'building_block|shop.orders.Order',
+    'building_block|shop.orders.Line',
+  ]);
+  const find = (listing: { flat: boolean; onlyOnDiagram: boolean }) =>
+    renderToStaticMarkup(
+      <MantineProvider>
+        <ElementSearch
+          document={designOf(model)}
+          isOnDiagram={(id) => onDiagram.has(id)}
+          listing={listing}
+          onPick={() => {}}
+        />
+      </MantineProvider>,
+    );
+  const paths = (html: string) =>
+    [...html.matchAll(/data-path="([^"]+)"/g)].map(([, path]) => path ?? '');
+
+  it('lists what is drawn alone, flat, by name', () => {
+    const html = find({ flat: true, onlyOnDiagram: true });
+    expect(paths(html)).toEqual([
+      'building_block|shop.orders.Line',
+      'building_block|shop.orders.Order',
+    ]);
+    expect(html).not.toContain('role="group"');
+    expect(html).not.toContain('On the diagram');
+  });
+
+  it('lists every element flat, by name, without a module round it', () => {
+    const listed = paths(find({ flat: true, onlyOnDiagram: false }));
+    expect(listed).toContain('building_block|shop.orders.Order');
+    expect(listed.length).toBeGreaterThan(2);
+    // A behavior is named with its block's name: `Order.place`.
+    const names = listed.map((path) => {
+      const [kind = '', id = ''] = path.split('|');
+      return id
+        .split('.')
+        .slice(kind === 'behavior' ? -2 : -1)
+        .join('.');
+    });
+    expect(names).toEqual(
+      names.toSorted((a, b) =>
+        a.localeCompare(b, undefined, { sensitivity: 'base' }),
+      ),
+    );
+  });
+
+  it('names a behavior with its block in the flat list', () => {
+    const row = (html: string) =>
+      html
+        .split('<li')
+        .find((chunk) =>
+          chunk.includes('data-path="behavior|shop.orders.Order.place"'),
+        );
+    expect(row(find({ flat: true, onlyOnDiagram: false }))).toContain(
+      'Order.place',
+    );
+  });
+
+  it('keeps, in the tree, the way down to what is drawn, greyed', () => {
+    const html = find({ flat: false, onlyOnDiagram: true });
+    const row = (path: string) =>
+      html
+        .split('<li')
+        .find((chunk) => chunk.includes(`data-path="${path}"`))
+        ?.split('role="group"')[0];
+    expect(row('module|shop')).toContain('aria-disabled="true"');
+    expect(row('module|shop')).toContain('Not on the diagram');
+  });
 });
 
 it('lays out the whole model under a box that filters it', () => {

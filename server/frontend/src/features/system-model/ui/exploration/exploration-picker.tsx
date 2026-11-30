@@ -148,50 +148,88 @@ export function ExplorationPicker({
           {...surface}
         >
           <VisuallyHidden id={title}>Add to the exploration</VisuallyHidden>
-          <ElementSearch
+          <PickerContents
+            drawn={drawn}
+            total={total}
             document={document}
             isShown={isShown}
-            onShow={(id) => onPick(id)}
+            onPick={onPick}
+            onAddAll={onAddAll}
+            onClear={onClear}
+            onDone={() => onOpened(false)}
           />
-          {/* At the picker's width the hint has a line of its own, over the count and the buttons. */}
-          <Stack gap={8} px="md" py={10} className={classes.pickerFoot}>
-            <Text fz="xs" c="var(--noesis-secondary-text)">
-              Click once to draw an element, again for all inside it, once more
-              to take them off.
-            </Text>
-            <Group gap="xs" wrap="nowrap">
-              <Text
-                component="output"
-                fz="sm"
-                flex={1}
-                className={classes.drawnCount}
-              >
-                <b>{drawn}</b>
-                {` of ${total} drawn`}
-              </Text>
-              <Button
-                size="xs"
-                variant="default"
-                disabled={drawn === total}
-                onClick={onAddAll}
-              >
-                Add all
-              </Button>
-              <Button
-                size="xs"
-                variant="default"
-                disabled={empty}
-                onClick={onClear}
-              >
-                Clear
-              </Button>
-              <Button size="xs" onClick={() => onOpened(false)}>
-                Done
-              </Button>
-            </Group>
-          </Stack>
         </Popover.Dropdown>
       </Popover>
+    </>
+  );
+}
+
+/*
+ * What the picker holds, wherever it opens — from the plus, or where the
+ * reader right-clicked the canvas: the model's tree, each element ticked in
+ * or out, over how many are drawn and the buttons to draw all, none, or to
+ * be done.
+ */
+export function PickerContents({
+  drawn,
+  total,
+  document,
+  isShown,
+  onPick,
+  onAddAll,
+  onClear,
+  onDone,
+}: Pick<
+  ExplorationPickerProps,
+  'drawn' | 'total' | 'document' | 'isShown' | 'onPick' | 'onAddAll' | 'onClear'
+> & {
+  /** Shuts what holds it. */
+  onDone: () => void;
+}) {
+  return (
+    <>
+      <ElementSearch
+        document={document}
+        isShown={isShown}
+        onShow={(id) => onPick(id)}
+      />
+      {/* At the picker's width the hint has a line of its own, over the count and the buttons. */}
+      <Stack gap={8} px="md" py={10} className={classes.pickerFoot}>
+        <Text fz="xs" c="var(--noesis-secondary-text)">
+          Click once to draw an element, again for all inside it, once more to
+          take them off.
+        </Text>
+        <Group gap="xs" wrap="nowrap">
+          <Text
+            component="output"
+            fz="sm"
+            flex={1}
+            className={classes.drawnCount}
+          >
+            <b>{drawn}</b>
+            {` of ${total} drawn`}
+          </Text>
+          <Button
+            size="xs"
+            variant="default"
+            disabled={drawn === total}
+            onClick={onAddAll}
+          >
+            Add all
+          </Button>
+          <Button
+            size="xs"
+            variant="default"
+            disabled={drawn === 0}
+            onClick={onClear}
+          >
+            Clear
+          </Button>
+          <Button size="xs" onClick={onDone}>
+            Done
+          </Button>
+        </Group>
+      </Stack>
     </>
   );
 }

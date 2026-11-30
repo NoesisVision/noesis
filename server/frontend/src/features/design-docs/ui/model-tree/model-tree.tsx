@@ -35,6 +35,14 @@ export interface ModelTreeProps {
    * reached; none by default.
    */
   inactive?: TreeInactive;
+  /** Rows that say something beside their name and are picked as any other; none by default. */
+  noted?: TreeNote;
+}
+
+/** Rows that carry a word beside their name, still to be picked. */
+export interface TreeNote {
+  is: (node: OutlineNode) => boolean;
+  note: string;
 }
 
 export interface TreeInactive {
@@ -82,6 +90,7 @@ export function ModelTree({
   moving,
   toggling,
   inactive,
+  noted,
 }: ModelTreeProps) {
   const baseId = useId();
   const { tree, selected, search, isExpanded } = controller;
@@ -214,6 +223,16 @@ export function ModelTree({
 
   const inactiveNote = inactive?.note ?? '';
 
+  const isNoted = useMemo(() => {
+    if (noted === undefined) return NEVER;
+    return (path: string) => {
+      const node = tree.byPath.get(path);
+      return node !== undefined && noted.is(node);
+    };
+  }, [tree, noted]);
+
+  const note = noted?.note ?? '';
+
   const snapshot = useMemo<TreeSnapshot>(
     () => ({
       selected,
@@ -230,6 +249,8 @@ export function ModelTree({
       toggledOn,
       isInactive,
       inactiveNote,
+      isNoted,
+      note,
     }),
     [
       selected,
@@ -245,6 +266,8 @@ export function ModelTree({
       toggledOn,
       isInactive,
       inactiveNote,
+      isNoted,
+      note,
     ],
   );
   // Made with the first snapshot, so the first render is already whole.

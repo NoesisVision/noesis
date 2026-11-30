@@ -45,7 +45,7 @@ import { isometric } from './isometric/index.ts';
  * diagram-theme-context.ts): it is a root and a part at once, reached as
  * `.theme[data-diagram-theme][data-part='…']` — `menu` (a card's menus),
  * `picker` (what the plus opens), `quick-add` (a right click on the
- * canvas) and `tooltip`. A new surface over the canvas takes the hook.
+ * canvas), `find` (what Find opens) and `tooltip`. A new surface over the canvas takes the hook.
  *
  * The root and a part weigh as the exploration's own rules for that part
  * do, with one attribute more, so a theme wins over them wherever both
