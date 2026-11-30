@@ -28,6 +28,48 @@ export function BevelFace() {
 }
 
 /**
+ * A bevelled frame's face and edge, drawn under what it holds: a frame is
+ * see-through, so its edge cannot be a layer behind its face as a card's
+ * is — a polygon the frame's size, filled and stroked, keeps both to its
+ * cut corners. Its colours are the frame's (`--shape-fill`, `--shape-edge`).
+ */
+export function BevelFrame({
+  width,
+  height,
+}: {
+  width: number;
+  height: number;
+}) {
+  const { bevel } = DIAGRAM_SHAPE;
+  // On the half pixel, so a one-pixel edge falls on whole pixels.
+  const [l, t, r, b] = [0.5, 0.5, width - 0.5, height - 0.5];
+  const cut = bevel - 0.5 * Math.tan(Math.PI / 8);
+  const points = [
+    [l + cut, t],
+    [r - cut, t],
+    [r, t + cut],
+    [r, b - cut],
+    [r - cut, b],
+    [l + cut, b],
+    [l, b - cut],
+    [l, t + cut],
+  ]
+    .map((point) => point.join(','))
+    .join(' ');
+  return (
+    <svg
+      className={classes.bevelFrame}
+      data-part="bevel-frame"
+      width={width}
+      height={height}
+      aria-hidden
+    >
+      <polygon points={points} />
+    </svg>
+  );
+}
+
+/**
  * The dashed ring round a bevelled card related to the selection, along its
  * cut corners: the other cards' ring is an outline, which cannot follow a
  * cut corner, so this one is drawn — a polygon the card's size, a little out.

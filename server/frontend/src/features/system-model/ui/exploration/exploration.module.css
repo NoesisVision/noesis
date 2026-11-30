@@ -102,6 +102,41 @@
   }
 }
 
+/*
+ * A module or a building block holding nothing on the diagram is drawn on
+ * its frame's ground and edge, not a card's: an element reads the same
+ * whether what it holds is drawn inside it or not. A value object's cut
+ * corners take the same (diagram-shapes.module.css). What a design does to
+ * it, and the selection, still say themselves over it.
+ */
+.exploration .card[data-kind='module'] {
+  --shape-fill: var(--noesis-diagram-module);
+  --shape-edge: var(--noesis-diagram-module-border);
+}
+
+.exploration .card[data-kind='building_block'] {
+  --shape-fill: var(--noesis-diagram-block);
+  --shape-edge: var(--noesis-diagram-block-border);
+
+  /* A bevelled face lies over its edge, so it cannot be see-through: the
+     block's ground laid over the canvas. */
+  &[data-shape='bevel'] {
+    --shape-fill:
+      linear-gradient(var(--noesis-diagram-block), var(--noesis-diagram-block)),
+      var(--noesis-diagram-canvas);
+  }
+}
+
+.exploration .card:is([data-kind='module'], [data-kind='building_block']) {
+  &:not([data-shape='bevel']) {
+    background-color: var(--shape-fill);
+  }
+
+  &:not([data-shape='bevel'], [data-state], :hover) {
+    border-color: var(--shape-edge);
+  }
+}
+
 /* The frame's name is its button; the rest of the frame is a backdrop. */
 /*
  * A frame's top, by its name, is where it is taken to be dragged, and says
@@ -206,6 +241,38 @@
 .container[data-state='related'] {
   outline: 2px dashed var(--noesis-diagram-related);
   outline-offset: 3px;
+}
+
+/*
+ * A value object's frame keeps its kind's cut corners: its own box is bare,
+ * and its face and edge are a polygon under what it holds (`BevelFrame`),
+ * edged in the accent as any frame is when it is in hand or on the way to
+ * it. Related, its dashed ring follows the corners (`BevelRing`).
+ */
+.exploration .container[data-shape='bevel'] {
+  position: relative;
+  isolation: isolate;
+  border-color: transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+
+  &[data-state='selected'] {
+    --shape-edge: var(--noesis-diagram-selection);
+
+    filter: drop-shadow(0 0 3px var(--noesis-diagram-selection-ring));
+  }
+
+  &[data-state='path'] {
+    --shape-edge: light-dark(
+      var(--mantine-color-brand-4),
+      var(--noesis-diagram-selection)
+    );
+  }
+
+  &[data-state='related'] {
+    outline: none;
+  }
 }
 
 .container[data-state='path'] {
@@ -1157,12 +1224,15 @@
  * What a design drawn among the model does to an element (data-change): a
  * card filled with a faint wash of the change's colour and edged a shade
  * stronger, read at a glance from any zoom; the mark on its icon says
- * which change by its shape too. A bevelled card takes both on its face and
- * its edge, which keep to its cut corners. A frame is not filled — it would
- * wash everything it holds, the model brought in round the design too — so
- * its edge alone is in the colour. Selected, related or on the way to the
- * selection, a card keeps the edge that says so; its fill stays. A card the
- * design leaves alone, and every card of the model as it stands, has none.
+ * which change by its shape too. A bevelled card or frame takes both on its
+ * face and its edge, which keep to its cut corners. A building block's
+ * frame is washed as a card is: what it holds are behaviors, cards of their
+ * own over it, so nothing else takes its colour. A module's frame is edged
+ * in the colour and washed only faintly — the frames of the model brought
+ * in round the design, drawn see-through inside it, would take a full
+ * wash. Selected, related or on the way to the selection, a card keeps
+ * the edge that says so; its fill stays. A card the design leaves alone,
+ * and every card of the model as it stands, has none.
  */
 .holder[data-change='added'],
 .container[data-change='added'] {
@@ -1182,7 +1252,8 @@
   --change-ink: var(--noesis-diagram-change-removed-ink);
 }
 
-.holder[data-change] {
+.holder[data-change],
+.container[data-change] {
   --change-fill: color-mix(
     in srgb,
     var(--change) var(--noesis-diagram-change-fill),
@@ -1210,8 +1281,49 @@
   }
 }
 
-.exploration .container[data-change]:not([data-state]) {
+.exploration .container[data-change]:not([data-state], [data-shape='bevel']) {
   border-color: var(--change);
+}
+
+/*
+ * A changed module keeps its own see-through ground with the faintest
+ * wash of the change's colour over it: what it holds still reads through,
+ * and a frame brought in for context inside it takes only a trace.
+ */
+.exploration .container[data-kind='module'][data-change] {
+  background:
+    linear-gradient(
+      color-mix(
+        in srgb,
+        var(--change) var(--noesis-diagram-change-module-fill),
+        transparent
+      ),
+      color-mix(
+        in srgb,
+        var(--change) var(--noesis-diagram-change-module-fill),
+        transparent
+      )
+    ),
+    var(--noesis-diagram-module);
+}
+
+.exploration .container[data-kind='building_block'][data-change] {
+  /* A bevelled frame's face and edge (diagram-shapes.module.css); in hand
+     or on the way to it, the edge that says so. */
+  --shape-fill: var(--change-fill);
+
+  &:not([data-state='selected'], [data-state='path']) {
+    --shape-edge: var(--change-edge);
+  }
+
+  /* Any other frame's own box, which a bevelled one leaves bare. */
+  &:not([data-shape='bevel']) {
+    background-color: var(--change-fill);
+  }
+
+  &:not([data-shape='bevel'], [data-state]) {
+    border-color: var(--change-edge);
+  }
 }
 
 /*
@@ -1230,7 +1342,8 @@
 }
 
 /* The mark's ring in the colour of what it sits on: the card's fill. */
-.exploration .holder[data-change] .nameLine {
+.exploration .holder[data-change] .nameLine,
+.exploration .container[data-kind='building_block'][data-change] .nameLine {
   --change-ring: var(--change-fill);
 }
 

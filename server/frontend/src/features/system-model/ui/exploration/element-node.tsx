@@ -8,6 +8,7 @@ import { addressOf } from '#/shared/model/element-id.ts';
 import { HiddenHandle } from '#/shared/ui/diagram-canvas/hidden-handle.tsx';
 import {
   BevelFace,
+  BevelFrame,
   BevelRing,
   cardShapeClass,
   shapeOf,
@@ -85,9 +86,13 @@ const ElementCard = memo(function ElementCard({
   height,
 }: Pick<NodeProps<ExplorationNode>, 'data' | 'width' | 'height'>) {
   const { element, holds } = data.placed;
-  // Its shape, as every diagram draws an element (diagram-shapes.tsx).
-  const shape = holds ? undefined : shapeOf(element.kind, element.pattern);
-  const bevelled = shape === 'bevel';
+  // Its shape, as every diagram draws an element (diagram-shapes.tsx): a
+  // frame keeps its kind's too, a value object's cut corners, while a
+  // behavior, which holds nothing, is never one.
+  const kindShape = shapeOf(element.kind, element.pattern);
+  const shape = holds ? undefined : kindShape;
+  const bevelled = kindShape === 'bevel';
+  const frameShape = holds && bevelled ? kindShape : undefined;
   const { state, onSelect } = useSelectionState(element.id);
   const { badges, changes, noOutput, stepping, onInto, slotsHidden } =
     useContext(ExplorationReadingContext);
@@ -164,7 +169,7 @@ const ElementCard = memo(function ElementCard({
     >
       {/* A bevelled card's face, drawn under its name: its edge is the
           card's own layer, as a cut corner cannot carry a border. */}
-      {bevelled && <BevelFace />}
+      {shape === 'bevel' && <BevelFace />}
       {label}
     </UnstyledButton>
   );
@@ -176,6 +181,7 @@ const ElementCard = memo(function ElementCard({
       data-kind={element.kind}
       data-pattern={element.pattern}
       data-state={holds ? state : undefined}
+      data-shape={frameShape}
       // What a design does to it: an edge in the change's colour, and a
       // removed one faded (exploration.module.css).
       data-change={change}
@@ -204,6 +210,13 @@ const ElementCard = memo(function ElementCard({
               meets the card wherever the line between them crosses its
               border (shared/ui/diagram-canvas/floating-edge.tsx). */}
       <HiddenHandle type="target" position={Position.Top} />
+      {/* A bevelled frame's face and edge, under all it holds. */}
+      {frameShape !== undefined && (
+        <BevelFrame
+          width={width ?? data.placed.width}
+          height={height ?? data.placed.height}
+        />
+      )}
       {/* A frame is taken by its top, where its name is: the rest is
               room for what it holds. */}
       {holds ? (

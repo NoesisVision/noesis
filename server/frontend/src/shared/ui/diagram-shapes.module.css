@@ -128,6 +128,27 @@
   }
 }
 
+/*
+ * A bevelled frame: its face and edge one polygon under what it holds, in
+ * the frame's own colours — a building block's ground and edge unless the
+ * diagram gives it others (`--shape-fill`, `--shape-edge`).
+ */
+.bevelFrame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  overflow: visible;
+  pointer-events: none;
+
+  & polygon {
+    fill: var(--shape-fill, var(--noesis-diagram-block));
+    stroke: var(--shape-edge, var(--noesis-diagram-block-border));
+    stroke-width: 1;
+    transition: stroke 0.15s ease;
+  }
+}
+
 .bevelRing {
   position: absolute;
   top: calc(-1px * var(--ring-out));
