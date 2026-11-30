@@ -38,7 +38,10 @@ import {
   selectionInBox,
 } from '#/shared/ui/diagram-canvas/canvas-selection.ts';
 import { centreOn, DOCK_ROOM } from '#/shared/ui/diagram-canvas/centre-on.ts';
-import { DetailsDock } from '#/shared/ui/diagram-canvas/details-dock.tsx';
+import {
+  DetailsDock,
+  useDetailsFold,
+} from '#/shared/ui/diagram-canvas/details-dock.tsx';
 import { FIT } from '#/shared/ui/diagram-canvas/fit.ts';
 import { FloatingEdgeView } from '#/shared/ui/diagram-canvas/floating-edge.tsx';
 import type { Rect } from '#/shared/ui/diagram-canvas/geometry.ts';
@@ -476,9 +479,6 @@ export function ExplorationView({
     setSelection((held) => selectionAfterClick(held, id, adding));
   }, []);
   const letGo = useCallback(() => setSelection([]), []);
-  // The panel a lone card is read in, minimized: it shrinks into its corner,
-  // where a button opens it again. Kept so as the hand changes.
-  const [folded, setFolded] = useState(false);
   const readAlone = useCallback((id: string) => setSelection([id]), []);
   // A link in the details panel: read alone and, drawn, in the middle of
   // the canvas, as on every diagram.
@@ -540,6 +540,9 @@ export function ExplorationView({
         : null,
     [exploration, selection, selected],
   );
+  // The panel a lone card is read in, minimized: it shrinks into its corner,
+  // where a button opens it again, as does another card taken in hand.
+  const { folded, fold, unfold } = useDetailsFold(inHand?.id ?? null);
   const drawn = useMemo(
     () => new Set(graph.elements.map(({ id }) => id)),
     [graph],
@@ -972,11 +975,7 @@ export function ExplorationView({
   const selectionPanel = useMemo(
     () =>
       inHand === null ? null : (
-        <DetailsDock
-          folded={folded}
-          onUnfold={() => setFolded(false)}
-          subject={inHand.name}
-        >
+        <DetailsDock folded={folded} onUnfold={unfold} subject={inHand.name}>
           <InHandPanel
             key={inHand.id}
             id={inHand.id}
@@ -985,11 +984,11 @@ export function ExplorationView({
             eyebrow={kindWordOf(inHand)}
             title={inHand.name}
             onSelectElement={readFromPanel}
-            onMinimize={() => setFolded(true)}
+            onMinimize={fold}
           />
         </DetailsDock>
       ),
-    [inHand, document, design, readFromPanel, folded],
+    [inHand, document, design, readFromPanel, folded, fold, unfold],
   );
   const addAll = useCallback(() => {
     const all = exploration.elements.map(({ id }) => id);

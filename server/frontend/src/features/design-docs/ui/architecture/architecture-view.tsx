@@ -6,7 +6,10 @@ import {
 } from '#/features/design-docs/ui/model-tree/outline-tree.ts';
 import { useFollowingTree } from '#/features/design-docs/ui/model-tree/use-following-tree.ts';
 import { byIdOf } from '#/shared/collections.ts';
-import { DetailsDock } from '#/shared/ui/diagram-canvas/details-dock.tsx';
+import {
+  DetailsDock,
+  useDetailsFold,
+} from '#/shared/ui/diagram-canvas/details-dock.tsx';
 import {
   architectureTreeOf,
   defaultArchitectureExpansion,
@@ -129,8 +132,10 @@ export function ArchitectureView({
   );
   const focus = useMemo(() => focusOf(subject, drawn.nodes), [subject, drawn]);
   // The details minimized: shrunk into their corner, where a button opens
-  // them again. Kept so as the selection changes.
-  const [folded, setFolded] = useState(false);
+  // them again, as does another selection.
+  const { folded, fold, unfold } = useDetailsFold(
+    subject === null ? null : addressed,
+  );
   // A link in the details: its element read, and — drawn — brought to the
   // middle of the canvas, as on every diagram.
   const [centred, setCentred] = useState<{ id: string } | null>(null);
@@ -153,7 +158,7 @@ export function ArchitectureView({
           onSelectElement: selectFromDetails,
           // No close button: the selection is let go of on the canvas, by a
           // click on it or Escape, as on the exploration.
-          onMinimize: () => setFolded(true),
+          onMinimize: fold,
           glance: true,
         };
   return (
@@ -178,7 +183,7 @@ export function ArchitectureView({
               details === null ? null : (
                 <DetailsDock
                   folded={folded}
-                  onUnfold={() => setFolded(false)}
+                  onUnfold={unfold}
                   subject={subjectTitleOf(details)}
                 >
                   <ArchitectureDetails {...details} />

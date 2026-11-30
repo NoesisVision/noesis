@@ -132,12 +132,12 @@ be minimized. Build it from `DetailsDock`
 never a bare `<Panel>` of its own:
 
 ```tsx
-const [folded, setFolded] = useState(false); // kept as the selection changes
+const { folded, fold, unfold } = useDetailsFold(selectedId); // opens again on another selection
 …
 <ReactFlow …>
   {selected !== null && (
-    <DetailsDock folded={folded} onUnfold={() => setFolded(false)} subject={name}>
-      <DetailsPanel … onMinimize={() => setFolded(true)}>…</DetailsPanel>
+    <DetailsDock folded={folded} onUnfold={unfold} subject={name}>
+      <DetailsPanel … onMinimize={fold}>…</DetailsPanel>
     </DetailsDock>
   )}
 </ReactFlow>
@@ -148,8 +148,9 @@ which wrap it) given `onMinimize` — that is what puts the minimize button in i
 header. The dock supplies the rest: the 360px panel with its own scroll
 (`nowheel nopan`), the corner button it shrinks into, named "Show the details
 of …", and the animation between the two. The folded state lives with the
-canvas's selection, outside the dock, so it survives one selection giving way
-to the next.
+canvas's selection, outside the dock: `useDetailsFold` keeps it while the same
+thing is selected and opens the panel again when another is, since the reader
+picked it to read.
 
 What the panel says is built from the model's own section pieces, whatever is
 selected — an element, a check, a need, a placeholder: a part under a title is
