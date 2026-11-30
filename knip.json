@@ -3,7 +3,9 @@
   // .design-sync/ holds the Claude Design sync inputs: previews import a
   // stand-in package only the converter resolves, and overrides/ is a
   // vendored copy of the converter's own code.
-  "ignore": ["server/frontend/.design-sync/**"],
+  // examples/ holds sample repositories with their own dependencies and
+  // checks; none is a workspace of this monorepo.
+  "ignore": ["server/frontend/.design-sync/**", "examples/**"],
   // `bun check` (the type checker) and `bun fmt` (the formatter) are Bun
   // subcommands knip does not know, so it reads `check` and `fmt` in the
   // scripts as binaries nothing installs.

@@ -1,0 +1,5 @@
+{
+  "parser": { "language": "typescript" },
+  "namespacePartsToSkip": ["claims-ts.src.backend", "core", "domain", "application"],
+  "namespacesToExclude": []
+}

@@ -1,0 +1,32 @@
+{
+  "name": "claims-ts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Leave requests of a small company: a sample TypeScript repository for the Noesis TypeScript parser.",
+  "scripts": {
+    "dev": "bun --hot src/backend/main.ts",
+    "start": "bun src/backend/main.ts",
+    "check-types": "tsc --noEmit",
+    "test": "bun run test:blocks && bun run test:handler && bun run test:http && bun run test:ui",
+    "test:blocks": "bun test test/blocks",
+    "test:handler": "LAYER=handler bun test test/steps test/processes",
+    "test:http": "LAYER=http bun test test/steps test/processes",
+    "test:ui": "LAYER=ui bun test test/steps test/processes"
+  },
+  "dependencies": {
+    "hono": "^4.12.28",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@happy-dom/global-registrator": "^20.0.0",
+    "@testing-library/dom": "^10.4.0",
+    "@testing-library/react": "^16.3.0",
+    "@types/bun": "^1.2.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,6 +1,9 @@
 # Examples
 
-Three sample repositories, each with a knowledge graph under `.noesis/`. The
+Three sample repositories, each with a knowledge graph under `.noesis/`, and
+a fourth, `claims-ts`, that is code and tests for the TypeScript parser to
+read once it exists (its own README says what is in it; `bun install` and
+`bun run test` inside it, apart from this monorepo). The
 two `discounts-*` ones have their code annotated for the Noesis parsers, the
 material the loop tests of 2026 ran on; `qdoc-java` has no code yet, only the
 requirements its design starts from. They are plain copies, not git

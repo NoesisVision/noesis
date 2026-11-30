@@ -1,0 +1,7 @@
+[install]
+# The same delay the monorepo's bunfig waits: nothing published in the last 3 days.
+minimumReleaseAge = 259200
+
+[test]
+# A DOM for the ui layer's driver; the other layers do not touch it.
+preload = ["./test/support/dom.ts"]

@@ -1,0 +1,190 @@
+# claims-ts
+
+Leave requests of a small company: an employee asks for days off, the
+employer accepts, rejects or sends the request back, and the employee
+corrects or withdraws it. A sample repository for the Noesis TypeScript
+parser (`docs/plans/code-model-typescript-parser.md`), cut down from the
+leave request process of e-nurt. It has a backend, a page, one store in
+memory and no integration with anything outside.
+
+The parser does not exist yet, so nothing scans this repository today:
+`.noesis/settings.json` names a `typescript` parser the service does not
+know. What is here is the code and the tests the parser is to read.
+
+## Running it
+
+```sh
+bun install
+bun run dev      # http://localhost:3000, reloading; PORT=… for another port
+```
+
+Sign in by choosing who you are, at the top of the page: Anna or Piotr, the
+employees, or Marta, the employer. There is no password and no identity
+provider: the page sends the name in an `x-user` header and the backend
+takes it at its word. Everything is forgotten when the process ends.
+
+```sh
+bun run check-types
+bun run test          # the block specs, then the step and process specs at every layer
+bun run test:handler  # one layer: handler, http or ui
+```
+
+## Layout
+
+| Path                                | What it is                                                                                   |
+| ----------------------------------- | -------------------------------------------------------------------------------------------- |
+| `src/backend/core/<module>/domain`  | the model as classes that carry their rules as methods, and the ports                        |
+| `src/backend/core/shared`         | what every module may use: `Handler`, `Clock`, the errors, `DateRangeVO` and its input schema |
+| `src/backend/core/*/application`    | the use cases: a command's zod schema, one handler alias and one factory a file             |
+| `src/backend/adapters/in/api`       | the HTTP API (Hono) and the fake sign-in                                                     |
+| `src/backend/adapters/out/memory`   | the store and the people, in memory                                                          |
+| `src/backend/boot`, `main.ts`       | the wiring, and the server that also serves the page                                         |
+| `src/ui`                            | the page (React), which talks to the API alone                                               |
+| `test`                              | below                                                                                        |
+
+## What the parser is to find
+
+`@noesis` tags stand on classes and types, never on a command's schema value.
+A domain class's name ends in its kind: `VO` for a value object, `Aggregate`
+for an aggregate, `Entity` for an entity (none yet: the one entity each
+aggregate has is its root). A domain service has no suffix:
+
+| Tag                            | On                                                                              |
+| ------------------------------ | ------------------------------------------------------------------------------- |
+| `aggregate`                    | `LeaveRequestAggregate`, `PersonAggregate`                                      |
+| `valueObject`                  | `DateRangeVO`, `RequestDraftVO`, `DecisionVO`, `LeaveAllowanceVO`, `RequestIdVO`, `PersonIdVO`, `RequestEventVO`, `PrincipalVO` |
+| `domainService`                | `LeavePolicy`                                                                   |
+| `command`, `query`             | the input of each handler: a command's type inferred from its schema (`FileRequestCommand` from `FileRequestCommandSchema`), a query's an interface (`ListOwnRequestsQuery`) |
+| `applicationService`           | each handler alias (`FileRequestHandler = Handler<FileRequestCommand, LeaveRequestSnapshot>`)  |
+| `repository`                   | `RequestsRepository`, `PeopleDirectory`                                         |
+| `outAdapter`                   | `InMemoryRequestsRepository`, `FixedPeopleDirectory`                            |
+| `inAdapter Leave requests API` | `ApiDeps`, beside `createApi`                                                   |
+
+A use case is the `handle` of its alias: `FileRequestHandler.handle`. A
+domain class's behaviors are its methods, static ones among them:
+`DateRangeVO.workingDays`, `LeaveRequestAggregate.file`, `LeaveRequestAggregate.decide`,
+`RequestDraftVO.assess`, `LeaveAllowanceVO.of`, `LeavePolicy.admit`.
+
+The domain uses no zod. Zod checks the commands alone, where they come in:
+the API puts a command's input together from the body and the path, and
+parses it with the command's schema. A schema holds what comes from outside
+and nothing else; who sends the command is no input, so the API adds them
+after parsing, and a command's type is its schema's plus them
+(`z.infer<typeof FileRequestCommandSchema> & { principal: PrincipalVO }`).
+The principal is what the sign-in makes of a person (`asPrincipal`): their
+id and their role, which is all a use case checks (`ensureEmployee`,
+`ensureEmployer`).
+A command carries plain data (`id` a string, `period` two days), and the
+handler turns it into the domain's values (`RequestIdVO.of`, `DateRangeVO.of`).
+What leaves the domain, to the API or the store, is a class's snapshot:
+plain data (`LeaveRequestSnapshot`). A handler returns the snapshot, never
+the aggregate, so an in adapter holds no object it could act on behind the
+use case's back; the page reads it, and the store restores a request from
+it (`LeaveRequestAggregate.restore`).
+
+## The tests: a spec, and a layer
+
+Three kinds of test, told apart by their file names.
+
+| Kind     | Files                         | Tests                                                             |
+| -------- | ----------------------------- | ----------------------------------------------------------------- |
+| block    | `test/blocks/*.block.spec.ts` | one building block on its own: a value, the aggregate, an adapter |
+| step     | `test/steps/*.step.spec.ts`   | one interaction with one handler                                  |
+| process  | `test/processes/*.process.spec.ts` | several interactions someone makes in an order they choose   |
+
+A block or a step spec says the behavior, the rule and the rule's kind with
+its suites, and tags nothing:
+
+```ts
+describe('FileRequestHandler.handle', () => {
+  describe('validation: a request stays within the yearly allowance', () => {
+    it('refuses more days than are left', async () => {
+      const filed = await When('Anna files the whole of April and May', () =>
+        app.file(anna, TWO_MONTHS),
+      );
+
+      Then('it is refused for exceeding what she has left', () => {
+        expect(filed).toEqual(refused('allowance_exceeded'));
+      });
+    });
+  });
+});
+```
+
+A process spec names who performs it, and each `When` is one step:
+
+```ts
+/**
+ * An employee asks for days off, and the employer grants them.
+ * @noesis actor Employee
+ * @noesis actor Employer
+ */
+it('take a vacation', async () => { … });
+```
+
+**The spec says what, a driver says how.** Step and process specs are
+written against one contract, `test/dsl/leave-requests.ts`, in the words of
+the domain: `app.file(anna, period)`, `app.decide(marta, id, decision)`.
+Each of its methods is one interaction and names the behavior it reaches,
+once, for every spec and every layer:
+
+```ts
+export interface LeaveRequests {
+  /** @noesis invokes FileRequestHandler.handle */
+  file(as: PersonAggregate, period: DateRangeInput): Promise<Outcome<RequestView>>;
+  …
+}
+```
+
+Three drivers carry the contract out (`test/drivers`), and `LAYER` picks one
+for a run; no spec says which:
+
+| `LAYER`   | Driver              | An interaction is                                                |
+| --------- | ------------------- | ---------------------------------------------------------------- |
+| `handler` | `handler-driver.ts` | a call of the handler's `handle`                                 |
+| `http`    | `http-driver.ts`    | a request to the API, the user in its header                     |
+| `ui`      | `ui-driver.tsx`     | what the person does on the page, rendered into a DOM (happy-dom), and what the page then shows |
+
+The ui driver does not touch the DOM itself. It speaks to page objects
+(`test/drivers/pages`): `LeaveRequestsPage` for the page, `RequestForm` and
+`RequestRow` for its parts. They know where things are on the page and how
+a person works them; the driver knows the contract. A label or a selector
+that changes is changed in one page object.
+
+All three run on the same backend in memory, at a clock stopped on Monday
+2 March 2026.
+
+An interaction ends in an `Outcome`: it went through, or it was refused,
+with the codes of the rules the request broke. A refusal with no code means
+the act was not open to that person or did not fit the state of things. The
+layers say that differently (an error, a 403 or a 409, a button that is not
+there), and the contract does not tell them apart: what only one layer shows
+is not in a spec every layer runs. Those rules are block specs of the
+adapter that has them, as `test/blocks/api.block.spec.ts` is of the API's
+statuses.
+
+## What is here on purpose
+
+Cases the parser and the builder have to meet, each small:
+
+- handlers as object literals returned under an alias of `Handler<In, Out>`;
+- command types inferred from zod schemas, the schema a value of another
+  name (`FileRequestCommandSchema`, `FileRequestCommand`), commands
+  extending an untagged base schema (`ExistingRequestCommandSchema`), one of
+  them with another schema's shape (`DecideRequestCommandSchema`) and one
+  the base itself (`WithdrawRequestCommandSchema`);
+- classes with static factories (`RequestIdVO.mint`, `LeaveRequestAggregate.file`),
+  private `#` state read through getters (`LeaveRequestAggregate.status`), a private
+  method (`#move`), and a behavior that calls another class's
+  (`LeaveRequestAggregate.file` calls `LeavePolicy.admit`, the domain
+  service handed to it, which calls `RequestDraftVO.assess`);
+- a file of functions with no type at all (`clock.ts`), which are no
+  behaviors: `dayOf` is called from inside one (`LeaveRequestAggregate.file`);
+- a class that `implements` a tagged interface;
+- an in adapter written as a function (`createApi`) beside its `ApiDeps`;
+- `#backend/*`, `#ui/*` and `#test/*` path aliases, and `.ts` in every import;
+- a process of one step, a process by two actors, and a process that
+  reaches one behavior at two steps (`correct a request the employer sent
+  back` decides twice);
+- steps whose text is always a literal, and `Given` and `Then` bodies that
+  call the contract too, which are no steps of a process.
