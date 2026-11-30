@@ -15,6 +15,11 @@
     var(--mantine-color-white),
     var(--mantine-color-dark-7)
   );
+  --rule-edge: light-dark(
+    var(--mantine-color-gray-2),
+    var(--mantine-color-dark-4)
+  );
+  --rule-title-size: 15px;
 
   position: relative;
   display: grid;
@@ -25,8 +30,32 @@
   background: var(--rule-card);
   box-shadow:
     0 1px 3px rgba(16, 24, 40, 0.06),
-    0 0 0 1px
-      light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
+    0 0 0 1px var(--rule-edge);
+}
+
+/*
+ * A rule the design adds, changes or removes is edged in that change's
+ * colour, as a changed card on the diagrams is (theme.ts): its badge on the
+ * edge says which in a word.
+ */
+.card[data-change] {
+  --rule-edge: color-mix(
+    in srgb,
+    var(--change) var(--noesis-diagram-change-edge),
+    light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4))
+  );
+}
+
+.card[data-change='added'] {
+  --change: var(--noesis-diagram-change-added);
+}
+
+.card[data-change='modified'] {
+  --change: var(--noesis-diagram-change-modified);
+}
+
+.card[data-change='removed'] {
+  --change: var(--noesis-diagram-change-removed);
 }
 
 .mark {
@@ -47,10 +76,13 @@
   min-width: 0;
 }
 
-/* One line: a long name wraps in its own room, the buttons stay at the end. */
+/*
+ * One line: a long name wraps in its own room, the buttons stay at the end,
+ * level with its first line.
+ */
 .head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--mantine-spacing-xs);
 
   & > :first-child {
@@ -90,14 +122,18 @@
   }
 }
 
-/* A rule's own buttons, at the end of its head. */
+/*
+ * A rule's own buttons, at the end of its head: as tall as an action icon
+ * (28px), centred on the name's first line.
+ */
 .actions {
+  margin-block-start: calc((var(--rule-title-size) * 1.35 - 28px) / 2);
   margin-inline-start: auto;
 }
 
 /* Named with the card, to win over the reset of a button written in place. */
 .card .title {
-  font-size: 15px;
+  font-size: var(--rule-title-size);
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -199,8 +235,8 @@
 }
 
 /* Read at a glance, over a card: the name a size down. */
-[data-glance] .card .title {
-  font-size: var(--mantine-font-size-sm);
+[data-glance] .card {
+  --rule-title-size: var(--mantine-font-size-sm);
 }
 
 /*
@@ -214,14 +250,5 @@
 
   .mark {
     display: none;
-  }
-
-  .head {
-    align-items: flex-start;
-  }
-
-  /* Their size less their own padding: the icons' tops on the name's. */
-  .actions {
-    margin-block-start: -4px;
   }
 }
