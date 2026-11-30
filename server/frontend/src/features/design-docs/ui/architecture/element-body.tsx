@@ -9,6 +9,9 @@ import {
 } from '../element-details/body/scenario-column.tsx';
 import { ScenarioFocusProvider } from '../element-details/body/scenario-focus.tsx';
 import { scenariosOf } from '../element-details/body/scenarios-of.ts';
+import { NoteSection } from '../element-details/body/sections/note-section.tsx';
+import { ownerOfScenarios } from '../element-details/element-detail.tsx';
+import { useNewScenarioOwner } from '../unit-editor/new-buttons.tsx';
 import classes from './architecture-details.module.css';
 
 /**
@@ -30,16 +33,34 @@ export function ElementBody({
   const node =
     modelTree.byPath.get(id) ??
     modelTree.nodes.find(({ elementId }) => elementId === id);
+  const owner = node === undefined ? undefined : ownerOfScenarios(node);
+  // Shown with none yet where one can be added, as the Model view does.
+  const addable = useNewScenarioOwner(owner) !== null;
   if (node === undefined) return null;
   const scenarios = scenariosOf(node, doc);
+  const sections = bodySections(node, doc, modelTree);
+  const shown = scenarios.length > 0 || addable;
   return (
     // Keyed, so every scenario is folded again on another element.
     <ScenarioFocusProvider key={id} scenarios={scenarios}>
-      <Stack gap="xl">{bodySections(node, doc, modelTree)}</Stack>
+      <Stack gap="xl">
+        {sections.length > 0 || shown ? (
+          sections
+        ) : (
+          // Said, so an empty element does not read as a panel gone wrong.
+          <NoteSection>
+            Nothing in it yet: no properties, behaviors or rules.
+          </NoteSection>
+        )}
+      </Stack>
       {/* Under the sections: the pane is too narrow for a column beside them. */}
-      {scenarios.length > 0 && (
+      {shown && (
         <Box mx="-md" className={classes.scenarios}>
-          <ScenarioColumn scenarios={scenarios} id={SCENARIO_COLUMN_ID} />
+          <ScenarioColumn
+            scenarios={scenarios}
+            id={SCENARIO_COLUMN_ID}
+            owner={owner}
+          />
         </Box>
       )}
     </ScenarioFocusProvider>

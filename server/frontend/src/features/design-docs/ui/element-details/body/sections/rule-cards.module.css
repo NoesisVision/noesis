@@ -11,19 +11,51 @@
 
 /* A white card, softly rounded and only just lifted off the panel. */
 .card {
+  --rule-card: light-dark(
+    var(--mantine-color-white),
+    var(--mantine-color-dark-7)
+  );
+  --rule-edge: light-dark(
+    var(--mantine-color-gray-2),
+    var(--mantine-color-dark-4)
+  );
+  --rule-title-size: 15px;
+
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 12px;
   padding: 18px 20px;
   border-radius: 16px;
-  background: light-dark(
-    var(--mantine-color-white),
-    var(--mantine-color-dark-7)
-  );
+  background: var(--rule-card);
   box-shadow:
     0 1px 3px rgba(16, 24, 40, 0.06),
-    0 0 0 1px
-      light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
+    0 0 0 1px var(--rule-edge);
+}
+
+/*
+ * A rule the design adds, changes or removes is edged in that change's
+ * colour, as a changed card on the diagrams is (theme.ts): its badge on the
+ * edge says which in a word.
+ */
+.card[data-change] {
+  --rule-edge: color-mix(
+    in srgb,
+    var(--change) var(--noesis-diagram-change-edge),
+    light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4))
+  );
+}
+
+.card[data-change='added'] {
+  --change: var(--noesis-diagram-change-added);
+}
+
+.card[data-change='modified'] {
+  --change: var(--noesis-diagram-change-modified);
+}
+
+.card[data-change='removed'] {
+  --change: var(--noesis-diagram-change-removed);
 }
 
 .mark {
@@ -44,10 +76,13 @@
   min-width: 0;
 }
 
-/* One line: a long name wraps in its own room, the buttons stay at the end. */
+/*
+ * One line: a long name wraps in its own room, the buttons stay at the end,
+ * level with its first line.
+ */
 .head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--mantine-spacing-xs);
 
   & > :first-child {
@@ -59,29 +94,46 @@
   }
 }
 
-/* The name in running text, the badge after its last word wherever that falls. */
+/* The name, in running text. */
 .titleLine {
   flex: 1;
 
   & > :first-child {
     display: inline;
   }
+}
 
-  & > :last-child {
-    display: inline-flex;
-    margin-inline-start: var(--mantine-spacing-xs);
-    vertical-align: 0.15em;
+/*
+ * What the design does to the rule: its badge centred on the card's top
+ * edge, at the right, just past the rounding of the corner. Backed by the
+ * card's own colour, so the edge does not run through the light badge.
+ */
+.change {
+  position: absolute;
+  top: 0;
+  right: 16px;
+  display: flex;
+  border-radius: 1000px;
+  background: var(--rule-card);
+  transform: translateY(-50%);
+
+  &:empty {
+    display: none;
   }
 }
 
-/* A rule's own buttons, at the end of its head. */
+/*
+ * A rule's own buttons, at the end of its head: as tall as an action icon
+ * (28px), centred on the name's first line.
+ */
 .actions {
+  margin-block-start: calc((var(--rule-title-size) * 1.35 - 28px) / 2);
   margin-inline-start: auto;
 }
 
 /* Named with the card, to win over the reset of a button written in place. */
 .card .title {
-  font-size: 15px;
+  font-size: var(--rule-title-size);
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -183,14 +235,13 @@
 }
 
 /* Read at a glance, over a card: the name a size down. */
-[data-glance] .card .title {
-  font-size: var(--mantine-font-size-sm);
+[data-glance] .card {
+  --rule-title-size: var(--mantine-font-size-sm);
 }
 
 /*
  * Narrow, as on the canvas: no mark, the body the card's whole width; the
- * buttons under the name, and the badge after it, or under it, with no gap
- * of its own before it.
+ * buttons still at the name's right, level with its first line.
  */
 @container (max-width: 30rem) {
   .card {
@@ -199,25 +250,5 @@
 
   .mark {
     display: none;
-  }
-
-  .head {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .titleLine {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px var(--mantine-spacing-xs);
-
-    & > :last-child {
-      margin-inline-start: 0;
-    }
-  }
-
-  .actions {
-    margin-inline-start: 0;
   }
 }

@@ -9,15 +9,43 @@
 }
 
 .behavior {
+  --behavior-card: light-dark(
+    var(--mantine-color-gray-0),
+    var(--mantine-color-dark-6)
+  );
+
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
   padding: 14px 16px;
   border-radius: 14px;
-  background-color: light-dark(
-    var(--mantine-color-gray-0),
-    var(--mantine-color-dark-6)
-  );
+  background-color: var(--behavior-card);
+}
+
+/*
+ * A behavior the design adds, changes or removes is edged in that change's
+ * colour, as a rule's card is (rule-cards.module.css).
+ */
+.behavior[data-change] {
+  box-shadow: 0 0 0 1px
+    color-mix(
+      in srgb,
+      var(--change) var(--noesis-diagram-change-edge),
+      light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4))
+    );
+}
+
+.behavior[data-change='added'] {
+  --change: var(--noesis-diagram-change-added);
+}
+
+.behavior[data-change='modified'] {
+  --change: var(--noesis-diagram-change-modified);
+}
+
+.behavior[data-change='removed'] {
+  --change: var(--noesis-diagram-change-removed);
 }
 
 /* The icon and the signature side by side, never one over the other. */
@@ -49,6 +77,25 @@
   }
 }
 
+/*
+ * What the design does to it: its badge centred on the card's top edge, at
+ * the right, just past the rounding of the corner, as a rule's is. Backed by
+ * the card's colour, so the edge does not run through the light badge.
+ */
+.change {
+  position: absolute;
+  top: 0;
+  right: 14px;
+  display: flex;
+  border-radius: 1000px;
+  background: var(--behavior-card);
+  transform: translateY(-50%);
+
+  &:empty {
+    display: none;
+  }
+}
+
 .code {
   display: flex;
   flex-wrap: wrap;
@@ -65,6 +112,56 @@
 .alone .code {
   min-height: 0;
   padding-top: 0;
+}
+
+/* A block's state: a field to a line, as its card on the diagram has it. */
+.state {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.field {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * A slot's type as its card's badge writes it (slot-badges.module.css): bold,
+ * in its relation's word colour, underlined in its line's — an input's, an
+ * output's, the state's (relationEdges in theme.ts). Named with the
+ * signature, to win over the reset a linked type's button gets.
+ */
+.code .slotType {
+  --slot-line: var(--noesis-diagram-edge-state);
+  --slot-word: var(--noesis-diagram-edge-state-word);
+  --cardinality-mark-ink: var(--slot-word);
+
+  font: inherit;
+  font-weight: 650;
+  color: var(--slot-word);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--slot-line) 50%, transparent);
+  text-underline-offset: 3px;
+
+  &[data-relation='input'] {
+    --slot-line: var(--noesis-diagram-edge-input);
+    --slot-word: var(--noesis-diagram-edge-input-word);
+  }
+
+  &[data-relation='output'] {
+    --slot-line: var(--noesis-diagram-edge-output);
+    --slot-word: var(--noesis-diagram-edge-output-word);
+  }
+
+  &[data-link]:hover {
+    text-decoration-color: currentColor;
+  }
+
+  &[data-link]:focus-visible {
+    outline: var(--noesis-focus-ring);
+    outline-offset: 2px;
+    border-radius: var(--mantine-radius-xs);
+  }
 }
 
 /* What it takes and gives, wrapping inside itself once it fills a line. */
@@ -101,22 +198,6 @@
 
 .punctuation {
   color: var(--mantine-color-dimmed);
-}
-
-/* Named with the signature, to win over the reset a linked type's button gets. */
-.code .output {
-  font: inherit;
-  color: var(--mantine-color-anchor);
-
-  &[data-link]:hover {
-    text-decoration: underline;
-  }
-
-  &[data-link]:focus-visible {
-    outline: var(--noesis-focus-ring);
-    outline-offset: 2px;
-    border-radius: var(--mantine-radius-xs);
-  }
 }
 
 .definition {

@@ -24,6 +24,7 @@ import { useUnitEditing } from '../../../unit-editor/unit-editing.ts';
 import { useWritableUnit } from '../../../unit-editor/writable-unit.ts';
 import { ChangeBadge } from '../../change-badge.tsx';
 import type { ChangeListItem } from '../../change-list-items.ts';
+import { useChangeMarks } from '../../change-marks-context.ts';
 import { useDesignDocument } from '../../design-document-context.ts';
 import { useElementNavigation } from '../../element-navigation.ts';
 import { ListTooltip } from '../../element-tooltip.tsx';
@@ -106,14 +107,20 @@ function RuleCard({
   const kind = [designed?.kind];
   const whole = [designed?.name];
   const removed = change === 'removed' || undefined;
+  // Its edge in the colour of what the design does to it, as its badge is.
+  const marked = useChangeMarks() && change !== 'unchanged';
   return (
-    <li className={classes.card}>
+    <li className={classes.card} data-change={marked ? change : undefined}>
+      {/* What the design does to it, on the card's edge at its top right. */}
+      <span className={classes.change}>
+        <ChangeBadge change={change} inline />
+      </span>
       <span className={classes.mark} aria-hidden="true">
         <IconScale size={18} />
       </span>
       <div className={classes.body}>
         <div className={classes.head}>
-          {/* The name and its badge together; the buttons keep the end. */}
+          {/* The name; the buttons keep the end. */}
           <span className={classes.titleLine}>
             {path !== null && has(path) ? (
               <WrittenBy fields={whole}>
@@ -142,7 +149,6 @@ function RuleCard({
                 </span>
               </WrittenBy>
             )}
-            <ChangeBadge change={change} inline />
           </span>
           {owner !== null && (
             <Group gap={2} wrap="nowrap" className={classes.actions}>

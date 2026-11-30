@@ -148,8 +148,7 @@ export function ownerRefOf(ref: UnitRef): UnitRef | null {
 }
 
 export type DesignDocEdit =
-  /** `first`: ahead of what the design already adds, the newest on top. */
-  | { op: 'add'; ref: UnitRef; unit: Unit; first?: boolean }
+  | { op: 'add'; ref: UnitRef; unit: Unit }
   /** `unit` may carry another key than `ref`: an added unit renamed moves, an element with what is under it. */
   | { op: 'write'; ref: UnitRef; unit: Unit }
   /** `type`: a slot's type as the model has it, for a slot whose type the design leaves unsaid. */

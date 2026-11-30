@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Grid } from '#/shared/design-system/grid.tsx';
 import type { PartOwner } from '../../../../design-doc-edit.ts';
 import type { ChangeListItem } from '../../change-list-items.ts';
-import { WritableDeclarationBox } from './writable-declaration-box.tsx';
+import { StateCard } from './behaviors-section.tsx';
 
 // Mantine asks for all five; past `md` the four columns hold.
 const BREAKPOINTS = {
@@ -36,9 +36,10 @@ export function BoxGrid({
 }
 
 /**
- * Properties as the boxes inputs and outputs are drawn with. Where the
- * design may be written, a property's name is written in place while the
- * design adds it: the model knows one it has by its name.
+ * Properties as the block's card on the diagram writes its state: a field to
+ * a line, `name: Type`. Where the design may be written, a property's name
+ * is written in place while the design adds it: the model knows one it has
+ * by its name.
  */
 export function PropertyGrid({
   items,
@@ -48,19 +49,5 @@ export function PropertyGrid({
   /** The block they are written in; none where they are only read. */
   owner?: PartOwner | null;
 }) {
-  return (
-    <BoxGrid
-      cells={items.map((item) => ({
-        key: `${item.change}:${item.label}`,
-        content: (
-          <WritableDeclarationBox
-            item={item}
-            kind="property"
-            owner={owner}
-            typePath={item.typePath}
-          />
-        ),
-      }))}
-    />
-  );
+  return <StateCard items={items} owner={owner} />;
 }

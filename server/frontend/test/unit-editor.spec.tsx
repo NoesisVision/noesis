@@ -11,6 +11,8 @@ import {
   type UnitRef,
   unitOf,
 } from '../src/features/design-docs/design-doc-edit';
+import { ElementPanel } from '../src/features/design-docs/ui/architecture/element-panel';
+import { ChangeListSection } from '../src/features/design-docs/ui/element-details/body/sections/change-list-section';
 import { PropertyGrid } from '../src/features/design-docs/ui/element-details/body/sections/property-grid';
 import { RuleCards } from '../src/features/design-docs/ui/element-details/body/sections/rule-cards';
 import {
@@ -409,5 +411,54 @@ describe('a new rule', () => {
       from: SETTLE,
       to: 'rule|pay.New rule',
     });
+  });
+
+  it('goes under the rules the behavior already has, as its button does', () => {
+    const next = applyEdit(parts, newRuleOf(parts, settle));
+    expect(ruleItems(next, SETTLE).map(({ label }) => label)).toEqual([
+      'held once',
+      'New rule',
+    ]);
+    const html = render(
+      <UnitEditingContext.Provider value={writing}>
+        <ChangeListSection
+          element={{ collection: 'behaviors', id: SETTLE }}
+          title="Rules"
+          kind="rule"
+          items={ruleItems(parts, SETTLE)}
+        />
+      </UnitEditingContext.Provider>,
+    );
+    expect(html.indexOf('held once')).toBeGreaterThan(-1);
+    expect(html.indexOf('Add rule')).toBeGreaterThan(html.indexOf('held once'));
+  });
+});
+
+describe('the details over a card, where the design is written', () => {
+  const panel = (id: string) =>
+    render(
+      <UnitEditingContext.Provider value={writing}>
+        <ElementPanel
+          id={id}
+          document={parts}
+          eyebrow="Behavior"
+          title="settle"
+          onSelectElement={noop}
+          marked
+        />
+      </UnitEditingContext.Provider>,
+    );
+
+  it('adds a scenario from the panel, as the Model view does', () => {
+    expect(panel(SETTLE)).toContain('Add scenario');
+  });
+
+  it("says what the design does to each of a block's behaviors", () => {
+    const html = panel(BLOCK);
+    const behaviors = html.slice(html.indexOf('Behaviors'));
+    // Edged in the change's colour, its badge on the edge, before its name.
+    expect(behaviors).toMatch(
+      /<li[^>]*data-change="modified"[^>]*>(?:(?!<\/li>)[\s\S])*mantine-Badge-root(?:(?!<\/li>)[\s\S])*modified(?:(?!<\/li>)[\s\S])*settle/,
+    );
   });
 });

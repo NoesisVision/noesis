@@ -39,4 +39,8 @@ describe('the details over a card', () => {
   it('says nothing of a change for a model read as it stands', () => {
     expect(headOf(panel(false))).not.toContain('mantine-Badge-root');
   });
+
+  it('says an element with nothing in it is empty, rather than showing nothing', () => {
+    expect(panel(true)).toContain('Nothing in it yet');
+  });
 });

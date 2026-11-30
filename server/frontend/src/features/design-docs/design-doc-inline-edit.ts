@@ -44,7 +44,6 @@ export function newRuleOf(
   const id = idOf(name);
   return {
     op: 'add',
-    first: true,
     ref: { kind: 'rule', id, owner },
     unit: {
       id,

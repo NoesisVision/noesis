@@ -11,11 +11,13 @@ import {
   CardinalityMark,
   type MarkedCardinality,
 } from '../../cardinality-mark.tsx';
+import { ChangeBadge } from '../../change-badge.tsx';
 import {
   type ChangeListItem,
   parameterItems,
   resultItems,
 } from '../../change-list-items.ts';
+import { useChangeMarks } from '../../change-marks-context.ts';
 import { useDesignDocument } from '../../design-document-context.ts';
 import { ElementLinkOrText } from '../../element-link-or-text.tsx';
 import type { ElementRef } from '../../element-ref.ts';
@@ -40,6 +42,7 @@ interface BehaviorsSectionProps {
  * opens its row; what it takes in full is on that row's own page.
  */
 export function BehaviorsSection({ behaviors }: BehaviorsSectionProps) {
+  const marked = useChangeMarks();
   return (
     <DetailSection
       title="Behaviors"
@@ -48,7 +51,18 @@ export function BehaviorsSection({ behaviors }: BehaviorsSectionProps) {
     >
       <ul className={classes.list}>
         {behaviors.map(({ node, behavior }) => (
-          <li key={node.path} className={classes.behavior}>
+          <li
+            key={node.path}
+            className={classes.behavior}
+            // Edged in the colour of what the design does to it, as a rule is.
+            data-change={
+              marked && node.change !== 'unchanged' ? node.change : undefined
+            }
+          >
+            {/* Its badge on the card's top edge, as a rule's card has it. */}
+            <span className={classes.change}>
+              <ChangeBadge change={node.change} inline />
+            </span>
             <div className={classes.signature}>
               <Mark node={node} />
               {/* The name never breaks; what it takes and gives moves under
@@ -141,6 +155,48 @@ export function SignatureCard({
 }
 
 /**
+ * A block's state as its card on the diagram writes it: a field to a line,
+ * `name: Type`, in monospace, in the box a behavior's signature is read in.
+ * What the design removes is struck; a field it adds is named in place.
+ */
+export function StateCard({
+  items,
+  owner = null,
+}: {
+  items: readonly ChangeListItem[];
+  /** The block, where its properties may be written; none where they are only read. */
+  owner?: PartOwner | null;
+}) {
+  return (
+    <div className={`${classes.behavior} ${classes.alone}`}>
+      <code className={`${classes.code} ${classes.state}`}>
+        {items.map((item) => (
+          <span
+            key={`${item.change}:${item.label}`}
+            className={classes.field}
+            data-removed={item.change === 'removed' || undefined}
+          >
+            <WritableDeclarationName
+              item={item}
+              kind="property"
+              owner={owner}
+              className={classes.inputName}
+            />
+            <span className={classes.punctuation}>: </span>
+            <SlotType
+              label={item.type ?? item.name ?? 'unknown'}
+              cardinality={item.cardinality}
+              path={item.typePath ?? null}
+              relation="state"
+            />
+          </span>
+        ))}
+      </code>
+    </div>
+  );
+}
+
+/**
  * `(a: A, b: B) → C`: the inputs by name and type, the output by its type's
  * last segment; each type says what it is on hover. What the design removes
  * is left out of a block's list, and struck on the behavior's own page.
@@ -180,26 +236,31 @@ function Shape({
               className={classes.inputName}
             />
             {': '}
-            <OutputType
+            <SlotType
               label={item.type ?? item.name ?? 'unknown'}
               cardinality={item.cardinality}
               path={item.path}
+              relation="input"
             />
           </span>
         </Fragment>
       ))}
       <span className={classes.punctuation}>)</span>
-      {outputs.length > 0 && (
+      <span className={classes.punctuation}> → </span>
+      {/* Nothing given back is said as code says it, as its card does. */}
+      {outputs.length === 0 ? (
+        <span className={classes.punctuation}>void</span>
+      ) : (
         <>
-          <span className={classes.punctuation}> → </span>
           {outputs.map(({ change, label, type, cardinality, path }, index) => (
             <Fragment key={`${change}:${label}`}>
               {index > 0 && <span className={classes.punctuation}>, </span>}
               <Struck removed={change === 'removed'}>
-                <OutputType
+                <SlotType
                   label={type ?? label}
                   cardinality={cardinality}
                   path={path}
+                  relation="output"
                 />
               </Struck>
             </Fragment>
@@ -222,22 +283,31 @@ function Struck({
 }
 
 /**
- * What a behavior gives back, by its type's last segment: a link to that
- * type's row when the tree has one — a building block, not a primitive.
+ * A slot's type — what a behavior takes or gives back, what a block holds —
+ * by its last segment, as its card's badge writes it: bold, in its
+ * relation's colour. A link to that type's row when the tree has one — a
+ * building block, not a primitive.
  */
-function OutputType({
+function SlotType({
   label,
   cardinality,
   path,
+  relation,
 }: {
   label: string;
+  /** Which slot it types, for its colour: an input's, an output's, the state's. */
+  relation: 'input' | 'output' | 'state';
   /** How many of the type it holds, marked after the type, when not exactly one. */
   cardinality?: MarkedCardinality | undefined;
   path: string | null;
 }) {
   return (
     <ElementTooltip name={label} hint cardinality={cardinality}>
-      <ElementLinkOrText path={path} className={classes.output}>
+      <ElementLinkOrText
+        path={path}
+        className={classes.slotType}
+        data-relation={relation}
+      >
         <QualifiedName name={label} />
         {cardinality !== undefined && (
           <CardinalityMark cardinality={cardinality} />

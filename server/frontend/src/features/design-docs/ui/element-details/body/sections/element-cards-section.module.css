@@ -1,16 +1,26 @@
 /*
  * A soft grey tile: the kind's icon in a white box, the name and what it is
- * beside it, and a dot for what the design does to it. Under the pointer it
- * is lifted off the panel, white.
+ * beside it. What the design does to it edges it in that change's colour,
+ * its badge on the edge, as a rule's card has it. Under the pointer it is
+ * lifted off the panel, white.
  */
 /*
- * A grid, so the icon and the dot centre on the name and what it is, and the
+ * A grid, so the icon centres on the name and what it is, and the
  * description runs on under them without pulling either down.
  */
 .card {
+  --element-card: light-dark(
+    var(--mantine-color-gray-0),
+    var(--mantine-color-dark-6)
+  );
+  --element-edge: light-dark(
+    var(--mantine-color-gray-2),
+    var(--mantine-color-dark-4)
+  );
+
   position: relative;
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto;
+  grid-template-columns: 32px minmax(0, 1fr);
   grid-template-rows: auto auto auto;
   align-items: start;
   column-gap: 12px;
@@ -19,23 +29,63 @@
   min-width: 0;
   padding: 10px 12px;
   border-radius: 14px;
-  background-color: light-dark(
-    var(--mantine-color-gray-0),
-    var(--mantine-color-dark-6)
-  );
+  background-color: var(--element-card);
   transition:
     background-color 0.15s ease,
     box-shadow 0.15s ease;
 
+  &[data-change] {
+    --element-edge: color-mix(
+      in srgb,
+      var(--change) var(--noesis-diagram-change-edge),
+      light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4))
+    );
+
+    box-shadow: 0 0 0 1px var(--element-edge);
+  }
+
+  &[data-change='added'] {
+    --change: var(--noesis-diagram-change-added);
+  }
+
+  &[data-change='modified'] {
+    --change: var(--noesis-diagram-change-modified);
+  }
+
+  &[data-change='removed'] {
+    --change: var(--noesis-diagram-change-removed);
+  }
+
   &[data-opens]:hover {
-    background-color: light-dark(
+    --element-card: light-dark(
       var(--mantine-color-white),
       var(--mantine-color-dark-5)
     );
+
     box-shadow:
       0 1px 3px rgba(16, 24, 40, 0.08),
-      0 0 0 1px
-        light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
+      0 0 0 1px var(--element-edge);
+  }
+}
+
+/*
+ * Its badge centred on the card's top edge, at the right, just past the
+ * rounding of the corner, as a rule's is. Backed by the card's colour, so
+ * the edge does not run through the light badge.
+ */
+.change {
+  position: absolute;
+  top: 0;
+  right: 14px;
+  z-index: 1;
+  display: flex;
+  border-radius: 1000px;
+  background: var(--element-card);
+  transform: translateY(-50%);
+  transition: background-color 0.15s ease;
+
+  &:empty {
+    display: none;
   }
 }
 
@@ -105,23 +155,12 @@
   color: var(--noesis-secondary-text);
 }
 
-/* What the design does to it, as a dot in its colour at the card's end. */
-.dot {
-  grid-column: 3;
-  grid-row: 1 / span 2;
-  align-self: center;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-}
-
 /*
- * A card under its pattern's caption says no kind: the icon and the dot then
- * centre on the name alone, which shares their row.
+ * A card under its pattern's caption says no kind: the icon then centres on
+ * the name alone, which shares its row.
  */
 .card:not(:has(.kind)) {
-  & .tile,
-  & .dot {
+  & .tile {
     grid-row: 1;
   }
 
