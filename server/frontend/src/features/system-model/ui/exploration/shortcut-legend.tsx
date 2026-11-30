@@ -8,6 +8,7 @@ import classes from './exploration.module.css';
 /** Each shortcut: its keys, either of which does it, and what it does. */
 const SHORTCUTS = [
   { keys: ['Space'], does: 'Add to the exploration' },
+  { keys: ['Ctrl F', '⌘ F'], does: 'Find an element and go to it' },
   { keys: ['Right-click'], does: 'On the empty canvas, add an element there' },
   { keys: ['Right-click'], does: 'On a card, its actions' },
   { keys: ['Double-click'], does: 'Zoom in' },

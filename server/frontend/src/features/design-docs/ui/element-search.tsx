@@ -8,7 +8,7 @@ import {
 } from 'react';
 import type {
   Ticked,
-  TreeInactive,
+  TreeNote,
   TreeToggling,
 } from '#/features/design-docs/ui/model-tree/model-tree.tsx';
 import {
@@ -59,17 +59,17 @@ export type ElementSearchProps = {
       /** Adds the element to the view — more of it, when only part is in — or removes it. */
       onShow: (id: string, shown: boolean) => void;
       onPick?: never;
-      isDrawn?: never;
+      isOnDiagram?: never;
     }
   | {
       /** The element a row stands for, clicked. */
       onPick: (id: string) => void;
       /**
-       * Whether the view draws an element already: one that is, is left
-       * out, unless something under it is not — then it shows greyed, to
-       * be opened, not picked.
+       * Whether the view draws an element already, for a search that finds
+       * it there: one that is keeps its row, says so, and is picked as any
+       * other.
        */
-      isDrawn?: (id: string) => boolean;
+      isOnDiagram?: (id: string) => boolean;
       isShown?: never;
       onShow?: never;
     }
@@ -80,41 +80,26 @@ export function ElementSearch({
   isShown,
   onShow,
   onPick,
-  isDrawn,
+  isOnDiagram,
 }: ElementSearchProps) {
-  const nodes = useMemo(() => {
-    const all = outlineOf(document).map((node) => ({
-      ...node,
-      change: 'unchanged' as const,
-    }));
-    if (isDrawn === undefined) return all;
-    // What is drawn is left out, but for the way down to what is not.
-    const children = new Map<string | null, typeof all>();
-    for (const node of all)
-      children.set(node.parentPath, [
-        ...(children.get(node.parentPath) ?? []),
-        node,
-      ]);
-    const kept = new Set<string>();
-    const keep = (node: (typeof all)[number]): boolean => {
-      const under = (children.get(node.path) ?? []).map(keep).some(Boolean);
-      const wanted =
-        under || (SHOWABLE.has(node.kind) && !isDrawn(elementOf(node)));
-      if (wanted) kept.add(node.path);
-      return wanted;
-    };
-    for (const node of children.get(null) ?? []) keep(node);
-    return all.filter(({ path }) => kept.has(path));
-  }, [document, isDrawn]);
-  const inactive = useMemo<TreeInactive | undefined>(
+  const nodes = useMemo(
     () =>
-      isDrawn === undefined
+      outlineOf(document).map((node) => ({
+        ...node,
+        change: 'unchanged' as const,
+      })),
+    [document],
+  );
+  const noted = useMemo<TreeNote | undefined>(
+    () =>
+      isOnDiagram === undefined
         ? undefined
         : {
-            is: (node) => SHOWABLE.has(node.kind) && isDrawn(elementOf(node)),
+            is: (node) =>
+              SHOWABLE.has(node.kind) && isOnDiagram(elementOf(node)),
             note: 'On the diagram',
           },
-    [isDrawn],
+    [isOnDiagram],
   );
   const [query, setQuery] = useState('');
   const tree = useRef<HTMLDivElement>(null);
@@ -144,14 +129,9 @@ export function ElementSearch({
     (path: string, source: SelectSource) => {
       if (onPick === undefined || source !== 'tree') return;
       const row = kinds.get(path);
-      if (
-        row !== undefined &&
-        SHOWABLE.has(row.kind) &&
-        isDrawn?.(row.id) !== true
-      )
-        onPick(row.id);
+      if (row !== undefined && SHOWABLE.has(row.kind)) onPick(row.id);
     },
-    [onPick, kinds, isDrawn],
+    [onPick, kinds],
   );
   const controller = useModelTree(nodes, {
     // Nothing is read here: a row is put in or taken out, or picked.
@@ -204,7 +184,7 @@ export function ElementSearch({
           empty="The model holds no elements."
           nothingFound="Nothing in the model is called that."
           toggling={toggling}
-          inactive={inactive}
+          noted={noted}
         />
       </Box>
     </Stack>

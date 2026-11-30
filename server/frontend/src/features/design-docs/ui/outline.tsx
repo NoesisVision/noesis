@@ -2,6 +2,7 @@ import {
   ModelTree,
   type TreeInactive,
   type TreeMoving,
+  type TreeNote,
   type TreeToggling,
 } from '#/features/design-docs/ui/model-tree/model-tree.tsx';
 import type { ModelTreeController } from '#/features/design-docs/ui/model-tree/use-model-tree.ts';
@@ -16,6 +17,7 @@ export function Outline({
   moving,
   toggling,
   inactive,
+  noted,
 }: {
   controller: ModelTreeController;
   /** What the tree is of, for a reader who arrives at it by keyboard. */
@@ -30,6 +32,8 @@ export function Outline({
   toggling?: TreeToggling;
   /** Rows shown but not to be picked; see the tree's own. */
   inactive?: TreeInactive;
+  /** Rows that say something beside their name, still picked; see the tree's own. */
+  noted?: TreeNote;
 }) {
   if (controller.tree.nodes.length === 0)
     return (
@@ -51,6 +55,7 @@ export function Outline({
       moving={moving}
       toggling={toggling}
       inactive={inactive}
+      noted={noted}
     />
   );
 }

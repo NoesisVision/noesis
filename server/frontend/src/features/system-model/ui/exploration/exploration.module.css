@@ -1085,12 +1085,12 @@
   pointer-events: none;
 }
 
-.quickAdd.quickAdd {
+/* What Find opens under its button: the model's tree under its filter. */
+.find.find {
   border-radius: 16px;
   display: flex;
   flex-direction: column;
-  width: min(340px, calc(100vw - 32px));
-  height: min(420px, calc(100dvh - 160px));
+  height: min(480px, calc(100dvh - 200px));
   overflow: hidden;
 }
 

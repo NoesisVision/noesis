@@ -1256,29 +1256,28 @@ it('picks from the tree without a tick box on any row', () => {
   expect(html).not.toContain('CheckboxIndicator');
 });
 
-it('leaves out what is drawn, but greys the way down to what is not', () => {
-  const drawn = new Set([
-    'module|shop',
-    'module|shop.orders',
-    'building_block|shop.orders.Order',
-    'building_block|shop.orders.Line',
-  ]);
+it('finds what is drawn as well as what is not, saying which is on the diagram', () => {
   const html = renderToStaticMarkup(
     <MantineProvider>
       <ElementSearch
         document={designOf(model)}
-        isDrawn={(id) => drawn.has(id)}
+        isOnDiagram={(id) => id === 'module|shop'}
         onPick={() => {}}
       />
     </MantineProvider>,
   );
   const row = (path: string) =>
-    html.split('<li').find((chunk) => chunk.includes(`data-path="${path}"`));
-  expect(row('building_block|shop.orders.Line')).toBeUndefined();
-  for (const path of ['module|shop', 'module|shop.orders']) {
-    expect(row(path)).toContain('aria-disabled="true"');
-    expect(row(path)).toContain('On the diagram');
-  }
+    html
+      .split('<li')
+      .find((chunk) => chunk.includes(`data-path="${path}"`))
+      ?.split('role="group"')[0];
+  const shop = row('module|shop');
+  expect(shop).toContain('On the diagram');
+  expect(shop).not.toContain('aria-disabled');
+  const orders = row('module|shop.orders');
+  expect(orders).toBeDefined();
+  expect(orders).not.toContain('On the diagram');
+  expect(orders).not.toContain('aria-disabled');
 });
 
 it('lays out the whole model under a box that filters it', () => {

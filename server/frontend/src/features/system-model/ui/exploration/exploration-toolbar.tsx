@@ -32,7 +32,7 @@ export interface Drawing {
 /*
  * How the reader draws the exploration — what is drawn is chosen in the
  * picker on the canvas, and what shows of it in the visibility panel this
- * opens: steps back and forward, how the edges run, placing everything
+ * opens: finding an element, steps back and forward, how the edges run, placing everything
  * afresh, for a design drawn among the model going back to the design
  * alone, and — at the far end — how close.
  */
@@ -48,6 +48,7 @@ export function ExplorationToolbar({
   onDrawing,
   onAutoPlace,
   onlyDesign,
+  find,
   children,
 }: {
   /** Whether there is a step to go back to, or forward to again. */
@@ -69,6 +70,8 @@ export function ExplorationToolbar({
    * on the model's own exploration; `drawn` when that is all there is.
    */
   onlyDesign?: { onShow: () => void; drawn: boolean };
+  /** Finding an element, at the row's start. */
+  find: ReactNode;
   /** The zoom controls, at the row's far end. */
   children: ReactNode;
 }) {
@@ -76,6 +79,8 @@ export function ExplorationToolbar({
     onDrawing({ ...drawing, ...change });
   return (
     <CanvasToolbar end={children}>
+      {find}
+      <ToolbarDivider />
       <ToolbarPill>
         <Tooltip label="Undo">
           <ActionIcon

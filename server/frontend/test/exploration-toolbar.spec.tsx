@@ -24,6 +24,7 @@ const toolbar = (
         onDrawing={() => {}}
         onAutoPlace={() => {}}
         onlyDesign={onlyDesign}
+        find={null}
       >
         {null}
       </ExplorationToolbar>

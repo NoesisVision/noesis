@@ -50,6 +50,10 @@ export interface TreeSnapshot {
   readonly isInactive: (path: string) => boolean;
   /** What such a row says beside its name. */
   readonly inactiveNote: string;
+  /** Whether a row says something beside its name, still to be picked. */
+  readonly isNoted: (path: string) => boolean;
+  /** What such a row says. */
+  readonly note: string;
 }
 
 export interface TreeStore {

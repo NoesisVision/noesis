@@ -66,6 +66,8 @@ export const TreeItem = memo(function TreeItem({ node }: TreeItemProps) {
   const on = useTreeState((s) => s.toggledOn(path));
   const inactive = useTreeState((s) => s.isInactive(path));
   const inactiveNote = useTreeState((s) => s.inactiveNote);
+  const noted = useTreeState((s) => s.isNoted(path));
+  const note = useTreeState((s) => s.note);
 
   /*
    * A row is dragged by its own line and dropped on another's; the item
@@ -219,6 +221,9 @@ export const TreeItem = memo(function TreeItem({ node }: TreeItemProps) {
         <span className={classes.trailing}>
           {inactive && inactiveNote !== '' && (
             <span className={classes.inactiveNote}>{inactiveNote}</span>
+          )}
+          {!inactive && noted && note !== '' && (
+            <span className={classes.inactiveNote}>{note}</span>
           )}
           {node.hasDiagram && <DiagramMark />}
         </span>
