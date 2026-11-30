@@ -20,8 +20,6 @@ export function DesignDocView() {
   const model = usePlace('node', 'q');
   // The requirements' place is kept as the model's is, under names of its own.
   const requirements = usePlace('entry', 'entryQ');
-  // So is the architecture's, where nothing in hand is a place as well.
-  const architecture = usePlace('arch', 'archQ');
 
   // Another view is a place to come back to, so switching leaves an entry
   // for Back; the element in hand stays in the address for the model. The
@@ -61,7 +59,6 @@ export function DesignDocView() {
       onOpen={onOpen}
       model={model}
       requirements={requirements}
-      architecture={architecture}
     />
   );
 }
@@ -70,10 +67,7 @@ export function DesignDocView() {
  * One view's place in the address, under the two names the view keeps it by:
  * the row in hand, and what is being looked for.
  */
-function usePlace(
-  row: 'node' | 'entry' | 'arch',
-  asked: 'q' | 'entryQ' | 'archQ',
-): ViewPlace {
+function usePlace(row: 'node' | 'entry', asked: 'q' | 'entryQ'): ViewPlace {
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const onSelect = useCallback(

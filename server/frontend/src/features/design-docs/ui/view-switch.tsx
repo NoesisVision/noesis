@@ -1,8 +1,8 @@
 import { Group } from '#/shared/design-system/group.tsx';
 import { SegmentedControl } from '#/shared/design-system/segmented-control.tsx';
-import { titleCase } from '#/shared/ui/title-case.ts';
 import {
   DESIGN_DOC_VIEW_ICONS,
+  DESIGN_DOC_VIEW_LABELS,
   DESIGN_DOC_VIEWS,
   type DesignDocViewName,
   isDesignDocView,
@@ -16,7 +16,7 @@ const VIEWS = DESIGN_DOC_VIEWS.map((value) => {
     label: (
       <Group gap={6} wrap="nowrap">
         <Icon size={16} stroke={1.6} aria-hidden />
-        {titleCase(value)}
+        {DESIGN_DOC_VIEW_LABELS[value]}
       </Group>
     ),
   };

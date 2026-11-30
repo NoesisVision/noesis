@@ -3,7 +3,6 @@ import { LoadingPanel } from '#/shared/ui/loading-panel.tsx';
 import type { DescriptionTarget } from '../design-doc-description.ts';
 import { designDocById } from '../design-docs.api.ts';
 import type { DesignDocViewName } from '../design-docs.model.ts';
-import { ArchitectureView } from './architecture/architecture-view.tsx';
 import { DesignDocOverview } from './design-doc-overview.tsx';
 import { DesignDocSurface } from './design-doc-surface.tsx';
 import { DesignDocWorkbench } from './design-doc-workbench.tsx';
@@ -16,7 +15,7 @@ import { ViewSwitch } from './view-switch.tsx';
 export interface DesignDocDetailProps {
   changeId: string;
   id: string;
-  /** Whether the document is read as its overview, a model, requirements, hexagons or explored. */
+  /** Whether the document is read as its overview, requirements, structure or explored. */
   view: DesignDocViewName;
   onView: (view: DesignDocViewName) => void;
   /** Opens the view a link in the overview names, on what it names. */
@@ -25,8 +24,6 @@ export interface DesignDocDetailProps {
   model: ViewPlace;
   /** Where the reader is in the requirements, as the address names it. */
   requirements: ViewPlace;
-  /** Where the reader is in the architecture, as the address names it. */
-  architecture: ViewPlace;
 }
 
 export function DesignDocDetail({
@@ -37,7 +34,6 @@ export function DesignDocDetail({
   onOpen,
   model,
   requirements,
-  architecture,
 }: DesignDocDetailProps) {
   const document = useQuery(designDocById(changeId, id));
   // `isSuccess` is what narrows the data; the error state throws instead of
@@ -69,8 +65,6 @@ export function DesignDocDetail({
             detail={document.data}
             {...requirements}
           />
-        ) : view === 'architecture' ? (
-          <ArchitectureView key={id} detail={document.data} {...architecture} />
         ) : view === 'exploration' ? (
           <DesignDocExploration
             key={id}

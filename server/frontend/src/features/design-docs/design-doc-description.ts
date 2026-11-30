@@ -92,9 +92,9 @@ export const readableDescription = (
 const capitalised = (text: string): string =>
   `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
-/** Where a link opens, said after its words: `opens in Model`. A link's title starts it in upper case. */
+/** Where a link opens, said after its words: `opens in Structure`. A link's title starts it in upper case. */
 export const OPENS_IN: Record<DescriptionTarget['view'], string> = {
-  model: 'opens in Model',
+  model: 'opens in Structure',
   requirements: 'opens in Requirements',
 };
 
@@ -106,7 +106,7 @@ export function linkedViews(
   const views = new Set(
     [...linksIn(markdown)].map(({ target }) => resolve(target)?.view),
   );
-  return (['model', 'requirements'] as const).filter((view) => views.has(view));
+  return (['requirements', 'model'] as const).filter((view) => views.has(view));
 }
 
 /** A place the description links to, under the words the first link to it used. */
