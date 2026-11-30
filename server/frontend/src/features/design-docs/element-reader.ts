@@ -10,5 +10,5 @@ export type { OutlineChange } from './ui/model-tree/model-outline.ts';
 export { ElementPanel } from './ui/architecture/element-panel.tsx';
 export { DesignDocumentContext } from './ui/element-details/design-document-context.ts';
 export { ElementTooltip } from './ui/element-details/element-tooltip.tsx';
-export { ElementSearch } from './ui/element-search.tsx';
+export { ElementSearch, type Listing } from './ui/element-search.tsx';
 export { KindIcon } from './ui/model-tree/kind-icon.tsx';
