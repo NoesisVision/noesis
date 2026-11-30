@@ -49,6 +49,18 @@
   }
 }
 
+/* A change's badge at the signature's end, on its first line. */
+.change {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+  padding-top: 7px;
+
+  &:empty {
+    display: none;
+  }
+}
+
 .code {
   display: flex;
   flex-wrap: wrap;

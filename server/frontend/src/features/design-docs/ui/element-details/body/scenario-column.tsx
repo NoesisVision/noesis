@@ -100,7 +100,6 @@ export function ScenarioColumn({
           </Button>
         )}
       </Group>
-      {owner !== undefined && <NewScenarioButton owner={owner} />}
       <Accordion
         multiple
         value={open}
@@ -180,6 +179,8 @@ export function ScenarioColumn({
           </Accordion.Item>
         ))}
       </Accordion>
+      {/* Under the scenarios, where the new one goes, as a new rule does. */}
+      {owner !== undefined && <NewScenarioButton owner={owner} />}
     </Box>
   );
 }

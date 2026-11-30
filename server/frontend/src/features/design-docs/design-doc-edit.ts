@@ -64,9 +64,7 @@ export function applyEdit<Doc extends DesignDocumentInput>(
       const unit = placed(doc, ref, edit.unit);
       const added = updateAt(doc, ref, (set) => ({
         ...set,
-        added: edit.first
-          ? [unit, ...(set.added ?? [])]
-          : [...(set.added ?? []), unit],
+        added: [...(set.added ?? []), unit],
       }));
       return isElement(ref.kind)
         ? contained(added, ref.id, 'added')

@@ -52,7 +52,7 @@ export function ChangeListSection({
   const qualified = kind === 'building_block';
   const sortKey = (label: string) =>
     qualified ? shortName(label).type : label;
-  // Rules read in the design's own order, the newest added on top, and a
+  // Rules read in the design's own order, the newest added last, and a
   // manual process's steps in theirs; the rest by name.
   const sorted =
     kind === 'rule' || kind === 'behavior'
@@ -71,10 +71,6 @@ export function ChangeListSection({
         <PropertyGrid items={sorted} owner={owner} />
       ) : kind === 'rule' ? (
         <Stack gap={10}>
-          {/* A rule is added under a behavior, which governs it. */}
-          {writable !== null && owner?.kind === 'behavior' && (
-            <NewRuleButton owner={owner} />
-          )}
           {sorted.length === 0 ? (
             writable === null && (
               <Text size="sm" c="dimmed">
@@ -83,6 +79,11 @@ export function ChangeListSection({
             )
           ) : (
             <RuleCards items={sorted} owner={owner} />
+          )}
+          {/* Under the rules, where the new one goes: added under a
+              behavior, which governs it. */}
+          {writable !== null && owner?.kind === 'behavior' && (
+            <NewRuleButton owner={owner} />
           )}
         </Stack>
       ) : (

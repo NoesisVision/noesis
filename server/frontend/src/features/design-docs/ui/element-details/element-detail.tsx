@@ -237,7 +237,8 @@ function designedOf(doc: DesignDocumentInput, node: OutlineNode) {
   }
 }
 
-function ownerOfScenarios(node: OutlineNode): PartOwner | undefined {
+/** The element a node's scenarios are written in; none for who only takes part. */
+export function ownerOfScenarios(node: OutlineNode): PartOwner | undefined {
   const ref = elementRefOf(node);
   return ref === null || ref.kind === 'actor' || ref.kind === 'manual_process'
     ? undefined

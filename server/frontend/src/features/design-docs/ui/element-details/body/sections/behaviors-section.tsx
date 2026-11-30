@@ -11,6 +11,7 @@ import {
   CardinalityMark,
   type MarkedCardinality,
 } from '../../cardinality-mark.tsx';
+import { ChangeBadge } from '../../change-badge.tsx';
 import {
   type ChangeListItem,
   parameterItems,
@@ -61,6 +62,10 @@ export function BehaviorsSection({ behaviors }: BehaviorsSectionProps) {
                   </span>
                 )}
               </code>
+              {/* What the design does to it, as a rule's card says it. */}
+              <span className={classes.change}>
+                <ChangeBadge change={node.change} inline />
+              </span>
             </div>
             {behavior !== null && <Definition behavior={behavior} />}
           </li>
