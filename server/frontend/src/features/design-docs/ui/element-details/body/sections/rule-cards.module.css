@@ -189,8 +189,8 @@
 
 /*
  * Narrow, as on the canvas: no mark, the body the card's whole width; the
- * buttons under the name, and the badge after it, or under it, with no gap
- * of its own before it.
+ * buttons still at the name's right, level with its first line, and the
+ * badge after the name, or under it, with no gap of its own before it.
  */
 @container (max-width: 30rem) {
   .card {
@@ -202,7 +202,6 @@
   }
 
   .head {
-    flex-direction: column;
     align-items: flex-start;
   }
 
@@ -217,7 +216,8 @@
     }
   }
 
+  /* Their size less their own padding: the icons' tops on the name's. */
   .actions {
-    margin-inline-start: 0;
+    margin-block-start: -4px;
   }
 }
