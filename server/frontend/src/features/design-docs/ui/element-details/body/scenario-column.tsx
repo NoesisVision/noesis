@@ -129,7 +129,9 @@ export function ScenarioColumn({
               (focus?.rule != null && entry.rule !== focus.rule) || undefined
             }
             // Edged in a panel in the colour of what the design does to it.
-            data-change={marked ? entry.change : undefined}
+            data-change={
+              marked && entry.change !== 'unchanged' ? entry.change : undefined
+            }
           >
             {/* The buttons sit beside the control, not in it: a button holds no other. */}
             <div className={classes.head}>

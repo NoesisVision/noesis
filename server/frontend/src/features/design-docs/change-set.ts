@@ -21,11 +21,30 @@ export const writtenIn = <Item>(
   set: ChangeSetInput<Item, unknown> | undefined,
 ): Item[] => [...(set?.added ?? []), ...(set?.modified ?? [])];
 
-/** Every item the design spells out, with what it does to it. */
+/*
+ * An item of the model carried among a design's to read it in place — the
+ * behaviors of a block the design changes that it does not name, say. It
+ * sits with what the design adds, so every reader of a set finds it, and
+ * says it is no change of the design's. A symbol, so a copy of it keeps it.
+ */
+const KEPT = Symbol('kept from the model');
+
+/** The item marked as the model's own, carried among a design's: read as unchanged. */
+export const kept = <Item extends object>(item: Item): Item => ({
+  ...item,
+  [KEPT]: true,
+});
+
+/** Whether the item is the model's own, carried among a design's (`kept`). */
+export const isKept = (item: unknown): boolean =>
+  typeof item === 'object' && item !== null && KEPT in item;
+
+/** Every item the design spells out, with what it does to it; nothing, to one it only carries. */
 export function* named<Item>(
   set: ChangeSetInput<Item, unknown> | undefined,
 ): Generator<[Item, OutlineChange]> {
-  for (const item of set?.added ?? []) yield [item, 'added'];
+  for (const item of set?.added ?? [])
+    yield [item, isKept(item) ? 'unchanged' : 'added'];
   for (const item of set?.modified ?? []) yield [item, 'modified'];
 }
 

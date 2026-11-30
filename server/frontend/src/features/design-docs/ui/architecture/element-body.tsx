@@ -23,11 +23,19 @@ export function ElementBody({
   id,
   document: doc,
   modelTree,
+  amongModel = false,
 }: {
   id: string;
   document: DesignDocumentInput;
   /** The model's own tree, which the body sections read through. */
   modelTree: OutlineTree;
+  /**
+   * Whether the document holds what the model gives the element too — a
+   * model as it stands, or a design read among it — so an element with
+   * nothing listed has nothing; else the design alone, which may only
+   * leave it unsaid.
+   */
+  amongModel?: boolean;
 }) {
   // A manual process is a row under each actor that performs it.
   const node =
@@ -47,9 +55,12 @@ export function ElementBody({
         {sections.length > 0 || shown ? (
           sections
         ) : (
-          // Said, so an empty element does not read as a panel gone wrong.
+          // Said, so an empty element does not read as a panel gone wrong:
+          // empty where the model is read too, else only left unsaid.
           <NoteSection>
-            Nothing in it yet: no properties, behaviors or rules.
+            {amongModel
+              ? 'Nothing in it: no properties, behaviors or rules.'
+              : 'The design names nothing inside it.'}
           </NoteSection>
         )}
       </Stack>

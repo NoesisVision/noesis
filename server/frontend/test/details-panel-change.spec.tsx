@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
+import { outlineOf } from '../src/features/design-docs/design-doc-outline';
+import { ElementBody } from '../src/features/design-docs/ui/architecture/element-body';
 import { ElementPanel } from '../src/features/design-docs/ui/architecture/element-panel';
 import { ChangeMarksContext } from '../src/features/design-docs/ui/element-details/change-marks-context';
+import { outlineTree } from '../src/features/design-docs/ui/model-tree/outline-tree';
 import { MantineProvider } from '../src/shared/design-system/provider';
 import { designDocFixture } from './fixtures/design-doc.fixture';
 
@@ -41,6 +44,23 @@ describe('the details over a card', () => {
   });
 
   it('says an element with nothing in it is empty, rather than showing nothing', () => {
-    expect(panel(true)).toContain('Nothing in it yet');
+    expect(panel(true)).toContain(
+      'Nothing in it: no properties, behaviors or rules.',
+    );
+  });
+
+  it('says only that the design names nothing inside it, where the design is read alone', () => {
+    const doc = designDocFixture as DesignDocumentInput;
+    const html = renderToStaticMarkup(
+      <MantineProvider>
+        <ElementBody
+          id={REFUND}
+          document={doc}
+          modelTree={outlineTree(outlineOf(doc))}
+        />
+      </MantineProvider>,
+    );
+    expect(html).toContain('The design names nothing inside it.');
+    expect(html).not.toContain('Nothing in it');
   });
 });

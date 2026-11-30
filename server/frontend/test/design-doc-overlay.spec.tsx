@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'bun:test';
+import { renderToStaticMarkup } from 'react-dom/server';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import { SystemModel } from '#backend/app/system-model/system-model.ts';
+import { outlineOf } from '../src/features/design-docs/design-doc-outline';
 import {
   opensOnOf,
   overlayOf,
+  readingOf,
 } from '../src/features/design-docs/design-doc-overlay';
+import { ElementPanel } from '../src/features/design-docs/ui/architecture/element-panel';
 import { explorationOf } from '../src/features/system-model/system-model-exploration';
+import { designOf as modelDesignOf } from '../src/features/system-model/system-model.model';
+import { MantineProvider } from '../src/shared/design-system/provider';
 import scanned from './fixtures/discounts-java.system-model.json';
 // A copy of the discounts example's weather-based discount design, over the
 // copy of its scan the other specs read.
@@ -211,5 +217,43 @@ describe('What the exploration of a design opens on', () => {
     );
     expect(picks.added.has(DISCOUNT)).toBe(true);
     expect(picks.added.has(CONDITIONS)).toBe(false);
+  });
+});
+
+describe('A design read among the model', () => {
+  const PROVIDER_OF_CONFIG =
+    'building_block|discounts.calculation.DiscountsConfigProvider';
+  const GET_CONFIG = `behavior|${PROVIDER_OF_CONFIG.split('|')[1]}.getDiscountsConfig`;
+  const overlay = overlayOf(model, design);
+  const reading = readingOf(design, modelDesignOf(overlay.model));
+  const changeOf = (id: string) =>
+    outlineOf(reading).find(({ elementId }) => elementId === id)?.change;
+
+  it('says what the design does to what it names', () => {
+    expect(changeOf(PROVIDER_OF_CONFIG)).toBe('modified');
+    expect(changeOf(GET_CURRENT)).toBe('added');
+  });
+
+  it('carries what the model gives an element the design leaves unsaid, unmarked', () => {
+    expect(changeOf(GET_CONFIG)).toBe('unchanged');
+  });
+
+  it('reads a block the design changes with the behaviors the model gives it', () => {
+    const html = renderToStaticMarkup(
+      <MantineProvider>
+        <ElementPanel
+          id={PROVIDER_OF_CONFIG}
+          document={reading}
+          eyebrow="Building Block · Repository"
+          title="DiscountsConfigProvider"
+          onSelectElement={() => {}}
+          marked
+        />
+      </MantineProvider>,
+    );
+    expect(html).toContain('getDiscountsConfig');
+    expect(html).not.toContain('Nothing in it');
+    // The model's behavior is no change: no badge on it, the block's own only.
+    expect(html.match(/mantine-Badge-root/g)).toHaveLength(1);
   });
 });
