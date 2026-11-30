@@ -17,6 +17,7 @@ import { ruleNameOf } from '../../../rules.ts';
 import { NewScenarioButton } from '../../unit-editor/new-buttons.tsx';
 import { ScenarioActions } from '../../unit-editor/scenario-actions.tsx';
 import { ChangeBadge } from '../change-badge.tsx';
+import { useChangeMarks } from '../change-marks-context.ts';
 import { nameFieldsOf, WrittenBy } from '../human-mark.tsx';
 import { MarkdownReading } from '../markdown-reading.tsx';
 import { SCENARIO_TRANSITION, useScenarioFocus } from './scenario-focus.tsx';
@@ -58,6 +59,7 @@ export function ScenarioColumn({
   // The value goes into the ids Mantine writes, which take no spaces.
   const values = scenarios.map((_, index) => String(index));
   const focus = useScenarioFocus();
+  const marked = useChangeMarks();
   const [own, setOwn] = useState<string[]>(defaultOpen ? values : []);
   const { open, setOpen } = focus ?? { open: own, setOpen: setOwn };
   const allOpen = open.length === scenarios.length;
@@ -126,6 +128,8 @@ export function ScenarioColumn({
             data-dimmed={
               (focus?.rule != null && entry.rule !== focus.rule) || undefined
             }
+            // Edged in a panel in the colour of what the design does to it.
+            data-change={marked ? entry.change : undefined}
           >
             {/* The buttons sit beside the control, not in it: a button holds no other. */}
             <div className={classes.head}>
@@ -144,7 +148,10 @@ export function ScenarioColumn({
                         {entry.name}
                       </span>
                     </WrittenBy>
-                    <ChangeBadge change={entry.change} inline />
+                    {/* After the name; in a panel, on the box's top edge. */}
+                    <span className={classes.change}>
+                      <ChangeBadge change={entry.change} inline />
+                    </span>
                   </span>
                   {entry.ruleName !== undefined && (
                     <span className={classes.rule}>

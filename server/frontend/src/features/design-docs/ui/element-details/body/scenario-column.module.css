@@ -173,20 +173,25 @@
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-xs);
-  padding-inline: var(--mantine-spacing-sm);
+  /* Room over the first for the badge on its edge. */
+  padding: 10px var(--mantine-spacing-sm) 0;
 }
 
 .column[data-panel] .item,
 .column[data-panel] .item:last-of-type {
-  overflow: hidden;
-  border: none;
-  border-radius: 12px;
-  background-color: light-dark(
+  --scenario-box: light-dark(
     var(--mantine-color-white),
     var(--mantine-color-dark-7)
   );
-  box-shadow: 0 0 0 1px
-    light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
+  --scenario-edge: light-dark(
+    var(--mantine-color-gray-2),
+    var(--mantine-color-dark-5)
+  );
+
+  border: none;
+  border-radius: 12px;
+  background-color: var(--scenario-box);
+  box-shadow: 0 0 0 1px var(--scenario-edge);
   transition:
     opacity 150ms ease,
     box-shadow 150ms ease;
@@ -196,8 +201,56 @@
 .column[data-panel] .item[data-active] {
   box-shadow:
     0 1px 3px rgba(16, 24, 40, 0.1),
-    0 0 0 1px
-      light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
+    0 0 0 1px var(--scenario-edge);
+}
+
+/* Its row's light under the pointer keeps to the box's rounding. */
+.column[data-panel] .control {
+  border-radius: 12px;
+}
+
+/*
+ * A scenario the design adds, changes or removes is edged in that change's
+ * colour, as a rule's card is (rule-cards.module.css).
+ */
+.column[data-panel] .item[data-change] {
+  --scenario-edge: color-mix(
+    in srgb,
+    var(--change) var(--noesis-diagram-change-edge),
+    light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5))
+  );
+}
+
+.column .item[data-change='added'] {
+  --change: var(--noesis-diagram-change-added);
+}
+
+.column .item[data-change='modified'] {
+  --change: var(--noesis-diagram-change-modified);
+}
+
+.column .item[data-change='removed'] {
+  --change: var(--noesis-diagram-change-removed);
+}
+
+/*
+ * Its badge, after its name in a list; in a panel centred on the box's top
+ * edge at the right, just past the corner's rounding, as a rule's is —
+ * backed by the box's colour, so the edge does not run through it.
+ */
+.change:empty {
+  display: none;
+}
+
+.column[data-panel] .change {
+  position: absolute;
+  top: 0;
+  right: 12px;
+  z-index: 1;
+  display: flex;
+  border-radius: 1000px;
+  background: var(--scenario-box);
+  transform: translateY(-50%);
 }
 
 /* Another rule's, while one rule's scenarios stand out: there, but behind. */
