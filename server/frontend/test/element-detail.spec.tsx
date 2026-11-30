@@ -405,10 +405,10 @@ describe('ElementDetail', () => {
     // Under its pattern, with how many share it, and the icon the tree gives
     // that pattern; the card itself does not say the pattern again.
     expect(html).toMatch(
-      /tabler-icon-package-export[^<]*>(<path[^>]*><\/path>)*<\/svg><\/span>Aggregate · 1</,
+      /tabler-icon-packages[^<]*>(<path[^>]*><\/path>)*<\/svg><\/span>Aggregate · 1</,
     );
     expect(html).not.toContain('>Aggregate<');
-    expect(html).toContain('tabler-icon-package-export');
+    expect(html).toContain('tabler-icon-packages');
     // The first paragraph of its description, and never the diagram's fence.
     expect(html).toContain('Holds a card while a booking settles.');
     expect(html).not.toContain('```mermaid');
