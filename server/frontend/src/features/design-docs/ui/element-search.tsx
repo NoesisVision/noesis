@@ -83,7 +83,10 @@ export type ElementSearchProps = {
 
 /** How a search that picks lists its rows. */
 export interface Listing {
-  /** The elements alone, one under another, by name: no modules round them. */
+  /**
+   * The elements alone, one under another, by name: no modules round them,
+   * a behavior named with its block's name (`Order.place`).
+   */
   flat: boolean;
   /** Only what the view draws (`isOnDiagram`); in a tree, with the way down to it. */
   onlyOnDiagram: boolean;
@@ -115,7 +118,17 @@ export function ElementSearch({
     }));
     if (flat) {
       // Each element once — a manual process is a row under every actor
-      // that performs it — at the top, by name.
+      // that performs it — at the top, by name. A behavior, with nothing
+      // round it to say whose it is, is named with its block's name before
+      // its own, and found by either.
+      const parentOf = new Map(all.map((node) => [node.path, node]));
+      const nameOf = (node: (typeof all)[number]) => {
+        const owner =
+          node.kind === 'behavior' && node.parentPath !== null
+            ? parentOf.get(node.parentPath)
+            : undefined;
+        return owner === undefined ? node.name : `${owner.name}.${node.name}`;
+      };
       const seen = new Set<string>();
       return all
         .filter((node) => {
@@ -125,7 +138,12 @@ export function ElementSearch({
           seen.add(id);
           return true;
         })
-        .map((node) => ({ ...node, parentPath: null, depth: 0 }))
+        .map((node) => ({
+          ...node,
+          name: nameOf(node),
+          parentPath: null,
+          depth: 0,
+        }))
         .toSorted((a, b) => byName.compare(a.name, b.name));
     }
     if (!only) return all;

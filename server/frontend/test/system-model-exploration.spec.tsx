@@ -1313,11 +1313,30 @@ describe('finding an element', () => {
     const listed = paths(find({ flat: true, onlyOnDiagram: false }));
     expect(listed).toContain('building_block|shop.orders.Order');
     expect(listed.length).toBeGreaterThan(2);
-    const names = listed.map((path) => path.split(/[.|]/).at(-1) ?? '');
+    // A behavior is named with its block's name: `Order.place`.
+    const names = listed.map((path) => {
+      const [kind = '', id = ''] = path.split('|');
+      return id
+        .split('.')
+        .slice(kind === 'behavior' ? -2 : -1)
+        .join('.');
+    });
     expect(names).toEqual(
       names.toSorted((a, b) =>
         a.localeCompare(b, undefined, { sensitivity: 'base' }),
       ),
+    );
+  });
+
+  it('names a behavior with its block in the flat list', () => {
+    const row = (html: string) =>
+      html
+        .split('<li')
+        .find((chunk) =>
+          chunk.includes('data-path="behavior|shop.orders.Order.place"'),
+        );
+    expect(row(find({ flat: true, onlyOnDiagram: false }))).toContain(
+      'Order.place',
     );
   });
 
