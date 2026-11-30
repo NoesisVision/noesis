@@ -11,7 +11,9 @@ release before TypeScript 7.1 is stable (section 3.3). The options of each
 section stay for the record, with the choice marked; section 10 lists the
 decisions taken and what is still open. Nothing is built yet; of the
 amendment, only the handler layout was tried, in the fourth spike of
-section 3.2.
+section 3.2. Amended again on 30 November 2026: a manual process is a graph
+of steps, told by a DSL whose types name each step's actor and behavior, so
+a spec holds no tag (section 7.8); it is the one change to a contract.
 
 The .NET parser (`code-parsers/dotnet`) reads a C# solution with Roslyn, the
 Java parser (`code-parsers/java`) reads a Maven or Gradle build with javac or
@@ -66,10 +68,10 @@ flowchart LR
 | Use cases (section 5.5)          | a block per handler; a block per module; the factory as the behavior                                              | a block per handler alias, its behavior the `handle` the alias gets from `Handler<…>`                                            |
 | Rules and scenarios (section 7)  | none; from test files; from feature files                                                                         | from test files: the suite around a scenario is its rule and says its kind, a test with `Given`, `When`, `Then` calls a scenario |
 | A rule's behavior (section 7.4)  | the calls of the `When` step; routes and requests read by the parser; a tag with a link; the suite above the rule | the suite above the rule names the behavior by its identifier                                                                    |
-| Manual processes (section 7.8)   | none; a `process` tag; the actor tag alone                                                                        | a test that names an actor is a manual process the actor performs; no other test names one                                       |
+| Manual processes (section 7.8)   | none; a `process` tag; the actor tag alone; tags on a test and its steps; a DSL typed for the scan                | a graph of steps, each test a path through it, told by a DSL (`manualProcess`, `path`, `anna.do.file(…)`); a spec holds no tag   |
 | Tests that are no scenario (7.9) | passed over; logged                                                                                               | logged by the parser                                                                                                             |
 | Free functions (section 8)       | no behaviors; a parser workaround; a builder rule                                                                 | behaviors of a block, by a new builder rule (R9.12)                                                                              |
-| Contracts                        | a new schema; schema 1                                                                                            | code model schema 1 and the system model, both unchanged                                                                         |
+| Contracts                        | a new schema; schema 1                                                                                            | code model schema 1, unchanged; the system model gains the steps and paths of a process (section 7.8)                            |
 
 ## 3. The engine
 
@@ -473,15 +475,16 @@ JSDoc comment. The parser knows nothing of the roles:
 building block, `T:noesis.tags.behavior` to a behavior, and so on; the
 builder reports a `noesis.tags` id it has no role for.
 
-| Tag                                                                                                                                                      | On                                            | Means                                                                                                                                           |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `aggregate`, `entity`, `valueObject`, `command`, `query`, `event`, `domainService`, `applicationService`, `repository`, `factory`, `externalIntegration` | a class, interface, type alias or enum        | a building block of that kind; the text overrides its name                                                                                      |
-| `inAdapter`, `outAdapter`                                                                                                                                | a class, interface or type alias              | the code that meets an external system: what the system drives the application through, or what the application drives it through (section 6.1) |
-| `behavior [name] [of {@link Block}]`                                                                                                                     | a method or a function                        | a behavior; the text overrides its name; `of` names the block of a free function (R9.12)                                                        |
-| `actor <name>`                                                                                                                                           | a method, function or type                    | an actor who drives the behavior (R9.5)                                                                                                         |
-| `actor <name>`                                                                                                                                           | a test (`it`, `test`)                         | the test is a manual process that actor performs (section 7.8)                                                                                  |
-| `invokes <behavior>`                                                                                                                                     | the statement of a `When` step in such a test | the behavior that step of the process calls, by its identifier (section 7.8)                                                                    |
-| `exclude`                                                                                                                                                | anything                                      | not in the system model                                                                                                                         |
+| Tag                                                                                                                                                      | On                                     | Means                                                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `aggregate`, `entity`, `valueObject`, `command`, `query`, `event`, `domainService`, `applicationService`, `repository`, `factory`, `externalIntegration` | a class, interface, type alias or enum | a building block of that kind; the text overrides its name                                                                                        |
+| `inAdapter`, `outAdapter`                                                                                                                                | a class, interface or type alias       | the code that meets an external system: what the system drives the application through, or what the application drives it through (section 6.1)   |
+| `behavior [name] [of {@link Block}]`                                                                                                                     | a method or a function                 | a behavior; the text overrides its name; `of` names the block of a free function (R9.12)                                                          |
+| `actor <name>`                                                                                                                                           | a method, function or type             | an actor who drives the behavior (R9.5)                                                                                                           |
+| `suite <as>`, `test <as>`                                                                                                                                | a function                             | a project's wrapper of a runner's `describe` or `it`, read as the runner's; `as` says what it tells, `process`, `path` or `refusal` (section 7.8) |
+| `invokes`                                                                                                                                                | a generic type alias                   | a member typed by it, called in a process's step, reaches the behavior of the block its first argument names (section 7.8)                        |
+| `actingAs`                                                                                                                                               | a generic type                         | a call on a receiver of this type is made by the actor its argument names (section 7.8)                                                           |
+| `exclude`                                                                                                                                                | anything                               | not in the system model                                                                                                                           |
 
 The `rule <kind>` tag this document had on a suite is gone (29 November
 2026): a rule's suite says its kind in its title (section 7.2).
@@ -519,8 +522,7 @@ first version: tags only, as decided.
 
 Added on 29 November 2026. **Decided:** an external system is an actor, for
 now; a kind of element of its own may follow. It is named as a person is:
-by `@noesis actor <name>` on a process test (section 7.8), `HR system`
-beside `HR`. `ScannedActor`'s description, "a person or role outside the
+as the actor of a process's steps (section 7.8), `HR system` beside `HR`. `ScannedActor`'s description, "a person or role outside the
 code", widens to say so. A system the application only calls, and which
 drives nothing (Entra ID in e-nurt), performs no process, so no test names
 it and it is not in the model: open (section 10).
@@ -611,8 +613,8 @@ describe('People.leave', () => {
 `People.leave` and the kind before the rule's name are this document's: the
 first stands for whatever the behavior is called in the sample's project.
 The rest is the sample. A scenario and a rule carry no tag: the suites say
-the behavior, the rule and its kind (decided 29 November 2026). Tags in a
-test file are for manual processes alone (section 7.8).
+the behavior, the rule and its kind (decided 29 November 2026). A process
+spec carries none either (section 7.8): a test file holds no tag.
 
 | In the test                                                            | Is                                                                   |
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -621,7 +623,7 @@ test file are for manual processes alone (section 7.8).
 | the suite directly around the scenario                                 | its rule: the title the name                                         |
 | the suite directly above the rule                                      | the behavior that governs the rule: the title its identifier         |
 | the kind before the name in the rule's suite's title, `<kind>: <name>` | the rule's kind, one of the system model's six                       |
-| a test that names an actor in a tag                                    | a manual process, and no scenario (section 7.8)                      |
+| a call of a function tagged `@noesis suite` or `@noesis test`          | a process, a path of it or a refusal, and no scenario (section 7.8)  |
 | a test without step calls, or with a title that is no literal          | nothing in the system model, and a diagnostic (section 7.9)          |
 
 **The behavior's identifier** is the path of the behavior's id in the
@@ -679,7 +681,8 @@ export const And = step;
 
 A suite or a test is recognised by what its call resolves to, not by its
 name: a declaration in the typings of `bun:test`, `vitest`, `@jest/globals`
-or `@types/jest`, `node:test` or `@types/mocha`.
+or `@types/jest`, `node:test` or `@types/mocha`, or a function tagged
+`@noesis suite` or `@noesis test` (section 7.8).
 
 ### 7.3 In the code model
 
@@ -702,14 +705,12 @@ for what the suites and the step calls say.
 | `T:noesis.tests.suite`   | each enclosing suite, outermost first                               | `name` (the title), `description` (the text of a JSDoc comment on its statement, when there is one), `startLine`, `endLine` |
 | `T:noesis.tags.<role>`   | each `@noesis` tag on that suite's statement, after the suite's own | the tag's own (section 6)                                                                                                   |
 | `T:noesis.tests.test`    | the test call                                                       | `name` (the title), `runner` (`bun:test`)                                                                                   |
-| `T:noesis.tags.<role>`   | each `@noesis` tag on the test's statement, after the test's own    | the tag's own: `actor` is the one a test carries (section 7.8)                                                              |
 | `T:noesis.tests.step`    | each step call in the callback's own body, in order                 | `keyword` (`given`, `when`, `then`, `and`, `but`), `text`                                                                   |
-| `T:noesis.tags.<role>`   | each `@noesis` tag on that step's statement, after the step's own   | the tag's own: `invokes` is the one a step carries (section 7.8)                                                            |
 
 A step's `keyword` is the callee's name in small letters. Its `text` is the
 first argument's: a template with substitutions gives its source text, the
-placeholders as written. A tag on a step stands on the statement the call
-is in, an expression statement or the declaration that keeps its answer.
+placeholders as written. A suite, a test and a step of a process spec carry
+a few arguments more, which section 7.8 lists.
 
 The parser interprets nothing: it does not know what a rule or a behavior
 is, nor reads a suite's title for one. It says which suites a test stands
@@ -742,9 +743,9 @@ The TypeScript vocabulary gives `T:noesis.tests.suite` the role `suite`,
 `T:noesis.tests.test` the role `scenario` and `T:noesis.tests.step` the role
 `scenarioStep`. There is no `rule` role: the kind is in the suite's title.
 
-- **R12.1 A scenario** is a method with a `scenario` role, at least one
-  `scenarioStep` role and no `actor` role (a test that names an actor is a
-  manual process, R13). Its name is the `scenario` role's `name`, its source
+- **R12.1 A scenario** is a method with a `scenario` role that has no
+  `as`, and at least one `scenarioStep` role (a path of a process and a
+  refusal are no scenario, R13). Its name is the `scenario` role's `name`, its source
   the node's location.
 - **R12.2 A rule** is the scenario's last `suite` role, the innermost
   suite. The role's `name` is read as `<kind>: <name>`: the kind is one of
@@ -815,98 +816,291 @@ How a test says its rule and its steps:
 - A rule's name may hold a colon, but not open with a kind and a colon of
   its own: the first is always read as the kind.
 
-### 7.8 Manual processes and their actors
+### 7.8 Manual processes
 
-Added on 29 November 2026. The system model has had `actors` and
-`manualProcesses` since `actors-and-manual-processes.md`, with `performs`
-from an actor to a process and `process_invokes_behavior` from a process to
-the behaviors it calls, in order; no scan has found a process. A test file
-is where one is written down.
+Added on 29 November 2026; rewritten on 30 November 2026, when a process
+became a graph of steps told by a DSL in the specs, in place of the `actor`
+tag on a test and the `invokes` tag on each of its steps. The system model
+has had `actors` and `manualProcesses` since
+`actors-and-manual-processes.md`, with `performs` from an actor to a
+process and `process_invokes_behavior` from a process to the behaviors it
+calls, in order; no scan has found a process. A test file is where one is
+written down.
 
 **What a manual process is.** Work in which a user meets the application
 more than once, and the user, not the system, decides which step comes next
 and what to enter at each. A process of one step is still a process: one
 interaction the user chooses to make.
 
-**Decided:** a test that names an actor is a manual process, and nothing
-else in a test file names one.
+**Decided (30 November 2026): a process is a graph of steps, and each test
+is one path through it**, as a scenario is one example of a rule. The
+contract of 29 November held a process, its actors and the behaviors it
+calls, an `order` each, and lost four things the tests say: a behavior
+called at two steps was kept once (the second decision of
+`correct a request the employer sent back`); no step said who takes it; a
+step's own words were gone; and a process could neither branch nor loop.
+The system model gains:
+
+| Element or relation        | From → to       | Carries                                                                                                   |
+| -------------------------- | --------------- | --------------------------------------------------------------------------------------------------------- |
+| `manual_process`           |                 | a name, a description, a source, as now                                                                   |
+| `process_step`             |                 | `process_step\|<process>.<step>`, a name, a source                                                        |
+| `process_path`             |                 | `process_path\|<process>.<path>`, a name, a description, a source                                         |
+| `process_contains_step`    | process → step  |                                                                                                           |
+| `performs`                 | actor → step    | who takes the step; it was actor → process                                                                |
+| `step_invokes_behavior`    | step → behavior |                                                                                                           |
+| `step_leads_to_step`       | step → step     | `label`, nullable: what the user saw after the first step, where it tells the branches apart (R13.5)      |
+| `process_starts_with`      | process → step  | one or more                                                                                               |
+| `process_ends_with`        | process → step  | one or more                                                                                               |
+| `path_illustrates_process` | path → process  |                                                                                                           |
+| `path_visits_step`         | path → step     | `order`, counting from 1, a step visited twice being visited twice; `text`, the step as the test words it |
+
+`process_invokes_behavior`, and `performs` from an actor to a process, go:
+both follow from the steps. `process_governs_rule` stays, unwritten
+(R13.7). This is the one contract change this parser asks for (section 2):
+the system model's elements, relations and ids, and what reads the
+relations it replaces, the SPA's exploration and the design docs among
+them. It lands before R13.
+
+A branch is a step with more than one next step, and a loop is a step a
+path visits again. The paths keep what the merge cannot: which test walked
+which way, and each step in the test's own words.
+
+**Decided (30 November 2026): a process spec is told in a DSL and holds no
+tag.** The DSL is the project's own few lines, as the step helpers are
+(section 7.2), and `examples/claims-ts` has one (`test/dsl`):
 
 ```ts
-/**
- * @noesis actor HR
- * @noesis actor Director
- */
-it('approve a vacation', async () => {
-  const request = await Given('a vacation the employee filed', () => filed());
+/** An employee takes days off, and the employer has the last word. */
+manualProcess('Take leave', () => {
+  /** The employer cannot spare the days asked for; the employee picks others. */
+  path('correct a request the employer sent back', async () => {
+    const filed = await When('Anna files a week in July', () =>
+      anna.do.file(A_WEEK_IN_JULY),
+    );
+    const id = done(filed).id;
 
-  /** @noesis invokes DecideRequestHandler.handle */
-  const atHr = await When('HR accepts its step, correcting the count', () =>
-    decided(request.id, { step: 0, outcome: 'accepted' }, 'hr'),
-  );
-  Then("the request waits at the director's step", () => { … });
+    const returned = await When('Marta sends it back, naming the reason', () =>
+      marta.do.decide(id, { outcome: 'returned', note: '…' }),
+    );
+    Then('it waits for Anna to correct it', () => { … });
 
-  /** @noesis invokes DecideRequestHandler.handle */
-  const done = await When('the director accepts it', () =>
-    decided(request.id, { step: 1, outcome: 'accepted' }, 'director'),
-  );
-  Then('the request is accepted', () => { … });
+    const again = await When('Anna sends it again for the week after', () =>
+      anna.do.resubmit(id, THE_WEEK_AFTER),
+    );
+    Then('it waits for the employer with the new days', () => { … });
+
+    const decided = await When('Marta accepts it', () =>
+      marta.do.decide(id, { outcome: 'accepted' }),
+    );
+    Then('the request is accepted, its whole story kept', () => { … });
+  });
+
+  refusal('the employer files a request', async () => { … });
 });
 ```
 
-| In the test                                                      | Is                                                                |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------- |
-| a test with one `@noesis actor <name>` or more                   | a manual process: its title the name, the comment its description |
-| each `actor` tag                                                 | an actor, who performs the process                                |
-| each `When` step, in source order                                | one interaction of the user: a step of the process                |
-| `/** @noesis invokes <behavior> */` on a `When` step's statement | the behavior that step calls, by its identifier (section 7.2)     |
-| the suites around the test                                       | nothing: a process belongs to no behavior and to no module        |
+Its declarations carry the tags, once for every spec:
 
-Only such a test carries an actor, and only its `When` steps an `invokes`.
-A scenario names neither, and production code in e-nurt names no actor; the `actor` tag on a method or a type (R9.5)
-stays in the vocabulary for parity with C# and Java.
+```ts
+/** @noesis suite process */
+export function manualProcess(name: string, paths: () => void): void {
+  describe(name, paths);
+}
+/** @noesis test path */
+export function path(name: string, walk: () => Promise<void>): void {
+  it(name, walk);
+}
+/** @noesis test refusal */
+export function refusal(name: string, walk: () => Promise<void>): void {
+  it(name, walk);
+}
+
+/** A call that reaches the behavior of `Block`. @noesis invokes */
+export type Reaches<Block, Call> = Call & { readonly [reaches]?: Block };
+
+/** What someone acting as `Name` does. @noesis actingAs */
+export interface Does<Name extends string> extends Commands {
+  readonly actor: Name;
+}
+
+export interface Commands {
+  /** Decide a waiting request. */
+  readonly decide: Reaches<
+    DecideRequestHandler,
+    (id: string, decision: DecisionInput) => Promise<Outcome<RequestView>>
+  >;
+  …
+}
+```
+
+`Gets<Name>` is `Does`'s twin over `Queries`, and `anna` is an
+`Actor<'Employee'>`, `{ do: Does<'Employee'>; get: Gets<'Employee'> }`,
+whose members call the contract's driver as Anna. What the scan reads:
+
+| In the spec                                                                  | Is                                                                                     |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| a call of a function tagged `@noesis suite process`                          | a process: the title its name, the JSDoc on the call its description                   |
+| a call of a function tagged `@noesis test path`, in such a suite             | a path: the title its name, the JSDoc on the call its description                      |
+| a call of a function tagged `@noesis test refusal`                           | something the application does not let a person do: nothing in the model (R13.7)       |
+| a `When` step of a path, in source order                                     | a visit: its text the visit's `text`                                                   |
+| the member the step's body calls, typed by an alias tagged `@noesis invokes` | the step's behavior: the one behavior of the block the alias's first argument names    |
+| that call's receiver, typed by a type tagged `@noesis actingAs`              | the step's actor: the type's argument, a string literal                                |
+| the actor and the member together                                            | the step, one per pair in a process: `marta.do.decide` twice is one step visited twice |
+| the first sentence of the member's JSDoc                                     | the step's name                                                                        |
+| the `Then` after a visit                                                     | what the user saw: the label of the edge that leaves the visit, where it is kept       |
+| the first and the last visit of each path                                    | where the process starts, and where it may end                                         |
+
+**What `When` and `Then` are in a process.** A `When` is the user's move:
+one interaction, by the person whose `do` or `get` it calls. A `Then` is
+the application's answer, what the user reads before choosing the next
+move. A step forks one of two ways. On its outcome: after `Decide a waiting
+request`, `returned` leads to `Resubmit a returned request` and `accepted`
+to `Check the days left`, and the `Then` of each says which. On a choice:
+after `File a request` the employee may withdraw, or the employer list the
+requests or decide, and the answer is the same on every edge
+(`it waits for the employer`): the next step says it all. So a label is
+kept only where the edges leaving a step carry different answers (R13.5).
+
+**Why the actor is the receiver.** In `anna.do.file(period)` the actor is
+the type of `anna.do`, one step from the call. As an argument,
+`app.file(anna, period)` with `anna` typed `Persona<'Employee'>`, it would
+be whichever argument has that type. `do` and `get` also say a command and
+a query, as the model's block kinds do; a check that a `do` member reaches
+a command's handler may follow.
+
+**Why the tags stand on the DSL.** The spec then holds none, and neither
+does a step of it, while the parser still interprets nothing but four tag
+names, as it does five step names (section 7.2). `Reaches` names the block
+by a type, so the compiler checks it and a rename follows it, where a
+`@noesis invokes FileRequestHandler.handle` string is found stale only by
+the next scan. `suite` and `test` make a project's own wrapper of a
+runner's `describe` or `it` count as the runner's; e-nurt's e2e spec has
+such an `it` (section 11.4).
+
+**What `examples/claims-ts` gives.** Its three paths of `Take leave`
+merged, the behavior ids assumed `behavior|requests.<Handler>.handle`:
+
+```
+manual_process|Take leave   "An employee takes days off, and the employer has the last word."
+  steps                           performed by   invokes
+    File a request                Employee       FileRequestHandler.handle
+    List every request            Employer       ListAllRequestsHandler.handle
+    Decide a waiting request      Employer       DecideRequestHandler.handle
+    Check the days left           Employee       FindAllowanceHandler.handle
+    Resubmit a returned request   Employee       ResubmitRequestHandler.handle
+    Withdraw a waiting request    Employee       WithdrawRequestHandler.handle
+    List own requests             Employee       ListOwnRequestsHandler.handle
+  starts with   File a request
+  ends with     Check the days left, Decide a waiting request, List own requests
+  leads to
+    File a request → List every request                    "it waits for the employer"
+    File a request → Decide a waiting request
+    File a request → Withdraw a waiting request
+    File a request → List own requests                     "the days are free to ask for, as a request of its own"
+    List every request → Decide a waiting request
+    Decide a waiting request → Check the days left         "the days are granted"
+    Decide a waiting request → Resubmit a returned request "it waits for Anna to correct it"
+    Resubmit a returned request → Decide a waiting request
+    Withdraw a waiting request → File a request
+  paths
+    take a vacation                            File → List every → Decide → Check the days left
+    correct a request the employer sent back   File → Decide → Resubmit → Decide
+    change plans before the employer answers   File → Withdraw → File → List own
+
+manual_process|Check the days left
+  Check the days left   Employee   FindAllowanceHandler.handle   starts and ends with it
+```
+
+**In the code model.** Section 7.3's annotations, with five arguments
+more; the parser writes them only where the tags it reads are found:
+
+| Annotation             | Argument  | Value                                                                                                                              |
+| ---------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `T:noesis.tests.suite` | `as`      | a literal: the text of the `@noesis suite` tag on the function the suite's call resolves to; absent for a runner's own `describe`  |
+| `T:noesis.tests.test`  | `as`      | the same, of `@noesis test`                                                                                                        |
+| `T:noesis.tests.step`  | `member`  | a literal: the node id of the member the step's body first calls whose type is an instance of an alias tagged `@noesis invokes`    |
+| `T:noesis.tests.step`  | `invokes` | a type: that alias's first type argument                                                                                           |
+| `T:noesis.tests.step`  | `actor`   | a literal: the type argument of that call's receiver, when its type is tagged `@noesis actingAs` and the argument a string literal |
+
+The tags on the DSL are also annotations of their own nodes, as any tag
+is; the vocabulary knows `suite`, `test`, `invokes` and `actingAs` and
+gives them no role, so the builder does not report them.
 
 **R13, new in the builder**, in the words of roles:
 
-- **R13.1 A manual process** is a method with a `scenario` role and at
-  least one `actor` role: `manual_process|<name>`, the name the `scenario`
-  role's `name`, the description the node's `documentation`, the source the
-  node's location. It is no scenario (R12.1), wherever it stands.
-- **R13.2 Actors.** Each `actor` role names `actor|<name>`, one element per
-  distinct name across behaviors (R9.5) and processes, its source where the
-  name is first seen, and one `performs` relation from it to the process.
-- **R13.3 Steps.** The `scenarioStep` roles of kind `when` are the
-  interactions, in order (`and` and `but` after a `when` count as one
-  more). Each `invokes` role of a step names a behavior by its identifier,
-  read as R12.4 reads a suite's title: the end of exactly one behavior's id
-  path. Each behavior named is one `process_invokes_behavior`, its `order`
-  the place of its first naming among the process's, counting from 1; a
-  behavior named again adds nothing, as a call repeated adds none to
-  `behavior_invokes_behavior` (R11.3).
-- **R13.4 Dropped, with a diagnostic:** a process whose name is no
-  `ElementName`, or whose id another took first; an actor whose name is no
-  `ElementName`; an `invokes` whose text is the end of no behavior's path,
-  or of several. A `when` step with no `invokes`, and an `invokes` on a
-  step of a test that names no actor, are named in a diagnostic; the
-  process stays in the model.
-- **R13.5 Not written:** `process_governs_rule`. Nothing in a test says
-  which rule the actor keeps by hand.
+- **R13.1 A manual process** is a `suite` role whose `as` is `process`:
+  `manual_process|<name>`, the name the role's `name`, the description its
+  `description`, the source the file and lines where it is first read.
+  Suites of one title, in one file or in several, are one process.
+- **R13.2 A path** is a method whose `scenario` role's `as` is `path`,
+  under a process's suite: `process_path|<process>.<name>`, the description
+  the node's `documentation`, the source its location, and one
+  `path_illustrates_process`. A path is no scenario (R12.1).
+- **R13.3 Steps.** Each `scenarioStep` role of kind `when` in a path is a
+  visit (`and` and `but` after a `when` count as one more). Its step is
+  its `actor` and its `member` within the process:
+  `process_step|<process>.<name>`, the name the first sentence of the
+  member's `documentation`, else the member's name, the source the
+  member's location. Each step has one `process_contains_step`, one
+  `performs` from `actor|<actor>` (one actor element per distinct name
+  across behaviors, R9.5, and steps, its source the path where it is first
+  read), and one `step_invokes_behavior` to the one behavior of the block
+  `invokes` names.
+- **R13.4 Visits.** Each visit is one `path_visits_step`, its `order` its
+  place among the path's visits, counting from 1, its `text` the step's.
+- **R13.5 Edges.** Two visits in a row give one `step_leads_to_step` from
+  the first's step to the second's, one per pair across the process. A
+  visit's answer is the text of the first `then` role after it, before the
+  next `when`; a visit with none has no answer. When the edges that leave
+  a step carry two answers or more, each takes the answer of the visit it
+  was first read from as its `label`; otherwise every label of that step
+  is null. The first visit of each path gives one `process_starts_with` to
+  its step, the last one `process_ends_with`.
+- **R13.6 Dropped, with a diagnostic:** a process, path, step or actor
+  whose name is no `ElementName`, or whose id another took first; a path
+  under no process's suite; a whole path with a visit that has no
+  `member`, `invokes` or `actor`, or whose `invokes` names a block of not
+  exactly one behavior, since the graph would join steps the test did not.
+  An edge whose visits give two answers keeps the first, and the
+  diagnostic names the others. A test under a process's suite that is
+  neither a path nor a refusal is named in a diagnostic.
+- **R13.7 Not written:** a refusal, of which the model has no place yet;
+  `process_governs_rule`, since nothing in a test says which rule the
+  actor keeps by hand.
 
-**Why a tag on the step** (decided 29 November 2026). A step of a process
-is an interaction with the application, and e-nurt writes those over HTTP,
-where the checker stops at the framework's `request` (section 7.4). The
-step has no suite of its own to name its behavior, so its statement carries
-the name.
+Only a process spec names an actor of a step. A scenario names none, and
+production code in e-nurt names no actor; the `actor` tag on a method or a
+type (R9.5) stays in the vocabulary for parity with C# and Java.
 
-| Option                                              | For                                        | Against                                                                                 |
-| --------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------- |
-| **A tag on the step's statement**                   | exact; the same over HTTP, a bus or a call | a string, found stale by the next scan; one more tag in a test                          |
-| The calls of the step, walked to a behavior (R11.2) | nothing to write                           | binds nothing over HTTP: e-nurt's processes would have actors and no steps              |
-| Process tests that call the handlers themselves     | bound by the checker (section 5.5), no tag | a process is told at the surface the user meets; the test would be written for the scan |
-| The parser reads routes and requests                | nothing to write                           | set aside in section 7.4                                                                |
+| Option                                                                         | For                                                               | Against                                                                                                    |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **A DSL whose types say the step's actor and behavior** (above)                | no tag in a spec; the compiler checks the block, a rename follows | the DSL's wrappers, one line per interaction, and four tags; the parser reads types beyond a call's target |
+| `@noesis actor` on the test, `@noesis invokes` on each `When` (29 November)    | nothing to build                                                  | a string a step, stale until the next scan; no actor of a step                                             |
+| `@noesis invokes` on the methods of the contract the specs are written against | one tag an interaction, for every spec and layer                  | a string; the actor still a tag on the test                                                                |
+| The person as an argument, `app.file(anna, …)`, `anna` a `Persona<'Employee'>` | the contract unchanged                                            | which argument is the person: a rule of place or of type                                                   |
+| A process as the behaviors it calls, in order (the contract of 29 November)    | no contract change                                                | the four losses above                                                                                      |
+| A tag a step for the label of a branch (`@noesis outcome returned`)            | exact                                                             | a tag in a spec, for what the `Then` already says                                                          |
 
-A process that names one behavior at two steps has one relation to it: the
-contract holds one `order` per pair. Listing every step, the repeated ones
-too, would take a change to `process_invokes_behavior`.
+**Limits.**
+
+- A step is its actor and the member called. One actor calling one member
+  with two meanings is one step; a member each is the way out.
+- The graph is the paths written, merged: an edge no test walks is not
+  there, and a step is an end because a test stops there.
+- A path may walk two of the things a process is about: `change plans`
+  files, withdraws and files again, and the merge draws
+  `Withdraw a waiting request → File a request`. It is kept: a process is
+  the user's work, not one request's life.
+- A step a test takes on the way (`List every request` between filing and
+  deciding) forks from the step before it.
+- A label is prose, and two paths may word one answer two ways; the first
+  is kept. A fork on a choice is labelled too when its paths happen to
+  read different answers: `File a request` gets two labels above, from the
+  two paths that check what filing gave.
+- Nothing checks the actor against the person: `actor(app, marta,
+  'Employer')` is taken at its word.
+- Visits are read in the path's own body, as a scenario's steps are.
 
 ### 7.9 Tests the parser reports
 
@@ -929,16 +1123,17 @@ files at debug level.
 
 ## 8. What changes in the service
 
-| Change                                                                                                                                                                                                                                    | Where                                                             |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `TypeScriptParserSettings` (`language`, optional `command`, `projects` and `installHint`)                                                                                                                                                 | `app/scanners/scanner-settings.repository.ts`                     |
-| `TypeScriptParser`                                                                                                                                                                                                                        | `adapters/out/scanners/code-parsers/`, `boot/code-parsers.ts`     |
-| `TYPESCRIPT_VOCABULARY`: the roles of sections 6 and 7; `string`, `number` (decimal), `bigint`, `boolean`, `Date`; `Array`, `ReadonlyArray`, `Set`, `Iterable` as collections; `Map`, `Record` as dictionaries; `Promise` looked through  | `system-model-builders/typescript.vocabulary.ts`                  |
-| `AnnotationRole` gains `suite`, `scenario`, `scenarioStep` and `invokes`; the role arguments gain the block of a behavior (`of`) and those of section 7.3; the vocabulary maps `inAdapter` and `outAdapter` to the kinds the contract has | `system-model-builders/vocabulary.ts`, `typescript.vocabulary.ts` |
-| The scan log counts the parser's test diagnostics (section 7.9) by code                                                                                                                                                                   | `app/scanners/scan-log.ts`, its adapter                           |
-| The schema version guard reads a fourth declaration                                                                                                                                                                                       | `test/unit/code-model-schema.spec.ts`                             |
+| Change                                                                                                                                                                                                                                                                                   | Where                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `TypeScriptParserSettings` (`language`, optional `command`, `projects` and `installHint`)                                                                                                                                                                                                | `app/scanners/scanner-settings.repository.ts`                     |
+| `TypeScriptParser`                                                                                                                                                                                                                                                                       | `adapters/out/scanners/code-parsers/`, `boot/code-parsers.ts`     |
+| `TYPESCRIPT_VOCABULARY`: the roles of sections 6 and 7; `string`, `number` (decimal), `bigint`, `boolean`, `Date`; `Array`, `ReadonlyArray`, `Set`, `Iterable` as collections; `Map`, `Record` as dictionaries; `Promise` looked through                                                 | `system-model-builders/typescript.vocabulary.ts`                  |
+| `AnnotationRole` gains `suite`, `scenario` and `scenarioStep`; the tags the parser reads off a process DSL have no role; the role arguments gain the block of a behavior (`of`) and those of section 7.3; the vocabulary maps `inAdapter` and `outAdapter` to the kinds the contract has | `system-model-builders/vocabulary.ts`, `typescript.vocabulary.ts` |
+| The scan log counts the parser's test diagnostics (section 7.9) by code                                                                                                                                                                                                                  | `app/scanners/scan-log.ts`, its adapter                           |
+| The schema version guard reads a fourth declaration                                                                                                                                                                                                                                      | `test/unit/code-model-schema.spec.ts`                             |
 
-Four rule changes, all in the builder, none in a contract. Each is written
+Four rule changes, all in the builder, and one contract change, the
+process steps and paths of section 7.8. Each is written
 on facts of the code model and names no language; the C# and Java models
 hold none of these facts, so their system models stay as they are.
 
@@ -1002,11 +1197,13 @@ definitions. No Gherkin package returns.
 
 ### 8.4 Manual processes (R13)
 
-Section 7.8. `manualProcesses` stops being an empty list; the builder
-writes `performs` and `process_invokes_behavior`, which the contract and
-the SPA already have. `collectActors` takes the actors of processes beside
-those of behaviors. R9.5's sentence "manual processes are never scanned"
-goes.
+Section 7.8. First the contract: `process_step` and `process_path` in
+`element-id.ts` and `system-model.ts`, the relations of section 7.8 in
+place of `process_invokes_behavior` and of `performs` to a process, and
+what reads them (the SPA's exploration, search and design docs, the design
+doc skills). Then the builder: `manualProcesses` stops being an empty list,
+and `collectActors` takes the actors of steps beside those of behaviors.
+R9.5's sentence "manual processes are never scanned" goes.
 
 Documents that follow: `code-model-to-system-model.md` (R9.5, R9.12, R12,
 R13, the vocabulary table), `docs/arch/code-model.md` (the TypeScript notes
@@ -1056,12 +1253,13 @@ the pinned `typescript@7.0.2` (section 3.3).
    computed members, those of a handler alias among them;
 2. the body pass, with stubs, diagnostics, the file's top-level code and
    the methods of typed object literals (section 5.5);
-3. the test pass: test nodes, suites, step calls, the tags of a test and
-   of a step, the diagnostics of section 7.9;
+3. the test pass: test nodes, suites, step calls, the wrappers tagged
+   `suite` and `test`, a process step's `member`, `invokes` and `actor`,
+   the diagnostics of section 7.9;
 4. the service's settings, adapter and vocabulary (the adapter kinds of
    section 6.1 among its roles), `typeAlias` blocks and R9.12;
 5. R12 in the builder, and the documents of section 8.3;
-6. R13 in the builder;
+6. the system model's process steps and paths, then R13 in the builder;
 7. the skill, the example and the release workflow, with the move to
    TypeScript 7.1.x once it is stable.
 
@@ -1109,8 +1307,8 @@ Taken on 29 November 2026, with e-nurt as the reference repository
     e-nurt has today are rewritten to this layout.
 14. **A manual process** is work in which the user meets the application
     more than once and decides each next step and what to enter; one step
-    is enough. A test that names an actor is one, and only such a test
-    names an actor (section 7.8).
+    is enough. (A test that names an actor was one; replaced by
+    decision 22.)
 15. **The first scan is `apps/e-nurt`**, the other workspaces of e-nurt
     left out (section 11).
 16. **Tests that are no scenario are logged** by the parser, among them
@@ -1120,12 +1318,30 @@ Taken on 29 November 2026, with e-nurt as the reference repository
 18. **A rule's title opens with its kind**: `<kind>: <name>` in the rule's
     own suite, not a suite for the kind (section 7.2).
 19. **A step of a manual process names its behavior in a tag**,
-    `@noesis invokes <behavior>`, on the `When` step's statement
-    (section 7.8). With the actor it is the only tag a test file holds.
-20. **An external system is an actor**, for now, named in a process test
+    `@noesis invokes <behavior>`, on the `When` step's statement. Replaced
+    by decision 22.
+20. **An external system is an actor**, for now, named in a process spec
     as a person is; the adapters and ports of section 6.1 are the blocks
     that connect to it, not the system. A kind of element of its own may
     follow (section 6.1).
+
+Taken on 30 November 2026, over `examples/claims-ts`:
+
+21. **A manual process is a graph of steps**, and each test is a path
+    through it, as a scenario is an example of a rule. The system model
+    gains `process_step`, `process_path` and their relations, in place of
+    `process_invokes_behavior` and of `performs` to a process
+    (section 7.8).
+22. **A process spec is told in a DSL and holds no tag.** A suite of a
+    function tagged `@noesis suite process` is the process, a test of one
+    tagged `@noesis test path` a path and `@noesis test refusal` nothing;
+    a step's behavior is in the type of the member it calls (`Reaches`,
+    tagged `invokes`), its actor in the type of the receiver (`Does` and
+    `Gets`, tagged `actingAs`): `anna.do.file(period)`.
+23. **A step is its actor and the member called**, within a process; a
+    behavior at two steps of a path is one step visited twice, a loop.
+24. **The `Then` after a visit labels the edge that leaves it**, kept
+    only where the edges leaving a step carry different answers.
 
 Followed from the recommendation, not objected to: the standalone CLI as a
 bun workspace, the type-only import of the model, one artifact per package,
@@ -1156,21 +1372,26 @@ Still open, each with the answer this document assumes:
    performs none. Assumed: it is not in the model; its port, an
    `external_integration`, stands where it would be (section 6.1). The
    alternative is the element kind of its own that decision 20 defers.
-9. **The same behavior at two steps of a process.** Assumed: one
-   `process_invokes_behavior`, at its first step (R13.3).
-10. **Where `invokes` stands.** Decision 19 puts it on the `When` step's
-    statement. `examples/claims-ts` puts it on the methods of the contract
-    its specs are written against (`test/dsl/leave-requests.ts`), where one
-    tag serves every spec and every layer, and a step reaches it by the one
-    call the checker binds from the step's body to the contract's method.
-    Assumed: both are read, the step's own tag first. Not yet decided.
+9. **The same behavior at two steps of a process.** Settled by
+   decision 23: one step, visited twice.
+10. **Where `invokes` stands.** Settled by decision 22: in the type of
+    the member a step calls, written once in the DSL.
 11. **A scheduled trigger** (`scheduled()` in e-nurt's `main.ts`). Assumed:
     not in the first version; it is a method of an object literal typed by
     a library's interface, which section 5.5 leaves alone.
-12. **A scenario that is also a process.** Assumed: never; a test that
-    names an actor is a process only, under whatever suites it stands.
+12. **A scenario that is also a process.** Settled: never; a path or a
+    refusal is no scenario, under whatever suites it stands (R12.1).
 13. **Rules a process keeps by hand** (`process_governs_rule`). Assumed:
-    not scanned (R13.5).
+    not scanned (R13.7).
+14. **A refusal in the model.** What an actor may not do is read and
+    dropped (R13.7). Assumed: it stays out until the model has a place
+    for it, such as a relation from the actor to the step refused.
+15. **Two steps of one member.** A step is its actor and the member
+    called (decision 23). Assumed: a project that needs two gives each its
+    member; a tag that names a step is the alternative.
+16. **The contract change against `es_view`.** The system model's schema
+    was matched to `es_view` in PR #119. Assumed: steps and paths are
+    added whether or not `es_view` has them; to check before step 6.
 
 ## 11. The reference repository: e-nurt
 
@@ -1324,3 +1545,5 @@ the inner one opening with a kind.
   repository's `typescript@7.0.2` and Bun 1.4.4
 - `plugins/claude-code/skills/implement-java-spring/references/testing.md`,
   for the comment layout section 7.6 sets aside
+- `examples/claims-ts`, its process spec rewritten in the DSL of
+  `test/dsl` on 30 November 2026, for section 7.8
