@@ -154,15 +154,16 @@ through `typescript/unstable/async` of the same 7.0.2, on Bun 1.4.4:
 
 A fifth spike, on 30 November 2026, read the process spec of
 `examples/claims-ts` as section 7.8 has it, with roles picked out of the
-contract, through the same client:
+contract, through the same client; it was run again on 1 December 2026,
+once the DSL's types had been made generic over a contract (decision 30):
 
-| Question                                                                    | Answer                                                                                                                 |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| The type of `anna.do` in `anna.do.file(…)` (`getTypeAtPosition`)            | `Does<"Employee">`: the alias `Does`, its tag `actingAs`, its one alias argument the literal `Employee`                |
-| The same of `marta.get`, and of `marta.cannot`                              | `Gets<"Employer">` and `Cannot<"Employer">`, read the same way, though each is a `Pick` or an `Omit`                   |
-| The type of the member `file`, picked out of `Commands` by `Pick`           | `Reaches<FileRequestHandler, (period: …) => Step<Outcome<RequestView>>>`: the alias, its tag `invokes`, both arguments |
-| The member's symbol and its comment                                         | `file`, one declaration, the property of `Commands`; `File a request.`                                                 |
-| The same member reached through `Cannot`, an `Omit` of `Commands & Queries` | the same alias, arguments, declaration and comment                                                                     |
+| Question                                                                    | Answer                                                                                                                           |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| The type of `anna.do` in `anna.do.file(…)` (`getTypeAtPosition`)            | `Does<"Employee", Commands, "file" \| …>`: the alias `Does`, its tag `actingAs`, its first alias argument the literal `Employee` |
+| The same of `marta.get`, and of `marta.cannot`                              | `Gets<"Employer", …>` and `Cannot<"Employer", …>`, read the same way, though each is a `Pick` or an `Omit`                       |
+| The type of the member `file`, picked out of `Commands` by `Pick`           | `Reaches<FileRequestHandler, (period: …) => Step<Outcome<RequestView>>>`: the alias, its tag `invokes`, both arguments           |
+| The member's symbol and its comment                                         | `file`, one declaration, the property of `Commands`; `File a request.`                                                           |
+| The same member reached through `Cannot`, an `Omit` of `Commands & Queries` | the same alias, arguments, declaration and comment                                                                               |
 
 ### 3.3 Options
 
@@ -886,7 +887,8 @@ which way, and each step in the test's own words.
 
 **Decided (30 November 2026): a process spec is told in a DSL and holds no
 tag.** The DSL is the project's own few lines, as the step helpers are
-(section 7.2), and `examples/claims-ts` has one (`test/dsl`). It was
+(section 7.2), and `examples/claims-ts` has one (`test/dsl`, with the
+contract it is used on in `test/contract`). It was
 amended the same day, after a comparison with the Screenplay pattern of
 Serenity BDD, whose actors are handed tasks that are values
 (`toby.attemptsTo(AddItem.called(…))`): a step is a value too, a role
@@ -948,9 +950,13 @@ async function annaFilesAWeekInJuly() {
 }
 ```
 
-Its declarations carry the tags, once for every spec:
+It is in two parts (decision 30). `test/dsl` is what a process spec is
+told with and names no application: it imports the test runner and nothing
+else, and could be a package, as e-nurt's step helpers are. Its
+declarations carry the tags, once for every spec of every contract:
 
 ```ts
+// test/dsl/process.ts
 /** @noesis suite process */
 export function manualProcess(name: string, paths: () => void): void { … }
 /** @noesis test path */
@@ -967,6 +973,33 @@ export class Step<Answer> implements PromiseLike<Answer> { … }
 export function Given<Answer>(state: string, step: Step<Answer>): Promise<Answer> { … }
 export function When<Answer>(action: string, step: Step<Answer>): Promise<Answer> { … }
 
+// test/dsl/actors.ts
+/** What someone acting as `Name` does: the `Commands` among what the role `May`. @noesis actingAs */
+export type Does<Name extends string, Commands, May extends PropertyKey> = {
+  readonly actor: Name;
+} & Pick<Commands, Extract<May, keyof Commands>>;
+
+/** What the application does not let someone acting as `Name` do or see. @noesis actingAs */
+export type Cannot<Name extends string, Interactions, May extends PropertyKey> = {
+  readonly actor: Name;
+} & Omit<Interactions, May>;
+
+export interface Actor<Name extends string, Commands, Queries, May extends PropertyKey> {
+  readonly do: Does<Name, Commands, May>;
+  readonly get: Gets<Name, Queries, May>;
+  readonly cannot: Cannot<Name, Commands & Queries, May>;
+}
+
+/** Someone acting as `name`, who `may` make those of the interactions. */
+export function actor<…>(name, may, commands: Takes<Commands>, queries: Takes<Queries>): Actor<…> { … }
+```
+
+`test/contract` is the application's side: the interactions in the words
+of the domain, each naming the behavior it reaches, the roles, and how an
+actor's step is carried out by a driver. It holds no tag:
+
+```ts
+// test/contract/leave-requests.ts
 export interface Commands {
   /** Decide a waiting request. */
   readonly decide: Reaches<
@@ -982,23 +1015,25 @@ export const ROLES = {
   Employer: { role: 'employer', may: ['decide', 'allRequests'] },
 } as const satisfies Record<string, { role: Role; may: readonly Interaction[] }>;
 
-/** What someone acting as `Name` does. @noesis actingAs */
-export type Does<Name extends RoleName> = { readonly actor: Name } & Pick<
-  Commands,
-  Extract<Open<Name>, keyof Commands>
->;
+// test/contract/actors.ts
+/** A person acting as `Name` on the leave requests. */
+export type Actor<Name extends RoleName> = Acting<Name, Commands, Queries, Open<Name>>;
 
-/** What the application does not let someone acting as `Name` do or see. @noesis actingAs */
-export type Cannot<Name extends RoleName> = { readonly actor: Name } & Omit<
-  Commands & Queries,
-  Open<Name>
->;
+/** `person`, acting as `name` on `app`: the role must be the one they hold. */
+export function actor<const Name extends RoleName>(app: LeaveRequests, person: PersonAggregate, name: Name): Actor<Name> {
+  …
+  return acting<Name, Commands, Queries, Open<Name>>(name, may, {
+    file: (period) => app.file(person, period),
+    …
+  }, { … });
+}
 ```
 
-`Gets<Name>` is `Does`'s twin over `Queries`, and `anna` is an
-`Actor<'Employee'>`,
-`{ do: Does<'Employee'>; get: Gets<'Employee'>; cannot: Cannot<'Employee'> }`,
-whose members make steps that call the contract's driver as Anna. What the
+`Gets` is `Does`'s twin over the queries. `anna` is the contract's
+`Actor<'Employee'>`, so `anna.do` is a
+`Does<'Employee', Commands, 'file' | 'withdraw' | …>`: the tagged alias is
+the DSL's, and the role is its first argument, as the block is `Reaches`'s.
+Her members make steps that call the contract's driver as Anna. What the
 scan reads:
 
 | In the spec                                                                         | Is                                                                                                      |
@@ -1009,7 +1044,7 @@ scan reads:
 | a `Given` or a `When` step of a path, in source order                               | a visit: its text the visit's `text`                                                                    |
 | the call that is the step's second argument                                         | the one interaction of the visit                                                                        |
 | the member that call calls, typed by an alias tagged `@noesis invokes`              | the step's behavior: the one behavior of the block the alias's first argument names                     |
-| that call's receiver, typed by a type tagged `@noesis actingAs`                     | the step's actor: the type's argument, a string literal                                                 |
+| that call's receiver, typed by a type tagged `@noesis actingAs`                     | the step's actor: the type's first argument, a string literal                                           |
 | the actor and the member together                                                   | the step, one per pair in a process: `marta.do.decide` twice is one step visited twice                  |
 | the first sentence of the member's JSDoc                                            | the step's name                                                                                         |
 | the `Then` after a visit                                                            | what the user saw: the label of the edge that leaves the visit, where it is kept                        |
@@ -1067,8 +1102,8 @@ The way here:
 
 **What a role may do** (decision 26). Every role had every interaction:
 `marta.do.file(…)` compiled, and the refusal was written with it. Now
-`ROLES` says which interactions are open to which role, `Does<Name>` and
-`Gets<Name>` hold those and `Cannot<Name>` the rest, so `marta.do.file`
+`ROLES` says which interactions are open to which role, `Does` and
+`Gets` hold those and `Cannot` the rest, so `marta.do.file`
 does not compile and the refusal tries `marta.cannot.file(…)`. `Cannot` is
 tagged `actingAs` as its twins are: the step of a refusal names its actor
 and its behavior as any step does, which is what a relation from an actor
@@ -1149,7 +1184,7 @@ more; the parser writes them only where the tags it reads are found:
 | `T:noesis.tests.test`  | `as`      | the same, of `@noesis test`                                                                                                                                                    |
 | `T:noesis.tests.step`  | `member`  | a literal: the node id of the member the step's second argument calls, when that argument is a call of a member whose type is an instance of an alias tagged `@noesis invokes` |
 | `T:noesis.tests.step`  | `invokes` | a type: that alias's first type argument                                                                                                                                       |
-| `T:noesis.tests.step`  | `actor`   | a literal: the type argument of that call's receiver, when its type is tagged `@noesis actingAs` and the argument a string literal                                             |
+| `T:noesis.tests.step`  | `actor`   | a literal: the first type argument of that call's receiver, when its type is tagged `@noesis actingAs` and the argument a string literal                                       |
 
 A step whose second argument is a function carries none of the three,
 whatever its body calls. A test whose `as` is set has one more source of
@@ -1513,6 +1548,16 @@ Screenplay pattern as Serenity BDD describes it (section 7.8):
     body holds steps, read in place of the call. A scenario's steps stay
     in the test's own body.
 
+Taken on 1 December 2026:
+
+30. **The DSL names no application.** What a process spec is told with
+    (`manualProcess`, `path`, `refusal`, `Step`, `Given`, `When`, `Then`,
+    `Reaches`, `Does`, `Gets`, `Cannot` and the actor made of them) is one
+    part, generic over a contract's commands, queries and roles; the
+    contract, its roles and how a step is carried out is another. The
+    tags stand on the first alone. The actor is the first type argument
+    of the receiver's type, since `Does` has gained two more.
+
 Followed from the recommendation, not objected to: the standalone CLI as a
 bun workspace, the type-only import of the model, one artifact per package,
 the directory as the namespace, the `devDependency`.
@@ -1733,4 +1778,5 @@ the inner one opening with a kind.
   serenity-bdd.github.io/docs/screenplay/screenplay_fundamentals, read on
   30 November 2026, for decisions 25 to 29
 - The fifth spike of section 3.2, run on 30 November 2026 on
-  `examples/claims-ts` with its `typescript@7.0.2` and Bun 1.4.4
+  `examples/claims-ts` with its `typescript@7.0.2` and Bun 1.4.4, and
+  again on 1 December 2026 over the generic DSL
