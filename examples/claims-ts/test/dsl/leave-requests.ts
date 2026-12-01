@@ -9,9 +9,10 @@ import type { ListAllRequestsHandler } from '#backend/core/requests/application/
 import type { ListOwnRequestsHandler } from '#backend/core/requests/application/list-own-requests.ts';
 import type { ResubmitRequestHandler } from '#backend/core/requests/application/resubmit-request.ts';
 import type { WithdrawRequestHandler } from '#backend/core/requests/application/withdraw-request.ts';
+import type { Role } from '#backend/core/access/domain/person.ts';
 import type { DateRangeInput } from '#backend/core/shared/application/date-range-input.ts';
 import type { RequestStatus } from '#backend/core/requests/domain/leave-request.ts';
-import type { Reaches } from './process.ts';
+import type { Reaches, Step } from './process.ts';
 
 /*
  * What a spec may do to the application and what it may see of it, in the
@@ -23,6 +24,8 @@ import type { Reaches } from './process.ts';
  * `Commands` and `Queries` are the same interactions as a process spec makes
  * them, by someone acting in their role (`actors.ts`); each names the
  * behavior it reaches in its type, and its first sentence names the step.
+ * Each answers a `Step`, the interaction not yet made. `ROLES` says which of
+ * them are open to whom.
  */
 
 /** A request as every layer can show it. */
@@ -81,25 +84,25 @@ export interface Commands {
   /** File a request. */
   readonly file: Reaches<
     FileRequestHandler,
-    (period: DateRangeInput) => Promise<Outcome<RequestView>>
+    (period: DateRangeInput) => Step<Outcome<RequestView>>
   >;
 
   /** Decide a waiting request. */
   readonly decide: Reaches<
     DecideRequestHandler,
-    (id: string, decision: DecisionInput) => Promise<Outcome<RequestView>>
+    (id: string, decision: DecisionInput) => Step<Outcome<RequestView>>
   >;
 
   /** Withdraw a waiting request. */
   readonly withdraw: Reaches<
     WithdrawRequestHandler,
-    (id: string) => Promise<Outcome<RequestView>>
+    (id: string) => Step<Outcome<RequestView>>
   >;
 
   /** Resubmit a returned request. */
   readonly resubmit: Reaches<
     ResubmitRequestHandler,
-    (id: string, period: DateRangeInput) => Promise<Outcome<RequestView>>
+    (id: string, period: DateRangeInput) => Step<Outcome<RequestView>>
   >;
 }
 
@@ -108,21 +111,49 @@ export interface Queries {
   /** List own requests. */
   readonly ownRequests: Reaches<
     ListOwnRequestsHandler,
-    () => Promise<Outcome<RequestView[]>>
+    () => Step<Outcome<RequestView[]>>
   >;
 
   /** List every request. */
   readonly allRequests: Reaches<
     ListAllRequestsHandler,
-    () => Promise<Outcome<RequestView[]>>
+    () => Step<Outcome<RequestView[]>>
   >;
 
   /** Check the days left. */
   readonly allowance: Reaches<
     FindAllowanceHandler,
-    () => Promise<Outcome<AllowanceView>>
+    () => Step<Outcome<AllowanceView>>
   >;
 }
+
+/** An interaction, by its name in the contract. */
+type Interaction = keyof Commands | keyof Queries;
+
+/**
+ * Who does what: the role of the domain that plays each role of a spec, and
+ * the interactions open to it. What is not listed is what that role cannot
+ * do (`Cannot` in `actors.ts`).
+ */
+export const ROLES = {
+  Employee: {
+    role: 'employee',
+    may: ['file', 'withdraw', 'resubmit', 'ownRequests', 'allowance'],
+  },
+  Employer: {
+    role: 'employer',
+    may: ['decide', 'allRequests'],
+  },
+} as const satisfies Record<
+  string,
+  { role: Role; may: readonly Interaction[] }
+>;
+
+/** A role someone acts in. */
+export type RoleName = keyof typeof ROLES;
+
+/** The interactions open to `Name`. */
+export type Open<Name extends RoleName> = (typeof ROLES)[Name]['may'][number];
 
 /** The value of an interaction that must have gone through. */
 export function done<Value>(outcome: Outcome<Value>): Value {
@@ -141,4 +172,13 @@ export function done<Value>(outcome: Outcome<Value>): Value {
 /** What a spec expects of an interaction that must be refused. */
 export function refused(...violations: string[]): Outcome<never> {
   return { ok: false, violations };
+}
+
+/** The one thing in a list that must hold exactly one. */
+export function only<Item>(items: readonly Item[]): Item {
+  const [item, ...others] = items;
+  if (item === undefined || others.length > 0) {
+    throw new Error(`Expected one, but there are ${items.length}`);
+  }
+  return item;
 }

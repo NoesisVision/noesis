@@ -121,21 +121,73 @@ calls it in their role:
 manualProcess('Take leave', () => {
   /** The employer grants the days asked for. */
   path('take a vacation', async () => {
-    const filed = await When('Anna files a week in July', () =>
-      anna.do.file(A_WEEK_IN_JULY),
+    const filed = await annaFilesAWeekInJuly();
+    Then('it waits for the employer', () => { … });
+
+    const inbox = done(
+      await When('Marta looks at every request', marta.get.allRequests()),
+    );
+    const decided = done(
+      await When(
+        'Marta accepts it',
+        marta.do.decide(only(inbox).id, { outcome: 'accepted' }),
+      ),
     );
     …
   });
-  refusal('the employer files a request', async () => { … });
+  refusal('the employer files a request', async () => {
+    const filed = await When(
+      'Marta files a week for herself',
+      marta.cannot.file(NEXT_WEEK),
+    );
+    …
+  });
 });
 ```
 
 `anna` is an `Actor<'Employee'>` (`cast` in `test/support/world.ts`): what
-she does is under `do`, what she sees under `get`. The scanner reads the
-actor of a step from that type, and the step and its behavior from the
-member called (below). The tags it needs stand on the DSL's declarations,
-once: `@noesis suite process`, `@noesis test path`, `@noesis test refusal`,
-`@noesis invokes` on `Reaches` and `@noesis actingAs` on `Does` and `Gets`.
+she does is under `do`, what she sees under `get`, and what the application
+does not let an employee do under `cannot`. The scanner reads the actor of
+a step from that type, and the step and its behavior from the member called
+(below). The tags it needs stand on the DSL's declarations, once:
+`@noesis suite process`, `@noesis test path`, `@noesis test refusal`,
+`@noesis invokes` on `Reaches` and `@noesis actingAs` on `Does`, `Gets` and
+`Cannot`.
+
+How a path is told, each point after the Screenplay pattern's way of
+writing what an actor does:
+
+- **A step is a value.** `anna.do.file(period)` makes a `Step` and takes
+  nothing yet; it is taken when it is awaited. `Given` and `When` of the
+  DSL accept a `Step` and nothing else, so each holds one interaction by
+  one person: a promise, a function or a second call does not compile.
+- **A role holds its own interactions.** `ROLES` in
+  `test/dsl/leave-requests.ts` says what is open to an employee and to the
+  employer. `marta.do.file(…)` does not compile; a refusal tries
+  `marta.cannot.file(…)`. `actor()` refuses to cast a person in a role
+  they do not hold.
+- **A `Given` is a step too**: one taken before the path's own begin
+  (`Given('next week, which Anna has filed', anna.do.file(NEXT_WEEK))`).
+  The process still starts there.
+- **A question inside a `Then` is a check**, and no step of the process:
+  `anna.get.ownRequests()` at the end of `change plans before the employer
+  answers` proves both requests are hers, and nobody chose to look.
+- **A person acts on what they have seen.** Marta decides the request her
+  inbox showed her (`only(inbox).id`), not the one the spec knows Anna
+  filed. Where a path does not show her looking, the id is Anna's.
+- **A leg is told once.** `annaFilesAWeekInJuly()` is a function of the
+  spec's file that holds a step; two paths start with it, and the scanner
+  reads its steps in place of the call.
+- **A path that fails says how far it got**, each step with its role and
+  the member it called:
+
+  ```
+  error: Expected it to go through, but it was refused
+
+  The way here:
+    When Anna files next week (Employee: file)
+    When Marta files too (Employer: file)
+  ```
 
 **The spec says what, a driver says how.** Step and process specs are
 written against one contract, `test/dsl/leave-requests.ts`, in the words of
@@ -150,7 +202,7 @@ export interface Commands {
   /** File a request. */
   readonly file: Reaches<
     FileRequestHandler,
-    (period: DateRangeInput) => Promise<Outcome<RequestView>>
+    (period: DateRangeInput) => Step<Outcome<RequestView>>
   >;
   …
 }
@@ -207,7 +259,11 @@ Cases the parser and the builder have to meet, each small:
   merged steps branch (a decision accepts or returns) and loop (`correct a
   request the employer sent back` decides twice), and a refusal beside them;
 - the step's actor and behavior in types (`Does<'Employee'>`,
-  `Reaches<FileRequestHandler, …>`), and wrappers of `describe` and `it`
-  that tags make a suite and a test;
-- steps whose text is always a literal, and `Given` and `Then` bodies that
-  call the contract too, which are no steps of a process.
+  `Reaches<FileRequestHandler, …>`), both read through a `Pick` or an
+  `Omit` of the contract, and wrappers of `describe` and `it` that tags
+  make a suite and a test;
+- a step handed to `When` as a call, a `Given` that is a step of a path, a
+  refusal whose step is typed by `Cannot`, and a leg two paths call;
+- steps whose text is always a literal, a `Then` body that calls the
+  contract, which is no step of a process, and the `Given` and `Then`
+  bodies of the step specs, which call it too.
