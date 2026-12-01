@@ -22,12 +22,12 @@ import { FormattedDate } from '#/shared/ui/formatted-date.tsx';
 import { LoadingPanel } from '#/shared/ui/loading-panel.tsx';
 import { PageHeading } from '#/shared/ui/page-heading.tsx';
 import { StatusPanel } from '#/shared/ui/status-panel.tsx';
-import { titleCase } from '#/shared/ui/title-case.ts';
 import type { SystemModel } from '#backend/app/system-model/system-model.ts';
 import { newestSystemModel, useScanSystemModel } from '../system-model.api.ts';
 import {
   designOf,
   isSystemModelView,
+  SYSTEM_MODEL_VIEW_LABELS,
   SYSTEM_MODEL_VIEWS,
   type SystemModelViewName,
 } from '../system-model.model.ts';
@@ -160,7 +160,7 @@ const VIEWS = SYSTEM_MODEL_VIEWS.map((value) => {
     label: (
       <Group gap={6} wrap="nowrap">
         <Icon size={16} stroke={1.6} aria-hidden />
-        {titleCase(value)}
+        {SYSTEM_MODEL_VIEW_LABELS[value]}
       </Group>
     ),
   };

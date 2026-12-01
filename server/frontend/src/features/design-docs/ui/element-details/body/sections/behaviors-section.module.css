@@ -127,13 +127,13 @@
 
 /*
  * A slot's type as its card's badge writes it (slot-badges.module.css): bold,
- * in its relation's word colour, underlined in its line's — an input's, an
- * output's, the state's (relationEdges in theme.ts). Named with the
- * signature, to win over the reset a linked type's button gets.
+ * in the one neutral ink a slot has, underlined faintly — an input's, an
+ * output's and the state's alike. Named with the signature, to win over the
+ * reset a linked type's button gets.
  */
 .code .slotType {
-  --slot-line: var(--noesis-diagram-edge-state);
-  --slot-word: var(--noesis-diagram-edge-state-word);
+  --slot-line: var(--noesis-diagram-slot-line);
+  --slot-word: var(--noesis-diagram-slot-word);
   --cardinality-mark-ink: var(--slot-word);
 
   font: inherit;
@@ -143,18 +143,24 @@
   text-decoration-color: color-mix(in srgb, var(--slot-line) 50%, transparent);
   text-underline-offset: 3px;
 
-  &[data-relation='input'] {
-    --slot-line: var(--noesis-diagram-edge-input);
-    --slot-word: var(--noesis-diagram-edge-input-word);
-  }
-
-  &[data-relation='output'] {
-    --slot-line: var(--noesis-diagram-edge-output);
-    --slot-word: var(--noesis-diagram-edge-output-word);
-  }
-
   &[data-link]:hover {
     text-decoration-color: currentColor;
+  }
+
+  /* What the design does to the slot: its ink, led by a dot of its colour. */
+  &[data-change='added'] {
+    --slot-change: var(--noesis-diagram-change-added);
+    --slot-word: var(--noesis-diagram-change-added-ink);
+  }
+
+  &[data-change='modified'] {
+    --slot-change: var(--noesis-diagram-change-modified);
+    --slot-word: var(--noesis-diagram-change-modified-ink);
+  }
+
+  &[data-change='removed'] {
+    --slot-change: var(--noesis-diagram-change-removed);
+    --slot-word: var(--noesis-diagram-change-removed-ink);
   }
 
   &[data-link]:focus-visible {
@@ -162,6 +168,17 @@
     outline-offset: 2px;
     border-radius: var(--mantine-radius-xs);
   }
+}
+
+/* The dot before a slot the design changes, in that change's colour. */
+.slotChange {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 4px;
+  border-radius: 50%;
+  background: var(--slot-change);
+  vertical-align: 0.1em;
 }
 
 /* What it takes and gives, wrapping inside itself once it fills a line. */

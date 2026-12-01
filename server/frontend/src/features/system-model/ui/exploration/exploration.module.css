@@ -43,7 +43,7 @@
 /*
  * A leaf element: its name, as a button — a white card,
  * softly rounded and only just lifted off the canvas, as the app's cards are;
- * a behavior's edge dashed. Named with its exploration, to win over the
+ * a behavior's edge dashed, but in hand. Named with its exploration, to win over the
  * unstyled button's own reset, which loads later.
  */
 .exploration .card,
@@ -62,7 +62,8 @@
   line-height: 1.3;
   text-align: start;
 
-  &[data-kind='behavior'] {
+  /* In hand, solid as any card in hand is (diagram-shapes.module.css). */
+  &[data-kind='behavior']:not([data-state='selected']) {
     border-style: dashed;
   }
 }
@@ -72,8 +73,9 @@
   padding: 8px 62px 8px var(--mantine-spacing-xs);
 
   /* Its shape, its lift and its rings are every diagram's (diagram-shapes);
-     a bevelled card's edge is a layer of its own, which darkens there. */
-  &:not([data-shape='bevel']):hover {
+     a bevelled card's edge is a layer of its own, which darkens there. In
+     hand, it keeps the accent's edge under the pointer too. */
+  &:not([data-shape='bevel'], [data-state='selected']):hover {
     border-color: var(--noesis-diagram-card-border-hover);
   }
 
@@ -85,8 +87,8 @@
 
 /*
  * An element others are drawn inside: its name at the top, a soft ground
- * behind them — a module's the faintest blue, a building block's a shade more,
- * so the two read apart — and rounder than a card, as a panel is.
+ * behind them — a module's a warm stone, a building block's white as a card,
+ * lifted off the canvas — and rounder than a card, as a panel is.
  */
 .container {
   justify-content: flex-start;
@@ -99,6 +101,14 @@
   &[data-kind='building_block'] {
     border-color: var(--noesis-diagram-block-border);
     background: var(--noesis-diagram-block);
+  }
+
+  /* A building block's white frame lifted off the grey canvas, as a card is. */
+  &[data-kind='building_block']:not(
+      [data-shape='bevel'],
+      [data-state='selected']
+    ) {
+    box-shadow: var(--noesis-diagram-card-shadow);
   }
 }
 
@@ -231,7 +241,13 @@
     0 4px 12px rgba(16, 24, 40, 0.1);
 }
 
-.exploration .card[data-state='selected'] .nameLine svg {
+/*
+ * The selected card's or frame's icon in the accent, whatever its kind's
+ * own colour or its change's, as the tree's row in hand has it. A change's
+ * mark on it keeps its colour, set on the mark itself.
+ */
+.exploration .card[data-state='selected'] .nameLine svg,
+.exploration .container[data-state='selected'] > .frameTop .nameLine svg {
   color: light-dark(
     var(--mantine-color-brand-6),
     var(--noesis-diagram-selection)
@@ -1222,17 +1238,19 @@
 
 /*
  * What a design drawn among the model does to an element (data-change): a
- * card filled with a faint wash of the change's colour and edged a shade
- * stronger, read at a glance from any zoom; the mark on its icon says
- * which change by its shape too. A bevelled card or frame takes both on its
- * face and its edge, which keep to its cut corners. A building block's
- * frame is washed as a card is: what it holds are behaviors, cards of their
- * own over it, so nothing else takes its colour. A module's frame is edged
- * in the colour and washed only faintly — the frames of the model brought
- * in round the design, drawn see-through inside it, would take a full
- * wash. Selected, related or on the way to the selection, a card keeps
- * the edge that says so; its fill stays. A card the design leaves alone,
- * and every card of the model as it stands, has none.
+ * card edged a shade of the change's colour at every zoom; the mark on its
+ * icon says which change by its shape too. Only from further off
+ * (data-detail, below half size), where an edge is too thin to read, is it
+ * filled with a faint wash of that colour as well; close up it keeps its
+ * own ground. A bevelled card or frame takes both on its face and its
+ * edge, which keep to its cut corners. A building block's frame is washed
+ * as a card is: what it holds are behaviors, cards of their own over it,
+ * so nothing else takes its colour. A module's frame is edged in the
+ * colour and washed only faintly — the frames of the model brought in
+ * round the design, drawn see-through inside it, would take a full wash.
+ * Selected, related or on the way to the selection, a card keeps the edge
+ * that says so. A card the design leaves alone, and every card of the
+ * model as it stands, has none.
  */
 .holder[data-change='added'],
 .container[data-change='added'] {
@@ -1267,17 +1285,21 @@
 }
 
 .exploration .holder[data-change] .card {
-  /* A bevelled card's face and edge (diagram-shapes.module.css). */
-  --shape-fill: var(--change-fill);
+  /* A bevelled card's edge (diagram-shapes.module.css). */
   --shape-edge: var(--change-edge);
 
   /* Any other card's own box, which a bevelled one leaves bare. */
-  &:not([data-shape='bevel']) {
-    background-color: var(--change-fill);
-  }
-
   &:not([data-shape='bevel'], [data-state]) {
     border-color: var(--change-edge);
+  }
+}
+
+/* From further off, its face washed too: a bevelled card's, or its own box. */
+.exploration[data-detail] .holder[data-change] .card {
+  --shape-fill: var(--change-fill);
+
+  &:not([data-shape='bevel']) {
+    background-color: var(--change-fill);
   }
 }
 
@@ -1290,7 +1312,7 @@
  * wash of the change's colour over it: what it holds still reads through,
  * and a frame brought in for context inside it takes only a trace.
  */
-.exploration .container[data-kind='module'][data-change] {
+.exploration[data-detail] .container[data-kind='module'][data-change] {
   background:
     linear-gradient(
       color-mix(
@@ -1308,21 +1330,23 @@
 }
 
 .exploration .container[data-kind='building_block'][data-change] {
-  /* A bevelled frame's face and edge (diagram-shapes.module.css); in hand
-     or on the way to it, the edge that says so. */
-  --shape-fill: var(--change-fill);
-
+  /* A bevelled frame's edge (diagram-shapes.module.css); in hand or on
+     the way to it, the edge that says so. */
   &:not([data-state='selected'], [data-state='path']) {
     --shape-edge: var(--change-edge);
   }
 
-  /* Any other frame's own box, which a bevelled one leaves bare. */
-  &:not([data-shape='bevel']) {
-    background-color: var(--change-fill);
-  }
-
   &:not([data-shape='bevel'], [data-state]) {
     border-color: var(--change-edge);
+  }
+}
+
+/* From further off, its face washed too: a bevelled frame's, or its own box. */
+.exploration[data-detail] .container[data-kind='building_block'][data-change] {
+  --shape-fill: var(--change-fill);
+
+  &:not([data-shape='bevel']) {
+    background-color: var(--change-fill);
   }
 }
 
@@ -1332,18 +1356,37 @@
  * have colours of their own — its menu and its way off the diagram, and
  * the button for what it contains. A shade that holds on the fill what the
  * gray holds on a plain card (theme.ts). A frame's own, never those of the
- * cards drawn inside it.
+ * cards drawn inside it. In hand, its kind's icon is the accent's instead.
  */
-.exploration .holder[data-change] > .card .nameLine svg:not([data-tone]),
-.exploration .container[data-change] > .frameTop .nameLine svg:not([data-tone]),
+.exploration
+  .holder[data-change]
+  > .card:not([data-state='selected'])
+  .nameLine
+  svg:not([data-tone]),
+.exploration
+  .container[data-change]:not([data-state='selected'])
+  > .frameTop
+  .nameLine
+  svg:not([data-tone]),
 .exploration :is(.holder, .container)[data-change] > .corner button,
 .exploration :is(.holder, .container)[data-change] > .contains {
   color: var(--change-ink);
 }
 
-/* The mark's ring in the colour of what it sits on: the card's fill. */
-.exploration .holder[data-change] .nameLine,
+/* The mark's ring in the colour of what it sits on: the card's ground
+   close up, its wash from further off. */
+.exploration .holder[data-change] .nameLine {
+  --change-ring: var(--noesis-diagram-card);
+}
+
 .exploration .container[data-kind='building_block'][data-change] .nameLine {
+  --change-ring: var(--noesis-diagram-block);
+}
+
+.exploration[data-detail] .holder[data-change] .nameLine,
+.exploration[data-detail]
+  .container[data-kind='building_block'][data-change]
+  .nameLine {
   --change-ring: var(--change-fill);
 }
 

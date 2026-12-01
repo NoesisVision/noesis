@@ -202,6 +202,28 @@ in the same change, or the PR says why it is not.
   speed in `relationEdges`), shapes (`DIAGRAM_SHAPE`) and the dimmed
   opacities. A diagram's stylesheet names tokens, never a literal colour or
   a `light-dark()` of its own; a new one is declared in `web-types.json`.
+- **What colour means on a node.** Blue (the brand accent,
+  `--noesis-diagram-selection` and its ring, related and highlight tokens)
+  is reserved for the selection and what it reaches: no node, frame or
+  slot is blue for what it is. Green, amber and red mean only what a design
+  adds, modifies or removes. Everything else is neutral: the canvas a light
+  grey, cards and building blocks white on a grey edge, modules a warm
+  stone (`stone` in the theme), slots one neutral ink. A new kind of node
+  gets a neutral look, never a hue of its own.
+- **The selection is blue, all of it.** A selected card or frame shows it in
+  the accent everywhere at once: its edge and ring, and its kind's icon
+  (`light-dark(brand-6, --noesis-diagram-selection)`), as the model tree's
+  row in hand shows its icon in the page's colour. The icon's own colour
+  (a command's, an event's, a query's) and its change's colour give way to
+  the accent while it is selected; only the change's small mark on the icon
+  keeps its colour. When someone adds anything that marks what is selected
+  or in hand (a new node kind, a badge, a highlight, a panel row), propose
+  the same blue and say why: it keeps every diagram and the tree consistent.
+  Never mark a selection with any other colour. A selected card is always
+  edged solid, a behavior's pill included (its dashed edge is for when it is
+  not in hand); the block a selected behavior belongs to is drawn as related
+  (the dashed ring), as any other element joined to it is, while the frames
+  further out stay the way to it.
 - **Chrome.** The toolbar is a `CanvasToolbar` with `ZoomControls quiet`,
   the legend a `CanvasLegend` (both `src/shared/ui/`), and the selection is
   read in a `DetailsDock` (above).
@@ -240,11 +262,15 @@ beside it, outside the truncating span, so it is always whole.
 - Sizing that estimates a width (a diagram layout) counts the mark as one
   more glyph block, not as the bracket text.
 - The mark takes the colour of what it stands in, and has no background of
-  its own. Beside plain text it is quiet gray; inside anything coloured — a
-  relation's badge or slot card, a tag — that thing sets
-  `--cardinality-mark-ink` (its own word colour), so the mark is blue in
-  blue, green in green, orange in orange. Never a gray mark on a coloured
-  badge.
+  its own. Beside plain text it is quiet gray; inside a slot's badge, a slot
+  card or a tag, that thing sets `--cardinality-mark-ink` (its own word
+  colour), so the mark is always the same colour as its type's name. Never a
+  gray mark on a coloured badge.
+- A slot (state, input or output) is drawn in the one neutral slot ink
+  (`--noesis-diagram-slot-word`, `--noesis-diagram-slot-line`) on a card,
+  in the details and in its popup: its place in the signature says which
+  it is. Colour on a slot means only that the design adds, modifies or
+  removes it.
 
 ## Every modal uses `ModalFrame`
 

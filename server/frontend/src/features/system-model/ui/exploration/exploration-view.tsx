@@ -86,6 +86,7 @@ import {
   type ExplorationReading,
   ExplorationReadingContext,
   ExplorationSelectionContext,
+  holdersOf,
   pathTo,
   type SelectionReading,
 } from './exploration-reading.ts';
@@ -744,14 +745,17 @@ export function ExplorationView({
   );
   // Where each card stands to the selection, read by each for itself
   // (exploration-reading.ts): a click draws again only the cards it changes.
-  const selectionRead = useMemo<SelectionReading>(
-    () => ({
+  // A behavior's block is joined to it, as what exposes it: drawn as
+  // related, dashed, rather than as a frame on the way to it.
+  const selectionRead = useMemo<SelectionReading>(() => {
+    const holders = holdersOf(inHandSet, elementsById);
+    const path = pathTo(inHandSet, elementsById);
+    return {
       selected: inHandSet,
-      related: related.elements,
-      path: pathTo(inHandSet, elementsById),
-    }),
-    [inHandSet, related, elementsById],
-  );
+      related: new Set([...related.elements, ...holders]),
+      path: new Set([...path].filter((id) => !holders.has(id))),
+    };
+  }, [inHandSet, related, elementsById]);
   const [selectionStore] = useState(() => createStore(selectionRead));
   useLayoutEffect(
     () => selectionStore.set(selectionRead),
