@@ -5,8 +5,8 @@ import { createServices } from '#backend/boot/services.ts';
 import { DEMO_PEOPLE } from '#backend/core/access/domain/people.ts';
 import type { PersonAggregate } from '#backend/core/access/domain/person.ts';
 import { fixedClock } from '#backend/core/shared/domain/clock.ts';
-import { actor } from '#test/dsl/actors.ts';
-import type { LeaveRequests } from '#test/dsl/leave-requests.ts';
+import { actor } from '#test/contract/actors.ts';
+import type { LeaveRequests } from '#test/contract/leave-requests.ts';
 
 /** The instant every spec runs at: Monday 2 March 2026. */
 export const NOW = '2026-03-02T09:00:00.000Z';

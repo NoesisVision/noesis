@@ -12,7 +12,8 @@ import type { WithdrawRequestHandler } from '#backend/core/requests/application/
 import type { Role } from '#backend/core/access/domain/person.ts';
 import type { DateRangeInput } from '#backend/core/shared/application/date-range-input.ts';
 import type { RequestStatus } from '#backend/core/requests/domain/leave-request.ts';
-import type { Reaches, Step } from './process.ts';
+import type { Outcome } from '#test/dsl/outcome.ts';
+import type { Reaches, Step } from '#test/dsl/process.ts';
 
 /*
  * What a spec may do to the application and what it may see of it, in the
@@ -26,6 +27,9 @@ import type { Reaches, Step } from './process.ts';
  * behavior it reaches in its type, and its first sentence names the step.
  * Each answers a `Step`, the interaction not yet made. `ROLES` says which of
  * them are open to whom.
+ *
+ * This is the application's side of a spec. What it is told with, which
+ * names nothing of leave requests, is `test/dsl`.
  */
 
 /** A request as every layer can show it. */
@@ -44,16 +48,6 @@ export interface AllowanceView {
   taken: number;
   left: number;
 }
-
-/**
- * How an interaction ended. A refusal lists the rules the request broke, by
- * their codes; it lists none when the act itself was not open to that person
- * or did not fit the state of things. Which of those it was is a layer's own
- * matter (a status code, a missing button), and no spec here tells them apart.
- */
-export type Outcome<Value> =
-  | { ok: true; value: Value }
-  | { ok: false; violations: readonly string[] };
 
 export interface LeaveRequests {
   file(as: PersonAggregate, period: DateRangeInput): Promise<Outcome<RequestView>>;
@@ -133,7 +127,7 @@ type Interaction = keyof Commands | keyof Queries;
 /**
  * Who does what: the role of the domain that plays each role of a spec, and
  * the interactions open to it. What is not listed is what that role cannot
- * do (`Cannot` in `actors.ts`).
+ * do (`cannot`, in `actors.ts`).
  */
 export const ROLES = {
   Employee: {
@@ -154,31 +148,3 @@ export type RoleName = keyof typeof ROLES;
 
 /** The interactions open to `Name`. */
 export type Open<Name extends RoleName> = (typeof ROLES)[Name]['may'][number];
-
-/** The value of an interaction that must have gone through. */
-export function done<Value>(outcome: Outcome<Value>): Value {
-  if (!outcome.ok) {
-    throw new Error(
-      `Expected it to go through, but it was refused${
-        outcome.violations.length === 0
-          ? ''
-          : `: ${outcome.violations.join(', ')}`
-      }`,
-    );
-  }
-  return outcome.value;
-}
-
-/** What a spec expects of an interaction that must be refused. */
-export function refused(...violations: string[]): Outcome<never> {
-  return { ok: false, violations };
-}
-
-/** The one thing in a list that must hold exactly one. */
-export function only<Item>(items: readonly Item[]): Item {
-  const [item, ...others] = items;
-  if (item === undefined || others.length > 0) {
-    throw new Error(`Expected one, but there are ${items.length}`);
-  }
-  return item;
-}

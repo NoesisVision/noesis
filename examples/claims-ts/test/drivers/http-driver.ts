@@ -2,7 +2,8 @@ import { USER_HEADER } from '#backend/adapters/in/api/fake-auth.ts';
 import type { PersonAggregate } from '#backend/core/access/domain/person.ts';
 import type { LeaveAllowanceSnapshot } from '#backend/core/requests/domain/leave-allowance.ts';
 import type { LeaveRequestSnapshot } from '#backend/core/requests/domain/leave-request.ts';
-import type { AllowanceView, Outcome } from '#test/dsl/leave-requests.ts';
+import type { AllowanceView } from '#test/contract/leave-requests.ts';
+import type { Outcome } from '#test/dsl/outcome.ts';
 import { startWorld } from '#test/support/world.ts';
 import { type LeaveRequestsDriver, viewOf } from './driver.ts';
 

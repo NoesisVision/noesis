@@ -1,5 +1,5 @@
 import type { LeaveRequestSnapshot } from '#backend/core/requests/domain/leave-request.ts';
-import type { LeaveRequests, RequestView } from '#test/dsl/leave-requests.ts';
+import type { LeaveRequests, RequestView } from '#test/contract/leave-requests.ts';
 
 /** The contract carried out at one layer, on a world of its own. */
 export interface LeaveRequestsDriver extends LeaveRequests {

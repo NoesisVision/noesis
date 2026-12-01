@@ -1,100 +1,107 @@
-import type { PersonAggregate } from '#backend/core/access/domain/person.ts';
-import { ROLES } from './leave-requests.ts';
-import type {
-  Commands,
-  LeaveRequests,
-  Open,
-  Queries,
-  RoleName,
-} from './leave-requests.ts';
 import { Step } from './process.ts';
 
 /*
  * Someone in a process spec, in the role they play: `anna.do.file(period)`,
  * `marta.get.allRequests()`. The role is in the type, where the scanner
  * reads it as the actor of the step, and it says what they may call: `do`
- * and `get` hold the interactions open to the role (`ROLES`), `cannot` the
- * rest, for a refusal to try.
+ * and `get` hold the interactions open to the role, `cannot` the rest, for
+ * a refusal to try.
+ *
+ * It names no application. A contract brings its commands, its queries and
+ * what each role may do of them, and how each is carried out
+ * (`test/contract/actors.ts`).
  */
 
 /**
- * What someone acting as `Name` does to the application.
+ * What someone acting as `Name` does to the application: the `Commands`
+ * among what the role `May`.
  * @noesis actingAs
  */
-export type Does<Name extends RoleName> = { readonly actor: Name } & Pick<
-  Commands,
-  Extract<Open<Name>, keyof Commands>
->;
+export type Does<Name extends string, Commands, May extends PropertyKey> = {
+  readonly actor: Name;
+} & Pick<Commands, Extract<May, keyof Commands>>;
 
 /**
- * What someone acting as `Name` sees of the application.
+ * What someone acting as `Name` sees of the application: the `Queries`
+ * among what the role `May`.
  * @noesis actingAs
  */
-export type Gets<Name extends RoleName> = { readonly actor: Name } & Pick<
-  Queries,
-  Extract<Open<Name>, keyof Queries>
->;
+export type Gets<Name extends string, Queries, May extends PropertyKey> = {
+  readonly actor: Name;
+} & Pick<Queries, Extract<May, keyof Queries>>;
 
 /**
- * What the application does not let someone acting as `Name` do or see.
+ * What the application does not let someone acting as `Name` do or see:
+ * the `Interactions` that are not among what the role `May`.
  * @noesis actingAs
  */
-export type Cannot<Name extends RoleName> = { readonly actor: Name } & Omit<
-  Commands & Queries,
-  Open<Name>
->;
+export type Cannot<
+  Name extends string,
+  Interactions,
+  May extends PropertyKey,
+> = { readonly actor: Name } & Omit<Interactions, May>;
 
 /** A person acting as `Name`, on one application. */
-export interface Actor<Name extends RoleName> {
-  readonly do: Does<Name>;
-  readonly get: Gets<Name>;
-  readonly cannot: Cannot<Name>;
+export interface Actor<
+  Name extends string,
+  Commands,
+  Queries,
+  May extends PropertyKey,
+> {
+  readonly do: Does<Name, Commands, May>;
+  readonly get: Gets<Name, Queries, May>;
+  readonly cannot: Cannot<Name, Commands & Queries, May>;
 }
 
-/** `person`, acting as `name` on `app`: the role must be the one they hold. */
-export function actor<const Name extends RoleName>(
-  app: LeaveRequests,
-  person: PersonAggregate,
+/**
+ * What takes each step of `Members`: a function of the member's arguments
+ * that answers what its step answers.
+ */
+export type Takes<Members> = {
+  readonly [Member in keyof Members]: Members[Member] extends (
+    ...args: infer Args
+  ) => Step<infer Answer>
+    ? (...args: Args) => Promise<Answer>
+    : never;
+};
+
+type Take = (...args: unknown[]) => Promise<unknown>;
+
+/**
+ * Someone acting as `name`, who `may` make those of the interactions:
+ * each call of a member makes a `Step` that `commands` or `queries` takes.
+ */
+export function actor<
+  const Name extends string,
+  Commands,
+  Queries,
+  May extends PropertyKey,
+>(
   name: Name,
-): Actor<Name> {
-  const { role, may } = ROLES[name];
-  if (person.role !== role) {
-    throw new Error(
-      `${person.name} is the ${person.role}, and cannot act as ${name}`,
-    );
-  }
+  may: readonly May[],
+  commands: Takes<Commands>,
+  queries: Takes<Queries>,
+): Actor<Name, Commands, Queries, May> {
+  const steps = (takes: object): [string, unknown][] =>
+    Object.entries(takes).map(([member, take]: [string, Take]) => [
+      member,
+      (...args: unknown[]) => new Step(name, member, () => take(...args)),
+    ]);
 
-  const step = <Answer>(member: string, take: () => Promise<Answer>) =>
-    new Step(name, member, take);
-
-  const commands: Commands = {
-    file: (period) => step('file', () => app.file(person, period)),
-    decide: (id, decision) =>
-      step('decide', () => app.decide(person, id, decision)),
-    withdraw: (id) => step('withdraw', () => app.withdraw(person, id)),
-    resubmit: (id, period) =>
-      step('resubmit', () => app.resubmit(person, id, period)),
-  };
-  const queries: Queries = {
-    ownRequests: () => step('ownRequests', () => app.ownRequests(person)),
-    allRequests: () => step('allRequests', () => app.allRequests(person)),
-    allowance: () => step('allowance', () => app.allowance(person)),
-  };
-
-  const open = new Set<string>(may);
-  const those = (members: object, wanted: boolean) => ({
+  const open = new Set<PropertyKey>(may);
+  const those = (members: [string, unknown][], wanted: boolean) => ({
     actor: name,
     ...Object.fromEntries(
-      Object.entries(members).filter(
-        ([member]) => open.has(member) === wanted,
-      ),
+      members.filter(([member]) => open.has(member) === wanted),
     ),
   });
 
+  const does = steps(commands);
+  const gets = steps(queries);
   // The members are picked by name at runtime, as the types pick them.
   return {
-    do: those(commands, true),
-    get: those(queries, true),
-    cannot: those({ ...commands, ...queries }, false),
-  } as Actor<Name>;
+    do: those(does, true),
+    get: those(gets, true),
+    cannot: those([...does, ...gets], false),
+  } as Actor<Name, Commands, Queries, May>;
 }

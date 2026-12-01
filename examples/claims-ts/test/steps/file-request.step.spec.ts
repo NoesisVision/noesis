@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { done, refused } from '#test/dsl/leave-requests.ts';
+import { done, refused } from '#test/dsl/outcome.ts';
 import type { LeaveRequestsDriver } from '#test/drivers/driver.ts';
 import { openLeaveRequests } from '#test/drivers/open.ts';
 import {

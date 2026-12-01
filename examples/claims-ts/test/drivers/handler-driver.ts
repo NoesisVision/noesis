@@ -7,7 +7,8 @@ import {
   InvalidRequestError,
   NotFoundError,
 } from '#backend/core/shared/domain/errors.ts';
-import type { AllowanceView, Outcome } from '#test/dsl/leave-requests.ts';
+import type { AllowanceView } from '#test/contract/leave-requests.ts';
+import type { Outcome } from '#test/dsl/outcome.ts';
 import { startWorld } from '#test/support/world.ts';
 import { type LeaveRequestsDriver, viewOf } from './driver.ts';
 

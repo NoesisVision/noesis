@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect } from 'bun:test';
-import type { Actor } from '#test/dsl/actors.ts';
-import { done, only, refused } from '#test/dsl/leave-requests.ts';
+import type { Actor } from '#test/contract/actors.ts';
+import { done, only, refused } from '#test/dsl/outcome.ts';
 import {
   Given,
   Then,

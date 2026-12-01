@@ -111,10 +111,10 @@ describe('FileRequestHandler.handle', () => {
 });
 ```
 
-A process spec tags nothing either. It is told in the DSL of
-`test/dsl/process.ts` and `test/dsl/actors.ts`: a process holds paths, each
-one way through it, and each `When` is one step, made by the person who
-calls it in their role:
+A process spec tags nothing either. It is told in the DSL of `test/dsl`,
+over the contract of `test/contract`: a process holds paths, each one way
+through it, and each `When` is one step, made by the person who calls it in
+their role:
 
 ```ts
 /** An employee takes days off, and the employer has the last word. */
@@ -145,6 +145,19 @@ manualProcess('Take leave', () => {
 });
 ```
 
+What a process spec is told with and what it is told about are apart:
+
+| Path                              | What it is                                                                                         | Knows of leave requests |
+| --------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------- |
+| `test/dsl/process.ts`             | `manualProcess`, `path`, `refusal`; `Step`; `Given`, `When`, `Then`; `Reaches`                     | nothing                 |
+| `test/dsl/actors.ts`              | `Does`, `Gets`, `Cannot` and the `Actor` made of them, over any commands, queries and roles        | nothing                 |
+| `test/dsl/outcome.ts`             | `Outcome`, `done`, `refused`, `only`                                                               | nothing                 |
+| `test/contract/leave-requests.ts` | the interactions (`LeaveRequests`, `Commands`, `Queries`), their views, and `ROLES`                | everything              |
+| `test/contract/actors.ts`         | `Actor<'Employee'>` and `actor()`: the DSL's actor over this contract, each step taken by a driver | everything              |
+
+`test/dsl` imports the test runner and nothing else, so it could be lifted
+out as a package. Every `@noesis` tag of the tests stands in it.
+
 `anna` is an `Actor<'Employee'>` (`cast` in `test/support/world.ts`): what
 she does is under `do`, what she sees under `get`, and what the application
 does not let an employee do under `cannot`. The scanner reads the actor of
@@ -162,7 +175,7 @@ writing what an actor does:
   DSL accept a `Step` and nothing else, so each holds one interaction by
   one person: a promise, a function or a second call does not compile.
 - **A role holds its own interactions.** `ROLES` in
-  `test/dsl/leave-requests.ts` says what is open to an employee and to the
+  `test/contract/leave-requests.ts` says what is open to an employee and to the
   employer. `marta.do.file(…)` does not compile; a refusal tries
   `marta.cannot.file(…)`. `actor()` refuses to cast a person in a role
   they do not hold.
@@ -190,7 +203,7 @@ writing what an actor does:
   ```
 
 **The spec says what, a driver says how.** Step and process specs are
-written against one contract, `test/dsl/leave-requests.ts`, in the words of
+written against one contract, `test/contract/leave-requests.ts`, in the words of
 the domain. A step spec calls `LeaveRequests` as someone:
 `app.file(anna, period)`. A process spec calls the same interactions by
 someone, through `Commands` and `Queries`, each of which names the step in
@@ -258,10 +271,11 @@ Cases the parser and the builder have to meet, each small:
 - a process of one step, and a process of three paths by two actors whose
   merged steps branch (a decision accepts or returns) and loop (`correct a
   request the employer sent back` decides twice), and a refusal beside them;
-- the step's actor and behavior in types (`Does<'Employee'>`,
+- the step's actor and behavior in types (`Does<'Employee', …>`,
   `Reaches<FileRequestHandler, …>`), both read through a `Pick` or an
-  `Omit` of the contract, and wrappers of `describe` and `it` that tags
-  make a suite and a test;
+  `Omit` of the contract, the tagged aliases declared in a DSL that is
+  generic over the contract, the actor their first argument;
+- wrappers of `describe` and `it` that tags make a suite and a test;
 - a step handed to `When` as a call, a `Given` that is a step of a path, a
   refusal whose step is typed by `Cannot`, and a leg two paths call;
 - steps whose text is always a literal, a `Then` body that calls the

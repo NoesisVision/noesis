@@ -1,7 +1,8 @@
 import { render } from '@testing-library/react';
 import type { DecisionOutcome } from '#backend/core/requests/domain/decision.ts';
 import type { RequestStatus } from '#backend/core/requests/domain/leave-request.ts';
-import type { Outcome, RequestView } from '#test/dsl/leave-requests.ts';
+import type { RequestView } from '#test/contract/leave-requests.ts';
+import type { Outcome } from '#test/dsl/outcome.ts';
 import { startWorld } from '#test/support/world.ts';
 import { App } from '#ui/app.tsx';
 import { createClient } from '#ui/client.ts';
