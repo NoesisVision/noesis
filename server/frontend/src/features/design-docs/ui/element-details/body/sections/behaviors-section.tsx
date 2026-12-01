@@ -1,7 +1,10 @@
 import { IconBolt } from '@tabler/icons-react';
 import { Fragment, type ReactNode } from 'react';
 import { KindIcon } from '#/features/design-docs/ui/model-tree/kind-icon.tsx';
-import type { OutlineNode } from '#/features/design-docs/ui/model-tree/model-outline.ts';
+import type {
+  OutlineChange,
+  OutlineNode,
+} from '#/features/design-docs/ui/model-tree/model-outline.ts';
 import { VisuallyHidden } from '#/shared/design-system/visually-hidden.tsx';
 import { QualifiedName } from '#/shared/ui/qualified-name.tsx';
 import type { DesignedBehaviorInput } from '#backend/app/design-docs/design-doc.ts';
@@ -17,7 +20,11 @@ import {
   parameterItems,
   resultItems,
 } from '../../change-list-items.ts';
-import { useChangeMarks } from '../../change-marks-context.ts';
+import {
+  OwnerChangeContext,
+  useChangeMarks,
+  useMarksPart,
+} from '../../change-marks-context.ts';
 import { useDesignDocument } from '../../design-document-context.ts';
 import { ElementLinkOrText } from '../../element-link-or-text.tsx';
 import type { ElementRef } from '../../element-ref.ts';
@@ -71,7 +78,9 @@ export function BehaviorsSection({ behaviors }: BehaviorsSectionProps) {
                 <BehaviorName node={node} />
                 {behavior !== null && (
                   <span className={classes.shape}>
-                    <BehaviorShape behavior={behavior} />
+                    <OwnerChangeContext.Provider value={node.change}>
+                      <BehaviorShape behavior={behavior} />
+                    </OwnerChangeContext.Provider>
                   </span>
                 )}
               </code>
@@ -187,7 +196,7 @@ export function StateCard({
               label={item.type ?? item.name ?? 'unknown'}
               cardinality={item.cardinality}
               path={item.typePath ?? null}
-              relation="state"
+              change={item.change}
             />
           </span>
         ))}
@@ -240,7 +249,7 @@ function Shape({
               label={item.type ?? item.name ?? 'unknown'}
               cardinality={item.cardinality}
               path={item.path}
-              relation="input"
+              change={item.change}
             />
           </span>
         </Fragment>
@@ -260,7 +269,7 @@ function Shape({
                   label={type ?? label}
                   cardinality={cardinality}
                   path={path}
-                  relation="output"
+                  change={change}
                 />
               </Struck>
             </Fragment>
@@ -284,34 +293,39 @@ function Struck({
 
 /**
  * A slot's type — what a behavior takes or gives back, what a block holds —
- * by its last segment, as its card's badge writes it: bold, in its
- * relation's colour. A link to that type's row when the tree has one — a
- * building block, not a primitive.
+ * by its last segment, as its card's badge writes it: bold, in the one
+ * neutral ink every slot has. One the design adds, changes or removes is
+ * led by a dot in that change's colour and takes its ink, and says so in
+ * words to a screen reader. A link to that type's row when the tree has
+ * one — a building block, not a primitive.
  */
 function SlotType({
   label,
   cardinality,
   path,
-  relation,
+  change,
 }: {
   label: string;
-  /** Which slot it types, for its colour: an input's, an output's, the state's. */
-  relation: 'input' | 'output' | 'state';
   /** How many of the type it holds, marked after the type, when not exactly one. */
   cardinality?: MarkedCardinality | undefined;
   path: string | null;
+  /** What the design does to the slot. */
+  change: OutlineChange;
 }) {
+  const marked = useMarksPart(change);
   return (
     <ElementTooltip name={label} hint cardinality={cardinality}>
       <ElementLinkOrText
         path={path}
         className={classes.slotType}
-        data-relation={relation}
+        data-change={marked ? change : undefined}
       >
+        {marked && <span className={classes.slotChange} aria-hidden="true" />}
         <QualifiedName name={label} />
         {cardinality !== undefined && (
           <CardinalityMark cardinality={cardinality} />
         )}
+        {marked && <VisuallyHidden>{`, ${change}`}</VisuallyHidden>}
       </ElementLinkOrText>
     </ElementTooltip>
   );

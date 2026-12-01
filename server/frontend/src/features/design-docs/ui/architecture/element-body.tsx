@@ -10,6 +10,7 @@ import {
 import { ScenarioFocusProvider } from '../element-details/body/scenario-focus.tsx';
 import { scenariosOf } from '../element-details/body/scenarios-of.ts';
 import { NoteSection } from '../element-details/body/sections/note-section.tsx';
+import { OwnerChangeContext } from '../element-details/change-marks-context.ts';
 import { ownerOfScenarios } from '../element-details/element-detail.tsx';
 import { useNewScenarioOwner } from '../unit-editor/new-buttons.tsx';
 import classes from './architecture-details.module.css';
@@ -53,7 +54,10 @@ export function ElementBody({
     <ScenarioFocusProvider key={id} scenarios={scenarios}>
       <Stack gap="xl">
         {sections.length > 0 || shown ? (
-          sections
+          // Its slots marked one by one only if it is not added or removed whole.
+          <OwnerChangeContext.Provider value={node.change}>
+            {sections}
+          </OwnerChangeContext.Provider>
         ) : (
           // Said, so an empty element does not read as a panel gone wrong:
           // empty where the model is read too, else only left unsaid.

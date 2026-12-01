@@ -38,6 +38,7 @@ import { ExplorationPicker } from '../src/features/system-model/ui/exploration/e
 import {
   ExplorationReadingContext,
   ExplorationSelectionContext,
+  holdersOf,
   pathTo,
   type SelectionReading,
 } from '../src/features/system-model/ui/exploration/exploration-reading';
@@ -2799,5 +2800,36 @@ describe('pathTo', () => {
       [...pathTo(new Set(['building_block|a.b.C']), elements)].sort(),
     ).toEqual(['module|a', 'module|a.b']);
     expect(pathTo(new Set(['module|z']), elements).size).toBe(0);
+  });
+});
+
+describe('holdersOf', () => {
+  it("names a selected behavior's block, not the frames round it, nor a block's own frame", () => {
+    const elements = new Map(
+      (
+        [
+          { id: 'module|a', kind: 'module', container: null },
+          {
+            id: 'building_block|a.C',
+            kind: 'building_block',
+            container: 'module|a',
+          },
+          {
+            id: 'behavior|a.C.apply',
+            kind: 'behavior',
+            container: 'building_block|a.C',
+          },
+        ] as const
+      ).map((each) => [each.id, { ...each, name: each.id, pattern: null }]),
+    );
+    expect([...holdersOf(new Set(['behavior|a.C.apply']), elements)]).toEqual([
+      'building_block|a.C',
+    ]);
+    expect(holdersOf(new Set(['building_block|a.C']), elements).size).toBe(0);
+    // Its block in hand too, the block stays selected rather than related.
+    expect(
+      holdersOf(new Set(['behavior|a.C.apply', 'building_block|a.C']), elements)
+        .size,
+    ).toBe(0);
   });
 });

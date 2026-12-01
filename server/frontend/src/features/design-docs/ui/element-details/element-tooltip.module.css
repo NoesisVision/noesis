@@ -55,7 +55,7 @@
   font-family: var(--mantine-font-family-monospace);
   font-size: var(--mantine-font-size-xs);
 
-  /* A dot per line, in the blue a declaration box is edged with. */
+  /* A dot per line, in the neutral line a slot has (theme.ts). */
   &::before {
     content: '';
     display: inline-block;
@@ -63,7 +63,7 @@
     height: 6px;
     margin-right: 6px;
     border-radius: 50%;
-    background: var(--mantine-color-brand-4);
+    background: var(--noesis-diagram-slot-line);
     vertical-align: middle;
   }
 
@@ -86,9 +86,10 @@
   }
 }
 
-/* The type, coloured as a declaration box colours it. */
+/* The type, in the neutral ink a slot's type has on its card. */
 .type {
-  color: var(--mantine-color-anchor);
+  color: var(--noesis-diagram-slot-word);
+  font-weight: 650;
 }
 
 /* A cardinality mark in a line — a type's, a signature input's — a size down to sit in small type. */

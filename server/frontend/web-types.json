@@ -108,11 +108,11 @@
         },
         {
           "name": "--noesis-diagram-canvas",
-          "description": "Every diagram's canvas: gray 0 / dark 7, from `cssVariablesResolver` in `theme.ts`."
+          "description": "Every diagram's canvas: gray 1 / dark 7, from `cssVariablesResolver` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-dots",
-          "description": "The dots on every diagram's canvas: gray 3 / dark 4, from `cssVariablesResolver` in `theme.ts`."
+          "description": "The dots on every diagram's canvas: gray 4 / dark 4, from `cssVariablesResolver` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-toolbar",
@@ -180,19 +180,27 @@
         },
         {
           "name": "--noesis-diagram-module",
-          "description": "A module's frame on a diagram: the exploration's container, the architecture's hexagon. Brand 0 at 40% / dark 9 at 30% (see-through, so a frame inside another is darker), from `cssVariablesResolver` in `theme.ts`."
+          "description": "A module's frame on a diagram: the exploration's container, the architecture's hexagon. Stone 2 at 30% / dark 9 at 30% (see-through, so a frame inside another is darker), from `cssVariablesResolver` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-module-border",
-          "description": "A module frame's edge. Brand 2 / `--mantine-color-brand-light-color` (brand 2), from `cssVariablesResolver` in `theme.ts`."
+          "description": "A module frame's edge. Stone 3 / stone 5 — never blue, the selection's colour — from `cssVariablesResolver` in `theme.ts`."
+        },
+        {
+          "name": "--noesis-diagram-slot-line",
+          "description": "A slot's underline and hover wash — state, input and output alike, on a card, in the details and in its popup. Gray 4 / dark 3, from `cssVariablesResolver` in `theme.ts`."
+        },
+        {
+          "name": "--noesis-diagram-slot-word",
+          "description": "A slot's type — state, input and output alike: the text's own ink, from `cssVariablesResolver` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-block",
-          "description": "A building block's frame, or the architecture's domain core. Brand 0 at 60% / dark 9 at 30%, from `cssVariablesResolver` in `theme.ts`."
+          "description": "A building block's frame, or the architecture's domain core: white, edged in grey. White / dark 9 at 30%, from `cssVariablesResolver` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-block-border",
-          "description": "A building block frame's edge. Brand 2 / dark 2, from `cssVariablesResolver` in `theme.ts`."
+          "description": "A building block frame's edge. Gray 4 / dark 2, from `cssVariablesResolver` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-external",

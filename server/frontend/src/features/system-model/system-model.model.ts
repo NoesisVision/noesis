@@ -145,6 +145,16 @@ export function designOf(model: SystemModel): DesignDocument {
 export const SYSTEM_MODEL_VIEWS = ['model', 'exploration'] as const;
 export type SystemModelViewName = (typeof SYSTEM_MODEL_VIEWS)[number];
 
+/**
+ * What each view is called, as a design document's are: the model's tree
+ * reads as its structure, so it is not mistaken for the exploration, which
+ * draws the same model; its address keeps the name `model`.
+ */
+export const SYSTEM_MODEL_VIEW_LABELS = {
+  model: 'Structure',
+  exploration: 'Exploration',
+} as const satisfies Record<SystemModelViewName, string>;
+
 export const isSystemModelView = (
   value: unknown,
 ): value is SystemModelViewName =>

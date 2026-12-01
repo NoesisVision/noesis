@@ -22,13 +22,14 @@
 }
 
 /*
- * Each slot's badge in the colours its relation's edge has (relationEdges
- * in theme.ts). Named with its signature, to win over the unstyled
+ * Each slot's badge in one neutral ink, whatever its relation: where it
+ * stands in the signature says that, and a colour is left for what a
+ * design changes. Named with its signature, to win over the unstyled
  * button's own reset, which loads later.
  */
 .signature .token {
-  --badge-line: var(--noesis-diagram-edge-state);
-  --badge-word: var(--noesis-diagram-edge-state-word);
+  --badge-line: var(--noesis-diagram-slot-line);
+  --badge-word: var(--noesis-diagram-slot-word);
   /* Its cardinality's mark in the badge's own colour. */
   --cardinality-mark-ink: var(--badge-word);
 
@@ -42,16 +43,6 @@
   font-size: inherit;
   white-space: nowrap;
   pointer-events: auto;
-
-  &[data-relation='input'] {
-    --badge-line: var(--noesis-diagram-edge-input);
-    --badge-word: var(--noesis-diagram-edge-input-word);
-  }
-
-  &[data-relation='output'] {
-    --badge-line: var(--noesis-diagram-edge-output);
-    --badge-word: var(--noesis-diagram-edge-output-word);
-  }
 
   /* A badge typed by a block opens what its type relates to. */
   &:is(button) {

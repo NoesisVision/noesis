@@ -25,6 +25,7 @@ import {
   performedItems,
   performerItems,
 } from './change-list-items.ts';
+import { OwnerChangeContext } from './change-marks-context.ts';
 import { DesignDocumentContext } from './design-document-context.ts';
 import { DetailBreadcrumb } from './detail-breadcrumb.tsx';
 import { ElementColumns } from './element-columns.tsx';
@@ -148,7 +149,12 @@ export function ElementDetail({
             <ElementColumns
               width={bodyWidth}
               lead={lead}
-              sections={bodySections(node, doc, tree)}
+              sections={
+                // Its slots marked one by one only if it is not added or removed whole.
+                <OwnerChangeContext.Provider value={node.change}>
+                  {bodySections(node, doc, tree)}
+                </OwnerChangeContext.Provider>
+              }
               scenarios={
                 scenarios.length > 0 || scenariosAddable ? (
                   <ScenarioColumn

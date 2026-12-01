@@ -53,6 +53,20 @@ export const theme = createTheme({
       '#92400e',
       '#78350f',
     ],
+    // A module on a diagram: a warm grey of no hue of its own, as blue is
+    // the selection's alone and green, amber and red are a design's changes.
+    stone: [
+      '#fafaf9',
+      '#f5f5f4',
+      '#e7e5e4',
+      '#d6d3d1',
+      '#a8a29e',
+      '#78716c',
+      '#57534e',
+      '#44403c',
+      '#292524',
+      '#1c1917',
+    ],
   },
   fontFamily:
     "'Raleway Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
@@ -134,7 +148,7 @@ const DIAGRAM_ACCENT_DARK = 'var(--mantine-color-brand-light-color)';
  * is for. Every one is declared in `web-types.json` too.
  */
 export const cssVariablesResolver: CSSVariablesResolver = (current) => {
-  const { gray, dark, brand, red, yellow } = current.colors;
+  const { gray, dark, brand, red, yellow, stone } = current.colors;
   const edges = relationEdgeTokens(current);
   return {
     variables: {
@@ -156,6 +170,8 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
       // A changed module's wash: fainter than a card's, as what it holds
       // shows through it.
       '--noesis-diagram-change-module-fill': '3%',
+      // A slot's type, in the text's own ink (see --noesis-diagram-slot-line).
+      '--noesis-diagram-slot-word': 'var(--mantine-color-text)',
       // Their shapes (DIAGRAM_SHAPE), and a card's lift, more under the pointer.
       '--noesis-diagram-card-radius': `${DIAGRAM_SHAPE.cardRadius}px`,
       '--noesis-diagram-pill-radius': `${DIAGRAM_SHAPE.pillRadius}px`,
@@ -171,11 +187,14 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
       '--noesis-secondary-text': gray[7],
       '--noesis-architecture-edge': gray[6],
       // Every diagram's surfaces, the exploration's and the architecture's:
-      // white cards on a hairline; a module a frame of the faintest blue, a
-      // building block (or a domain core) a shade more, so the two read apart.
-      // Every diagram's canvas: the faintest grey, dotted a shade darker.
-      '--noesis-diagram-canvas': gray[0],
-      '--noesis-diagram-dots': gray[3],
+      // white cards on a hairline; a module a frame of warm stone, a
+      // building block (or a domain core) white as a card, edged in grey, so
+      // the two read apart. No node is blue — blue is the selection's — nor
+      // green, amber or red, which say what a design does to it.
+      // Every diagram's canvas: a light grey, dotted two shades darker, so
+      // the white blocks and cards on it read as things laid on it.
+      '--noesis-diagram-canvas': gray[1],
+      '--noesis-diagram-dots': gray[4],
       // A canvas's own toolbar and the rule between its groups.
       '--noesis-diagram-toolbar': gray[0],
       '--noesis-diagram-divider': gray[3],
@@ -194,10 +213,14 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
       '--noesis-diagram-change-removed-ink': 'var(--mantine-color-red-8)',
       '--noesis-diagram-card-border': gray[3],
       '--noesis-diagram-card-border-hover': gray[4],
-      '--noesis-diagram-module': alpha(brand[0], 0.4),
-      '--noesis-diagram-module-border': brand[2],
-      '--noesis-diagram-block': alpha(brand[0], 0.6),
-      '--noesis-diagram-block-border': brand[2],
+      '--noesis-diagram-module': alpha(stone[2], 0.3),
+      '--noesis-diagram-module-border': stone[3],
+      '--noesis-diagram-block': current.white,
+      '--noesis-diagram-block-border': gray[4],
+      // A slot on a card, in its details and its popup: one neutral ink,
+      // whatever it is — state, input or output — as its place in the
+      // signature says that; a colour is left for what a design changes.
+      '--noesis-diagram-slot-line': gray[4],
       // What is not designed: a caller, an adapter.
       '--noesis-diagram-external': current.white,
       // The diagrams' accent: what is in hand, its ring, and what it reaches.
@@ -233,11 +256,10 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
       '--noesis-architecture-edge': dark[2],
       // The diagrams in the dark: each frame a see-through wash of near
       // black, so a frame inside another is a step darker, as the light's
-      // washes of blue deepen; the cards a grey over them on a hairline. A
-      // module edged in the pale blue the app's light variant writes in, a
-      // building block in grey, what is not designed a flat grey; the
-      // accent the same pale blue. A frame's edge holds 3:1 against what it
-      // bounds.
+      // washes of stone deepen; the cards a grey over them on a hairline. A
+      // module edged in stone, a building block in grey, what is not
+      // designed a flat grey; the accent, the selection's alone, a pale
+      // blue. A frame's edge holds 3:1 against what it bounds.
       '--noesis-diagram-canvas': dark[7],
       '--noesis-diagram-dots': dark[4],
       '--noesis-diagram-toolbar': dark[6],
@@ -255,9 +277,10 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
       '--noesis-diagram-card-border': dark[4],
       '--noesis-diagram-card-border-hover': dark[3],
       '--noesis-diagram-module': alpha(dark[9], 0.3),
-      '--noesis-diagram-module-border': DIAGRAM_ACCENT_DARK,
+      '--noesis-diagram-module-border': stone[5],
       '--noesis-diagram-block': alpha(dark[9], 0.3),
       '--noesis-diagram-block-border': dark[2],
+      '--noesis-diagram-slot-line': dark[3],
       '--noesis-diagram-external': dark[4],
       '--noesis-diagram-selection': DIAGRAM_ACCENT_DARK,
       '--noesis-diagram-selection-ring': `rgb(from ${DIAGRAM_ACCENT_DARK} r g b / 0.25)`,

@@ -190,6 +190,24 @@ export function useSelectedAmong(ids: readonly string[]): ReadonlySet<string> {
   return useMemo(() => new Set(held === '' ? [] : held.split('\n')), [held]);
 }
 
+/**
+ * The blocks the behaviors in `ids` belong to: each joined to its behavior,
+ * as what it exposes, rather than only a frame on the way to it — so drawn
+ * as related, a dashed ring, as any other element joined to the selection.
+ */
+export function holdersOf(
+  ids: ReadonlySet<string>,
+  elements: ReadonlyMap<string, ExploredElement>,
+): ReadonlySet<string> {
+  const holders = new Set<string>();
+  for (const id of ids) {
+    const element = elements.get(id);
+    if (element?.kind !== 'behavior' || element.container === null) continue;
+    if (!ids.has(element.container)) holders.add(element.container);
+  }
+  return holders;
+}
+
 /** The frames each element in `ids` is drawn inside, out to the outermost. */
 export function pathTo(
   ids: ReadonlySet<string>,
