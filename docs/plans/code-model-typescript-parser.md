@@ -13,7 +13,11 @@ decisions taken and what is still open. Nothing is built yet; of the
 amendment, only the handler layout was tried, in the fourth spike of
 section 3.2. Amended again on 30 November 2026: a manual process is a graph
 of steps, told by a DSL whose types name each step's actor and behavior, so
-a spec holds no tag (section 7.8); it is the one change to a contract.
+a spec holds no tag (section 7.8); it is the one change to a contract. The
+DSL was amended the same day, after a comparison with the Screenplay
+pattern: a step is a value handed to `Given` or `When`, a role holds only
+its own interactions, and a path may share a leg (decisions 25 to 29); a
+fifth spike read the new types (section 3.2).
 
 The .NET parser (`code-parsers/dotnet`) reads a C# solution with Roslyn, the
 Java parser (`code-parsers/java`) reads a Maven or Gradle build with javac or
@@ -56,22 +60,22 @@ flowchart LR
 
 ## 2. Summary
 
-| Axis                             | Options                                                                                                           | Decided                                                                                                                          |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Engine (section 3)               | TypeScript 7 native API; TypeScript 6 compiler API; ts-morph; syntax-only; SCIP                                   | TypeScript 7 native API, the async client; no release before 7.1 is stable                                                       |
-| Packaging (section 4)            | standalone CLI run by the service; in-process in the service                                                      | standalone CLI, a bun workspace under `code-parsers/typescript`                                                                  |
-| Model copy (section 4)           | own copy; type-only import of `code-model.ts`                                                                     | type-only import, as the frontend imports backend contracts                                                                      |
-| Artifacts (section 5)            | one per `package.json`; one per `tsconfig` project                                                                | one per `package.json`, its test files included                                                                                  |
-| Namespaces and ids (section 5)   | directory; directory and file; directory, with the file in the id only                                            | directory, with the file in the id only                                                                                          |
-| Computed members (section 5)     | none; from the checker                                                                                            | from the checker: `z.infer<…>`, `Pick<…>` and their like get their members                                                       |
-| Markers (section 6)              | decorators; JSDoc tags; marker types; framework conventions                                                       | JSDoc tags only, on the type; conventions read from settings may follow later                                                    |
-| Use cases (section 5.5)          | a block per handler; a block per module; the factory as the behavior                                              | a block per handler alias, its behavior the `handle` the alias gets from `Handler<…>`                                            |
-| Rules and scenarios (section 7)  | none; from test files; from feature files                                                                         | from test files: the suite around a scenario is its rule and says its kind, a test with `Given`, `When`, `Then` calls a scenario |
-| A rule's behavior (section 7.4)  | the calls of the `When` step; routes and requests read by the parser; a tag with a link; the suite above the rule | the suite above the rule names the behavior by its identifier                                                                    |
-| Manual processes (section 7.8)   | none; a `process` tag; the actor tag alone; tags on a test and its steps; a DSL typed for the scan                | a graph of steps, each test a path through it, told by a DSL (`manualProcess`, `path`, `anna.do.file(…)`); a spec holds no tag   |
-| Tests that are no scenario (7.9) | passed over; logged                                                                                               | logged by the parser                                                                                                             |
-| Free functions (section 8)       | no behaviors; a parser workaround; a builder rule                                                                 | behaviors of a block, by a new builder rule (R9.12)                                                                              |
-| Contracts                        | a new schema; schema 1                                                                                            | code model schema 1, unchanged; the system model gains the steps and paths of a process (section 7.8)                            |
+| Axis                             | Options                                                                                                           | Decided                                                                                                                                   |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Engine (section 3)               | TypeScript 7 native API; TypeScript 6 compiler API; ts-morph; syntax-only; SCIP                                   | TypeScript 7 native API, the async client; no release before 7.1 is stable                                                                |
+| Packaging (section 4)            | standalone CLI run by the service; in-process in the service                                                      | standalone CLI, a bun workspace under `code-parsers/typescript`                                                                           |
+| Model copy (section 4)           | own copy; type-only import of `code-model.ts`                                                                     | type-only import, as the frontend imports backend contracts                                                                               |
+| Artifacts (section 5)            | one per `package.json`; one per `tsconfig` project                                                                | one per `package.json`, its test files included                                                                                           |
+| Namespaces and ids (section 5)   | directory; directory and file; directory, with the file in the id only                                            | directory, with the file in the id only                                                                                                   |
+| Computed members (section 5)     | none; from the checker                                                                                            | from the checker: `z.infer<…>`, `Pick<…>` and their like get their members                                                                |
+| Markers (section 6)              | decorators; JSDoc tags; marker types; framework conventions                                                       | JSDoc tags only, on the type; conventions read from settings may follow later                                                             |
+| Use cases (section 5.5)          | a block per handler; a block per module; the factory as the behavior                                              | a block per handler alias, its behavior the `handle` the alias gets from `Handler<…>`                                                     |
+| Rules and scenarios (section 7)  | none; from test files; from feature files                                                                         | from test files: the suite around a scenario is its rule and says its kind, a test with `Given`, `When`, `Then` calls a scenario          |
+| A rule's behavior (section 7.4)  | the calls of the `When` step; routes and requests read by the parser; a tag with a link; the suite above the rule | the suite above the rule names the behavior by its identifier                                                                             |
+| Manual processes (section 7.8)   | none; a `process` tag; the actor tag alone; tags on a test and its steps; a DSL typed for the scan                | a graph of steps, each test a path through it, told by a DSL (`manualProcess`, `path`, `When('…', anna.do.file(…))`); a spec holds no tag |
+| Tests that are no scenario (7.9) | passed over; logged                                                                                               | logged by the parser                                                                                                                      |
+| Free functions (section 8)       | no behaviors; a parser workaround; a builder rule                                                                 | behaviors of a block, by a new builder rule (R9.12)                                                                                       |
+| Contracts                        | a new schema; schema 1                                                                                            | code model schema 1, unchanged; the system model gains the steps and paths of a process (section 7.8)                                     |
 
 ## 3. The engine
 
@@ -147,6 +151,18 @@ through `typescript/unstable/async` of the same 7.0.2, on Bun 1.4.4:
 | `services.fileRequest.handle(…)`, the receiver inferred from a factory call | the same: the alias is on the receiver's type                                                                  |
 | Two aliases of one `Handler<In, Out>` with the same arguments               | two types, each with its own alias                                                                             |
 | `@noesis applicationService` on the alias                                   | `[{name: "noesis", text: "applicationService"}]`                                                               |
+
+A fifth spike, on 30 November 2026, read the process spec of
+`examples/claims-ts` as section 7.8 has it, with roles picked out of the
+contract, through the same client:
+
+| Question                                                                    | Answer                                                                                                                 |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| The type of `anna.do` in `anna.do.file(…)` (`getTypeAtPosition`)            | `Does<"Employee">`: the alias `Does`, its tag `actingAs`, its one alias argument the literal `Employee`                |
+| The same of `marta.get`, and of `marta.cannot`                              | `Gets<"Employer">` and `Cannot<"Employer">`, read the same way, though each is a `Pick` or an `Omit`                   |
+| The type of the member `file`, picked out of `Commands` by `Pick`           | `Reaches<FileRequestHandler, (period: …) => Step<Outcome<RequestView>>>`: the alias, its tag `invokes`, both arguments |
+| The member's symbol and its comment                                         | `file`, one declaration, the property of `Commands`; `File a request.`                                                 |
+| The same member reached through `Cannot`, an `Omit` of `Commands & Queries` | the same alias, arguments, declaration and comment                                                                     |
 
 ### 3.3 Options
 
@@ -811,7 +827,8 @@ How a test says its rule and its steps:
 - A rule's or a scenario's title with a `.` or a `|` in it is no element
   name, so it is dropped (R12.6).
 - Steps are read in the test's own body: a step call in a `beforeEach` hook,
-  or in a helper the test calls, is not part of the scenario.
+  or in a helper the test calls, is not part of the scenario. A path of a
+  process reads the legs it calls as well (section 7.8).
 - A scenario belongs to one behavior, the one its suites stand under.
 - A rule's name may hold a colon, but not open with a kind and a colon of
   its own: the first is always read as the kind.
@@ -825,7 +842,8 @@ has had `actors` and `manualProcesses` since
 `actors-and-manual-processes.md`, with `performs` from an actor to a
 process and `process_invokes_behavior` from a process to the behaviors it
 calls, in order; no scan has found a process. A test file is where one is
-written down.
+written down. The DSL was amended later on 30 November 2026, after a
+comparison with the Screenplay pattern (decisions 25 to 29).
 
 **What a manual process is.** Work in which a user meets the application
 more than once, and the user, not the system, decides which step comes next
@@ -868,99 +886,205 @@ which way, and each step in the test's own words.
 
 **Decided (30 November 2026): a process spec is told in a DSL and holds no
 tag.** The DSL is the project's own few lines, as the step helpers are
-(section 7.2), and `examples/claims-ts` has one (`test/dsl`):
+(section 7.2), and `examples/claims-ts` has one (`test/dsl`). It was
+amended the same day, after a comparison with the Screenplay pattern of
+Serenity BDD, whose actors are handed tasks that are values
+(`toby.attemptsTo(AddItem.called(…))`): a step is a value too, a role
+holds only its own interactions, a `Given` may hold a step, and a path may
+share a leg (decisions 25 to 29).
 
 ```ts
 /** An employee takes days off, and the employer has the last word. */
 manualProcess('Take leave', () => {
-  /** The employer cannot spare the days asked for; the employee picks others. */
-  path('correct a request the employer sent back', async () => {
-    const filed = await When('Anna files a week in July', () =>
-      anna.do.file(A_WEEK_IN_JULY),
-    );
-    const id = done(filed).id;
+  /** The employer grants the days asked for. */
+  path('take a vacation', async () => {
+    const filed = await annaFilesAWeekInJuly();
+    Then('it waits for the employer', () => { … });
 
-    const returned = await When('Marta sends it back, naming the reason', () =>
-      marta.do.decide(id, { outcome: 'returned', note: '…' }),
+    const inbox = done(
+      await When('Marta looks at every request', marta.get.allRequests()),
     );
-    Then('it waits for Anna to correct it', () => { … });
+    Then("Anna's is the one waiting", () => { … });
 
-    const again = await When('Anna sends it again for the week after', () =>
-      anna.do.resubmit(id, THE_WEEK_AFTER),
+    const decided = done(
+      await When(
+        'Marta accepts it',
+        marta.do.decide(only(inbox).id, { outcome: 'accepted' }),
+      ),
     );
-    Then('it waits for the employer with the new days', () => { … });
-
-    const decided = await When('Marta accepts it', () =>
-      marta.do.decide(id, { outcome: 'accepted' }),
-    );
-    Then('the request is accepted, its whole story kept', () => { … });
+    Then('the days are granted', () => { … });
+    …
   });
 
-  refusal('the employer files a request', async () => { … });
+  /** Plans change before the employer has answered. */
+  path('change plans before the employer answers', async () => {
+    const first = done(
+      await Given('next week, which Anna has filed', anna.do.file(NEXT_WEEK)),
+    );
+    const withdrawn = done(
+      await When('she withdraws it', anna.do.withdraw(first.id)),
+    );
+    …
+    await Then('both are hers to see, the withdrawn one and the new', async () => {
+      const own = done(await anna.get.ownRequests());
+      …
+    });
+  });
+
+  refusal('the employer files a request', async () => {
+    const filed = await When(
+      'Marta files a week for herself',
+      marta.cannot.file(NEXT_WEEK),
+    );
+    Then('the application has no such thing for her', () => { … });
+  });
 });
+
+/** A leg: where two of the paths start, told once. */
+async function annaFilesAWeekInJuly() {
+  return done(
+    await When('Anna files a week in July', anna.do.file(A_WEEK_IN_JULY)),
+  );
+}
 ```
 
 Its declarations carry the tags, once for every spec:
 
 ```ts
 /** @noesis suite process */
-export function manualProcess(name: string, paths: () => void): void {
-  describe(name, paths);
-}
+export function manualProcess(name: string, paths: () => void): void { … }
 /** @noesis test path */
-export function path(name: string, walk: () => Promise<void>): void {
-  it(name, walk);
-}
+export function path(name: string, walk: () => Promise<void>): void { … }
 /** @noesis test refusal */
-export function refusal(name: string, walk: () => Promise<void>): void {
-  it(name, walk);
-}
+export function refusal(name: string, walk: () => Promise<void>): void { … }
 
 /** A call that reaches the behavior of `Block`. @noesis invokes */
 export type Reaches<Block, Call> = Call & { readonly [reaches]?: Block };
 
-/** What someone acting as `Name` does. @noesis actingAs */
-export interface Does<Name extends string> extends Commands {
-  readonly actor: Name;
-}
+/** One interaction by one person, not yet made: taken when it is awaited. */
+export class Step<Answer> implements PromiseLike<Answer> { … }
+
+export function Given<Answer>(state: string, step: Step<Answer>): Promise<Answer> { … }
+export function When<Answer>(action: string, step: Step<Answer>): Promise<Answer> { … }
 
 export interface Commands {
   /** Decide a waiting request. */
   readonly decide: Reaches<
     DecideRequestHandler,
-    (id: string, decision: DecisionInput) => Promise<Outcome<RequestView>>
+    (id: string, decision: DecisionInput) => Step<Outcome<RequestView>>
   >;
   …
 }
+
+/** Who does what: the interactions open to each role. */
+export const ROLES = {
+  Employee: { role: 'employee', may: ['file', 'withdraw', 'resubmit', 'ownRequests', 'allowance'] },
+  Employer: { role: 'employer', may: ['decide', 'allRequests'] },
+} as const satisfies Record<string, { role: Role; may: readonly Interaction[] }>;
+
+/** What someone acting as `Name` does. @noesis actingAs */
+export type Does<Name extends RoleName> = { readonly actor: Name } & Pick<
+  Commands,
+  Extract<Open<Name>, keyof Commands>
+>;
+
+/** What the application does not let someone acting as `Name` do or see. @noesis actingAs */
+export type Cannot<Name extends RoleName> = { readonly actor: Name } & Omit<
+  Commands & Queries,
+  Open<Name>
+>;
 ```
 
 `Gets<Name>` is `Does`'s twin over `Queries`, and `anna` is an
-`Actor<'Employee'>`, `{ do: Does<'Employee'>; get: Gets<'Employee'> }`,
-whose members call the contract's driver as Anna. What the scan reads:
+`Actor<'Employee'>`,
+`{ do: Does<'Employee'>; get: Gets<'Employee'>; cannot: Cannot<'Employee'> }`,
+whose members make steps that call the contract's driver as Anna. What the
+scan reads:
 
-| In the spec                                                                  | Is                                                                                     |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| a call of a function tagged `@noesis suite process`                          | a process: the title its name, the JSDoc on the call its description                   |
-| a call of a function tagged `@noesis test path`, in such a suite             | a path: the title its name, the JSDoc on the call its description                      |
-| a call of a function tagged `@noesis test refusal`                           | something the application does not let a person do: nothing in the model (R13.7)       |
-| a `When` step of a path, in source order                                     | a visit: its text the visit's `text`                                                   |
-| the member the step's body calls, typed by an alias tagged `@noesis invokes` | the step's behavior: the one behavior of the block the alias's first argument names    |
-| that call's receiver, typed by a type tagged `@noesis actingAs`              | the step's actor: the type's argument, a string literal                                |
-| the actor and the member together                                            | the step, one per pair in a process: `marta.do.decide` twice is one step visited twice |
-| the first sentence of the member's JSDoc                                     | the step's name                                                                        |
-| the `Then` after a visit                                                     | what the user saw: the label of the edge that leaves the visit, where it is kept       |
-| the first and the last visit of each path                                    | where the process starts, and where it may end                                         |
+| In the spec                                                                         | Is                                                                                                      |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| a call of a function tagged `@noesis suite process`                                 | a process: the title its name, the JSDoc on the call its description                                    |
+| a call of a function tagged `@noesis test path`, in such a suite                    | a path: the title its name, the JSDoc on the call its description                                       |
+| a call of a function tagged `@noesis test refusal`                                  | something the application does not let a person do: read as a path is, nothing in the model yet (R13.7) |
+| a `Given` or a `When` step of a path, in source order                               | a visit: its text the visit's `text`                                                                    |
+| the call that is the step's second argument                                         | the one interaction of the visit                                                                        |
+| the member that call calls, typed by an alias tagged `@noesis invokes`              | the step's behavior: the one behavior of the block the alias's first argument names                     |
+| that call's receiver, typed by a type tagged `@noesis actingAs`                     | the step's actor: the type's argument, a string literal                                                 |
+| the actor and the member together                                                   | the step, one per pair in a process: `marta.do.decide` twice is one step visited twice                  |
+| the first sentence of the member's JSDoc                                            | the step's name                                                                                         |
+| the `Then` after a visit                                                            | what the user saw: the label of the edge that leaves the visit, where it is kept                        |
+| a call, in the path's body, of a function of the spec's file whose body holds steps | a leg: its steps, read in place of the call                                                             |
+| a member of the contract called anywhere else, such as inside a `Then`              | a check or an arrangement, and no step                                                                  |
+| the first and the last visit of each path                                           | where the process starts, and where it may end                                                          |
 
-**What `When` and `Then` are in a process.** A `When` is the user's move:
-one interaction, by the person whose `do` or `get` it calls. A `Then` is
-the application's answer, what the user reads before choosing the next
-move. A step forks one of two ways. On its outcome: after `Decide a waiting
-request`, `returned` leads to `Resubmit a returned request` and `accepted`
-to `Check the days left`, and the `Then` of each says which. On a choice:
-after `File a request` the employee may withdraw, or the employer list the
-requests or decide, and the answer is the same on every edge
+**What `Given`, `When` and `Then` are in a process.** A `When` is the
+user's move: one interaction, by the person whose `do` or `get` it calls. A
+`Then` is the application's answer, what the user reads before choosing
+the next move. A step forks one of two ways. On its outcome: after `Decide a
+waiting request`, `returned` leads to `Resubmit a returned request` and
+`accepted` to `Check the days left`, and the `Then` of each says which. On a
+choice: after `File a request` the employee may withdraw, or the employer
+list the requests or decide, and the answer is the same on every edge
 (`it waits for the employer`): the next step says it all. So a label is
 kept only where the edges leaving a step carry different answers (R13.5).
+
+A `Given` that holds a step is a move made before the path's own begin
+(decision 27): `change plans before the employer answers` is about the
+withdrawing, and the filing is how things stood. It is a visit as a `When`
+is, so the process still starts where the work starts, and a path need not
+replay its beginning as a `When` to keep `process_starts_with` true.
+Screenplay tells the two apart the same way, `wasAbleTo` beside
+`attemptsTo`, and counts both as what the actor did.
+
+**A question in a `Then` is a check** (decision 28). Screenplay keeps a
+question (`actor.asksFor(…)`) apart from a task: asking changes nothing and
+is no part of what the actor does. Here a query is a step when the person
+chooses to look, `When('Marta looks at every request',
+marta.get.allRequests())`, and a check when the spec looks for them:
+`anna.get.ownRequests()` inside the last `Then` of `change plans` proves
+both requests are hers, and `List own requests` is no step of `Take leave`.
+Nothing new is read for it: only a `Given` or a `When` is a visit.
+
+**Why a step is a value** (decision 25). In the DSL as first written a
+`When` took a function, `When('…', () => anna.do.file(period))`, and the
+step was the member its body first called. Nothing stopped a body from
+calling two members, or two actors, and "first" was a rule of the parser's.
+Now `anna.do.file(period)` answers a `Step`, the interaction not yet made,
+and `Given` and `When` take a `Step` and nothing else: a promise, a
+function or a second interaction does not compile. The parser reads one
+argument, and what was a path dropped by R13.6 is an error in the editor.
+The step is taken when it is awaited, so a `Then` asks its question with a
+plain `await`. It also knows its role and its member when the spec runs,
+and a path that fails says how far it got:
+
+```
+error: Expected it to go through, but it was refused
+
+The way here:
+  When Anna files next week (Employee: file)
+  When Marta files too (Employer: file)
+```
+
+**What a role may do** (decision 26). Every role had every interaction:
+`marta.do.file(…)` compiled, and the refusal was written with it. Now
+`ROLES` says which interactions are open to which role, `Does<Name>` and
+`Gets<Name>` hold those and `Cannot<Name>` the rest, so `marta.do.file`
+does not compile and the refusal tries `marta.cannot.file(…)`. `Cannot` is
+tagged `actingAs` as its twins are: the step of a refusal names its actor
+and its behavior as any step does, which is what a relation from an actor
+to what it may not do would be built from (open point 14). `actor()` also
+checks the person against the role when the spec runs: Marta, the
+employer, cannot be cast as an `Employee`.
+
+**A leg** (decision 29) is a stretch of steps told once: a function
+declared in the spec's own file whose own body holds step calls, called in
+a path's body. The parser reads its steps in place of the call, in order,
+legs called from legs too, and the path keeps no trace of the leg:
+`take a vacation` and `correct a request the employer sent back` both
+start with `annaFilesAWeekInJuly()`, and each visits `File a request`
+first. It is what Screenplay composes tasks for (`Task.where(…)`), without
+a kind of thing of its own. A scenario's steps stay in the test's own body
+(section 7.7).
 
 **Why the actor is the receiver.** In `anna.do.file(period)` the actor is
 the type of `anna.do`, one step from the call. As an argument,
@@ -990,14 +1114,12 @@ manual_process|Take leave   "An employee takes days off, and the employer has th
     Check the days left           Employee       FindAllowanceHandler.handle
     Resubmit a returned request   Employee       ResubmitRequestHandler.handle
     Withdraw a waiting request    Employee       WithdrawRequestHandler.handle
-    List own requests             Employee       ListOwnRequestsHandler.handle
   starts with   File a request
-  ends with     Check the days left, Decide a waiting request, List own requests
+  ends with     Check the days left, Decide a waiting request, File a request
   leads to
-    File a request → List every request                    "it waits for the employer"
+    File a request → List every request
     File a request → Decide a waiting request
     File a request → Withdraw a waiting request
-    File a request → List own requests                     "the days are free to ask for, as a request of its own"
     List every request → Decide a waiting request
     Decide a waiting request → Check the days left         "the days are granted"
     Decide a waiting request → Resubmit a returned request "it waits for Anna to correct it"
@@ -1006,22 +1128,35 @@ manual_process|Take leave   "An employee takes days off, and the employer has th
   paths
     take a vacation                            File → List every → Decide → Check the days left
     correct a request the employer sent back   File → Decide → Resubmit → Decide
-    change plans before the employer answers   File → Withdraw → File → List own
+    change plans before the employer answers   File → Withdraw → File
 
 manual_process|Check the days left
   Check the days left   Employee   FindAllowanceHandler.handle   starts and ends with it
 ```
 
+The first `File` of two paths comes from the leg and that of the third
+from a `Given`. `File a request` has three ways out and one answer, so
+none of them is labelled; `Decide a waiting request` has two answers, and
+both are. The refusal's one step, `File a request` by an `Employer`, is
+read and not written.
+
 **In the code model.** Section 7.3's annotations, with five arguments
 more; the parser writes them only where the tags it reads are found:
 
-| Annotation             | Argument  | Value                                                                                                                              |
-| ---------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `T:noesis.tests.suite` | `as`      | a literal: the text of the `@noesis suite` tag on the function the suite's call resolves to; absent for a runner's own `describe`  |
-| `T:noesis.tests.test`  | `as`      | the same, of `@noesis test`                                                                                                        |
-| `T:noesis.tests.step`  | `member`  | a literal: the node id of the member the step's body first calls whose type is an instance of an alias tagged `@noesis invokes`    |
-| `T:noesis.tests.step`  | `invokes` | a type: that alias's first type argument                                                                                           |
-| `T:noesis.tests.step`  | `actor`   | a literal: the type argument of that call's receiver, when its type is tagged `@noesis actingAs` and the argument a string literal |
+| Annotation             | Argument  | Value                                                                                                                                                                          |
+| ---------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `T:noesis.tests.suite` | `as`      | a literal: the text of the `@noesis suite` tag on the function the suite's call resolves to; absent for a runner's own `describe`                                              |
+| `T:noesis.tests.test`  | `as`      | the same, of `@noesis test`                                                                                                                                                    |
+| `T:noesis.tests.step`  | `member`  | a literal: the node id of the member the step's second argument calls, when that argument is a call of a member whose type is an instance of an alias tagged `@noesis invokes` |
+| `T:noesis.tests.step`  | `invokes` | a type: that alias's first type argument                                                                                                                                       |
+| `T:noesis.tests.step`  | `actor`   | a literal: the type argument of that call's receiver, when its type is tagged `@noesis actingAs` and the argument a string literal                                             |
+
+A step whose second argument is a function carries none of the three,
+whatever its body calls. A test whose `as` is set has one more source of
+steps: where its body calls a function declared in the same file whose own
+body holds step calls, that function's steps are written in place of the
+call, in order, and so on through the legs a leg calls; a leg that calls
+itself is read once. The builder sees a flat list of steps and no leg.
 
 The tags on the DSL are also annotations of their own nodes, as any tag
 is; the vocabulary knows `suite`, `test`, `invokes` and `actingAs` and
@@ -1037,9 +1172,9 @@ gives them no role, so the builder does not report them.
   under a process's suite: `process_path|<process>.<name>`, the description
   the node's `documentation`, the source its location, and one
   `path_illustrates_process`. A path is no scenario (R12.1).
-- **R13.3 Steps.** Each `scenarioStep` role of kind `when` in a path is a
-  visit (`and` and `but` after a `when` count as one more). Its step is
-  its `actor` and its `member` within the process:
+- **R13.3 Steps.** Each `scenarioStep` role of kind `given` or `when` in a
+  path is a visit (`and` and `but` after one count as one more). Its step
+  is its `actor` and its `member` within the process:
   `process_step|<process>.<name>`, the name the first sentence of the
   member's `documentation`, else the member's name, the source the
   member's location. Each step has one `process_contains_step`, one
@@ -1052,7 +1187,7 @@ gives them no role, so the builder does not report them.
 - **R13.5 Edges.** Two visits in a row give one `step_leads_to_step` from
   the first's step to the second's, one per pair across the process. A
   visit's answer is the text of the first `then` role after it, before the
-  next `when`; a visit with none has no answer. When the edges that leave
+  next visit; a visit with none has no answer. When the edges that leave
   a step carry two answers or more, each takes the answer of the visit it
   was first read from as its `label`; otherwise every label of that step
   is null. The first visit of each path gives one `process_starts_with` to
@@ -1065,7 +1200,8 @@ gives them no role, so the builder does not report them.
   An edge whose visits give two answers keeps the first, and the
   diagnostic names the others. A test under a process's suite that is
   neither a path nor a refusal is named in a diagnostic.
-- **R13.7 Not written:** a refusal, of which the model has no place yet;
+- **R13.7 Not written:** a refusal, of which the model has no place yet,
+  though its step carries its `actor` and its `invokes` as a visit's does;
   `process_governs_rule`, since nothing in a test says which rule the
   actor keeps by hand.
 
@@ -1073,14 +1209,17 @@ Only a process spec names an actor of a step. A scenario names none, and
 production code in e-nurt names no actor; the `actor` tag on a method or a
 type (R9.5) stays in the vocabulary for parity with C# and Java.
 
-| Option                                                                         | For                                                               | Against                                                                                                    |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| **A DSL whose types say the step's actor and behavior** (above)                | no tag in a spec; the compiler checks the block, a rename follows | the DSL's wrappers, one line per interaction, and four tags; the parser reads types beyond a call's target |
-| `@noesis actor` on the test, `@noesis invokes` on each `When` (29 November)    | nothing to build                                                  | a string a step, stale until the next scan; no actor of a step                                             |
-| `@noesis invokes` on the methods of the contract the specs are written against | one tag an interaction, for every spec and layer                  | a string; the actor still a tag on the test                                                                |
-| The person as an argument, `app.file(anna, …)`, `anna` a `Persona<'Employee'>` | the contract unchanged                                            | which argument is the person: a rule of place or of type                                                   |
-| A process as the behaviors it calls, in order (the contract of 29 November)    | no contract change                                                | the four losses above                                                                                      |
-| A tag a step for the label of a branch (`@noesis outcome returned`)            | exact                                                             | a tag in a spec, for what the `Then` already says                                                          |
+| Option                                                                              | For                                                                                                            | Against                                                                                                    |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **A DSL whose types say the step's actor and behavior, the step a value** (above)   | no tag in a spec; the compiler checks the block, the role and that a step is one interaction; a rename follows | the DSL's wrappers, one line per interaction, and four tags; the parser reads types beyond a call's target |
+| The same DSL, the step a function whose body is walked (the morning of 30 November) | any project's `When` helper serves                                                                             | two interactions in one step compile; which call is the step is a rule of "first"                          |
+| Every role holding every interaction (`Does<Name> extends Commands`)                | no `ROLES`, no `Cannot`                                                                                        | `marta.do.file` compiles; the role is a label the compiler checks nothing by                               |
+| `@noesis actor` on the test, `@noesis invokes` on each `When` (29 November)         | nothing to build                                                                                               | a string a step, stale until the next scan; no actor of a step                                             |
+| `@noesis invokes` on the methods of the contract the specs are written against      | one tag an interaction, for every spec and layer                                                               | a string; the actor still a tag on the test                                                                |
+| The person as an argument, `app.file(anna, …)`, `anna` a `Persona<'Employee'>`      | the contract unchanged                                                                                         | which argument is the person: a rule of place or of type                                                   |
+| A process as the behaviors it calls, in order (the contract of 29 November)         | no contract change                                                                                             | the four losses above                                                                                      |
+| A tag a step for the label of a branch (`@noesis outcome returned`)                 | exact                                                                                                          | a tag in a spec, for what the `Then` already says                                                          |
+| A leg as a kind of its own, tagged on its declaration                               | a leg in any file; a name for it in the model                                                                  | a fifth tag, and an element nobody asked for; the file's own functions serve until a project needs more    |
 
 **Limits.**
 
@@ -1093,14 +1232,23 @@ type (R9.5) stays in the vocabulary for parity with C# and Java.
   `Withdraw a waiting request → File a request`. It is kept: a process is
   the user's work, not one request's life.
 - A step a test takes on the way (`List every request` between filing and
-  deciding) forks from the step before it.
+  deciding) forks from the step before it. A look that only checks goes
+  inside a `Then`, where it is no step.
 - A label is prose, and two paths may word one answer two ways; the first
   is kept. A fork on a choice is labelled too when its paths happen to
-  read different answers: `File a request` gets two labels above, from the
-  two paths that check what filing gave.
-- Nothing checks the actor against the person: `actor(app, marta,
-  'Employer')` is taken at its word.
-- Visits are read in the path's own body, as a scenario's steps are.
+  read different answers after the step they share.
+- The scan takes the actor's name at its word. That the person holds the
+  role is the DSL's to check, as `actor()` of `examples/claims-ts` does
+  when the spec runs; that a role holds only its own interactions is the
+  DSL's types' (`ROLES`), and the scan reads neither.
+- Nothing in the model tells a visit made by a `Given` from one made by a
+  `When` (open point 17).
+- Visits are read in the path's own body and in the legs it calls, and a
+  leg is a function of the spec's own file: steps in a helper of another
+  module, or in a hook, are not read (open point 18).
+- A step is read only where it is handed to `Given` or `When` as a call. A
+  step kept in a variable first, or made inside a function, has no
+  `member`, and its path is dropped (R13.6).
 
 ### 7.9 Tests the parser reports
 
@@ -1255,7 +1403,7 @@ the pinned `typescript@7.0.2` (section 3.3).
    the methods of typed object literals (section 5.5);
 3. the test pass: test nodes, suites, step calls, the wrappers tagged
    `suite` and `test`, a process step's `member`, `invokes` and `actor`,
-   the diagnostics of section 7.9;
+   the legs of a path, the diagnostics of section 7.9;
 4. the service's settings, adapter and vocabulary (the adapter kinds of
    section 6.1 among its roles), `typeAlias` blocks and R9.12;
 5. R12 in the builder, and the documents of section 8.3;
@@ -1337,11 +1485,33 @@ Taken on 30 November 2026, over `examples/claims-ts`:
     tagged `@noesis test path` a path and `@noesis test refusal` nothing;
     a step's behavior is in the type of the member it calls (`Reaches`,
     tagged `invokes`), its actor in the type of the receiver (`Does` and
-    `Gets`, tagged `actingAs`): `anna.do.file(period)`.
+    `Gets`, tagged `actingAs`): `anna.do.file(period)`. (Extended by
+    decisions 25 and 26.)
 23. **A step is its actor and the member called**, within a process; a
     behavior at two steps of a path is one step visited twice, a loop.
 24. **The `Then` after a visit labels the edge that leaves it**, kept
     only where the edges leaving a step carry different answers.
+
+Taken later on 30 November 2026, after comparing the DSL with the
+Screenplay pattern as Serenity BDD describes it (section 7.8):
+
+25. **A step is a value.** A member of the contract answers a `Step`, the
+    interaction not yet made, and a `Given` or a `When` of a process spec
+    takes it as its second argument: `When('…', anna.do.file(period))`.
+    The parser reads the member that argument calls; a step whose second
+    argument is a function is not read in a path.
+26. **A role holds its own interactions.** `Does<Name>` and `Gets<Name>`
+    have the members open to the role, and `Cannot<Name>`, tagged
+    `actingAs` as they are, the rest; a refusal tries one of those. The
+    DSL checks the person against the role when the spec runs.
+27. **A `Given` that holds a step is a visit**, as a `When` is: what was
+    done before the path's own steps is part of the process, and the
+    process starts there.
+28. **A question asked inside a `Then` is a check**, and no step. It
+    follows from R13.3, and is said outright.
+29. **A path may call a leg**: a function of the spec's own file whose
+    body holds steps, read in place of the call. A scenario's steps stay
+    in the test's own body.
 
 Followed from the recommendation, not objected to: the standalone CLI as a
 bun workspace, the type-only import of the model, one artifact per package,
@@ -1385,13 +1555,24 @@ Still open, each with the answer this document assumes:
     not scanned (R13.7).
 14. **A refusal in the model.** What an actor may not do is read and
     dropped (R13.7). Assumed: it stays out until the model has a place
-    for it, such as a relation from the actor to the step refused.
+    for it, such as a relation from the actor to the step refused. Since
+    decision 26 the refusal's step names its actor and its behavior in
+    types (`Cannot<'Employer'>`, `Reaches<FileRequestHandler, …>`), so the
+    pair is in the code model the day the relation is.
 15. **Two steps of one member.** A step is its actor and the member
     called (decision 23). Assumed: a project that needs two gives each its
     member; a tag that names a step is the alternative.
 16. **The contract change against `es_view`.** The system model's schema
     was matched to `es_view` in PR #119. Assumed: steps and paths are
     added whether or not `es_view` has them; to check before step 6.
+17. **A `Given` visit in the model.** A visit made by a `Given` and one
+    made by a `When` are written alike (decision 27). Assumed: nothing
+    needs to tell them apart; a flag on `path_visits_step` is the
+    alternative.
+18. **Legs beyond the spec's file.** Assumed: a leg is declared in the
+    file that calls it (decision 29). e-nurt's process specs will say
+    whether legs shared by several files are needed, and then whether a
+    module's functions are followed or a leg gets a tag.
 
 ## 11. The reference repository: e-nurt
 
@@ -1547,3 +1728,9 @@ the inner one opening with a kind.
   for the comment layout section 7.6 sets aside
 - `examples/claims-ts`, its process spec rewritten in the DSL of
   `test/dsl` on 30 November 2026, for section 7.8
+- Serenity BDD, "Your First Screenplay Scenario" and "Screenplay
+  Fundamentals", serenity-bdd.github.io/docs/tutorials/screenplay and
+  serenity-bdd.github.io/docs/screenplay/screenplay_fundamentals, read on
+  30 November 2026, for decisions 25 to 29
+- The fifth spike of section 3.2, run on 30 November 2026 on
+  `examples/claims-ts` with its `typescript@7.0.2` and Bun 1.4.4
