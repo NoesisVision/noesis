@@ -1,36 +1,42 @@
 import { PersonIdVO } from '#backend/core/access/domain/person.ts';
 import { dayOf } from '#backend/core/shared/domain/clock.ts';
-import { ConflictError } from '#backend/core/shared/domain/errors.ts';
+import {
+  ConflictError,
+  InvalidRequestError,
+} from '#backend/core/shared/domain/errors.ts';
 import type { DecisionVO, DecisionOutcome } from './decision.ts';
 import { DateRangeVO, type DateRangeSnapshot } from '#backend/core/shared/domain/date-range.ts';
 import type { LeavePolicy } from './leave-policy.ts';
-import type { RequestDraftVO } from './request-draft.ts';
+import type { LeaveKind, RequestDraftVO } from './request-draft.ts';
 import { RequestEventVO, type RequestEventSnapshot } from './request-event.ts';
 import { RequestIdVO } from './request-id.ts';
 
 /**
  * submitted: waits for the employer. accepted: the days are granted.
  * rejected: refused for good. returned: sent back to the employee to correct.
- * withdrawn: taken back by the employee.
+ * withdrawn: taken back by the employee. cancelled: granted days the
+ * employee gave back before they began.
  */
 export type RequestStatus =
   | 'submitted'
   | 'accepted'
   | 'rejected'
   | 'returned'
-  | 'withdrawn';
+  | 'withdrawn'
+  | 'cancelled';
 
 /** A request as it travels and is stored: plain data. */
 export interface LeaveRequestSnapshot {
   id: string;
   employee: string;
+  kind: LeaveKind;
   period: DateRangeSnapshot;
   days: number;
   status: RequestStatus;
   history: RequestEventSnapshot[];
 }
 
-type Act = DecisionOutcome | 'resubmitted' | 'withdrawn';
+type Act = DecisionOutcome | 'resubmitted' | 'withdrawn' | 'cancelled';
 
 const TRANSITIONS: Record<
   Act,
@@ -41,6 +47,7 @@ const TRANSITIONS: Record<
   returned: { from: ['submitted'], to: 'returned' },
   resubmitted: { from: ['returned'], to: 'submitted' },
   withdrawn: { from: ['submitted', 'returned'], to: 'withdrawn' },
+  cancelled: { from: ['accepted'], to: 'cancelled' },
 };
 
 /**
@@ -51,6 +58,8 @@ export class LeaveRequestAggregate {
   readonly id: RequestIdVO;
   /** Whose days off these are. */
   readonly employee: PersonIdVO;
+  /** Asked for ahead, or taken on demand. */
+  readonly kind: LeaveKind;
   #period: DateRangeVO;
   /** The working days in the period. */
   #days: number;
@@ -60,6 +69,7 @@ export class LeaveRequestAggregate {
   private constructor(
     id: RequestIdVO,
     employee: PersonIdVO,
+    kind: LeaveKind,
     period: DateRangeVO,
     days: number,
     status: RequestStatus,
@@ -67,6 +77,7 @@ export class LeaveRequestAggregate {
   ) {
     this.id = id;
     this.employee = employee;
+    this.kind = kind;
     this.#period = period;
     this.#days = days;
     this.#status = status;
@@ -89,6 +100,7 @@ export class LeaveRequestAggregate {
     return new LeaveRequestAggregate(
       id,
       employee,
+      draft.kind,
       draft.period,
       days,
       'submitted',
@@ -96,10 +108,36 @@ export class LeaveRequestAggregate {
     );
   }
 
+  /**
+   * The employee's draft of leave on demand, granted as it is taken, with no
+   * decision of the employer, if the policy lets it through against the
+   * employee's other requests.
+   */
+  static takeOnDemand(
+    id: RequestIdVO,
+    employee: PersonIdVO,
+    draft: RequestDraftVO,
+    others: readonly LeaveRequestAggregate[],
+    policy: LeavePolicy,
+    at: Date,
+  ): LeaveRequestAggregate {
+    const days = policy.admit(draft, others, dayOf(at));
+    return new LeaveRequestAggregate(
+      id,
+      employee,
+      draft.kind,
+      draft.period,
+      days,
+      'accepted',
+      [new RequestEventVO('taken', employee, at)],
+    );
+  }
+
   static restore(snapshot: LeaveRequestSnapshot): LeaveRequestAggregate {
     return new LeaveRequestAggregate(
       RequestIdVO.of(snapshot.id),
       PersonIdVO.of(snapshot.employee),
+      snapshot.kind,
       DateRangeVO.of(snapshot.period.from, snapshot.period.to),
       snapshot.days,
       snapshot.status,
@@ -178,10 +216,22 @@ export class LeaveRequestAggregate {
     this.#move('withdrawn', new RequestEventVO('withdrawn', this.employee, at));
   }
 
+  /**
+   * The employee gives back days already granted, while none of them has
+   * begun: leave that started is taken, and stays so.
+   */
+  cancel(at: Date): void {
+    if (this.#status === 'accepted' && !this.#period.startsAfter(dayOf(at))) {
+      throw new InvalidRequestError(['leave_started']);
+    }
+    this.#move('cancelled', new RequestEventVO('cancelled', this.employee, at));
+  }
+
   snapshot(): LeaveRequestSnapshot {
     return {
       id: this.id.value,
       employee: this.employee.value,
+      kind: this.kind,
       period: this.#period.snapshot(),
       days: this.#days,
       status: this.#status,

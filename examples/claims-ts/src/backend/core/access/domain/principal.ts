@@ -16,7 +16,7 @@ export class PrincipalVO {
     this.role = role;
   }
 
-  /** Only an employee files, corrects and withdraws requests, and reads their own. */
+  /** Only an employee files, takes on demand, corrects, withdraws and cancels requests, and reads their own. */
   ensureEmployee(): void {
     if (this.role !== 'employee') {
       throw new ForbiddenError('only an employee files and withdraws requests');

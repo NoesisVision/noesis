@@ -4,6 +4,7 @@ import type { DecisionInput } from '#backend/core/requests/application/decide-re
 import type { DecisionOutcome } from '#backend/core/requests/domain/decision.ts';
 import type { LeaveAllowanceSnapshot } from '#backend/core/requests/domain/leave-allowance.ts';
 import type { LeaveRequestSnapshot } from '#backend/core/requests/domain/leave-request.ts';
+import type { LeaveKind } from '#backend/core/requests/domain/request-draft.ts';
 import type { ApiResult, Client, Refusal } from './client.ts';
 
 const REFUSAL: Record<string, string> = {
@@ -22,6 +23,14 @@ const VIOLATION: Record<string, string> = {
   no_working_day: 'There is no working day among them.',
   allowance_exceeded: 'That is more than you have left this year.',
   note_required: 'Say what to correct when sending a request back.',
+  leave_started: 'The leave has already begun.',
+  on_demand_not_today: 'Leave on demand begins today.',
+  on_demand_exceeded: 'That is more than the days on demand you have left this year.',
+};
+
+const KIND: Record<LeaveKind, string> = {
+  planned: 'planned',
+  on_demand: 'on demand',
 };
 
 const DECISIONS: readonly { outcome: DecisionOutcome; label: string }[] = [
@@ -154,12 +163,16 @@ export function App({ client }: { client: Client }) {
               >
                 {allowance.left} of {allowance.granted} days left
               </output>
+              , {allowance.onDemandLeft} to take on demand
             </p>
           )}
           <RequestForm
             key={correcting?.id ?? 'new'}
             correcting={correcting}
             onCancel={() => setCorrecting(null)}
+            onTakeOnDemand={(period) =>
+              act((person) => client.takeOnDemand(person.id, period))
+            }
             onSubmit={(period) =>
               act((person) =>
                 correcting === null
@@ -185,6 +198,16 @@ export function App({ client }: { client: Client }) {
                     }
                   >
                     Withdraw
+                  </button>
+                )}
+                {request.status === 'accepted' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      act((person) => client.cancel(person.id, request.id))
+                    }
+                  >
+                    Cancel
                   </button>
                 )}
               </>
@@ -215,10 +238,12 @@ export function App({ client }: { client: Client }) {
 function RequestForm({
   correcting,
   onSubmit,
+  onTakeOnDemand,
   onCancel,
 }: {
   correcting: LeaveRequestSnapshot | null;
   onSubmit: (period: { from: string; to: string }) => void;
+  onTakeOnDemand: (period: { from: string; to: string }) => void;
   onCancel: () => void;
 }) {
   const [from, setFrom] = useState(correcting?.period.from ?? '');
@@ -252,7 +277,11 @@ function RequestForm({
       <button type="submit">
         {correcting === null ? 'File request' : 'Resubmit'}
       </button>
-      {correcting !== null && (
+      {correcting === null ? (
+        <button type="button" onClick={() => onTakeOnDemand({ from, to })}>
+          Take on demand
+        </button>
+      ) : (
         <button type="button" onClick={onCancel}>
           Leave as it is
         </button>
@@ -309,6 +338,7 @@ function RequestTable({
       <thead>
         <tr>
           <th>Employee</th>
+          <th>Kind</th>
           <th>Days off</th>
           <th>Working days</th>
           <th>Status</th>
@@ -322,12 +352,14 @@ function RequestTable({
             key={request.id}
             data-request-id={request.id}
             data-employee={request.employee}
+            data-kind={request.kind}
             data-from={request.period.from}
             data-to={request.period.to}
             data-days={request.days}
             data-status={request.status}
           >
             <td>{nameOf(request.employee)}</td>
+            <td>{KIND[request.kind]}</td>
             <td>
               {request.period.from} – {request.period.to}
             </td>

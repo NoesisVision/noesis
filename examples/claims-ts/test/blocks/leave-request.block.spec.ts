@@ -168,3 +168,68 @@ describe('LeaveRequestAggregate.withdraw', () => {
     });
   });
 });
+
+describe('LeaveRequestAggregate.takeOnDemand', () => {
+  describe('post: leave on demand is granted as it is taken', () => {
+    it('is accepted with the taking as its only event', () => {
+      const request = When('Anna takes today on demand', () =>
+        LeaveRequestAggregate.takeOnDemand(
+          RequestIdVO.mint(),
+          anna,
+          new RequestDraftVO(DateRangeVO.of('2026-03-02', '2026-03-02'), 'on_demand'),
+          [],
+          policy,
+          at,
+        ),
+      );
+
+      Then('it is accepted, on demand, with no decision in its history', () => {
+        expect(request.snapshot()).toMatchObject({
+          kind: 'on_demand',
+          status: 'accepted',
+          days: 1,
+          history: [{ type: 'taken', by: 'anna', at: NOW }],
+        });
+      });
+    });
+  });
+});
+
+describe('LeaveRequestAggregate.cancel', () => {
+  describe('state_change: only granted leave is cancelled', () => {
+    it('cancels an accepted request', () => {
+      const request = Given('an accepted request', () => decided('accepted'));
+
+      When('it is cancelled a week before it begins', () => request.cancel(at));
+
+      Then('it is cancelled and holds no days', () => {
+        expect(request.status).toBe('cancelled');
+        expect(request.holdsDays()).toBe(false);
+      });
+    });
+
+    it('refuses a request still waiting', () => {
+      const request = Given('a submitted request', filed);
+
+      const cancelled = When('it is cancelled', () => () => request.cancel(at));
+
+      Then('it is a conflict', () => {
+        expect(cancelled).toThrow(ConflictError);
+      });
+    });
+  });
+
+  describe('validation: leave is cancelled before its first day', () => {
+    it('refuses on the day the leave begins', () => {
+      const request = Given('an accepted week from 9 March', () => decided('accepted'));
+
+      const cancelled = When('it is cancelled on 9 March', () => () =>
+        request.cancel(new Date('2026-03-09T08:00:00.000Z')),
+      );
+
+      Then('it is invalid, as already begun', () => {
+        expect(cancelled).toThrow(new InvalidRequestError(['leave_started']));
+      });
+    });
+  });
+});

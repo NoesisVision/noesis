@@ -1,4 +1,5 @@
 import type { PersonAggregate } from '#backend/core/access/domain/person.ts';
+import type { CancelRequestHandler } from '#backend/core/requests/application/cancel-request.ts';
 import type {
   DecideRequestHandler,
   DecisionInput,
@@ -8,10 +9,12 @@ import type { FindAllowanceHandler } from '#backend/core/requests/application/fi
 import type { ListAllRequestsHandler } from '#backend/core/requests/application/list-all-requests.ts';
 import type { ListOwnRequestsHandler } from '#backend/core/requests/application/list-own-requests.ts';
 import type { ResubmitRequestHandler } from '#backend/core/requests/application/resubmit-request.ts';
+import type { TakeOnDemandHandler } from '#backend/core/requests/application/take-on-demand.ts';
 import type { WithdrawRequestHandler } from '#backend/core/requests/application/withdraw-request.ts';
 import type { Role } from '#backend/core/access/domain/person.ts';
 import type { DateRangeInput } from '#backend/core/shared/application/date-range-input.ts';
 import type { RequestStatus } from '#backend/core/requests/domain/leave-request.ts';
+import type { LeaveKind } from '#backend/core/requests/domain/request-draft.ts';
 import type { Outcome } from '#test/dsl/outcome.ts';
 import type { Reaches, Step } from '#test/dsl/process.ts';
 
@@ -36,6 +39,7 @@ import type { Reaches, Step } from '#test/dsl/process.ts';
 export interface RequestView {
   id: string;
   employee: string;
+  kind: LeaveKind;
   from: string;
   to: string;
   days: number;
@@ -52,6 +56,11 @@ export interface AllowanceView {
 export interface LeaveRequests {
   file(as: PersonAggregate, period: DateRangeInput): Promise<Outcome<RequestView>>;
 
+  takeOnDemand(
+    as: PersonAggregate,
+    period: DateRangeInput,
+  ): Promise<Outcome<RequestView>>;
+
   decide(
     as: PersonAggregate,
     id: string,
@@ -66,6 +75,8 @@ export interface LeaveRequests {
     period: DateRangeInput,
   ): Promise<Outcome<RequestView>>;
 
+  cancel(as: PersonAggregate, id: string): Promise<Outcome<RequestView>>;
+
   ownRequests(as: PersonAggregate): Promise<Outcome<RequestView[]>>;
 
   allRequests(as: PersonAggregate): Promise<Outcome<RequestView[]>>;
@@ -78,6 +89,12 @@ export interface Commands {
   /** File a request. */
   readonly file: Reaches<
     FileRequestHandler,
+    (period: DateRangeInput) => Step<Outcome<RequestView>>
+  >;
+
+  /** Take leave on demand. */
+  readonly takeOnDemand: Reaches<
+    TakeOnDemandHandler,
     (period: DateRangeInput) => Step<Outcome<RequestView>>
   >;
 
@@ -97,6 +114,12 @@ export interface Commands {
   readonly resubmit: Reaches<
     ResubmitRequestHandler,
     (id: string, period: DateRangeInput) => Step<Outcome<RequestView>>
+  >;
+
+  /** Cancel granted leave. */
+  readonly cancel: Reaches<
+    CancelRequestHandler,
+    (id: string) => Step<Outcome<RequestView>>
   >;
 }
 
@@ -132,7 +155,15 @@ type Interaction = keyof Commands | keyof Queries;
 export const ROLES = {
   Employee: {
     role: 'employee',
-    may: ['file', 'withdraw', 'resubmit', 'ownRequests', 'allowance'],
+    may: [
+      'file',
+      'takeOnDemand',
+      'withdraw',
+      'resubmit',
+      'cancel',
+      'ownRequests',
+      'allowance',
+    ],
   },
   Employer: {
     role: 'employer',

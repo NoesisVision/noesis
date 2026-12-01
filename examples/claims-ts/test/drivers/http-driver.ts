@@ -45,12 +45,16 @@ export function httpDriver(): LeaveRequestsDriver {
 
   return {
     file: (as, period) => call(as, 'POST', '/requests', { period }, viewOf),
+    takeOnDemand: (as, period) =>
+      call(as, 'POST', '/requests/on-demand', { period }, viewOf),
     decide: (as, id, decision) =>
       call(as, 'POST', `/requests/${id}/decision`, decision, viewOf),
     withdraw: (as, id) =>
       call(as, 'POST', `/requests/${id}/withdrawal`, undefined, viewOf),
     resubmit: (as, id, period) =>
       call(as, 'PUT', `/requests/${id}`, { period }, viewOf),
+    cancel: (as, id) =>
+      call(as, 'POST', `/requests/${id}/cancellation`, undefined, viewOf),
     ownRequests: (as) => call(as, 'GET', '/requests/own', undefined, requestsOf),
     allRequests: (as) => call(as, 'GET', '/requests', undefined, requestsOf),
     allowance: (as) => call(as, 'GET', '/allowance', undefined, allowanceOf),

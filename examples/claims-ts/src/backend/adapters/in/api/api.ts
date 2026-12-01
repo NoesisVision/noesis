@@ -1,6 +1,10 @@
 import { type Context, Hono } from 'hono';
 import type { PeopleDirectory } from '#backend/core/access/domain/people.ts';
 import {
+  CancelRequestCommandSchema,
+  type CancelRequestHandler,
+} from '#backend/core/requests/application/cancel-request.ts';
+import {
   DecideRequestCommandSchema,
   type DecideRequestHandler,
 } from '#backend/core/requests/application/decide-request.ts';
@@ -15,6 +19,10 @@ import {
   ResubmitRequestCommandSchema,
   type ResubmitRequestHandler,
 } from '#backend/core/requests/application/resubmit-request.ts';
+import {
+  TakeOnDemandCommandSchema,
+  type TakeOnDemandHandler,
+} from '#backend/core/requests/application/take-on-demand.ts';
 import {
   WithdrawRequestCommandSchema,
   type WithdrawRequestHandler,
@@ -32,6 +40,8 @@ export interface ApiDeps {
   decideRequest: DecideRequestHandler;
   withdrawRequest: WithdrawRequestHandler;
   resubmitRequest: ResubmitRequestHandler;
+  cancelRequest: CancelRequestHandler;
+  takeOnDemand: TakeOnDemandHandler;
   listOwnRequests: ListOwnRequestsHandler;
   listAllRequests: ListAllRequestsHandler;
   findAllowance: FindAllowanceHandler;
@@ -55,6 +65,8 @@ export function createApi(deps: ApiDeps) {
     decideRequest,
     withdrawRequest,
     resubmitRequest,
+    cancelRequest,
+    takeOnDemand,
     listOwnRequests,
     listAllRequests,
     findAllowance,
@@ -81,6 +93,10 @@ export function createApi(deps: ApiDeps) {
         const input = FileRequestCommandSchema.parse(await c.req.json());
         return c.json(await fileRequest.handle({ ...input, principal: c.var.principal }), 201);
       })
+      .post('/requests/on-demand', async (c) => {
+        const input = TakeOnDemandCommandSchema.parse(await c.req.json());
+        return c.json(await takeOnDemand.handle({ ...input, principal: c.var.principal }), 201);
+      })
       .put('/requests/:id', async (c) => {
         const input = ResubmitRequestCommandSchema.parse({
           ...(await bodyOf(c)),
@@ -100,6 +116,12 @@ export function createApi(deps: ApiDeps) {
           id: c.req.param('id'),
         });
         return c.json(await withdrawRequest.handle({ ...input, principal: c.var.principal }));
+      })
+      .post('/requests/:id/cancellation', async (c) => {
+        const input = CancelRequestCommandSchema.parse({
+          id: c.req.param('id'),
+        });
+        return c.json(await cancelRequest.handle({ ...input, principal: c.var.principal }));
       })
   );
 }

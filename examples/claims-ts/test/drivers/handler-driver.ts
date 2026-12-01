@@ -22,6 +22,11 @@ export function handlerDriver(): LeaveRequestsDriver {
         () => services.fileRequest.handle({ period, principal: as.asPrincipal() }),
         requestView,
       ),
+    takeOnDemand: (as, period) =>
+      answered(
+        () => services.takeOnDemand.handle({ period, principal: as.asPrincipal() }),
+        requestView,
+      ),
     decide: (as, id, decision) =>
       answered(
         () =>
@@ -38,6 +43,11 @@ export function handlerDriver(): LeaveRequestsDriver {
       answered(
         () =>
           services.resubmitRequest.handle({ id, period, principal: as.asPrincipal() }),
+        requestView,
+      ),
+    cancel: (as, id) =>
+      answered(
+        () => services.cancelRequest.handle({ id, principal: as.asPrincipal() }),
         requestView,
       ),
     ownRequests: (as) => listed(() => services.listOwnRequests.handle(principal(as))),

@@ -2,11 +2,13 @@ import { PersonIdVO } from '#backend/core/access/domain/person.ts';
 
 export type RequestEventType =
   | 'filed'
+  | 'taken'
   | 'accepted'
   | 'rejected'
   | 'returned'
   | 'resubmitted'
-  | 'withdrawn';
+  | 'withdrawn'
+  | 'cancelled';
 
 /** An event as it travels and is stored: plain data. */
 export interface RequestEventSnapshot {

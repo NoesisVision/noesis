@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import type { DecisionOutcome } from '#backend/core/requests/domain/decision.ts';
 import type { RequestStatus } from '#backend/core/requests/domain/leave-request.ts';
+import type { LeaveKind } from '#backend/core/requests/domain/request-draft.ts';
 import type { RequestView } from '#test/contract/leave-requests.ts';
 import type { Outcome } from '#test/dsl/outcome.ts';
 import { startWorld } from '#test/support/world.ts';
@@ -54,6 +55,15 @@ export function uiDriver(): LeaveRequestsDriver {
       return answer();
     },
 
+    async takeOnDemand(as, period) {
+      await page.signInAs(as.id.value);
+      const form = page.requestForm();
+      if (form === null || !form.offersOnDemand()) return NOT_OFFERED;
+      form.fill(period);
+      await form.takeOnDemand();
+      return answer();
+    },
+
     async decide(as, id, decision) {
       await page.signInAs(as.id.value);
       const row = page.request(id);
@@ -84,6 +94,14 @@ export function uiDriver(): LeaveRequestsDriver {
       return answer();
     },
 
+    async cancel(as, id) {
+      await page.signInAs(as.id.value);
+      const row = page.request(id);
+      if (row === null || !row.offers('Cancel')) return NOT_OFFERED;
+      await row.press('Cancel');
+      return answer();
+    },
+
     async ownRequests(as) {
       await page.signInAs(as.id.value);
       return listed(page.myRequests());
@@ -107,5 +125,9 @@ export function uiDriver(): LeaveRequestsDriver {
 }
 
 function viewOf(shown: ShownRequest): RequestView {
-  return { ...shown, status: shown.status as RequestStatus };
+  return {
+    ...shown,
+    kind: shown.kind as LeaveKind,
+    status: shown.status as RequestStatus,
+  };
 }

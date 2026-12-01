@@ -5,6 +5,7 @@ import { buttonIn, fieldIn, type Settle } from './page-elements.ts';
 export interface ShownRequest {
   id: string;
   employee: string;
+  kind: string;
   from: string;
   to: string;
   days: number;
@@ -13,7 +14,13 @@ export interface ShownRequest {
 }
 
 /** What a row may offer: the employer's answers, and the employee's own acts. */
-export type RowAction = 'Accept' | 'Reject' | 'Return' | 'Withdraw' | 'Correct';
+export type RowAction =
+  | 'Accept'
+  | 'Reject'
+  | 'Return'
+  | 'Withdraw'
+  | 'Correct'
+  | 'Cancel';
 
 /** One request in a table of the page, with the buttons the signed-in person is offered for it. */
 export class RequestRow {
@@ -26,11 +33,13 @@ export class RequestRow {
   }
 
   read(): ShownRequest {
-    const { requestId, employee, from, to, days, status } = this.row.dataset;
+    const { requestId, employee, kind, from, to, days, status } =
+      this.row.dataset;
     const events = this.row.querySelectorAll<HTMLElement>('li[data-event]');
     return {
       id: requestId ?? '',
       employee: employee ?? '',
+      kind: kind ?? '',
       from: from ?? '',
       to: to ?? '',
       days: Number(days),

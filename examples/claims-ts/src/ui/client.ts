@@ -59,12 +59,16 @@ export function createClient(fetch: Fetch) {
       call<LeaveAllowanceSnapshot>(user, 'GET', '/allowance'),
     file: (user: string, period: DateRangeInput) =>
       call<LeaveRequestSnapshot>(user, 'POST', '/requests', { period }),
+    takeOnDemand: (user: string, period: DateRangeInput) =>
+      call<LeaveRequestSnapshot>(user, 'POST', '/requests/on-demand', { period }),
     resubmit: (user: string, id: string, period: DateRangeInput) =>
       call<LeaveRequestSnapshot>(user, 'PUT', `/requests/${id}`, { period }),
     decide: (user: string, id: string, decision: DecisionInput) =>
       call<LeaveRequestSnapshot>(user, 'POST', `/requests/${id}/decision`, decision),
     withdraw: (user: string, id: string) =>
       call<LeaveRequestSnapshot>(user, 'POST', `/requests/${id}/withdrawal`),
+    cancel: (user: string, id: string) =>
+      call<LeaveRequestSnapshot>(user, 'POST', `/requests/${id}/cancellation`),
   };
 }
 

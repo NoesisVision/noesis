@@ -68,6 +68,11 @@ export class DateRangeVO {
     return this.from < day;
   }
 
+  /** @param day `YYYY-MM-DD` */
+  startsAfter(day: string): boolean {
+    return this.from > day;
+  }
+
   snapshot(): DateRangeSnapshot {
     return { from: this.from, to: this.to };
   }

@@ -2,7 +2,9 @@
 
 Leave requests of a small company: an employee asks for days off, the
 employer accepts, rejects or sends the request back, and the employee
-corrects or withdraws it. A sample repository for the Noesis TypeScript
+corrects or withdraws it. Days already granted can be given back before
+they begin, and a few days a year are taken on demand, with no decision.
+A sample repository for the Noesis TypeScript
 parser (`docs/plans/code-model-typescript-parser.md`), cut down from the
 leave request process of e-nurt. It has a backend, a page, one store in
 memory and no integration with anything outside.
@@ -62,8 +64,10 @@ aggregate has is its root). A domain service has no suffix:
 
 A use case is the `handle` of its alias: `FileRequestHandler.handle`. A
 domain class's behaviors are its methods, static ones among them:
-`DateRangeVO.workingDays`, `LeaveRequestAggregate.file`, `LeaveRequestAggregate.decide`,
-`RequestDraftVO.assess`, `LeaveAllowanceVO.of`, `LeavePolicy.admit`.
+`DateRangeVO.workingDays`, `LeaveRequestAggregate.file`,
+`LeaveRequestAggregate.takeOnDemand`, `LeaveRequestAggregate.decide`,
+`LeaveRequestAggregate.cancel`, `RequestDraftVO.assess`,
+`LeaveAllowanceVO.of`, `LeavePolicy.admit`.
 
 The domain uses no zod. Zod checks the commands alone, where they come in:
 the API puts a command's input together from the body and the path, and
@@ -144,6 +148,16 @@ manualProcess('Take leave', () => {
   });
 });
 ```
+
+The processes, a spec file each but the first two:
+
+| Process                       | File                               | Paths                                                                                                         | Refusals                                                                 |
+| ----------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `Take leave`                  | `leave.process.spec.ts`            | `take a vacation`, `correct a request the employer sent back`, `change plans before the employer answers`     | `the employer files a request`                                           |
+| `Check the days left`         | `leave.process.spec.ts`            | `check the days left`                                                                                         |                                                                          |
+| `Settle the waiting requests` | `settle-requests.process.spec.ts`  | `accept one request and reject another`, `find nothing waiting`                                               | `an employee decides their own request`, `an employee reads every request` |
+| `Cancel granted leave`        | `cancel-leave.process.spec.ts`     | `give the days back`, `take other days instead`, `find it too late to cancel`                                 | `the employer cancels granted leave`                                     |
+| `Take leave on demand`        | `leave-on-demand.process.spec.ts`  | `take today off`, `need more days than a year gives on demand`                                                | `the employer takes leave on demand`                                     |
 
 What a process spec is told with and what it is told about are apart:
 
@@ -256,9 +270,13 @@ Cases the parser and the builder have to meet, each small:
 - command types inferred from zod schemas, the schema a value of another
   name (`FileRequestCommandSchema`, `FileRequestCommand`), commands
   extending an untagged base schema (`ExistingRequestCommandSchema`), one of
-  them with another schema's shape (`DecideRequestCommandSchema`) and one
-  the base itself (`WithdrawRequestCommandSchema`);
+  them with another schema's shape (`DecideRequestCommandSchema`) and two
+  the base itself (`WithdrawRequestCommandSchema`,
+  `CancelRequestCommandSchema`), and two commands of one shape, each a
+  schema of its own (`FileRequestCommandSchema`, `TakeOnDemandCommandSchema`);
 - classes with static factories (`RequestIdVO.mint`, `LeaveRequestAggregate.file`),
+  an aggregate with two of them (`file`, `takeOnDemand`), a constructor
+  argument with a default (`RequestDraftVO`'s `kind`),
   private `#` state read through getters (`LeaveRequestAggregate.status`), a private
   method (`#move`), and a behavior that calls another class's
   (`LeaveRequestAggregate.file` calls `LeavePolicy.admit`, the domain
@@ -271,6 +289,19 @@ Cases the parser and the builder have to meet, each small:
 - a process of one step, and a process of three paths by two actors whose
   merged steps branch (a decision accepts or returns) and loop (`correct a
   request the employer sent back` decides twice), and a refusal beside them;
+- a behavior the steps of two processes reach (`DecideRequestHandler.handle`
+  and `ListAllRequestsHandler.handle`, from `Take leave` and from `Settle
+  the waiting requests`), two people in one role in one path (Anna and
+  Piotr, both `Employee`), and a step a path takes twice in a row (`decide`,
+  once for each of them);
+- a step under `do` that a rule refuses inside a `path`, which is no
+  `refusal`, the role being free to take it (`find it too late to cancel`,
+  where the path ends there, and `need more days than a year gives on
+  demand`, where it begins there);
+- a process no step of which is a decision (`Take leave on demand`), and a
+  behavior whose rule reads the clock (`LeaveRequestAggregate.cancel`);
+- a leg of two `Given`s by two actors (`annaHasAGrantedWeekInJuly`), a
+  refusal that begins with a `Given`, and one that begins with a leg;
 - the step's actor and behavior in types (`Does<'Employee', …>`,
   `Reaches<FileRequestHandler, …>`), both read through a `Pick` or an
   `Omit` of the contract, the tagged aliases declared in a DSL that is

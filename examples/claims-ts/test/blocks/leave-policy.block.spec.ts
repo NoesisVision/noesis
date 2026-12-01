@@ -71,4 +71,31 @@ describe('LeavePolicy.admit', () => {
       });
     });
   });
+
+  describe('validation: leave on demand fits in what is left of the year’s four days', () => {
+    it('refuses two days when three were taken on demand before', () => {
+      const others = Given('three days Anna took on demand on 2 March', () => [
+        LeaveRequestAggregate.takeOnDemand(
+          RequestIdVO.mint(),
+          anna,
+          new RequestDraftVO(DateRangeVO.of('2026-03-02', '2026-03-04'), 'on_demand'),
+          [],
+          policy,
+          at,
+        ),
+      ]);
+
+      const admitted = When('she takes two more on Monday 9 March', () => () =>
+        policy.admit(
+          new RequestDraftVO(DateRangeVO.of('2026-03-09', '2026-03-10'), 'on_demand'),
+          others,
+          '2026-03-09',
+        ),
+      );
+
+      Then('it exceeds the days on demand', () => {
+        expect(admitted).toThrow(new InvalidRequestError(['on_demand_exceeded']));
+      });
+    });
+  });
 });

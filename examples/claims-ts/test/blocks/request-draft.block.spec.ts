@@ -4,8 +4,10 @@ import { RequestDraftVO } from '#backend/core/requests/domain/request-draft.ts';
 import { Given, Then, When } from '#test/support/spec-steps.ts';
 import { TODAY } from '#test/support/world.ts';
 
-const context = { today: TODAY, daysLeft: 26 };
+const context = { today: TODAY, daysLeft: 26, onDemandLeft: 4 };
 const draft = (from: string, to: string) => new RequestDraftVO(DateRangeVO.of(from, to));
+const onDemand = (from: string, to: string) =>
+  new RequestDraftVO(DateRangeVO.of(from, to), 'on_demand');
 
 describe('RequestDraftVO.assess', () => {
   describe('validation: a draft names every rule it breaks', () => {
@@ -37,6 +39,7 @@ describe('RequestDraftVO.assess', () => {
       const tight = Given('an employee with five days left', () => ({
         today: TODAY,
         daysLeft: 5,
+        onDemandLeft: 4,
       }));
 
       const assessment = When('a working week is assessed', () =>
@@ -52,6 +55,7 @@ describe('RequestDraftVO.assess', () => {
       const tight = Given('an employee with four days left', () => ({
         today: TODAY,
         daysLeft: 4,
+        onDemandLeft: 4,
       }));
 
       const { violations } = When('a working week is assessed', () =>
@@ -60,6 +64,62 @@ describe('RequestDraftVO.assess', () => {
 
       Then('it exceeds the allowance', () => {
         expect(violations).toEqual(['allowance_exceeded']);
+      });
+    });
+  });
+
+  describe('validation: leave on demand begins the day it is taken', () => {
+    it('lets through leave on demand from today', () => {
+      const assessment = When('today and tomorrow are assessed, on demand', () =>
+        onDemand('2026-03-02', '2026-03-03').assess(context),
+      );
+
+      Then('it counts two days and breaks nothing', () => {
+        expect(assessment).toEqual({ days: 2, violations: [] });
+      });
+    });
+
+    it('refuses leave on demand from tomorrow', () => {
+      const { violations } = When('tomorrow is assessed, on demand', () =>
+        onDemand('2026-03-03', '2026-03-03').assess(context),
+      );
+
+      Then('it does not begin today', () => {
+        expect(violations).toEqual(['on_demand_not_today']);
+      });
+    });
+  });
+
+  describe('validation: leave on demand asks for no more days on demand than are left', () => {
+    it('refuses two days when one is left', () => {
+      const tight = Given('an employee with one day on demand left', () => ({
+        today: TODAY,
+        daysLeft: 20,
+        onDemandLeft: 1,
+      }));
+
+      const { violations } = When('today and tomorrow are assessed, on demand', () =>
+        onDemand('2026-03-02', '2026-03-03').assess(tight),
+      );
+
+      Then('it exceeds the days on demand', () => {
+        expect(violations).toEqual(['on_demand_exceeded']);
+      });
+    });
+
+    it('asks nothing of them for planned leave', () => {
+      const spent = Given('an employee with no day on demand left', () => ({
+        today: TODAY,
+        daysLeft: 20,
+        onDemandLeft: 0,
+      }));
+
+      const { violations } = When('a planned working week is assessed', () =>
+        draft('2026-03-09', '2026-03-13').assess(spent),
+      );
+
+      Then('it breaks nothing', () => {
+        expect(violations).toEqual([]);
       });
     });
   });

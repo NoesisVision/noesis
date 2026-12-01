@@ -78,3 +78,27 @@ describe('DateRangeVO.overlaps', () => {
     });
   });
 });
+
+describe('DateRangeVO.startsAfter', () => {
+  describe('computation: a range starts after every day before its first', () => {
+    it('starts after the day before its first', () => {
+      const after = When('a range from the 9th is asked about the 8th', () =>
+        DateRangeVO.of('2026-03-09', '2026-03-13').startsAfter('2026-03-08'),
+      );
+
+      Then('it starts after it', () => {
+        expect(after).toBe(true);
+      });
+    });
+
+    it('does not start after its own first day', () => {
+      const after = When('a range from the 9th is asked about the 9th', () =>
+        DateRangeVO.of('2026-03-09', '2026-03-13').startsAfter('2026-03-09'),
+      );
+
+      Then('it does not start after it', () => {
+        expect(after).toBe(false);
+      });
+    });
+  });
+});

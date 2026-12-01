@@ -30,6 +30,17 @@ const weekIn = (year: keyof typeof WEEK_IN_JUNE) =>
     at,
   );
 
+/** Today and tomorrow, taken on demand: two working days. */
+const twoDaysOnDemand = () =>
+  LeaveRequestAggregate.takeOnDemand(
+    RequestIdVO.mint(),
+    anna,
+    new RequestDraftVO(DateRangeVO.of('2026-03-02', '2026-03-03'), 'on_demand'),
+    [],
+    new LeavePolicy(),
+    at,
+  );
+
 const decidedWeekIn = (
   year: keyof typeof WEEK_IN_JUNE,
   outcome: DecisionVO['outcome'],
@@ -52,6 +63,7 @@ describe('LeaveAllowanceVO.of', () => {
           granted: 26,
           taken: 0,
           left: 26,
+          onDemandLeft: 4,
         });
       });
     });
@@ -88,6 +100,27 @@ describe('LeaveAllowanceVO.of', () => {
 
       Then('five days are taken', () => {
         expect(allowance.taken).toBe(5);
+      });
+    });
+  });
+
+  describe('computation: days on demand come off the year and off a limit of their own', () => {
+    it('counts a planned week against the year alone, and days on demand against both', () => {
+      const requests = Given('a planned week and two days taken on demand in 2026', () => [
+        weekIn(2026),
+        twoDaysOnDemand(),
+      ]);
+
+      const allowance = When('the allowance of 2026 is worked out', () =>
+        LeaveAllowanceVO.of(2026, requests),
+      );
+
+      Then('seven days are taken, and two of the four on demand are left', () => {
+        expect(allowance.snapshot()).toMatchObject({
+          taken: 7,
+          left: 19,
+          onDemandLeft: 2,
+        });
       });
     });
   });

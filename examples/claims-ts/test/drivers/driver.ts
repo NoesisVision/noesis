@@ -12,6 +12,7 @@ export function viewOf(request: LeaveRequestSnapshot): RequestView {
   return {
     id: request.id,
     employee: request.employee,
+    kind: request.kind,
     from: request.period.from,
     to: request.period.to,
     days: request.days,

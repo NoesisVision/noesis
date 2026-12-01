@@ -42,9 +42,11 @@ export function actor<const Name extends RoleName>(
     may,
     {
       file: (period) => app.file(person, period),
+      takeOnDemand: (period) => app.takeOnDemand(person, period),
       decide: (id, decision) => app.decide(person, id, decision),
       withdraw: (id) => app.withdraw(person, id),
       resubmit: (id, period) => app.resubmit(person, id, period),
+      cancel: (id) => app.cancel(person, id),
     },
     {
       ownRequests: () => app.ownRequests(person),
