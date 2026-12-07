@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/Sales/">
+    <Project Path="Sales/Sales.Application/Sales.Application.csproj" />
+    <Project Path="Sales/Sales.Domain/Sales.Domain.csproj" />
+  </Folder>
+  <Project Path="TechnicalStuff/TechnicalStuff.csproj" />
+</Solution>

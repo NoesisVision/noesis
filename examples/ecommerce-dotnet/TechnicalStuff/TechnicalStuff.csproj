@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>MyCompany.ECommerce.TechnicalStuff</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TaskTupleAwaiter" Version="2.1.0" />
+  </ItemGroup>
+
+</Project>
