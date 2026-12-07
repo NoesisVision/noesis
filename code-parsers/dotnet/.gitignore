@@ -1,6 +1,3 @@
-bin/
-obj/
 *.user
 .vs/
-.idea/
 TestResults/

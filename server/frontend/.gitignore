@@ -1,9 +1,5 @@
-node_modules
-.DS_Store
 *.local
-.env
 .tanstack
-dist
 
 # design-sync (claude.ai/design) build output and machine state
 .ds-sync/
