@@ -29,7 +29,7 @@ java {
 dependencies {
 
     // DDD stereotypes the Noesis scanner reads: @AggregateRoot, @DomainEntity, @ValueObject, @Actor, ...
-    implementation 'vision.noesis:noesis-annotations:0.1.0-SNAPSHOT'
+    implementation 'vision.noesis:noesis-annotations:0.1.0'
 
     implementation 'io.vavr:vavr:0.11.0'
     compileOnly 'org.projectlombok:lombok:1.18.48'
