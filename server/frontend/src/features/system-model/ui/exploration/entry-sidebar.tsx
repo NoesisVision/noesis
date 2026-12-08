@@ -1,4 +1,5 @@
-import { useId } from 'react';
+import { IconListDetails } from '@tabler/icons-react';
+import { type ReactNode, useId } from 'react';
 import { Box } from '#/shared/design-system/box.tsx';
 import { ScrollArea } from '#/shared/design-system/scroll-area.tsx';
 import { UnstyledButton } from '#/shared/design-system/unstyled-button.tsx';
@@ -11,6 +12,8 @@ export const EVERY_ENTRY = '';
 interface Entry {
   id: string;
   name: string;
+  /** Its kind's icon, as the model's tree draws it. */
+  icon: ReactNode;
   /** How many calls its run makes. */
   calls: number;
 }
@@ -41,13 +44,16 @@ export function EntrySidebar({
   const total = entries.reduce((sum, { calls }) => sum + calls, 0);
   // Named as the app's rail names its rows, without the frames' "From":
   // the panel's heading says what they are.
-  const row = (id: string, name: string, calls: number) => (
+  const row = (id: string, name: string, icon: ReactNode, calls: number) => (
     <li key={id}>
       <UnstyledButton
         className={classes.entry}
         aria-current={id === picked || undefined}
         onClick={() => onPick(id)}
       >
+        <span className={classes.entryIcon} aria-hidden>
+          {icon}
+        </span>
         <span className={classes.entryName}>{name}</span>
         <span className={classes.entryCalls}>{callsWord(calls)}</span>
       </UnstyledButton>
@@ -68,8 +74,15 @@ export function EntrySidebar({
           </Box>
           <ScrollArea className={classes.entriesScroll} type="auto">
             <ul className={classes.entriesList}>
-              {row(EVERY_ENTRY, `All ${entries.length} entry points`, total)}
-              {entries.map(({ id, name, calls }) => row(id, name, calls))}
+              {row(
+                EVERY_ENTRY,
+                `All ${entries.length} entry points`,
+                <IconListDetails size={16} stroke={1.7} />,
+                total,
+              )}
+              {entries.map(({ id, name, icon, calls }) =>
+                row(id, name, icon, calls),
+              )}
             </ul>
           </ScrollArea>
         </nav>

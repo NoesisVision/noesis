@@ -272,6 +272,13 @@ export function CallSequenceModal({
               entries={whole.runs.map(({ entry: from, calls: made }) => ({
                 id: from,
                 name: nameOf(elements, from),
+                icon: (
+                  <KindIcon
+                    kind={elements.get(from)?.kind ?? 'behavior'}
+                    pattern={elements.get(from)?.pattern}
+                    size={16}
+                  />
+                ),
                 calls: made.length,
               }))}
               picked={picked}

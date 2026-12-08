@@ -1573,9 +1573,12 @@
 
 /* An entry point, as a row of the app's rail: the one picked raised on the panel. */
 .entry.entry {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  /* Its kind's icon by the name, the calls under the name. */
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 2px;
+  align-items: start;
   width: 100%;
   padding: 8px 10px;
   border-radius: 10px;
@@ -1604,11 +1607,28 @@
   }
 }
 
+.entryIcon {
+  display: flex;
+  /* On the name's first line, whatever its line height. */
+  height: 1lh;
+  align-items: center;
+  color: var(--noesis-secondary-text);
+
+  /* The entry point picked: its icon in the accent, as the tree's row in hand. */
+  .entry[aria-current] & svg {
+    color: light-dark(
+      var(--mantine-color-brand-6),
+      var(--noesis-diagram-selection)
+    );
+  }
+}
+
 .entryName {
   overflow-wrap: anywhere;
 }
 
 .entryCalls {
+  grid-column: 2;
   color: var(--noesis-secondary-text);
   font-size: var(--mantine-font-size-xs);
   font-weight: 500;
