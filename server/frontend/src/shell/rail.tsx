@@ -1,5 +1,4 @@
 import { IconFileText } from '@tabler/icons-react';
-import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import { Link } from '@tanstack/react-router';
 import { type ReactNode, useId } from 'react';
 import { ChangePicker } from '#/features/changes/ui/change-picker.tsx';
@@ -7,8 +6,7 @@ import { Box } from '#/shared/design-system/box';
 import { NavLink } from '#/shared/design-system/nav-link';
 import { ScrollArea } from '#/shared/design-system/scroll-area';
 import { Text } from '#/shared/design-system/text';
-import { Tooltip } from '#/shared/design-system/tooltip';
-import { UnstyledButton } from '#/shared/design-system/unstyled-button';
+import { EdgeToggle } from '#/shared/ui/edge-toggle.tsx';
 import {
   ACTIVE_OPTIONS,
   APP_PUBLIC_NAV,
@@ -41,7 +39,6 @@ interface RailProps {
  */
 export function Rail({ collapsed, onToggle, onNavigate }: RailProps) {
   const label = collapsed ? 'Expand sidebar' : 'Collapse to icons';
-  const Icon = collapsed ? IconChevronRight : IconChevronLeft;
   return (
     <Box
       component="nav"
@@ -56,18 +53,7 @@ export function Rail({ collapsed, onToggle, onNavigate }: RailProps) {
       )}
       {/* The strip along the rail's edge, between the card and the border:
           the toggle comes up in full when the pointer is in it. */}
-      <Box className={classes.edge}>
-        <Tooltip label={label} position="right">
-          <UnstyledButton
-            className={classes.toggle}
-            aria-label={label}
-            aria-expanded={!collapsed}
-            onClick={onToggle}
-          >
-            <Icon size={12} stroke={2} aria-hidden />
-          </UnstyledButton>
-        </Tooltip>
-      </Box>
+      <EdgeToggle expanded={!collapsed} label={label} onToggle={onToggle} />
     </Box>
   );
 }

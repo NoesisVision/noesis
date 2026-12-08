@@ -23,7 +23,18 @@ import type {
  * not drawn.
  *
  * As with the other diagrams, everything read of mermaid's parser is named in
- * `MermaidSequenceDb` and nowhere else.
+ * `MermaidSequenceDb` and nowhere else. Two things mermaid never hands over
+ * come from the app's own sequences (the system model's calls): a message's
+ * own `id`, kept whatever else is drawn, so a diagram can move from one
+ * drawing of it to another (a block's start's `id` names its frame); a
+ * `FOLD`, calls left out — a short hatched row
+ * across the diagram, a badge on it beside the caller's lifeline saying what
+ * it stands for; `FOLDED_START` and `FOLDED_END` round calls shown though
+ * folded by default, hatched the same, its words over them;
+ * a `FOUND`, a call from outside the diagram — a dot left of its lifeline,
+ * its line from there — so an entry point is drawn as called; and, if
+ * asked, the lifelines to tint (`getLanes`), those reached only by folded calls
+ * (`getQuiet`) and those with a menu of their own (`getMenus`).
  */
 
 export interface MermaidSequenceDb {
@@ -35,20 +46,46 @@ export interface MermaidSequenceDb {
     message?: string;
     type?: number;
     placement?: number;
+    /** The app's own: the message's id, whatever else is drawn. */
+    id?: string;
   }[];
   LINETYPE: Record<string, number>;
   PLACEMENT: Record<string, number>;
+  /** The app's own: the participants whose lifelines are tinted. */
+  getLanes?: () => string[];
+  /** The app's own: the participants reached only by calls folded away. */
+  getQuiet?: () => string[];
+  /** The app's own: the participants whose box has a menu of its own. */
+  getMenus?: () => string[];
+  /** The app's own: the participants whose box has their kind's icon before the name. */
+  getIcons?: () => string[];
 }
 
 const FONT = '600 13px "Raleway Variable", sans-serif';
 const SMALL = '600 11px "Raleway Variable", sans-serif';
-const BOX = { height: 40, padX: 16, min: 96, icon: 22 };
+const BOX = { height: 40, padX: 16, min: 96, icon: 22, menu: 24 };
 const GAP = 40;
 const ROW = 48;
 const SELF = { out: 36, drop: 24, row: 64 };
+/** A found message's start, and how far left of its lifeline it is at least. */
+const FOUND = { dot: 12, reach: 72 };
 const NOTE_PAD = 10;
 const BLOCK = { head: 30, end: 14, pad: 20, nest: 12 };
 const ANCHOR = 'end';
+/**
+ * A fold's row, its badge and how far right of the lifeline it sits; the
+ * room a folded run's words take over it and under it; how far a hatch or
+ * a tint reaches past the boxes.
+ */
+const FOLD = {
+  row: 40,
+  badge: 22,
+  offset: 10,
+  head: 26,
+  end: 10,
+  lane: 8,
+  title: 19,
+};
 
 type Block = {
   kind: string;
@@ -58,6 +95,8 @@ type Block = {
   self: boolean;
   depth: number;
   section: number;
+  /** The app's own name for it, from its start's `id`. */
+  named?: string;
 };
 
 const BLOCK_STARTS: Record<string, string> = {
@@ -119,13 +158,20 @@ export function sequenceOf(
   const column = new Map(ids.map((id, index) => [id, index]));
   const labels = ids.map((id) => linesOf(db.getActor(id)?.description ?? id));
   const isActor = ids.map((id) => db.getActor(id)?.type === 'actor');
-  // An actor's box has a person beside its name, as wide as the icon and its gap.
+  const menus = new Set(db.getMenus?.() ?? []);
+  const icons = new Set(db.getIcons?.() ?? []);
+  // An actor's box has a person beside its name, as wide as the icon and its
+  // gap, as has an element's its kind's; a box with a menu, its button after
+  // the name.
   const widths = labels.map((lines, index) =>
     Math.max(
       BOX.min,
       ...lines.map(
         (line) =>
-          measure(line, FONT) + 2 * BOX.padX + (isActor[index] ? BOX.icon : 0),
+          measure(line, FONT) +
+          2 * BOX.padX +
+          (isActor[index] || icons.has(ids[index]!) ? BOX.icon : 0) +
+          (menus.has(ids[index]!) ? BOX.menu : 0),
       ),
     ),
   );
@@ -149,6 +195,7 @@ export function sequenceOf(
       (name === 'NOTE'
         ? measure(message.message ?? '', FONT)
         : measure(message.message ?? '', SMALL)) + 48;
+    // A fold's badge, as a message to itself, needs room to the right.
     if (a === b) {
       // A message to itself, or a note beside one lifeline, needs room to the right.
       const next = a + 1;
@@ -169,6 +216,20 @@ export function sequenceOf(
       for (let index = hi; index < ids.length; index++) centre[index]! += push;
     }
   }
+
+  // A found message reaches back left of its lifeline, past the first one
+  // if need be: everything moves right to make the room.
+  const reachOf = (message: { message?: string }) =>
+    Math.max(FOUND.reach, measure(message.message ?? '', SMALL) + 48);
+  let room = 0;
+  for (const message of messages) {
+    if (typeName.get(message.type ?? -1) !== 'FOUND') continue;
+    const b = column.get(message.to ?? '');
+    if (b === undefined) continue;
+    room = Math.max(room, reachOf(message) + FOUND.dot - centre[b]!);
+  }
+  if (room > 0)
+    for (let index = 0; index < ids.length; index++) centre[index]! += room;
 
   const boxes: DiagramBox[] = [];
   const frames: DiagramFrame[] = [];
@@ -196,6 +257,7 @@ export function sequenceOf(
       shape: actor ? 'actor' : 'box',
       lines: labels[index]!,
       parent: null,
+      ...(menus.has(id) ? { menu: true } : {}),
     });
     rects.set(`p:${id}`, {
       x: centre[index]! - widths[index]! / 2,
@@ -207,10 +269,39 @@ export function sequenceOf(
   });
 
   let y = BOX.height + 28;
+  // A fold's hatch runs across every lifeline.
+  const across = {
+    x: centre[0]! - widths[0]! / 2 - FOLD.lane,
+    width:
+      centre.at(-1)! +
+      widths.at(-1)! / 2 -
+      centre[0]! +
+      widths[0]! / 2 +
+      2 * FOLD.lane,
+  };
+  const folded = (id: string, title: string, top: number, bottom: number) => {
+    frames.push({ id, title, parent: null, kind: 'folded' });
+    rects.set(id, { ...across, y: top, height: bottom - top, depth: 0 });
+    if (title === '') return;
+    // Its words a box of their own, so they sit over the lifelines.
+    const words = `${id}:title`;
+    box({ id: words, shape: 'folded', lines: [title], parent: null });
+    rects.set(words, {
+      x: across.x + FOLD.lane,
+      y: top + 4,
+      width: measure(title, SMALL) + 40,
+      height: FOLD.title,
+      depth: 0,
+    });
+  };
+  // The calls shown though folded by default, from where they start.
+  let foldedFrom: { id: string; title: string; top: number } | null = null;
   const open: Block[] = [];
   let blocks = 0;
   const closeSection = (block: Block, bottom: number) => {
-    const id = `block-${blocks++}`;
+    const counted = `block-${blocks++}`;
+    const id =
+      block.named !== undefined && block.section === 0 ? block.named : counted;
     const columns = [...block.columns];
     const lo = columns.length === 0 ? 0 : Math.min(...columns);
     const hi = columns.length === 0 ? ids.length - 1 : Math.max(...columns);
@@ -252,6 +343,7 @@ export function sequenceOf(
         self: false,
         depth: open.length,
         section: 0,
+        ...(message.id === undefined ? {} : { named: message.id }),
       });
       y += BLOCK.head;
       continue;
@@ -278,10 +370,100 @@ export function sequenceOf(
       y += BLOCK.end;
       continue;
     }
+    if (name === 'FOLDED_START') {
+      foldedFrom = {
+        id: message.id ?? `folded-${index}`,
+        title: linesOf(message.message).join(' '),
+        top: y,
+      };
+      y += FOLD.head;
+      continue;
+    }
+    if (name === 'FOLDED_END') {
+      if (foldedFrom === null) continue;
+      y += FOLD.end;
+      folded(foldedFrom.id, foldedFrom.title, foldedFrom.top, y);
+      foldedFrom = null;
+      continue;
+    }
+    if (name === 'FOUND') {
+      const b = column.get(message.to ?? '');
+      if (b === undefined) continue;
+      const text = linesOf(message.message).join(' ');
+      const id = `message-${message.id ?? index}`;
+      const dot = `found:${message.id ?? index}`;
+      const lineY = y + 26;
+      const to = centre[b]!;
+      const from = to - reachOf(message);
+      // Nothing to see of its own: the line's start is drawn as a dot.
+      box({ id: dot, shape: 'point', lines: [], parent: null });
+      rects.set(dot, {
+        x: from - FOUND.dot / 2,
+        y: lineY - FOUND.dot / 2,
+        width: FOUND.dot,
+        height: FOUND.dot,
+        depth: 0,
+      });
+      lines.push({
+        id,
+        source: dot,
+        target: `p:${message.to}`,
+        label: text === '' ? null : text,
+        sourceLabel: null,
+        targetLabel: null,
+        pattern: 'solid',
+        thick: false,
+        sourceEnd: 'source',
+        targetEnd: 'arrow',
+      });
+      const labelWidth = text === '' ? 0 : measure(text, SMALL) + 16;
+      placed.push({
+        id,
+        points: [
+          { x: from, y: lineY },
+          { x: to, y: lineY },
+        ],
+        label:
+          text === ''
+            ? null
+            : {
+                x: (from + to) / 2 - labelWidth / 2,
+                y: lineY - 24,
+                width: labelWidth,
+                height: 20,
+              },
+        sourceLabel: null,
+        targetLabel: null,
+      });
+      touch(b);
+      y += ROW;
+      continue;
+    }
     if (message.from === undefined || message.to === undefined) continue;
     const a = column.get(message.from);
     const b = column.get(message.to);
     if (a === undefined || b === undefined) continue;
+
+    if (name === 'FOLD') {
+      const words = linesOf(message.message).join(' ');
+      const id = message.id ?? `fold-${index}`;
+      const width = measure(words, SMALL) + 24;
+      // The hatch is named as the calls' own, open or not, so the one
+      // eases into the other.
+      folded(`${id}:band`, '', y, y + FOLD.row);
+      box({ id, shape: 'fold', lines: [words], parent: null });
+      rects.set(id, {
+        x: centre[a]! + FOLD.offset,
+        y: y + (FOLD.row - FOLD.badge) / 2,
+        width,
+        height: FOLD.badge,
+        depth: 0,
+      });
+      touch(a);
+      for (const block of open) block.self = true;
+      y += FOLD.row;
+      continue;
+    }
 
     if (name === 'NOTE') {
       const words = linesOf(message.message);
@@ -319,7 +501,7 @@ export function sequenceOf(
 
     const { pattern, source, target } = lineOf(name);
     const text = linesOf(message.message).join(' ');
-    const id = `message-${index}`;
+    const id = `message-${message.id ?? index}`;
     lines.push({
       id,
       source: `p:${message.from}`,
@@ -386,6 +568,8 @@ export function sequenceOf(
   }
   // A block left open by a diagram that never closes it still gets its frame.
   while (open.length > 0) closeSection(open.pop()!, y);
+  if (foldedFrom !== null)
+    folded(foldedFrom.id, foldedFrom.title, foldedFrom.top, y);
 
   // Each lifeline: dashed, from its box to the foot of the diagram; drawn
   // first, under the messages, in the participants' order.
@@ -402,7 +586,8 @@ export function sequenceOf(
       height: 2,
       depth: 0,
     });
-    const lifeline = `lifeline-${index}`;
+    // Named for its participant, so it is the same line in another drawing.
+    const lifeline = `lifeline-${id}`;
     lifelines.push({
       id: lifeline,
       source: `p:${id}`,
@@ -426,6 +611,24 @@ export function sequenceOf(
       targetLabel: null,
     });
   });
+  // The lifelines tinted, from their box to the foot, under all else.
+  for (const id of db.getLanes?.() ?? []) {
+    const index = column.get(id);
+    if (index === undefined) continue;
+    const lane = `lane:${id}`;
+    frames.unshift({ id: lane, title: '', parent: null, kind: 'lane' });
+    rects.set(lane, {
+      x: centre[index]! - widths[index]! / 2 - FOLD.lane,
+      y: -FOLD.lane,
+      width: widths[index]! + 2 * FOLD.lane,
+      height: foot + FOLD.lane,
+      depth: 0,
+    });
+  }
+  const quiet = new Set(db.getQuiet?.() ?? []);
+  for (const participant of boxes)
+    if (participant.id.startsWith('p:') && quiet.has(participant.id.slice(2)))
+      participant.quiet = true;
   lines.unshift(...lifelines);
   placed.unshift(...lifelinesPlaced);
 

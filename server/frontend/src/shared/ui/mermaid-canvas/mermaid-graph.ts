@@ -37,6 +37,10 @@ type BoxShape =
   | 'end'
   | 'bar'
   | 'note'
+  /** Calls a sequence leaves out: a badge on their hatched row, to show them. */
+  | 'fold'
+  /** What calls shown though folded by default are, over them: the way to fold them again. */
+  | 'folded'
   | 'class'
   | 'entity';
 
@@ -46,6 +50,8 @@ export type LineEnd =
   | 'arrow'
   | 'openArrow'
   | 'circle'
+  /** Where a call from outside the diagram starts: a dot, centred on the line's start. */
+  | 'source'
   | 'cross'
   | 'triangle'
   | 'diamond'
@@ -76,12 +82,23 @@ export interface DiagramBox {
   methods: string[];
   /** An entity's attributes. */
   attributes: EntityAttribute[];
+  /** A sequence's participant reached only by calls folded away. */
+  quiet?: boolean;
+  /** A sequence's participant with a menu of its own, behind a button on its box. */
+  menu?: boolean;
 }
 
 export interface DiagramFrame {
   id: string;
   title: string;
   parent: string | null;
+  /**
+   * Not a block the reader picks, but a sequence's own marking, under what
+   * it marks: `folded`, calls folded away (or shown though folded by
+   * default, its title then a box of its own over the lines, `<id>:title`);
+   * `lane`, the lifeline the sequence is read for.
+   */
+  kind?: 'folded' | 'lane';
 }
 
 export interface DiagramLine {

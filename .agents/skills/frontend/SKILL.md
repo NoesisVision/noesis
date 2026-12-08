@@ -85,6 +85,13 @@ component. Add it the way Mantine defines its own, with a
 
 ## Folding content uses `Collapse`
 
+**Whatever folds, moves.** Anything the reader can fold away, collapse,
+minimize or open again — a section, a panel, a sidebar, a dock — is
+animated between its two states (about 200ms, eased), never shown or hidden
+in one frame. The ways to do that are below; a new kind of fold picks one of
+them, or animates its own the same way, and honours
+`prefers-reduced-motion` by dropping the motion, not the fold.
+
 Anything the reader can fold away and open again in place — a rule's
 description, the shortcut legend — slides shut in `Collapse` from
 `src/shared/design-system/collapse.tsx`, never `{open && …}` or a class that
@@ -121,6 +128,14 @@ Two exceptions:
   `transform` and fades as the button comes up there, both always rendered
   and swapped by a `data-` attribute, the hidden one `inert`. Scaled whole,
   nothing in it reflows on the way.
+- A panel down the side — the app's rail, a sequence diagram's entry
+  points — folds with `EdgeToggle` (`src/shared/ui/edge-toggle.tsx`), the
+  tall tab astride its right edge, never a toggle of its own. Folding, it
+  slides: its width (and the room beside it) eases with a CSS transition,
+  what it holds keeps its width inside a clipping box and fades, and the
+  folded content is `inert`. A canvas beside it takes the new width once it
+  settles (`useWidth`) and eases to its new fit, rather than refitting at
+  every step of the slide.
 
 ## Every canvas reads its selection in a `DetailsDock`
 

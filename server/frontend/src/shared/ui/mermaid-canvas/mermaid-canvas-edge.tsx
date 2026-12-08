@@ -7,6 +7,7 @@ import {
 import { clsx } from 'clsx';
 import { type CSSProperties } from 'react';
 import '@xyflow/react/dist/base.css';
+import { useCanvasElement } from './mermaid-canvas-reading.ts';
 import type { DiagramLine, LineEnd } from './mermaid-graph.ts';
 import type { PlacedLine, Point, Rect } from './mermaid-layout.ts';
 import classes from './mermaid-canvas.module.css';
@@ -25,6 +26,8 @@ export type LineEdge = Edge<
     tone: 'highlighted' | 'faded' | undefined;
     /** The step being played, its dashes running along it. */
     playing: boolean;
+    /** How far it has faded in, while a drawing moves to another. */
+    fade?: number;
   },
   'line'
 >;
@@ -64,9 +67,17 @@ const labelStyle = (rect: Rect): CSSProperties => ({
   height: rect.height,
 });
 
-export function LineEdgeView({ data }: EdgeProps<LineEdge>) {
+export function LineEdgeView({ id, data }: EdgeProps<LineEdge>) {
+  const element = useCanvasElement(id);
   if (data === undefined) return null;
   const { line, placed, markers } = data;
+  const path = pathThrough(placed.points);
+  // The element it stands for, told by the canvas's one tooltip over the
+  // line or its words.
+  const tipped = {
+    'data-element-tip': element?.tip,
+    'data-element-kind': element?.kind,
+  };
   const className = data.tone === undefined ? undefined : classes[data.tone];
   const tone = data.tone === 'highlighted' ? 'h' : 'n';
   const marker = (end: LineEnd) =>
@@ -74,9 +85,20 @@ export function LineEdgeView({ data }: EdgeProps<LineEdge>) {
   return (
     <>
       <BaseEdge
-        path={pathThrough(placed.points)}
+        path={path}
         markerStart={marker(line.sourceEnd)}
         markerEnd={marker(line.targetEnd)}
+        style={data.fade === undefined ? undefined : { opacity: data.fade }}
+        // Its own below, to carry what it stands for.
+        interactionWidth={0}
+      />
+      <path
+        d={path}
+        fill="none"
+        strokeOpacity={0}
+        strokeWidth={20}
+        className="react-flow__edge-interaction"
+        {...tipped}
       />
       <EdgeLabelRenderer>
         {[
@@ -90,7 +112,13 @@ export function LineEdgeView({ data }: EdgeProps<LineEdge>) {
               // oxlint-disable-next-line react/no-array-index-key
               key={index}
               className={clsx(classes.labelBox, kind as string, className)}
-              style={labelStyle(rect as Rect)}
+              // Which line it names, for a menu of what the line stands for.
+              data-line={id}
+              {...tipped}
+              style={{
+                ...labelStyle(rect as Rect),
+                ...(data.fade === undefined ? {} : { opacity: data.fade }),
+              }}
             >
               {text as string}
             </div>

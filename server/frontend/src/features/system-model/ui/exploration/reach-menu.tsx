@@ -1,4 +1,10 @@
-import { IconDots, IconEye, IconEyeOff, IconPlus } from '@tabler/icons-react';
+import {
+  IconDots,
+  IconEye,
+  IconEyeOff,
+  IconPlus,
+  IconTimeline,
+} from '@tabler/icons-react';
 import { type MouseEvent, useState } from 'react';
 import { KindIcon } from '#/features/design-docs/element-reader.ts';
 import { ActionIcon } from '#/shared/design-system/action-icon.tsx';
@@ -25,6 +31,7 @@ import { useThemedSurface } from './themes/diagram-theme-context.ts';
 import { useLazyOpening } from './use-lazy-opening.ts';
 import {
   hasNodeMenu,
+  hasSequence,
   useAdd,
   useChains,
   useMissing,
@@ -156,8 +163,10 @@ export function NodeMenuDropdown({
   /** Where on the canvas a frame was right-clicked, for what it contains to go. */
   at?: CanvasPoint | null;
 }) {
+  const actions = useCardActions();
   const { onArrange, elements, slotGroups, slotsHidden, onToggleSlots } =
-    useCardActions();
+    actions;
+  const sequence = hasSequence(id, actions) ? actions.onSequence : null;
   const groups = slotGroups.get(id) ?? [];
   // Its parent has a place of its own in the menu, above the rest.
   const missing = (useMissing(id) ?? []).filter(
@@ -202,6 +211,18 @@ export function NodeMenuDropdown({
               </Menu.Item>
             );
           })}
+        </>
+      )}
+      {/* Its calls, read as a sequence: dev tools only, for now. */}
+      {sequence !== null && (
+        <>
+          <Menu.Divider />
+          <Menu.Item
+            leftSection={<IconTimeline size={14} stroke={1.8} aria-hidden />}
+            onClick={() => sequence(id)}
+          >
+            Show sequence…
+          </Menu.Item>
         </>
       )}
       {/* The way to what holds it, a rule above it and one below. */}

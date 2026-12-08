@@ -1,13 +1,23 @@
-import { IconDatabase, IconUser } from '@tabler/icons-react';
+import {
+  IconDatabase,
+  IconDots,
+  IconFold,
+  IconUser,
+} from '@tabler/icons-react';
 import { type Node, type NodeProps, Position } from '@xyflow/react';
 import { clsx } from 'clsx';
 import { type MouseEvent, type ReactNode } from 'react';
+import { ActionIcon } from '#/shared/design-system/action-icon.tsx';
 import { Box } from '#/shared/design-system/box.tsx';
 import '@xyflow/react/dist/base.css';
 import { UnstyledButton } from '#/shared/design-system/unstyled-button.tsx';
 import { HiddenHandle } from '#/shared/ui/diagram-canvas/hidden-handle.tsx';
 import { cardShapeClass } from '#/shared/ui/diagram-shapes.tsx';
-import { pressed, useBoxState } from './mermaid-canvas-reading.ts';
+import {
+  pressed,
+  useCanvasElement,
+  useBoxState,
+} from './mermaid-canvas-reading.ts';
 import type { DiagramBox, DiagramFrame } from './mermaid-graph.ts';
 import classes from './mermaid-canvas.module.css';
 
@@ -15,9 +25,28 @@ import classes from './mermaid-canvas.module.css';
  * A mermaid diagram's boxes and frames, each drawn in its own shape.
  */
 
-export type BoxNode = Node<{ box: DiagramBox }, 'box'>;
+/**
+ * How far a box or frame has faded in, while a drawing moves to another.
+ * Carried in its data, not its style: React Flow measures a node afresh
+ * each time its style changes, which on every frame of a move overruns the
+ * browser's resize observers.
+ */
+type Fade = { fade?: number };
 
-export type FrameNode = Node<{ frame: DiagramFrame }, 'frame'>;
+export type BoxNode = Node<{ box: DiagramBox } & Fade, 'box'>;
+
+export type FrameNode = Node<{ frame: DiagramFrame } & Fade, 'frame'>;
+
+/** What a node draws, faded as far as it has come in, if part way. */
+function Faded({ fade, children }: Fade & { children: ReactNode }) {
+  return fade === undefined ? (
+    children
+  ) : (
+    <div className={classes.fading} style={{ opacity: fade }}>
+      {children}
+    </div>
+  );
+}
 
 /** Where a line meets a box: React Flow needs a handle there to draw it. */
 const Handles = () => (
@@ -27,17 +56,23 @@ const Handles = () => (
   </>
 );
 
-export function BoxNodeView({
-  data: { box },
-  width = 0,
-  height = 0,
-}: NodeProps<BoxNode>) {
-  const { state, dimmed, onClick } = useBoxState(box.id);
+export function BoxNodeView(props: NodeProps<BoxNode>) {
+  return (
+    <Faded fade={props.data.fade}>
+      <BoxView {...props} />
+    </Faded>
+  );
+}
+
+function BoxView({ data: { box }, width = 0, height = 0 }: NodeProps<BoxNode>) {
+  const { state, dimmed, onClick, onOpen, onClose } = useBoxState(box.id);
   const name = box.lines.join(' ') || box.id;
+  const element = useCanvasElement(box.id);
   const common = {
     'data-state': state,
     'data-dimmed': dimmed || undefined,
     'data-box': box.shape,
+    'data-quiet': box.quiet || undefined,
     'aria-pressed': state === 'selected',
     onClick: (event: MouseEvent) => onClick(box.id, pressed(event)),
   };
@@ -53,6 +88,42 @@ export function BoxNodeView({
     // Where a sequence diagram's lifeline ends: nothing to see or click.
     case 'point':
       return <Handles />;
+    // Calls left out: on their hatched row, a badge that shows them.
+    case 'fold':
+      return (
+        <div className={classes.fold} data-dimmed={dimmed || undefined}>
+          <Handles />
+          <UnstyledButton
+            className={classes.foldBadge}
+            aria-label={`Show the ${name} left out here`}
+            onClick={() => onOpen?.(box.id)}
+          >
+            {name}
+          </UnstyledButton>
+        </div>
+      );
+    // What calls shown though folded by default are, and the way to fold
+    // them away again: over the marking it names.
+    case 'folded': {
+      const marking = box.id.replace(/:title$/, '');
+      return (
+        <div className={classes.foldedWords} data-dimmed={dimmed || undefined}>
+          <Handles />
+          {onClose === undefined ? (
+            <span className={classes.foldedTitle}>{name}</span>
+          ) : (
+            <UnstyledButton
+              className={classes.foldedTitle}
+              aria-label={`Fold these calls again: ${name}`}
+              onClick={() => onClose(marking)}
+            >
+              <IconFold size={12} stroke={2} aria-hidden />
+              {name}
+            </UnstyledButton>
+          )}
+        </div>
+      );
+    }
     case 'start':
     case 'end':
       body = (
@@ -170,8 +241,18 @@ export function BoxNodeView({
             box.shape !== 'circle' && box.shape !== 'note' && cardShapeClass,
           )}
           data-shape={box.shape === 'pill' ? 'pill' : 'box'}
-          aria-label={name}
+          data-menu={box.menu || undefined}
+          // An element's box is told by the canvas's one tooltip, as the
+          // exploration's cards are.
+          data-element-tip={element?.tip}
+          data-element-kind={element?.kind}
+          aria-label={element === undefined ? name : `${name}, ${element.kind}`}
         >
+          {element !== undefined && (
+            <span className={classes.kindIcon} aria-hidden>
+              {element.icon}
+            </span>
+          )}
           {box.shape === 'actor' && (
             <IconUser
               size={16}
@@ -192,6 +273,37 @@ export function BoxNodeView({
         </UnstyledButton>
       );
   }
+  if (box.menu)
+    body = (
+      <>
+        {body}
+        {/* Beside the box's own button, not in it: its menu, opened where a
+            right-click on the box opens it, under the button. */}
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          size="sm"
+          className={classes.boxMenu}
+          aria-label={`More for ${name}`}
+          aria-haspopup="menu"
+          data-dimmed={dimmed || undefined}
+          onClick={(event: MouseEvent<HTMLButtonElement>) => {
+            const { left, bottom } =
+              event.currentTarget.getBoundingClientRect();
+            event.currentTarget.dispatchEvent(
+              new globalThis.MouseEvent('contextmenu', {
+                bubbles: true,
+                cancelable: true,
+                clientX: left,
+                clientY: bottom + 4,
+              }),
+            );
+          }}
+        >
+          <IconDots size={16} stroke={1.8} aria-hidden />
+        </ActionIcon>
+      </>
+    );
   return (
     <>
       <Handles />
@@ -200,7 +312,33 @@ export function BoxNodeView({
   );
 }
 
-export function FrameNodeView({ data: { frame } }: NodeProps<FrameNode>) {
+export function FrameNodeView({ data: { frame, fade } }: NodeProps<FrameNode>) {
+  return (
+    <Faded fade={fade}>
+      {frame.kind === undefined ? (
+        <BlockFrame frame={frame} />
+      ) : (
+        <SequenceMarking frame={frame} />
+      )}
+    </Faded>
+  );
+}
+
+/**
+ * A sequence's own marking, under what it marks and never picked: calls
+ * folded away, hatched, with what they are over them when shown; or the
+ * lifeline it is read for, tinted.
+ */
+function SequenceMarking({ frame }: { frame: DiagramFrame }) {
+  return (
+    <div className={classes[frame.kind ?? 'folded']}>
+      <Handles />
+    </div>
+  );
+}
+
+/** A block of the diagram — `loop`, `alt`, a section — round what it holds. */
+function BlockFrame({ frame }: { frame: DiagramFrame }) {
   const { state, dimmed, onClick } = useBoxState(frame.id);
   return (
     <Box

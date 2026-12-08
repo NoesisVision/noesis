@@ -1027,6 +1027,12 @@ describe('the selection', () => {
                   slotGroups: new Map(),
                   slotsHidden: NO_SLOTS_HIDDEN,
                   onToggleSlots: () => {},
+                  calls: {
+                    invokes: new Map(),
+                    invokedBy: new Map(),
+                    held: new Map(),
+                  },
+                  onSequence: null,
                 }}
               >
                 <Node
@@ -1100,6 +1106,12 @@ describe('the selection', () => {
                   slotGroups: new Map(),
                   slotsHidden: NO_SLOTS_HIDDEN,
                   onToggleSlots: () => {},
+                  calls: {
+                    invokes: new Map(),
+                    invokedBy: new Map(),
+                    held: new Map(),
+                  },
+                  onSequence: null,
                 }}
               >
                 <ExplorationSelectionContext.Provider
@@ -1192,6 +1204,12 @@ it('marks what steps back from further off, and gives each card what its name is
                 slotGroups: new Map(),
                 slotsHidden,
                 onToggleSlots: () => {},
+                calls: {
+                  invokes: new Map(),
+                  invokedBy: new Map(),
+                  held: new Map(),
+                },
+                onSequence: null,
               }}
             >
               <Node
@@ -1642,6 +1660,8 @@ describe('slots drawn on the cards that hold them', () => {
       neighbours: neighboursOf(exploration),
       elements,
       slotGroups: new Map(),
+      calls: { invokes: new Map(), invokedBy: new Map(), held: new Map() },
+      onSequence: null,
     });
     const ORDER = 'building_block|shop.orders.Order';
     const PLACE = 'behavior|shop.orders.Order.place';
@@ -1810,6 +1830,12 @@ describe('slots drawn on the cards that hold them', () => {
                   slotGroups: new Map(),
                   slotsHidden: NO_SLOTS_HIDDEN,
                   onToggleSlots: () => {},
+                  calls: {
+                    invokes: new Map(),
+                    invokedBy: new Map(),
+                    held: new Map(),
+                  },
+                  onSequence: null,
                 }}
               >
                 <ExplorationSelectionContext.Provider

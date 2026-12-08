@@ -5,67 +5,6 @@
 }
 
 /*
- * The strip along the rail's right edge: the gap between the change's card
- * and the border, and a little past it. The toggle sits in its middle,
- * astride the border, so it reads as belonging to the edge it moves; faint
- * until the pointer comes into the strip. Not on a phone, where the rail is
- * the whole screen and always open.
- */
-.edge {
-  position: absolute;
-  top: 0;
-  right: -8px;
-  bottom: 0;
-  z-index: 2;
-  width: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-
-  @media (max-width: 61.99em) {
-    display: none;
-  }
-}
-
-.toggle.toggle {
-  /* A tall rounded tab on the edge, its long side along the border. */
-  width: 16px;
-  height: 40px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--noesis-secondary-text);
-  background-color: var(--noesis-rail-surface);
-  box-shadow:
-    0 1px 2px rgba(16, 24, 40, 0.08),
-    0 0 0 1px var(--noesis-rail-border);
-  opacity: 0.4;
-  transition:
-    opacity 0.15s ease,
-    color 0.1s ease;
-
-  .edge:hover &,
-  &:focus-visible {
-    opacity: 1;
-  }
-
-  &:hover {
-    color: var(--mantine-color-text);
-  }
-
-  &:focus-visible {
-    outline: var(--noesis-focus-ring);
-    outline-offset: 2px;
-  }
-
-  /* Without a pointer that hovers, there is no coming up: always shown. */
-  @media (hover: none) {
-    opacity: 1;
-  }
-}
-
-/*
  * The rail: a tinted surface with white raised on it — the item you are on,
  * and the card of the change you are in.
  */

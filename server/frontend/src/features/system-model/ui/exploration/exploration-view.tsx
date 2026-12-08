@@ -49,6 +49,7 @@ import { useEvenCtrlZoom } from '#/shared/ui/diagram-canvas/use-even-ctrl-zoom.t
 import { ZoomControls } from '#/shared/ui/zoom-controls.tsx';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import type { SystemModel } from '#backend/app/system-model/system-model.ts';
+import { callIndexOf } from '../../call-sequence.ts';
 import {
   choiceWithin,
   detailAt,
@@ -76,6 +77,7 @@ import {
   steppingBackOf,
 } from '../../system-model-exploration.ts';
 import { designOf } from '../../system-model.model.ts';
+import { CallSequenceModal } from './call-sequence-modal.tsx';
 import { CanvasTooltips } from './canvas-tooltips.tsx';
 import { CardContextMenu } from './card-context-menu.tsx';
 import { ElementNode, type ExplorationNode } from './element-node.tsx';
@@ -214,13 +216,19 @@ export function ExplorationView({
   design,
 }: ExplorationViewProps) {
   const {
-    features: { animateEdgesWhileDragging },
+    features: { animateEdgesWhileDragging, sequenceFromCard },
   } = useDevToolsContext();
   const exploration = useMemo(() => explorationOf(model), [model]);
+  // The card whose calls are read as a sequence, over the canvas.
+  const [sequenceFrom, setSequenceFrom] = useState<string | null>(null);
   const neighbours = useMemo(() => neighboursOf(exploration), [exploration]);
   const elementsById = useMemo(
     () => byIdOf(exploration.elements),
     [exploration],
+  );
+  const calls = useMemo(
+    () => callIndexOf(exploration.edges.invokes, elementsById),
+    [exploration, elementsById],
   );
   const sections = useMemo(() => elementSectionsOf(exploration), [exploration]);
   // Nothing is drawn until the reader picks it; a scan since forgets what
@@ -816,8 +824,12 @@ export function ExplorationView({
           return { ...now, [group]: cards };
         });
       },
+      calls,
+      onSequence: sequenceFromCard ? setSequenceFrom : null,
     }),
     [
+      calls,
+      sequenceFromCard,
       graph.badges,
       design?.changes,
       graph.noOutput,
@@ -1292,6 +1304,24 @@ export function ExplorationView({
             taking what room the shortcuts below it leave. */}
             <Box className={classes.side}>{side}</Box>
             {quickAdd}
+            {sequenceFrom !== null && (
+              // Its tooltips read the elements from the same document as the
+              // canvas's, to say as much of them.
+              <DesignDocumentContext.Provider value={document}>
+                <CallSequenceModal
+                  id={sequenceFrom}
+                  calls={calls}
+                  elements={elementsById}
+                  onClose={() => setSequenceFrom(null)}
+                  onShowOnExploration={(id) => {
+                    setSequenceFrom(null);
+                    if (drawn.has(id)) return readFromPanel(id);
+                    onShowAll([id], true);
+                    bringIn([id], null, true);
+                  }}
+                />
+              </DesignDocumentContext.Provider>
+            )}
             <BoxSelect within={canvas} startsOn={startsBox} onBox={selectBox} />
             {placing && nodes.length === 0 && failure === null && (
               <Text component="output" c="dimmed" p="lg" pos="absolute" top={0}>
