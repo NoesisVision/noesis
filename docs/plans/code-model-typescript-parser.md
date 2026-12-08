@@ -17,7 +17,12 @@ a spec holds no tag (section 7.8); it is the one change to a contract. The
 DSL was amended the same day, after a comparison with the Screenplay
 pattern: a step is a value handed to `Given` or `When`, a role holds only
 its own interactions, and a path may share a leg (decisions 25 to 29); a
-fifth spike read the new types (section 3.2).
+fifth spike read the new types (section 3.2). Amended on 1 December 2026: a
+block and a step spec are told in a DSL as well (`behavior`, `rule`,
+`scenario`), the behavior a member of a type and the rule's kind a type's
+argument, so no title is read and a runner's own `describe` and `it` tell
+nothing (section 7.2, decisions 31 to 36); a sixth spike read those types
+(section 3.2).
 
 The .NET parser (`code-parsers/dotnet`) reads a C# solution with Roslyn, the
 Java parser (`code-parsers/java`) reads a Maven or Gradle build with javac or
@@ -70,8 +75,9 @@ flowchart LR
 | Computed members (section 5)     | none; from the checker                                                                                            | from the checker: `z.infer<…>`, `Pick<…>` and their like get their members                                                                |
 | Markers (section 6)              | decorators; JSDoc tags; marker types; framework conventions                                                       | JSDoc tags only, on the type; conventions read from settings may follow later                                                             |
 | Use cases (section 5.5)          | a block per handler; a block per module; the factory as the behavior                                              | a block per handler alias, its behavior the `handle` the alias gets from `Handler<…>`                                                     |
-| Rules and scenarios (section 7)  | none; from test files; from feature files                                                                         | from test files: the suite around a scenario is its rule and says its kind, a test with `Given`, `When`, `Then` calls a scenario          |
-| A rule's behavior (section 7.4)  | the calls of the `When` step; routes and requests read by the parser; a tag with a link; the suite above the rule | the suite above the rule names the behavior by its identifier                                                                             |
+| Rules and scenarios (section 7)  | none; from test files; from feature files                                                                         | from test files, told in a DSL: `behavior`, in it `rule.<kind>`, in it `scenario` with `Given`, `When`, `Then`; a spec holds no tag       |
+| A rule's kind (section 7.2)      | a tag on the suite; the suite's title; a default; a type of the DSL                                               | the member of `rule` the rule is told with, its kind the argument of that member's type                                                   |
+| A rule's behavior (section 7.4)  | the calls of the `When` step; routes and requests read by the parser; a tag with a link; the suite above the rule | the `behavior` suite names it as a member of a type, `behavior<Owner>('member', …)`, which the compiler checks                            |
 | Manual processes (section 7.8)   | none; a `process` tag; the actor tag alone; tags on a test and its steps; a DSL typed for the scan                | a graph of steps, each test a path through it, told by a DSL (`manualProcess`, `path`, `When('…', anna.do.file(…))`); a spec holds no tag |
 | Tests that are no scenario (7.9) | passed over; logged                                                                                               | logged by the parser                                                                                                                      |
 | Free functions (section 8)       | no behaviors; a parser workaround; a builder rule                                                                 | behaviors of a block, by a new builder rule (R9.12)                                                                                       |
@@ -164,6 +170,21 @@ once the DSL's types had been made generic over a contract (decision 30):
 | The type of the member `file`, picked out of `Commands` by `Pick`           | `Reaches<FileRequestHandler, (period: …) => Step<Outcome<RequestView>>>`: the alias, its tag `invokes`, both arguments           |
 | The member's symbol and its comment                                         | `file`, one declaration, the property of `Commands`; `File a request.`                                                           |
 | The same member reached through `Cannot`, an `Omit` of `Commands & Queries` | the same alias, arguments, declaration and comment                                                                               |
+
+A sixth spike, on 1 December 2026, read the block and step specs of
+`examples/claims-ts` as section 7.2 has them, through the same client:
+
+| Question                                                                                                 | Answer                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The type of the callee in `rule.validation('…', …)` (`getTypeAtPosition`)                                | `Rule<"validation">`: the alias `Rule`, its tag `suite rule`, its alias argument the literal `validation`; `rule.stateChange` gives `state_change`      |
+| What `behavior` and `scenario` resolve to                                                                | the functions of `test/dsl/spec.ts`, with their tags `suite behavior` and `test scenario`                                                               |
+| The type argument of `behavior<Commands>('file', …)` (`getTypeFromTypeNode` of the call's type argument) | `Commands`                                                                                                                                              |
+| The member `file` of that type (`getPropertyOfType`)                                                     | one declaration, the property of `Commands`; `File a request.`; its type the alias `Reaches`, tagged `invokes`, its first argument `FileRequestHandler` |
+| The same of `behavior<LeaveRequestAggregate>('decide', …)`                                               | the method `decide` of the class, with its comment; its type carries no alias                                                                           |
+| The same of `behavior<typeof LeaveRequestAggregate>('file', …)`                                          | the static method `file` of the class                                                                                                                   |
+| The same of `behavior<typeof api>('createApi', …)`, `api` an `import type * as`                          | the function `createApi` of the module                                                                                                                  |
+| The type of `marta.cannot` and of `marta.cannot.file` in a scenario's `When`                             | `Cannot<"Employer", …>` and `Reaches<FileRequestHandler, …>`, as in a path                                                                              |
+| The type of a type name at a position in a type argument (`getTypeAtPosition`)                           | `any`: a type argument is read from its node, not from a position                                                                                       |
 
 ### 3.3 Options
 
@@ -492,19 +513,21 @@ JSDoc comment. The parser knows nothing of the roles:
 building block, `T:noesis.tags.behavior` to a behavior, and so on; the
 builder reports a `noesis.tags` id it has no role for.
 
-| Tag                                                                                                                                                      | On                                     | Means                                                                                                                                             |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `aggregate`, `entity`, `valueObject`, `command`, `query`, `event`, `domainService`, `applicationService`, `repository`, `factory`, `externalIntegration` | a class, interface, type alias or enum | a building block of that kind; the text overrides its name                                                                                        |
-| `inAdapter`, `outAdapter`                                                                                                                                | a class, interface or type alias       | the code that meets an external system: what the system drives the application through, or what the application drives it through (section 6.1)   |
-| `behavior [name] [of {@link Block}]`                                                                                                                     | a method or a function                 | a behavior; the text overrides its name; `of` names the block of a free function (R9.12)                                                          |
-| `actor <name>`                                                                                                                                           | a method, function or type             | an actor who drives the behavior (R9.5)                                                                                                           |
-| `suite <as>`, `test <as>`                                                                                                                                | a function                             | a project's wrapper of a runner's `describe` or `it`, read as the runner's; `as` says what it tells, `process`, `path` or `refusal` (section 7.8) |
-| `invokes`                                                                                                                                                | a generic type alias                   | a member typed by it, called in a process's step, reaches the behavior of the block its first argument names (section 7.8)                        |
-| `actingAs`                                                                                                                                               | a generic type                         | a call on a receiver of this type is made by the actor its argument names (section 7.8)                                                           |
-| `exclude`                                                                                                                                                | anything                               | not in the system model                                                                                                                           |
+| Tag                                                                                                                                                      | On                                     | Means                                                                                                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `aggregate`, `entity`, `valueObject`, `command`, `query`, `event`, `domainService`, `applicationService`, `repository`, `factory`, `externalIntegration` | a class, interface, type alias or enum | a building block of that kind; the text overrides its name                                                                                                                                                              |
+| `inAdapter`, `outAdapter`                                                                                                                                | a class, interface or type alias       | the code that meets an external system: what the system drives the application through, or what the application drives it through (section 6.1)                                                                         |
+| `behavior [name] [of {@link Block}]`                                                                                                                     | a method or a function                 | a behavior; the text overrides its name; `of` names the block of a free function (R9.12)                                                                                                                                |
+| `actor <name>`                                                                                                                                           | a method, function or type             | an actor who drives the behavior (R9.5)                                                                                                                                                                                 |
+| `suite <as>`, `test <as>`                                                                                                                                | a function, or a generic type alias    | a wrapper of a runner's `describe` or `it`: the function, or what a callee typed by the alias is; `as` says what it tells, `behavior`, `rule` or `scenario` (section 7.2), `process`, `path` or `refusal` (section 7.8) |
+| `invokes`                                                                                                                                                | a generic type alias                   | a member typed by it, called in a process's step, reaches the behavior of the block its first argument names (section 7.8)                                                                                              |
+| `actingAs`                                                                                                                                               | a generic type                         | a call on a receiver of this type is made by the actor its argument names (section 7.8)                                                                                                                                 |
+| `exclude`                                                                                                                                                | anything                               | not in the system model                                                                                                                                                                                                 |
 
 The `rule <kind>` tag this document had on a suite is gone (29 November
-2026): a rule's suite says its kind in its title (section 7.2).
+2026). A rule's suite said its kind in its title until 1 December 2026;
+now the kind is the argument of the type the rule is told with
+(section 7.2).
 
 ```ts
 /** A customer's order. @noesis aggregate */
@@ -596,82 +619,120 @@ to be **in the code model**, and schema 1 has no rule or scenario node.
 
 ### 7.2 What a test says
 
-The layout is the one the projects write, given as samples on
-26 November 2026. It is the system model's own shape, which has no
-feature: a behavior governs rules, and scenarios illustrate a rule. The
-outer suite names the behavior, a suite in it is a rule, a test a scenario,
-and the scenario's steps are calls of `Given`, `When` and `Then`, each
-taking the step's text and the code that carries it out.
+Rewritten on 1 December 2026. The layout of 26 November, three suites of
+the runner's own whose titles said the behavior, the rule and its kind
+(`describe('People.leave')`, `describe('post: disable the account')`,
+`it(…)`), is gone, and stays in section 7.6 for the record. A title is a
+string: the behavior was matched by the end of its path and found stale
+only by the next scan, and a misspelt kind compiled. **Decided: a block and
+a step spec are told in a DSL**, as a process spec is (section 7.8), in the
+system model's own shape, which has no feature: a behavior governs rules,
+and scenarios illustrate a rule.
 
 ```ts
-describe('People.leave', () => {
-  describe('post: disable the account', () => {
-    it('disables the account in Entra', async () => {
-      const { id } = await Given('an employee hired', () => hire());
-
-      await When('they leave the company', () =>
-        fakes.request(`/api/world/people/${id}/leave`, json('POST')),
+behavior<Commands>('file', () => {
+  rule.validation('a request stays within the yearly allowance', () => {
+    scenario('refuses more days than are left', async () => {
+      const filed = await When(
+        'Anna files the whole of April and May',
+        anna.do.file(TWO_MONTHS),
       );
 
-      await Then('their Entra account is disabled, with no drift', async () => {
-        const [anna] = await people();
-        expect(anna?.systems[0]?.record?.active).toBe(false);
-        expect(anna?.systems[0]?.drift).toEqual([]);
+      Then('it is refused for exceeding what she has left', () => {
+        expect(filed).toEqual(refused('allowance_exceeded'));
       });
     });
-
-    it('marks the employee as left', async () => {
-      // …
-    });
   });
+
+  rule.stateChange('a filed request waits for the employer', () => { … });
 });
 ```
 
-`People.leave` and the kind before the rule's name are this document's: the
-first stands for whatever the behavior is called in the sample's project.
-The rest is the sample. A scenario and a rule carry no tag: the suites say
-the behavior, the rule and its kind (decided 29 November 2026). A process
-spec carries none either (section 7.8): a test file holds no tag.
-
-| In the test                                                            | Is                                                                   |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| a test whose own body holds step calls                                 | a scenario: its title the name                                       |
-| a call of `Given`, `When`, `Then`, `And` or `But` in the test's body   | a step of the scenario, in source order: its first argument the text |
-| the suite directly around the scenario                                 | its rule: the title the name                                         |
-| the suite directly above the rule                                      | the behavior that governs the rule: the title its identifier         |
-| the kind before the name in the rule's suite's title, `<kind>: <name>` | the rule's kind, one of the system model's six                       |
-| a call of a function tagged `@noesis suite` or `@noesis test`          | a process, a path of it or a refusal, and no scenario (section 7.8)  |
-| a test without step calls, or with a title that is no literal          | nothing in the system model, and a diagnostic (section 7.9)          |
-
-**The behavior's identifier** is the path of the behavior's id in the
-system model, or the end of it: `People.leave` (the block's name and the
-behavior's), `world.People.leave`, or the whole `hr.world.People.leave`. It
-uses the names the system model has, so a block or a behavior renamed by
-its tag is called by the new name. It must be the end of exactly one
-behavior's path, whole names at a time; a longer identifier tells apart two
-blocks of one name.
-
-**A rule's kind.** Every rule of the system model is of one of six kinds,
-and the test says which, in the model's own words: `validation`,
-`state_change`, `post`, `computation`, `coordination` or `configuration`.
-The rule's suite says it in its title, before the rule's name and a colon
-(decided 29 November 2026, in place of a `@noesis rule <kind>` tag: a
-scenario carries no tag):
+No spec calls `describe` or `it`, and none carries a tag. The DSL is the
+project's own few lines, or a package's; `examples/claims-ts` has one
+(`test/dsl/spec.ts`), and its declarations carry the tags, once:
 
 ```ts
-describe('validation: refuse an employee who has already left', () => { … });
+/** @noesis suite behavior */
+export function behavior<Owner = never>(
+  member: Behaviors<Owner>,
+  rules: () => void,
+): void { … }
+
+export type RuleKind =
+  | 'validation' | 'state_change' | 'post'
+  | 'computation' | 'coordination' | 'configuration';
+
+/** A rule of `Kind` and the scenarios that illustrate it. @noesis suite rule */
+export type Rule<Kind extends RuleKind> = ((
+  name: string,
+  scenarios: () => void,
+) => void) & { readonly [kind]?: Kind };
+
+export interface Rules {
+  readonly validation: Rule<'validation'>;
+  readonly stateChange: Rule<'state_change'>;
+  readonly post: Rule<'post'>;
+  readonly computation: Rule<'computation'>;
+  readonly coordination: Rule<'coordination'>;
+  readonly configuration: Rule<'configuration'>;
+}
+export const rule: Rules = { … };
+
+/** @noesis test scenario */
+export function scenario(name: string, steps: () => void | Promise<void>): void { … }
 ```
 
-The rule is `refuse an employee who has already left`, of kind
-`validation`. The kind is one of the six words, spelt as the model spells
-them, followed by a colon and a space; what follows, trimmed, is the name.
-The parser passes the title as it is, and the builder reads the kind off it
-(R12.2). There is no default: a rule whose title opens with no kind is not
-in the system model, and the scan names it in a diagnostic.
+| In the test                                                                                    | Is                                                                                          |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| a call of a function tagged `@noesis suite behavior`                                           | the behavior that governs the rules in it: its type argument and its first argument name it |
+| a call, in it, whose callee is typed by an alias tagged `@noesis suite rule`                   | a rule: its first argument the name, the alias's first type argument the kind               |
+| a call, in that, of a function tagged `@noesis test scenario`                                  | a scenario: its title the name                                                              |
+| a call of `Given`, `When`, `Then`, `And` or `But` in the scenario's body, or in a leg it calls | a step of the scenario, in source order: its first argument the text                        |
+| a call of a function tagged `@noesis suite process`, `test path` or `test refusal`             | a process, a path of it or a refusal, and no scenario (section 7.8)                         |
+| a suite of the runner's own (`describe`), around these or between them                         | nothing: it says nothing, at any depth                                                      |
+| a test of the runner's own (`it`, `test`)                                                      | nothing in the system model, and a diagnostic (section 7.9)                                 |
 
-A suite of its own for the kind, between the behavior's and the rule's
-(`describe('validation', …)`), would say the same with one more level; the
-title was chosen (29 November 2026).
+**The behavior** is a member of a type: `behavior<Owner>('member', …)`.
+The type argument is one of four things.
+
+| `Owner`                                               | `member`                            | The behavior                                                        |
+| ----------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------- |
+| a block: a class, an interface, a handler's alias     | `'decide'`, `'handle'`              | that member's (R9.1; section 5.5 for an alias)                      |
+| a class's static side, `typeof LeaveRequestAggregate` | `'file'`                            | that static member's                                                |
+| a module, `typeof api` after `import type * as api`   | `'createApi'`                       | that function's (R9.12)                                             |
+| a contract the specs are written against, `Commands`  | `'file'`, typed `Reaches<Block, …>` | the one behavior of the block the member's type names (section 7.8) |
+
+A block spec names the block. A step spec names a member of its contract,
+the one a process spec calls as `anna.do.file(…)`: the contract says once,
+for every spec and every layer, which block each interaction reaches, and
+the spec imports no code of the application. The compiler checks all of
+it: `Behaviors<Owner>` holds the members of `Owner` that can be called, so
+a misspelt member, a getter or `prototype` does not compile, and neither
+does a call that names no owner. That last needs a line of its own in the
+DSL: left to infer `Owner` from `'file'`, TypeScript makes it
+`{ file: any }`, so a member typed `any` is no behavior. The runner prints
+the member's name alone (`file > validation: a request stays…`); the block
+is in the type, which a runner's title cannot hold.
+
+**A rule's kind.** Every rule of the system model is of one of six kinds,
+and the test says which by the member of `rule` it is told with:
+`rule.validation`, `rule.stateChange`, `rule.post`, `rule.computation`,
+`rule.coordination` or `rule.configuration`. Each is a `Rule<Kind>`, the
+kind spelt as the model spells it (`state_change`) and held by a property
+nothing sets, as `Reaches` holds its block (section 7.8): without it the
+alias would lose its argument. `RuleKind` is the DSL's copy of the model's
+six, and the builder checks the kind it is handed against the model's
+(R12.6). There is no default kind, and no kind in a title: the DSL still
+hands the runner `validation: a request stays…` to print, which no scan
+reads. Until 1 December 2026 the title was where the kind stood
+(`describe('validation: …')`, decision 18), and before 29 November a
+`@noesis rule <kind>` tag.
+
+**The nesting** is the DSL's to hold as well: `rule` outside a `behavior`,
+`scenario` outside a `rule` and a `behavior` inside another throw when the
+file is read, before any test runs. A scan says the same of a spec whose
+DSL does not (R12.6).
 
 **A step call** is known by its shape, wherever its function is declared:
 
@@ -680,26 +741,32 @@ title was chosen (29 November 2026).
   last name);
 - it has two arguments or more, and the first is a string literal or a
   template;
-- it stands in the test callback's own body, awaited or not, its value kept
-  or not. A step call inside a nested function, another step's body
-  included, is an ordinary call.
+- it stands in the scenario callback's own body, awaited or not, its value
+  kept or not, or in the body of a leg that body calls (section 7.8). A
+  step call inside a nested function, another step's body included, is an
+  ordinary call.
 
-So the helpers are a project's own few lines, or any package's, and the
-parser brings none:
-
-```ts
-const step = async <T>(_text: string, body: () => T | Promise<T>): Promise<T> =>
-  body();
-export const Given = step;
-export const When = step;
-export const Then = step;
-export const And = step;
-```
+What a step takes as its second argument is the project's choice, and
+`examples/claims-ts` has both. **In a step spec a step is a value**, the
+same `Step` a path's is (decision 25): `When('…', anna.do.file(period))`.
+`Given` and `When` take nothing else, so each holds one interaction by one
+person, and the parser writes its actor and its behavior as it does for a
+path's (section 7.8). The scenarios gain what the paths have: a refusal by
+role is `marta.cannot.file(…)` and stops compiling when the roles change, a
+stretch of `Given`s is a leg, and a scenario that fails says how far it
+got. The DSL also holds a scenario's `When` to its behavior: a scenario of
+`file` whose `When` takes another member of the contract fails, so what is
+not the behavior is a `Given` before it or a check inside a `Then`. **In a
+block spec a step takes a function** (`When('it is rejected', () =>
+request.decide(…))`): a block is exercised by calling it, nobody acts in a
+role, and the scan reads the step's text alone.
 
 A suite or a test is recognised by what its call resolves to, not by its
 name: a declaration in the typings of `bun:test`, `vitest`, `@jest/globals`
-or `@types/jest`, `node:test` or `@types/mocha`, or a function tagged
-`@noesis suite` or `@noesis test` (section 7.8).
+or `@types/jest`, `node:test` or `@types/mocha`; a function tagged
+`@noesis suite` or `@noesis test`; or a callee whose type is an instance of
+an alias tagged so, as `rule.validation` is a `Rule<'validation'>`. Only
+the tagged ones tell a rule, a scenario or a process.
 
 ### 7.3 In the code model
 
@@ -717,40 +784,74 @@ for what the suites and the step calls say.
   the file (section 5.3).
 - **What the test carries**, as annotations in this order:
 
-| Annotation type (a stub) | From                                                                | Arguments                                                                                                                   |
-| ------------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `T:noesis.tests.suite`   | each enclosing suite, outermost first                               | `name` (the title), `description` (the text of a JSDoc comment on its statement, when there is one), `startLine`, `endLine` |
-| `T:noesis.tags.<role>`   | each `@noesis` tag on that suite's statement, after the suite's own | the tag's own (section 6)                                                                                                   |
-| `T:noesis.tests.test`    | the test call                                                       | `name` (the title), `runner` (`bun:test`)                                                                                   |
-| `T:noesis.tests.step`    | each step call in the callback's own body, in order                 | `keyword` (`given`, `when`, `then`, `and`, `but`), `text`                                                                   |
+| Annotation type (a stub) | From                                                                | Arguments                                                                                                                            |
+| ------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `T:noesis.tests.suite`   | each enclosing suite, outermost first                               | `name` (the first argument), `description` (the text of a JSDoc comment on its statement, when there is one), `startLine`, `endLine` |
+| `T:noesis.tags.<role>`   | each `@noesis` tag on that suite's statement, after the suite's own | the tag's own (section 6)                                                                                                            |
+| `T:noesis.tests.test`    | the test call                                                       | `name` (the title), `runner` (`bun:test`)                                                                                            |
+| `T:noesis.tests.step`    | each step call in the callback's own body, in order                 | `keyword` (`given`, `when`, `then`, `and`, `but`), `text`                                                                            |
 
 A step's `keyword` is the callee's name in small letters. Its `text` is the
 first argument's: a template with substitutions gives its source text, the
-placeholders as written. A suite, a test and a step of a process spec carry
-a few arguments more, which section 7.8 lists.
+placeholders as written. A suite and a test told by a tagged wrapper carry
+a few arguments more, written only where the tags are found:
+
+| Annotation             | Argument  | Value                                                                                                                                                                     |
+| ---------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `T:noesis.tests.suite` | `as`      | a literal: the text of the `@noesis suite` tag on the function the suite's call resolves to, or on the alias its callee is typed by; absent for a runner's own `describe` |
+| `T:noesis.tests.suite` | `kind`    | a literal: the first type argument of that alias, when the callee is typed by one and the argument is a string literal (`validation` of `Rule<'validation'>`)             |
+| `T:noesis.tests.suite` | `member`  | a literal: the node id of the member the call names, when the call has one type argument and its first argument is a string literal that names a member of that type      |
+| `T:noesis.tests.suite` | `invokes` | a type: the first type argument of that member's type, when it is an instance of an alias tagged `@noesis invokes`                                                        |
+| `T:noesis.tests.test`  | `as`      | a literal: the text of the `@noesis test` tag on the function the test's call resolves to; absent for a runner's own `it`                                                 |
+
+The `member` of a suite is read from the node of the call's type argument
+(`getTypeFromTypeNode`) and the property of that name; where the type
+argument is a handler's alias, it is the alias's own member (section 5.5,
+rule 3). A step whose second argument is a call of a contract's member
+carries `member`, `invokes` and `actor` of its own, in a scenario as in a
+path, and a test whose `as` is set reads the legs it calls; section 7.8
+has both.
 
 The parser interprets nothing: it does not know what a rule or a behavior
-is, nor reads a suite's title for one. It says which suites a test stands
-in, and that five names open a step.
+is. It says which suites a test stands in, what the tags on their wrappers
+say and what the types beside them name, and that five names open a step.
 
 ### 7.4 How a rule finds its behavior
 
-**Decided (26 November 2026): the suite above the rule names it.** The
-builder holds the behaviors and their ids, so it is the builder that reads
-the identifier (R12.4); the code model carries the title as any other.
+**Decided (1 December 2026): the `behavior` suite names it as a member of
+a type**, and the builder follows the node the parser found (R12.4). It
+replaces the answer of 26 November, the suite above the rule naming the
+behavior by an identifier in its title (`describe('People.leave')`), which
+was a string three times over: matched by the end of a behavior's path, so
+two blocks of one name needed a longer one; stale after a rename until the
+next scan said so; and never seen by the compiler.
 
-It replaces what this document had before, for the reason the second sample
-showed: its `When` is a request to the application over HTTP, and the type
-checker follows that call to the tests' helper and to the framework's
-`request`, where it stops. What answers is chosen by a path, a string.
+The typed forms were set aside on 26 November for two reasons, and both
+are answered. A test at the HTTP surface does not import what it names: a
+step spec names a member of the contract it is written against, a type it
+imports already, and the contract names the block. A function reference
+reaches no method without `.prototype` and no interface's member: a type
+argument and a member's name reach every one of them, a static member and
+a module's function too (section 7.2).
 
-| Option                                                                 | For                                                                                | Against                                                                                                                         |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| **The suite above the rule names the behavior**                        | the system model's own shape; exact; the same for a call, HTTP, a bus or a queue   | a string: a renamed behavior is found by the next scan, not by the compiler                                                     |
-| The calls of the `When` step, walked to a behavior (R11.2)             | nothing to write                                                                   | binds nothing over HTTP or a bus; rules for which call is the action and which its input                                        |
-| The parser reads routes and requests and joins them by method and path | nothing to write, over HTTP too; a spike found Hono's registrations and the helper | a reader for each framework; an edge the checker did not bind; a handler that calls two behaviors; nothing for a bus            |
-| A tag with a link: `/** @noesis rule of {@link People.leave} */`       | follows a rename in the editor                                                     | the test must import what it names, which a test at the HTTP surface does not; an annotation value has no reference to a method |
-| The behavior itself as the suite's label: `describe(leave, …)`         | bound by the checker                                                               | a function only: no method without `.prototype`, no interface's member; the same import                                         |
+The first sample's `When` was a request over HTTP, which the type checker
+follows to the framework's `request` and no further; what answers is
+chosen by a path, a string. That still rules out reading the behavior off
+the calls of the `When` step. In a step spec the `When` is now a step of
+the contract, typed by the block it reaches, and the builder checks it
+against the suite (R12.6) rather than reading the behavior from it: a
+block spec's `When` is a plain call, and one rule serves both.
+
+| Option                                                                 | For                                                                                                     | Against                                                                                                                         |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **A member of a type: `behavior<Owner>('member', …)`**                 | checked by the compiler; exact, the member's own node; a contract's member serves HTTP, a bus or a page | a DSL to write the suite with; the runner prints the member's name alone                                                        |
+| The suite above the rule names the behavior in its title (26 November) | the system model's own shape; the same for a call, HTTP, a bus or a queue; no DSL                       | a string: a renamed behavior is found by the next scan, not by the compiler; matched by the end of a path                       |
+| The calls of the `When` step, walked to a behavior (R11.2)             | nothing to write                                                                                        | binds nothing over HTTP or a bus; rules for which call is the action and which its input                                        |
+| The `When` step's own type, where it is a step of a contract           | nothing to write in a step spec                                                                         | nothing for a block spec; the behavior would not be seen in the spec, which is asked for                                        |
+| The parser reads routes and requests and joins them by method and path | nothing to write, over HTTP too; a spike found Hono's registrations and the helper                      | a reader for each framework; an edge the checker did not bind; a handler that calls two behaviors; nothing for a bus            |
+| A tag with a link: `/** @noesis rule of {@link People.leave} */`       | follows a rename in the editor                                                                          | the test must import what it names, which a test at the HTTP surface does not; an annotation value has no reference to a method |
+| The behavior itself as the suite's label: `describe(leave, …)`         | bound by the checker                                                                                    | a function only: no method without `.prototype`, no interface's member; the same import                                         |
+| The owner as a value, `behavior(LeaveRequestAggregate, 'decide', …)`   | the runner can print the block's name                                                                   | a handler's alias and a contract have no value; two forms for one thing                                                         |
 
 ### 7.5 In the builder: R12
 
@@ -758,39 +859,45 @@ R12 of `code-model-to-system-model.md` is built again, over test nodes
 instead of feature files, in the words of roles so it names no language.
 The TypeScript vocabulary gives `T:noesis.tests.suite` the role `suite`,
 `T:noesis.tests.test` the role `scenario` and `T:noesis.tests.step` the role
-`scenarioStep`. There is no `rule` role: the kind is in the suite's title.
+`scenarioStep`. There is no `rule` role: a rule is a `suite` role whose
+`as` is `rule`.
 
-- **R12.1 A scenario** is a method with a `scenario` role that has no
-  `as`, and at least one `scenarioStep` role (a path of a process and a
-  refusal are no scenario, R13). Its name is the `scenario` role's `name`, its source
-  the node's location.
-- **R12.2 A rule** is the scenario's last `suite` role, the innermost
-  suite. The role's `name` is read as `<kind>: <name>`: the kind is one of
-  the six of the system model, spelt as the model spells them, and the rest,
-  trimmed, is the rule's name. Its description is the role's `description`,
-  its source the test's file with the role's lines.
-- **R12.3 Steps** are the `scenarioStep` roles in order: `given`, `when`
-  and `then` are the kinds, `and` and `but` take the kind before them,
-  `given` at the start; the text is as written. A step whose text is empty
-  is left out.
-- **R12.4 The governing behavior** is named by the `suite` role before the
-  last, the suite above the rule. Its `name` is read as a dotted path and
-  must be the end of exactly one behavior's id path, whole names at a time:
-  `People.leave` is `behavior|hr.world.People.leave`. That behavior governs
-  the rule, which the scenario illustrates. Suites further out say nothing.
+- **R12.1 A scenario** is a method with a `scenario` role whose `as` is
+  `scenario`, and at least one `scenarioStep` role (a path of a process and
+  a refusal are no scenario, R13; a test with no `as` is none either). Its
+  name is the `scenario` role's `name`, its source the node's location.
+- **R12.2 A rule** is the scenario's innermost `suite` role whose `as` is
+  `rule`. Its name is the role's `name`, whole; its kind the role's `kind`,
+  one of the six of the system model, spelt as the model spells them. Its
+  description is the role's `description`, its source the test's file with
+  the role's lines.
+- **R12.3 Steps** are the `scenarioStep` roles in order, those of the legs
+  the scenario calls in their place: `given`, `when` and `then` are the
+  kinds, `and` and `but` take the kind before them, `given` at the start;
+  the text is as written. A step whose text is empty is left out.
+- **R12.4 The governing behavior** is named by the innermost `suite` role
+  whose `as` is `behavior`, outside the rule's. Where the role has an
+  `invokes`, it is the one behavior of the block `invokes` names, as a
+  step's is (R13.3); otherwise it is the behavior built from the method
+  its `member` names (R9.1, R9.12). That behavior governs the rule, which
+  the scenario illustrates. Suites with no `as`, at any depth, say
+  nothing.
 - **R12.5 Ids and order.** `rule|<module path>.<name>` in the module of the
   governing behavior, `scenario|<rule path>.<name>`. A rule is its id: the
-  suites of one title under several behaviors of one module are one rule,
+  suites of one name under several behaviors of one module are one rule,
   governed by each, with one `behavior_governs_rule` per behavior and the
   description, kind and source of the first. One `illustrates` per
   scenario. Tests are read by file, then by line.
-- **R12.6 Dropped, with a diagnostic:** a scenario under fewer than two
-  suites; a behavior's suite whose title is the end of no behavior's path,
-  or of several; a rule whose suite's title opens with none of the six
-  kinds; a rule or scenario whose name is no `ElementName`; a scenario with
-  no step that has text; a scenario whose id another took first; a rule
-  whose suites give it two kinds, which keeps the first. A test without
-  step calls is no scenario; the parser has already said so (section 7.9).
+- **R12.6 Dropped, with a diagnostic:** a scenario in no rule's suite, or a
+  rule in no behavior's; a behavior's suite with no `member`, or whose
+  `member` is a method no behavior was built from, or whose `invokes`
+  names a block of not exactly one behavior; a rule whose `kind` is absent
+  or none of the six; a rule or scenario whose name is no `ElementName`; a
+  scenario with no step that has text; a scenario whose id another took
+  first; a rule whose suites give it two kinds, which keeps the first. A
+  scenario with a `when` step whose `invokes` names another block than its
+  behavior's suite does is kept, and named in a diagnostic. A test with no
+  `as` is no scenario; the parser has already said so (section 7.9).
 
 ### 7.6 Options considered
 
@@ -805,34 +912,52 @@ How the facts enter the code model:
 
 How a test says its rule and its steps:
 
-| Option                                                               | For                                                                    | Against                                                                                                                                      |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Suites and step calls**, known by place and by name (above)        | the layout the projects write; the test reads as the system model does | five names are reserved inside a test's body; a rule's title opens with its kind                                                             |
-| The kind in a tag on the rule's suite (`@noesis rule validation`)    | the title stays the rule's name alone                                  | a tag in a test for what a suite can say. This document's answer of 26 November, replaced on 29 November 2026                                |
-| A flat suite whose tests are each a rule and its scenario            | what e-nurt writes today: no suite to add                              | the behavior and the kind would need tags; a rule could have one scenario only. Set aside on 29 November 2026                                |
-| A default kind (`post`) for a rule that states none                  | nothing to tag                                                         | a guess: the model has six kinds, and most rules would carry one nobody chose. Set aside on 26 November 2026                                 |
-| Prefixes in titles (`describe('Rule: …')`)                           | says which suite is which at any depth                                 | not what the projects write; the place of a suite says the same                                                                              |
-| Step calls, known by a tag on the helper (`@noesis step when`)       | any name                                                               | one more thing to tag, for no project that asks. Can follow                                                                                  |
-| Comments (`// given …`), as `implement-java-spring` writes for JUnit | no helper; a test gains its steps without a change to its code         | a part ends where the next comment starts, by lines; nothing ties the text to its code. This document's first answer, replaced by the sample |
+| Option                                                                        | For                                                                                              | Against                                                                                                                                      |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A DSL: `behavior`, `rule.<kind>`, `scenario`**, known by tags on it (above) | the spec says the three by name; no title is read; the compiler checks the behavior and the kind | a DSL to bring or to write; a spec of the runner's own `describe` and `it` tells nothing; five step names stay reserved                      |
+| Suites of the runner's own, known by place, the kind in a title (26 November) | the layout the projects write; no DSL                                                            | a rule's title opens with its kind and the behavior's is an identifier: strings, checked by the scan alone. Replaced on 1 December 2026      |
+| Both layouts read                                                             | a project moves when it wants                                                                    | two ways to tell one thing, and the weaker one kept                                                                                          |
+| The kind as an argument, `rule(validation, '…', …)`                           | the kind is a value                                                                              | an import a kind; the editor lists nothing after `rule.`                                                                                     |
+| A function a kind, `validation('…', …)`                                       | shortest                                                                                         | the word `rule` is gone from the spec                                                                                                        |
+| The kind a literal of a union, `rule('validation', '…', …)`                   | checked by the compiler                                                                          | a string in the spec still                                                                                                                   |
+| The kind in the tag of six functions (`@noesis suite rule validation`)        | no type to read                                                                                  | a string in a tag, which no compiler checks against the six                                                                                  |
+| The kind in a tag on the rule's suite (`@noesis rule validation`)             | the title stays the rule's name alone                                                            | a tag in a test for what a suite can say. This document's answer of 26 November, replaced on 29 November 2026                                |
+| A flat suite whose tests are each a rule and its scenario                     | what e-nurt writes today: no suite to add                                                        | the behavior and the kind would need tags; a rule could have one scenario only. Set aside on 29 November 2026                                |
+| A default kind (`post`) for a rule that states none                           | nothing to tag                                                                                   | a guess: the model has six kinds, and most rules would carry one nobody chose. Set aside on 26 November 2026                                 |
+| Prefixes in titles (`describe('Rule: …')`)                                    | says which suite is which at any depth                                                           | not what the projects write; a title again                                                                                                   |
+| Step calls, known by a tag on the helper (`@noesis step when`)                | any name                                                                                         | one more thing to tag, for no project that asks. Can follow                                                                                  |
+| Comments (`// given …`), as `implement-java-spring` writes for JUnit          | no helper; a test gains its steps without a change to its code                                   | a part ends where the next comment starts, by lines; nothing ties the text to its code. This document's first answer, replaced by the sample |
+
+What a step of a scenario takes:
+
+| Option                                                          | For                                                                                                             | Against                                                                                     |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **A `Step` in a step spec, a function in a block spec** (above) | one way to tell an interaction, in a scenario and in a path; the `When` is held to its behavior; legs, refusals | two `Given`s of one name, in two modules; a `Given` of several interactions becomes several |
+| A function everywhere (until 1 December 2026)                   | any project's helper serves; one `Given`                                                                        | two interactions in one step compile; nothing ties the `When` to the behavior               |
+| One `Given` that takes either                                   | one import                                                                                                      | a function compiles in a path again, which decision 25 closed                               |
 
 ### 7.7 Limits
 
-- The identifier is a string. A behavior renamed in the code leaves its
-  suite naming nothing, and the scan says so in a diagnostic; nothing says
-  so before the scan.
-- Nothing checks that the `When` step exercises the behavior its suite
-  names.
+- The behavior's runner title is its member's name alone: `of` of
+  `DateRangeVO` and `of` of `LeaveAllowanceVO` read alike in the runner's
+  output, each under its file, and are told apart by the scan, which reads
+  the type.
+- Nothing checks that a block spec's `When` exercises the behavior its
+  suite names. A step spec's is checked twice: by the DSL when the spec
+  runs, and by the scan (R12.6).
 - A rule's id holds its module and its name, not its behavior: rules of one
-  title under two behaviors of one module are one rule that both govern
+  name under two behaviors of one module are one rule that both govern
   (R12.5).
-- A rule's or a scenario's title with a `.` or a `|` in it is no element
+- A rule's or a scenario's name with a `.` or a `|` in it is no element
   name, so it is dropped (R12.6).
-- Steps are read in the test's own body: a step call in a `beforeEach` hook,
-  or in a helper the test calls, is not part of the scenario. A path of a
-  process reads the legs it calls as well (section 7.8).
+- Steps are read in the scenario's own body and in the legs it calls, and a
+  leg is a function of the spec's own file: a step call in a `beforeEach`
+  hook, or in a helper of another module, is not part of the scenario.
 - A scenario belongs to one behavior, the one its suites stand under.
-- A rule's name may hold a colon, but not open with a kind and a colon of
-  its own: the first is always read as the kind.
+- A member of a contract names a behavior only through a block of exactly
+  one (R12.4), as a process's step does.
+- `RuleKind` is written in the DSL, apart from the model's six: a kind the
+  model gains is added to both.
 
 ### 7.8 Manual processes
 
@@ -886,9 +1011,9 @@ path visits again. The paths keep what the merge cannot: which test walked
 which way, and each step in the test's own words.
 
 **Decided (30 November 2026): a process spec is told in a DSL and holds no
-tag.** The DSL is the project's own few lines, as the step helpers are
-(section 7.2), and `examples/claims-ts` has one (`test/dsl`, with the
-contract it is used on in `test/contract`). It was
+tag.** The DSL is the project's own few lines, as that of a block and a
+step spec is (section 7.2), and `examples/claims-ts` has one (`test/dsl`,
+with the contract it is used on in `test/contract`). It was
 amended the same day, after a comparison with the Screenplay pattern of
 Serenity BDD, whose actors are handed tasks that are values
 (`toby.attemptsTo(AddItem.called(…))`): a step is a value too, a role
@@ -950,10 +1075,12 @@ async function annaFilesAWeekInJuly() {
 }
 ```
 
-It is in two parts (decision 30). `test/dsl` is what a process spec is
-told with and names no application: it imports the test runner and nothing
-else, and could be a package, as e-nurt's step helpers are. Its
-declarations carry the tags, once for every spec of every contract:
+It is in two parts (decision 30). `test/dsl` is what a spec is told with
+and names no application: it imports the test runner and nothing else, and
+could be a package, as e-nurt's step helpers are. Its declarations carry
+the tags, once for every spec of every contract. The steps are a module of
+their own since 1 December 2026, when a step spec took them too
+(section 7.2):
 
 ```ts
 // test/dsl/process.ts
@@ -964,6 +1091,7 @@ export function path(name: string, walk: () => Promise<void>): void { … }
 /** @noesis test refusal */
 export function refusal(name: string, walk: () => Promise<void>): void { … }
 
+// test/dsl/steps.ts
 /** A call that reaches the behavior of `Block`. @noesis invokes */
 export type Reaches<Block, Call> = Call & { readonly [reaches]?: Block };
 
@@ -1118,8 +1246,10 @@ legs called from legs too, and the path keeps no trace of the leg:
 `take a vacation` and `correct a request the employer sent back` both
 start with `annaFilesAWeekInJuly()`, and each visits `File a request`
 first. It is what Screenplay composes tasks for (`Task.where(…)`), without
-a kind of thing of its own. A scenario's steps stay in the test's own body
-(section 7.7).
+a kind of thing of its own. A scenario calls legs as a path does, since
+1 December 2026 (decision 35): `annaHasAGrantedWeek()` of
+`cancel-request.step.spec.ts` is the two `Given`s most of its scenarios
+begin with.
 
 **Why the actor is the receiver.** In `anna.do.file(period)` the actor is
 the type of `anna.do`, one step from the call. As an argument,
@@ -1175,16 +1305,16 @@ none of them is labelled; `Decide a waiting request` has two answers, and
 both are. The refusal's one step, `File a request` by an `Employer`, is
 read and not written.
 
-**In the code model.** Section 7.3's annotations, with five arguments
-more; the parser writes them only where the tags it reads are found:
+**In the code model.** Section 7.3's annotations, the `as` of a suite and
+of a test among them, and three arguments more on a step; the parser
+writes them only where the tags it reads are found, in a path, a refusal
+and a scenario alike:
 
-| Annotation             | Argument  | Value                                                                                                                                                                          |
-| ---------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `T:noesis.tests.suite` | `as`      | a literal: the text of the `@noesis suite` tag on the function the suite's call resolves to; absent for a runner's own `describe`                                              |
-| `T:noesis.tests.test`  | `as`      | the same, of `@noesis test`                                                                                                                                                    |
-| `T:noesis.tests.step`  | `member`  | a literal: the node id of the member the step's second argument calls, when that argument is a call of a member whose type is an instance of an alias tagged `@noesis invokes` |
-| `T:noesis.tests.step`  | `invokes` | a type: that alias's first type argument                                                                                                                                       |
-| `T:noesis.tests.step`  | `actor`   | a literal: the first type argument of that call's receiver, when its type is tagged `@noesis actingAs` and the argument a string literal                                       |
+| Annotation            | Argument  | Value                                                                                                                                                                          |
+| --------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `T:noesis.tests.step` | `member`  | a literal: the node id of the member the step's second argument calls, when that argument is a call of a member whose type is an instance of an alias tagged `@noesis invokes` |
+| `T:noesis.tests.step` | `invokes` | a type: that alias's first type argument                                                                                                                                       |
+| `T:noesis.tests.step` | `actor`   | a literal: the first type argument of that call's receiver, when its type is tagged `@noesis actingAs` and the argument a string literal                                       |
 
 A step whose second argument is a function carries none of the three,
 whatever its body calls. A test whose `as` is set has one more source of
@@ -1292,12 +1422,13 @@ logged, so that it can be rewritten; it was passed over silently before.
 The parser writes one diagnostic each, of severity `info`, source `parser`,
 at the test's call:
 
-| Code     | When                                                                     |
-| -------- | ------------------------------------------------------------------------ |
-| `NS1101` | a test whose own body holds no step call                                 |
-| `NS1102` | a test whose title is no string literal (`it(each.name, …)` in a loop)   |
-| `NS1103` | a parameterised test (`it.each`, `test.each`): one node, a title per row |
-| `NS1104` | a step call whose text is no literal or template, or is empty            |
+| Code     | When                                                                                                                   |
+| -------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `NS1101` | a test whose own body holds no step call                                                                               |
+| `NS1105` | a test with step calls told by a runner's own `it` or `test`, which is no scenario since 1 December 2026 (section 7.2) |
+| `NS1102` | a test whose title is no string literal (`it(each.name, …)` in a loop)                                                 |
+| `NS1103` | a parameterised test (`it.each`, `test.each`): one node, a title per row                                               |
+| `NS1104` | a step call whose text is no literal or template, or is empty                                                          |
 
 The test is still a node with its edges; only the system model has nothing
 of it. A `todo` or a `skip` is not reported. `--no-tests` writes neither the
@@ -1306,14 +1437,14 @@ files at debug level.
 
 ## 8. What changes in the service
 
-| Change                                                                                                                                                                                                                                                                                   | Where                                                             |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `TypeScriptParserSettings` (`language`, optional `command`, `projects` and `installHint`)                                                                                                                                                                                                | `app/scanners/scanner-settings.repository.ts`                     |
-| `TypeScriptParser`                                                                                                                                                                                                                                                                       | `adapters/out/scanners/code-parsers/`, `boot/code-parsers.ts`     |
-| `TYPESCRIPT_VOCABULARY`: the roles of sections 6 and 7; `string`, `number` (decimal), `bigint`, `boolean`, `Date`; `Array`, `ReadonlyArray`, `Set`, `Iterable` as collections; `Map`, `Record` as dictionaries; `Promise` looked through                                                 | `system-model-builders/typescript.vocabulary.ts`                  |
-| `AnnotationRole` gains `suite`, `scenario` and `scenarioStep`; the tags the parser reads off a process DSL have no role; the role arguments gain the block of a behavior (`of`) and those of section 7.3; the vocabulary maps `inAdapter` and `outAdapter` to the kinds the contract has | `system-model-builders/vocabulary.ts`, `typescript.vocabulary.ts` |
-| The scan log counts the parser's test diagnostics (section 7.9) by code                                                                                                                                                                                                                  | `app/scanners/scan-log.ts`, its adapter                           |
-| The schema version guard reads a fourth declaration                                                                                                                                                                                                                                      | `test/unit/code-model-schema.spec.ts`                             |
+| Change                                                                                                                                                                                                                                                                                                          | Where                                                             |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `TypeScriptParserSettings` (`language`, optional `command`, `projects` and `installHint`)                                                                                                                                                                                                                       | `app/scanners/scanner-settings.repository.ts`                     |
+| `TypeScriptParser`                                                                                                                                                                                                                                                                                              | `adapters/out/scanners/code-parsers/`, `boot/code-parsers.ts`     |
+| `TYPESCRIPT_VOCABULARY`: the roles of sections 6 and 7; `string`, `number` (decimal), `bigint`, `boolean`, `Date`; `Array`, `ReadonlyArray`, `Set`, `Iterable` as collections; `Map`, `Record` as dictionaries; `Promise` looked through                                                                        | `system-model-builders/typescript.vocabulary.ts`                  |
+| `AnnotationRole` gains `suite`, `scenario` and `scenarioStep`; the tags the parser reads off a spec's DSL (`invokes`, `actingAs`) have no role; the role arguments gain the block of a behavior (`of`) and those of section 7.3; the vocabulary maps `inAdapter` and `outAdapter` to the kinds the contract has | `system-model-builders/vocabulary.ts`, `typescript.vocabulary.ts` |
+| The scan log counts the parser's test diagnostics (section 7.9) by code                                                                                                                                                                                                                                         | `app/scanners/scan-log.ts`, its adapter                           |
+| The schema version guard reads a fourth declaration                                                                                                                                                                                                                                                             | `test/unit/code-model-schema.spec.ts`                             |
 
 Four rule changes, all in the builder, and one contract change, the
 process steps and paths of section 7.8. Each is written
@@ -1416,13 +1547,14 @@ gives rules, scenarios and manual processes for TypeScript).
 - **Example.** `examples/claims-ts`, built on 30 November 2026 ahead of the
   parser: e-nurt's leave requests cut down to one module, a Hono backend, a
   React page, a store in memory and a fake sign-in, tagged as section 6
-  says. Its tests are of three kinds (a block, a step, a process) and its
-  step and process specs are written once against a contract and run at
-  three layers, the handlers, HTTP and the page. Its README lists what is
-  in it for the parser to meet.
+  says. Its tests are of three kinds (a block, a step, a process), all
+  told in the DSL of its `test/dsl` since 1 December 2026, and its step and
+  process specs are written once against a contract and run at three
+  layers, the handlers, HTTP and the page. Its README lists what is in it
+  for the parser to meet.
 - **Plugin.** A `setup-typescript-scanner` skill: add the `devDependency`,
-  write the settings, tag the domain code, add the step helpers of section
-  7.2 where a project has none, prove it with a scan. An
+  write the settings, tag the domain code, add the DSL of sections 7.2 and
+  7.8 where a project has none, prove it with a scan. An
   `implement-typescript` skill, the twin of `implement-java-spring`, is a
   later piece of work; section 7.2 is the test layout it would write.
 - **Release.** npm on `ts-v*` tags, with a compatibility table in the
@@ -1437,8 +1569,9 @@ the pinned `typescript@7.0.2` (section 3.3).
 2. the body pass, with stubs, diagnostics, the file's top-level code and
    the methods of typed object literals (section 5.5);
 3. the test pass: test nodes, suites, step calls, the wrappers tagged
-   `suite` and `test`, a process step's `member`, `invokes` and `actor`,
-   the legs of a path, the diagnostics of section 7.9;
+   `suite` and `test`, functions and aliases alike, a rule's `kind`, a
+   behavior suite's and a step's `member` and `invokes`, a step's `actor`,
+   the legs of a path and of a scenario, the diagnostics of section 7.9;
 4. the service's settings, adapter and vocabulary (the adapter kinds of
    section 6.1 among its roles), `typeAlias` blocks and R9.12;
 5. R12 in the builder, and the documents of section 8.3;
@@ -1465,12 +1598,13 @@ Taken on 26 November 2026, with the samples of section 7.2:
    `Then` that take the step's text and its body. Step comments, this
    document's first answer, are not read.
 7. **Rules come from the structure.** The suite around a scenario is its
-   rule.
+   rule. (By its place; by its tag since decision 31.)
 8. **The suite above a rule names its behavior**, by the behavior's
    identifier. The system model has no feature: a behavior governs rules
    and scenarios illustrate them, and the test says the same. The call walk
    of the `When` step and the reading of routes, which this document had,
-   are gone (section 7.4).
+   are gone (section 7.4). (The identifier in a title is replaced by
+   decision 34.)
 9. **A rule states its kind**, one of the six of the system model. There
    is no default kind. (First in a `@noesis rule <kind>` tag; replaced by
    decision 13.)
@@ -1487,7 +1621,8 @@ Taken on 29 November 2026, with e-nurt as the reference repository
 13. **A scenario carries no tag.** The behavior, the rule and the
     rule's kind are said by suites: the behavior's suite, and in it the
     rule's, whose title opens with the kind (section 7.2). The flat suites
-    e-nurt has today are rewritten to this layout.
+    e-nurt has today are rewritten to this layout. (No tag still; the
+    suites are the DSL's since decision 31.)
 14. **A manual process** is work in which the user meets the application
     more than once and decides each next step and what to enter; one step
     is enough. (A test that names an actor was one; replaced by
@@ -1499,7 +1634,8 @@ Taken on 29 November 2026, with e-nurt as the reference repository
     will rewrite (section 7.9).
 17. **No release before TypeScript 7.1 is stable** (section 3.3).
 18. **A rule's title opens with its kind**: `<kind>: <name>` in the rule's
-    own suite, not a suite for the kind (section 7.2).
+    own suite, not a suite for the kind (section 7.2). Replaced by
+    decision 32.
 19. **A step of a manual process names its behavior in a tag**,
     `@noesis invokes <behavior>`, on the `When` step's statement. Replaced
     by decision 22.
@@ -1545,8 +1681,8 @@ Screenplay pattern as Serenity BDD describes it (section 7.8):
 28. **A question asked inside a `Then` is a check**, and no step. It
     follows from R13.3, and is said outright.
 29. **A path may call a leg**: a function of the spec's own file whose
-    body holds steps, read in place of the call. A scenario's steps stay
-    in the test's own body.
+    body holds steps, read in place of the call. (A scenario's steps
+    stayed in the test's own body until decision 35.)
 
 Taken on 1 December 2026:
 
@@ -1558,19 +1694,50 @@ Taken on 1 December 2026:
     tags stand on the first alone. The actor is the first type argument
     of the receiver's type, since `Does` has gained two more.
 
+Taken later on 1 December 2026, over the block and step specs of
+`examples/claims-ts` (section 7.2):
+
+31. **A block and a step spec are told in a DSL**: `behavior`, in it
+    `rule.<kind>`, in it `scenario`. A spec calls no `describe` and no
+    `it`, and holds no tag; the tags stand on the DSL (`suite behavior`,
+    `suite rule`, `test scenario`). The scan knows the three by those
+    tags, not by a suite's place, so a suite of the runner's own around or
+    between them says nothing.
+32. **A rule's kind is in a type**, not in a title: the rule is told with
+    a member of `rule` typed `Rule<Kind>`, and the kind is that alias's
+    argument, one of the six, spelt as the model spells them.
+33. **A runner's own `describe` and `it` tell no rule and no scenario.**
+    There is one way to tell them; a test of the runner's own that holds
+    steps is logged (`NS1105`). e-nurt's specs are rewritten to the DSL,
+    not to nested suites.
+34. **The behavior is a member of a type**: `behavior<Owner>('member', …)`,
+    `Owner` the block, a class's static side, a module, or a contract
+    whose member names the block it reaches (`Reaches`). The compiler
+    checks the member, and the scan follows its node; no title is matched
+    against a behavior's path. A step spec names its contract's member, a
+    block spec the block.
+35. **A step spec's steps are a process spec's.** Its `Given` and `When`
+    take a `Step`, one interaction by one person, with the role's
+    `cannot` for a refusal; a scenario calls legs as a path does. A block
+    spec's steps take a function: a block is called, and nobody acts in a
+    role.
+36. **The DSL holds what the scan would only report**: a `rule` outside a
+    `behavior` and a `scenario` outside a `rule` throw as the file is
+    read, and a scenario whose `When` takes another member of the contract
+    than its behavior fails when it runs.
+
 Followed from the recommendation, not objected to: the standalone CLI as a
 bun workspace, the type-only import of the model, one artifact per package,
 the directory as the namespace, the `devDependency`.
 
 Still open, each with the answer this document assumes:
 
-1. **What the identifier is.** The whole title of the suite, read as the
-   end of a behavior's id path: `People.leave`, by the names the system
-   model has. The alternative is the names of the code alone.
+1. **What the identifier is.** Settled by decision 34: there is none, the
+   behavior is a member of a type.
 2. **Rules of one title.** Under two behaviors of one module they are one
    rule, because a rule's id holds no behavior (R12.5).
-3. **Deeper suites.** The innermost suite is the rule, the one above it the
-   behavior, and suites further out say nothing.
+3. **Deeper suites.** Settled by decision 31: a suite is known by its tag,
+   and one with none says nothing wherever it stands.
 4. **Step functions are known by name** (`Given`, `When`, `Then`, `And`,
    `But`), wherever they are declared. A tag on the helper's declaration
    would allow other names.
@@ -1618,6 +1785,21 @@ Still open, each with the answer this document assumes:
     file that calls it (decision 29). e-nurt's process specs will say
     whether legs shared by several files are needed, and then whether a
     module's functions are followed or a leg gets a tag.
+19. **The runner's title of a behavior.** It is the member's name alone
+    (`file`, `decide`, `handle`), since a type leaves nothing at runtime
+    (decision 34). Assumed: enough, the file's name above it; a step spec
+    names its contract's member, which reads better than nine `handle`s.
+    The alternative is a label the DSL takes beside the member, a string
+    nothing checks.
+20. **A block spec's steps.** They take a function, the one place a step
+    is no value (decision 35). Assumed: it stays, a block having no actor
+    to make a `Step` of. The alternative is a value of another kind for a
+    plain call, which would wrap each call and name nothing the scan
+    reads.
+21. **e-nurt's step specs.** They call handlers through helpers of their
+    own and have no contract. Assumed: they name the handler's alias
+    (`behavior<FileRequestHandler>('handle', …)`) and keep steps that take
+    a function, until e-nurt has a contract to make steps of.
 
 ## 11. The reference repository: e-nurt
 
@@ -1638,7 +1820,7 @@ in one package. Read on 29 November 2026; nothing was run against it.
 | `IdentityProvider`, `Directory`                                                                      |                                | `externalIntegration`                                                                   |
 | `RequestEventSchema`, one schema whose `type` is an enum of ten                                      |                                | one `event` block; the ten are values, not types                                        |
 | rule functions (`vacationAssessmentOf`, `*Violations`) in `<kind>-rules.ts`                          | 9 files                        | nothing: a rule of the system model comes from a test                                   |
-| specs in `test/`, apart from the sources                                                             | 71 files, 171 suites, 3 nested | scenarios once the suites are nested (decision 13)                                      |
+| specs in `test/`, apart from the sources                                                             | 71 files, 171 suites, 3 nested | scenarios once they are told in the DSL (decision 31)                                   |
 | `Given`, `When`, `Then` of `@e-nurt/spec-steps`, their text a literal by a lint rule                 | every spec but two files       | steps, as they are                                                                      |
 | `@noesis` tags, decorators                                                                           | 0                              |                                                                                         |
 
@@ -1727,12 +1909,13 @@ describe('filing a request', () => {
 });
 ```
 
-To be, by decision 13:
+To be, by decisions 31 to 34, in place of the nested suites of the
+runner's own that decision 13 asked for:
 
 ```ts
-describe('FileRequestHandler.handle', () => {
-  describe('state_change: a filed vacation waits on the path HR then the director', () => {
-    it('files a vacation for a working week', async () => {
+behavior<FileRequestHandler>('handle', () => {
+  rule.stateChange('a filed vacation waits on the path HR then the director', () => {
+    scenario('files a vacation for a working week', async () => {
       const request = await When('the employee files a vacation for a working week', () => filed());
       Then('it is submitted in their name, on the path HR then the director', () => { … });
     });
@@ -1740,16 +1923,22 @@ describe('FileRequestHandler.handle', () => {
 });
 ```
 
-What a scan of e-nurt would report until then: every scenario under fewer
-than two suites (R12.6); the 24 parameterised tests and the tests titled in
-a loop (`NS1103`, `NS1102`); the suites and tests with a `.` in the title.
+e-nurt has no contract its specs are written against, so a spec names the
+handler's alias and its steps take a function, as a block spec's do (open
+point 21).
+
+What a scan of e-nurt would report until then: every test, told as it is
+by the runner's own `it` (`NS1105`, or `NS1101` where it holds no step);
+the 24 parameterised tests and the tests titled in a loop (`NS1103`,
+`NS1102`); the tests with a `.` in the title.
 The e2e spec declares an `it` of its own around `test`, which is no
 runner's declaration: its stories are calls of a local function, and the
 one `test` call inside it has a computed title (`NS1102`).
 
-A lint rule beside those of `packages/spec-steps/lint` could hold the
-layout: two suites around a test, the outer one a behavior's identifier,
-the inner one opening with a kind.
+The lint rule this section proposed, to hold the layout of two suites
+around a test, has nothing left to hold: the compiler checks the behavior
+and the kind, and the DSL the nesting (decision 36). One rule could still
+forbid `describe` and `it` in a spec file.
 
 ## Sources
 
@@ -1780,3 +1969,6 @@ the inner one opening with a kind.
 - The fifth spike of section 3.2, run on 30 November 2026 on
   `examples/claims-ts` with its `typescript@7.0.2` and Bun 1.4.4, and
   again on 1 December 2026 over the generic DSL
+- `examples/claims-ts`, its block and step specs rewritten in the DSL of
+  `test/dsl/spec.ts` on 1 December 2026, for sections 7.2 to 7.7, and the
+  sixth spike of section 3.2, run on them the same day
