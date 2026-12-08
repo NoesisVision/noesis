@@ -1,6 +1,6 @@
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
-[DddValueObject]
+[ValueObject]
 public readonly record struct InvoicingDetails(string TaxId, string Name);

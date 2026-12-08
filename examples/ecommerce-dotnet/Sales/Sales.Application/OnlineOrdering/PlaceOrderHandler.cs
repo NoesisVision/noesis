@@ -7,13 +7,11 @@ using MyCompany.ECommerce.Sales.Time;
 using MyCompany.ECommerce.TechnicalStuff;
 using MyCompany.ECommerce.TechnicalStuff.Domain;
 using MyCompany.ECommerce.TechnicalStuff.Application;
-using NoesisVision.Annotations.Domain;
-using NoesisVision.Annotations.People;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 
-[DddApplicationService]
+[ApplicationService]
 public class PlaceOrderHandler(
     CalculatePrices calculatePrices,
     Order.Repository repository,
@@ -22,8 +20,7 @@ public class PlaceOrderHandler(
     Clock clock)
     : CommandHandler<PlaceOrder, OrderPlaced>
 {
-    [PublicContract]
-    [Actor(Actors.RetailClient)]
+    [Behavior("Place online order")]
     public async Task<OrderPlaced> Handle(PlaceOrder command)
     {
             var (clientId, offer) = CreateDomainModelFrom(command);

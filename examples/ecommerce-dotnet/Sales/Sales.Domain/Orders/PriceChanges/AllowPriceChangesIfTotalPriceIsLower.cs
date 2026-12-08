@@ -1,11 +1,11 @@
 using System.Collections.Immutable;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Pricing;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Orders.PriceChanges;
 
-[DddDomainService]
+[DomainService]
 public class AllowPriceChangesIfTotalPriceIsLower : PriceChangesPolicy
 {
     public bool CanChangePrices(ImmutableArray<Quote> oldQuotes, ImmutableArray<Quote> newQuotes) =>

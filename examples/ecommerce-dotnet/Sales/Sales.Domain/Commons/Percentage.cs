@@ -1,9 +1,9 @@
 using MyCompany.ECommerce.TechnicalStuff.ValueObjects;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Commons;
 
-[DddValueObject]
+[ValueObject]
 public readonly record struct Percentage(int Value) : ValueObject<int>
 {
     public decimal Fraction => (decimal) Value / 100;

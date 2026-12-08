@@ -1,11 +1,11 @@
 using MyCompany.ECommerce.Sales.Pricing.Discounts;
 using MyCompany.ECommerce.Sales.Pricing.SpecialOffers;
 using MyCompany.ECommerce.Sales.SalesChannels;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Pricing;
 
-[DddFactory]
+[Factory]
 public class OfferModifiers(DiscountsRepository discountsRepository)
 {
     public async Task<OfferModifier> ChooseFor(OfferRequest offerRequest) =>

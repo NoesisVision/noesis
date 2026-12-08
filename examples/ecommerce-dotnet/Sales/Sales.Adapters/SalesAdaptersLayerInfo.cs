@@ -1,7 +1,7 @@
 using System.Reflection;
-using NoesisVision.Annotations.Technology.CleanArchitecture;
+using NoesisVision.Annotations.Logical;
 
-[assembly: AdaptersLayer]
+[assembly: Layer("Adapters")]
 
 namespace MyCompany.ECommerce.Sales.Adapters;
 

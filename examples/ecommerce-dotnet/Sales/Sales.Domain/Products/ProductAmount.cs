@@ -1,9 +1,9 @@
 using MyCompany.ECommerce.TechnicalStuff.Domain;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Products;
 
-[DddValueObject]
+[ValueObject]
 public readonly record struct ProductAmount(ProductId ProductId, Amount Amount)
 {
     public ProductUnit ProductUnit => new ProductUnit(ProductId, Amount.Unit);

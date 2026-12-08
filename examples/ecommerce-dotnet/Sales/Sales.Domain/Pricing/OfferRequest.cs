@@ -2,11 +2,11 @@ using System.Collections.Immutable;
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.SalesChannels;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Pricing;
 
-[DddValueObject]
+[ValueObject]
 public readonly record struct OfferRequest(
     ClientId ClientId,
     SalesChannel SalesChannel,

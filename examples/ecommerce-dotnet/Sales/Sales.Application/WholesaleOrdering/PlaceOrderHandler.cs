@@ -1,19 +1,18 @@
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Time;
 using MyCompany.ECommerce.TechnicalStuff.Application;
-using NoesisVision.Annotations.People;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 
-[DddApplicationService]
+[ApplicationService]
 public class PlaceOrderHandler(
     Order.Repository orders,
     Clock clock,
     OrderEventsOutbox eventsOutbox)
     : CommandHandler<PlaceOrder, OrderPlaced>
 {
-    [Actor(Actors.WholesaleClient)]
+    [Behavior("Place wholesale order")]
     public async Task<OrderPlaced> Handle(PlaceOrder command)
     {
             var orderId = CreateDomainModelFrom(command);

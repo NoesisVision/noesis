@@ -1,11 +1,11 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using MyCompany.ECommerce.TechnicalStuff.Domain;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Commons;
 
-[DddValueObject]
+[ValueObject]
 public readonly record struct Money(decimal Value, Currency Currency)
 {
     public static Money Zero(Currency currency) => new(0, currency);

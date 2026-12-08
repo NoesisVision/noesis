@@ -2,11 +2,11 @@ using System.Globalization;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.TechnicalStuff.Domain;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.ExchangeRates;
 
-[DddValueObject]
+[ValueObject]
 public readonly record struct ExchangeRate(Currency Currency, decimal Value) : PriceModifier
 {
     public Money ApplyOn(Money price)

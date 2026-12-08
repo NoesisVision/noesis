@@ -2,13 +2,13 @@ using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Integrations.RiskManagement;
 using MyCompany.ECommerce.Sales.Pricing;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
 public partial class Order
 {
-    [DddFactory]
+    [Factory]
     public abstract class Factory(RiskManagementIntegration riskManagement)
     {
         public async Task<Order> NewWithMaxTotalCostFor(ClientId clientId)

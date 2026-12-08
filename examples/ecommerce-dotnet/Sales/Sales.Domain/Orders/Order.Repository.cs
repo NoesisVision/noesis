@@ -1,10 +1,10 @@
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
 public partial class Order
 {
-    [DddRepository]
+    [Repository]
     public interface Repository
     {
         Task<Order> GetBy(OrderId id);

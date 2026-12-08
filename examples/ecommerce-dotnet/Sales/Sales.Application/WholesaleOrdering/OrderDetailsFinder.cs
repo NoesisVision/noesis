@@ -1,9 +1,9 @@
 using MyCompany.ECommerce.Sales.Orders;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 
-[DddRepository]
+[Repository]
 public interface OrderDetailsFinder
 {
     Task<AllOrderDetails> GetBy(OrderId id);

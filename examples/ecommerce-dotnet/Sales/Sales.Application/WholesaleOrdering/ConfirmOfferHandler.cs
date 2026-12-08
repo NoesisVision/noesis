@@ -9,12 +9,11 @@ using MyCompany.ECommerce.Sales.Time;
 using MyCompany.ECommerce.TechnicalStuff;
 using MyCompany.ECommerce.TechnicalStuff.Domain;
 using MyCompany.ECommerce.TechnicalStuff.Application;
-using NoesisVision.Annotations.People;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 
-[DddApplicationService]
+[ApplicationService]
 public class ConfirmOfferHandler(
     Order.Repository orders,
     CalculatePrices calculatePrices,
@@ -24,8 +23,7 @@ public class ConfirmOfferHandler(
     : CommandHandler<ConfirmOffer, OfferConfirmed>
 {
     private readonly TimeSpan _offerExpirationTime = TimeSpan.FromHours(24);
-
-    [Actor(Actors.WholesaleClient)]
+    [Behavior("Confirm offer")]
     public async Task<OfferConfirmed> Handle(ConfirmOffer command)
     {
             var (orderId, offer) = CreateDomainModelFrom(command);

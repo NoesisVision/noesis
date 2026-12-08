@@ -1,11 +1,11 @@
 using System.Collections.Immutable;
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
-using NoesisVision.Annotations.Domain;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
-[ReadModel]
+[IsNotSourceOfTruth]
 public record AllOrderDetails(
     OrderId Id,
     ClientId ClientId,

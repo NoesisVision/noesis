@@ -1,9 +1,9 @@
 using MyCompany.ECommerce.Sales.Commons;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Pricing.Discounts;
 
-[DddValueObject]
+[ValueObject]
 public readonly record struct ValueDiscount(Money Value) : PriceModifier
 {
     public Money ApplyOn(Money price) => Money.Max(price - Value, Money.Zero(price.Currency));

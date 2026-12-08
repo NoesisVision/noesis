@@ -1,9 +1,9 @@
 using MyCompany.ECommerce.Sales.Clients;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
-[DddEntity]
+[Entity]
 public class OrderHeader
 {
     public OrderId Id { get; init; }

@@ -1,8 +1,8 @@
-using NoesisVision.Annotations.Domain;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 
-[ReadModel]
+[IsNotSourceOfTruth]
 public class OrderDetails
 {
     // TODO: subset of data from AllAOderDetails

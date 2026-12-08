@@ -1,9 +1,9 @@
 using System.Diagnostics.Contracts;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Pricing;
 
-[DddDomainService]
+[DomainService]
 public interface OfferModifier
 {
     [Pure]

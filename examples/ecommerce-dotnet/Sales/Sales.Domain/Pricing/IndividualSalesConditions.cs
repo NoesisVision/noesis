@@ -1,9 +1,9 @@
 using MyCompany.ECommerce.Sales.Pricing.Discounts;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Pricing;
 
-[DddDomainService]
+[DomainService]
 internal class IndividualSalesConditions(
     ClientLevelDiscounts clientLevelDiscounts,
     ProductLevelDiscounts productLevelDiscounts)

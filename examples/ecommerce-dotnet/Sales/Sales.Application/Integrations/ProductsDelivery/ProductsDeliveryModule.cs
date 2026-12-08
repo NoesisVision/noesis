@@ -1,9 +1,9 @@
 using MyCompany.ECommerce.Sales.Orders;
-using NoesisVision.Annotations.Domain;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Integrations.ProductsDelivery;
 
-[ExternalSystemIntegration("Products Delivery")]
+[Gateway]
 public interface ProductsDeliveryModule
 {
     void AddDeliveryRequestFor(AllOrderDetails orderDetails);

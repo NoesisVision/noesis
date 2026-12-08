@@ -5,11 +5,11 @@ using MyCompany.ECommerce.Sales.ExchangeRates;
 using MyCompany.ECommerce.Sales.Pricing.PriceLists;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.SalesChannels;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Pricing;
 
-[DddDomainService]
+[DomainService]
 public class CalculatePrices(
     PriceListRepository priceLists,
     OfferModifiers offerModifiers,

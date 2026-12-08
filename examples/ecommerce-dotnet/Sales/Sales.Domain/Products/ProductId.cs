@@ -1,9 +1,9 @@
 using MyCompany.ECommerce.TechnicalStuff.ValueObjects;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Products;
 
-[DddValueObject]
+[ValueObject]
 public readonly record struct ProductId(Guid Value) : ValueObject<Guid>
 {
     public static ProductId New() => new(Guid.NewGuid());

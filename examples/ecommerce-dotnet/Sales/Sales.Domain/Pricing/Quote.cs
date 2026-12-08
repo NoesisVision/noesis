@@ -1,10 +1,10 @@
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Products;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Pricing;
 
-[DddValueObject]
+[ValueObject]
 public readonly record struct Quote(ProductAmount ProductAmount, Money Price)
 {
     internal Quote Apply<TPriceModifier>(TPriceModifier priceModifier)

@@ -3,16 +3,15 @@ using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.TechnicalStuff;
 using MyCompany.ECommerce.TechnicalStuff.Domain;
 using MyCompany.ECommerce.TechnicalStuff.Application;
-using NoesisVision.Annotations.People;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 
-[DddApplicationService]
+[ApplicationService]
 public class AddToOrderHandler(Order.Repository orders, OrderEventsOutbox eventsOutbox)
     : CommandHandler<AddToOrder, AddedToOrder>
 {
-    [Actor(Actors.WholesaleClient)]
+    [Behavior("Add product to wholesale order")]
     public async Task<AddedToOrder> Handle(AddToOrder command)
     {
             var (orderId, productAmount) = CreateDomainModelFrom(command);

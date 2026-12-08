@@ -1,9 +1,9 @@
 using MyCompany.ECommerce.TechnicalStuff.Domain;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Products;
 
-[DddValueObject]
+[ValueObject]
 public readonly record struct Amount(int Value, AmountUnit Unit)
 {
     public static Amount operator +(Amount x, Amount y)

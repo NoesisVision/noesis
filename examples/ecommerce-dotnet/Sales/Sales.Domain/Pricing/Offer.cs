@@ -3,11 +3,11 @@ using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Pricing.PriceLists;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.TechnicalStuff.Domain;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Pricing;
 
-[DddValueObject]
+[ValueObject]
 public readonly struct Offer : IEquatable<Offer>
 {
     private readonly ImmutableDictionary<ProductUnit, Quote> _items;

@@ -7,18 +7,17 @@ using MyCompany.ECommerce.Sales.SalesChannels;
 using MyCompany.ECommerce.TechnicalStuff;
 using MyCompany.ECommerce.TechnicalStuff.Domain;
 using MyCompany.ECommerce.TechnicalStuff.Application;
-using NoesisVision.Annotations.People;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 
-[DddApplicationService]
+[ApplicationService]
 public class GetOfferHandler(
     Order.Repository orders,
     CalculatePrices calculatePrices)
-    : CommandHandler<GetOffer, OfferCalculated>
+    : QueryHandler<GetOffer, OfferCalculated>
 {
-    [Actor(Actors.WholesaleClient)]
+    [Behavior("Calculate offer")]
     public async Task<OfferCalculated> Handle(GetOffer command)
     {
             var (orderId, currency) = CreateDomainModelFrom(command);

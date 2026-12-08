@@ -3,12 +3,11 @@ using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.SalesChannels;
 using MyCompany.ECommerce.TechnicalStuff.Domain;
 using MyCompany.ECommerce.TechnicalStuff.Application;
-using NoesisVision.Annotations.People;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 
-[DddApplicationService]
+[ApplicationService]
 public class CreateOrderHandler(
     Order.Repository orders,
     OrderEventsOutbox eventsOutbox,
@@ -16,8 +15,7 @@ public class CreateOrderHandler(
     : CommandHandler<CreateOrder, OrderCreated>
 {
     private readonly Order.Factory _orderFactory = orderFactory;
-
-    [Actor(Actors.WholesaleClient)]
+    [Behavior("Create wholesale order")]
     public async Task<OrderCreated> Handle(CreateOrder command)
     {
         var clientId = command.ClientId;

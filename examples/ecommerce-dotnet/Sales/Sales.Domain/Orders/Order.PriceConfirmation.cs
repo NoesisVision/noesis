@@ -1,11 +1,11 @@
 using MyCompany.ECommerce.Sales.Commons;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
 public partial class Order
 {
-    [DddValueObject]
+    [ValueObject]
     public readonly union PriceConfirmation(TemporaryConfirmation, FinalConfirmation)
     {
         public PriceAgreement AgreementFor(Money price) => this switch
@@ -15,9 +15,9 @@ public partial class Order
         };
     }
 
-    [DddValueObject]
+    [ValueObject]
     public record TemporaryConfirmation(DateTime ExpiresOn);
 
-    [DddValueObject]
+    [ValueObject]
     public record FinalConfirmation;
 }

@@ -7,15 +7,14 @@ using MyCompany.ECommerce.Sales.SalesChannels;
 using MyCompany.ECommerce.TechnicalStuff;
 using MyCompany.ECommerce.TechnicalStuff.Domain;
 using MyCompany.ECommerce.TechnicalStuff.Application;
-using NoesisVision.Annotations.People;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 
-[DddApplicationService]
+[ApplicationService]
 public class PriceCartHandler(CalculatePrices calculatePrices) : CommandHandler<PriceCart, CartPriced>
 {
-    [Actor(Actors.RetailClient)]
+    [Behavior("Price cart")]
     public async Task<CartPriced> Handle(PriceCart command)
     {
             var (clientId, currency, productAmounts) = CreateDomainModelFrom(command);

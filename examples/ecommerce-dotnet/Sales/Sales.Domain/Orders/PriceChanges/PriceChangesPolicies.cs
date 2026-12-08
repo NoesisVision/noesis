@@ -1,9 +1,9 @@
 using MyCompany.ECommerce.Sales.Clients;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Orders.PriceChanges;
 
-[DddFactory]
+[Factory]
 public class PriceChangesPolicies(
     AllowAnyPriceChanges allowAny,
     AllowPriceChangesIfTotalPriceIsLower allowIfTotalPriceIsLower,

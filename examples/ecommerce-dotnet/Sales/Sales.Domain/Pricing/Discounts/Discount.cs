@@ -1,9 +1,9 @@
 using MyCompany.ECommerce.Sales.Commons;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Pricing.Discounts;
 
-[DddValueObject]
+[ValueObject]
 public readonly union Discount(PercentageDiscount, ValueDiscount) : PriceModifier
 {
     public Money ApplyOn(Money price) => this switch

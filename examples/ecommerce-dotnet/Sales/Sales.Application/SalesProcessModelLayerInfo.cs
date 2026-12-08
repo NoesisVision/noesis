@@ -1,9 +1,7 @@
 using System.Reflection;
-using NoesisVision.Annotations.Domain;
-using NoesisVision.Annotations.Technology.CleanArchitecture;
+using NoesisVision.Annotations.Logical;
 
-[assembly: UseCasesLayer]
-[assembly: DomainModel]
+[assembly: Layer("Application")]
 
 namespace MyCompany.ECommerce.Sales;
 

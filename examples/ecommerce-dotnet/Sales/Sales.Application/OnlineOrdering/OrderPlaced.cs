@@ -1,4 +1,4 @@
-using NoesisVision.Annotations.Domain;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 

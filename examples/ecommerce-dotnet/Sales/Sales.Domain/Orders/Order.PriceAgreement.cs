@@ -1,11 +1,11 @@
 using MyCompany.ECommerce.Sales.Commons;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
 public partial class Order
 {
-    [DddValueObject]
+    [ValueObject]
     public readonly union PriceAgreement(NoAgreement, TemporaryAgreement, FinalAgreement)
     {
         public bool CanChangePrice() => this switch
@@ -23,12 +23,12 @@ public partial class Order
         };
     }
 
-    [DddValueObject]
+    [ValueObject]
     public record NoAgreement;
 
-    [DddValueObject]
+    [ValueObject]
     public record TemporaryAgreement(Money Price, DateTime ExpiresOn);
 
-    [DddValueObject]
+    [ValueObject]
     public record FinalAgreement(Money Price);
 }

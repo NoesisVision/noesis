@@ -1,11 +1,9 @@
 using System.Collections.Immutable;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.TechnicalStuff.Application;
-using NoesisVision.Annotations.Domain;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
-
-[PublicContract]
 [Command]
 public readonly record struct PlaceOrder(
     Guid ClientId,

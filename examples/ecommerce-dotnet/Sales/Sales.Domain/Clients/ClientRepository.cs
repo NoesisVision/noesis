@@ -1,8 +1,8 @@
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Clients;
 
-[DddRepository]
+[Repository]
 public interface ClientRepository
 {
     Task<ClientStatus> GetStatusFor(ClientId clientId);

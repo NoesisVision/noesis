@@ -1,9 +1,9 @@
 using MyCompany.ECommerce.Sales.Products;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Pricing.Discounts;
 
-[DddValueObject]
+[ValueObject]
 public readonly record struct ProductDiscount(ProductUnit ProductUnit, Discount Discount)
 {
     public override string ToString() => $"{Discount} for {ProductUnit}";

@@ -3,9 +3,12 @@ using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Pricing.PriceLists;
 using MyCompany.ECommerce.Sales.Products;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Adapters.Pricing;
 
+[OutAdapter]
+[ConnectsTo("SalesDB")]
 public class SqlPriceListRepository : PriceListRepository
 {
     public Task<Money> GetBasePriceFor(ClientId clientId, ProductAmount productAmount) =>

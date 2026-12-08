@@ -1,15 +1,17 @@
 using MyCompany.ECommerce.Sales.OnlineOrdering;
 using MyCompany.ECommerce.TechnicalStuff.Application;
-using NoesisVision.Annotations.Domain.DDD;
 
 namespace MyCompany.ECommerce.Sales.Fulfillment;
 
 using OnlineOrderPlaced = OrderPlaced;
 using WholesaleOrderPlaced = WholesaleOrdering.OrderPlaced;
+using NoesisVision.Annotations.Logical;
+using NoesisVision.Annotations;
 
-[DddApplicationService]
+[ApplicationService]
 public class OrderPlacedHandler : DomainEventHandler<OnlineOrderPlaced>, DomainEventHandler<WholesaleOrderPlaced>
 {
+    [ExcludeFromScan]
     public Task Handle(Message message) => message switch
     {
         OnlineOrderPlaced onlineOrderPlaced => Handle(onlineOrderPlaced),
@@ -17,11 +19,13 @@ public class OrderPlacedHandler : DomainEventHandler<OnlineOrderPlaced>, DomainE
         _ => throw new ArgumentOutOfRangeException(nameof(message), message, null)
     };
 
+    [Behavior("Fulfill online order")]
     public Task Handle(OnlineOrderPlaced domainEvent)
     {
         throw new NotImplementedException();
     }
 
+    [Behavior("Fulfill wholesale order")]
     public Task Handle(WholesaleOrderPlaced domainEvent)
     {
         throw new NotImplementedException();

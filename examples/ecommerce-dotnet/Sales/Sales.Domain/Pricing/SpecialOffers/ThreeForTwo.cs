@@ -1,8 +1,8 @@
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Pricing.SpecialOffers;
 
-[DddDomainService]
+[DomainService]
 public class ThreeForTwo : SpecialOffer
 {
     public static ThreeForTwo Or(OfferModifier fallbackModifier) => new(fallbackModifier);

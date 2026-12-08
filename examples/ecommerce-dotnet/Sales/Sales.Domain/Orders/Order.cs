@@ -4,15 +4,15 @@ using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.TechnicalStuff;
 using MyCompany.ECommerce.TechnicalStuff.Domain;
-using NoesisVision.Annotations;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
-[DddAggregate]
-[ShortDescription("*An order is a request for products.* It is placed by a customer and contains " +
-                  "a list of products with their amounts. The order is placed when the customer " +
-                  "confirms the prices of the products.")]
+[Aggregate]
+[Tag(Tag.CoreConcept)]
+[Definition("*An order is a request for products.* It is placed by a customer and contains " +
+            "a list of products with their amounts. The order is placed when the customer " +
+            "confirms the prices of the products.")]
 public partial class Order : IEquatable<Order>
 {
     public OrderId Id => _data.Id;

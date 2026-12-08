@@ -1,10 +1,10 @@
 using System.Collections.Immutable;
 using MyCompany.ECommerce.Sales.Products;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Pricing.Discounts;
 
-[DddDomainService]
+[DomainService]
 public class ClientLevelDiscounts(PercentageDiscount baseDiscountValue, 
     IEnumerable<ProductDiscount> productDiscounts) : OfferModifier, QuoteModifier
 {
