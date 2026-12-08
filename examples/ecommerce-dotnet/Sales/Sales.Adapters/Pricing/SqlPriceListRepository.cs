@@ -1,0 +1,16 @@
+using System.Collections.Immutable;
+using MyCompany.ECommerce.Sales.Clients;
+using MyCompany.ECommerce.Sales.Commons;
+using MyCompany.ECommerce.Sales.Pricing.PriceLists;
+using MyCompany.ECommerce.Sales.Products;
+
+namespace MyCompany.ECommerce.Sales.Adapters.Pricing;
+
+public class SqlPriceListRepository : PriceListRepository
+{
+    public Task<Money> GetBasePriceFor(ClientId clientId, ProductAmount productAmount) =>
+        throw new NotImplementedException();
+
+    public Task<BasePrices> GetBasePricesFor(ClientId clientId, ImmutableArray<ProductAmount> productAmounts) =>
+        throw new NotImplementedException();
+}

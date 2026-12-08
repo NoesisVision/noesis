@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <AssemblyName>MyCompany.ECommerce.Monolith.Startup</AssemblyName>
+    <RootNamespace>MyCompany.ECommerce.Monolith.Startup</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TechnicalStuff\TechnicalStuff.csproj" />
+    <ProjectReference Include="..\Sales\Sales.Domain\Sales.Domain.csproj" />
+    <ProjectReference Include="..\Sales\Sales.Application\Sales.Application.csproj" />
+    <ProjectReference Include="..\Sales\Sales.Adapters\Sales.Adapters.csproj" />
+  </ItemGroup>
+
+</Project>
