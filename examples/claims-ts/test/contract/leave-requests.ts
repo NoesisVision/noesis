@@ -16,7 +16,7 @@ import type { DateRangeInput } from '#backend/core/shared/application/date-range
 import type { RequestStatus } from '#backend/core/requests/domain/leave-request.ts';
 import type { LeaveKind } from '#backend/core/requests/domain/request-draft.ts';
 import type { Outcome } from '#test/dsl/outcome.ts';
-import type { Reaches, Step } from '#test/dsl/process.ts';
+import type { Reaches, Step } from '#test/dsl/steps.ts';
 
 /*
  * What a spec may do to the application and what it may see of it, in the

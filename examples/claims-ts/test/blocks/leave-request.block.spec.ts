@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { expect } from 'bun:test';
 import { PersonIdVO } from '#backend/core/access/domain/person.ts';
 import { DecisionVO } from '#backend/core/requests/domain/decision.ts';
 import { LeavePolicy } from '#backend/core/requests/domain/leave-policy.ts';
@@ -10,7 +10,8 @@ import {
   ConflictError,
   InvalidRequestError,
 } from '#backend/core/shared/domain/errors.ts';
-import { Given, Then, When } from '#test/support/spec-steps.ts';
+import { Given, Then, When } from '#test/dsl/block-steps.ts';
+import { behavior, rule, scenario } from '#test/dsl/spec.ts';
 import { NOW } from '#test/support/world.ts';
 
 const anna = PersonIdVO.of('anna');
@@ -28,9 +29,9 @@ const decided = (outcome: DecisionVO['outcome'], note?: string) => {
   return request;
 };
 
-describe('LeaveRequestAggregate.file', () => {
-  describe('post: a request starts its history with the filing', () => {
-    it('records who filed it and when', () => {
+behavior<typeof LeaveRequestAggregate>('file', () => {
+  rule.post('a request starts its history with the filing', () => {
+    scenario('records who filed it and when', () => {
       const request = When('Anna files a week', filed);
 
       Then('it is submitted, with the filing as its only event', () => {
@@ -43,8 +44,8 @@ describe('LeaveRequestAggregate.file', () => {
     });
   });
 
-  describe('validation: a request is filed only as the policy lets it through', () => {
-    it('refuses a week that overlaps a waiting request', () => {
+  rule.validation('a request is filed only as the policy lets it through', () => {
+    scenario('refuses a week that overlaps a waiting request', () => {
       const others = Given('a week Anna has filed', () => [filed()]);
 
       const again = When('she files an overlapping week', () => () =>
@@ -65,9 +66,9 @@ describe('LeaveRequestAggregate.file', () => {
   });
 });
 
-describe('LeaveRequestAggregate.decide', () => {
-  describe('state_change: only a submitted request is decided', () => {
-    it('moves a submitted request to the outcome', () => {
+behavior<LeaveRequestAggregate>('decide', () => {
+  rule.stateChange('only a submitted request is decided', () => {
+    scenario('moves a submitted request to the outcome', () => {
       const request = Given('a submitted request', filed);
 
       When('it is rejected', () =>
@@ -79,7 +80,7 @@ describe('LeaveRequestAggregate.decide', () => {
       });
     });
 
-    it('refuses a request already rejected', () => {
+    scenario('refuses a request already rejected', () => {
       const request = Given('a rejected request', () => decided('rejected'));
 
       const again = When('it is accepted', () => () =>
@@ -92,8 +93,8 @@ describe('LeaveRequestAggregate.decide', () => {
     });
   });
 
-  describe('validation: sending a request back says what to correct', () => {
-    it('refuses a return without a note', () => {
+  rule.validation('sending a request back says what to correct', () => {
+    scenario('refuses a return without a note', () => {
       const returned = When('a request is returned with no note', () => () =>
         DecisionVO.of('returned'),
       );
@@ -103,7 +104,7 @@ describe('LeaveRequestAggregate.decide', () => {
       });
     });
 
-    it('keeps the note with the return', () => {
+    scenario('keeps the note with the return', () => {
       const request = Given('a submitted request', filed);
 
       When('it is returned with a note', () =>
@@ -121,9 +122,9 @@ describe('LeaveRequestAggregate.decide', () => {
   });
 });
 
-describe('LeaveRequestAggregate.resubmit', () => {
-  describe('state_change: a returned request is submitted again with its new days', () => {
-    it('replaces the days and their count', () => {
+behavior<LeaveRequestAggregate>('resubmit', () => {
+  rule.stateChange('a returned request is submitted again with its new days', () => {
+    scenario('replaces the days and their count', () => {
       const request = Given('a returned request', () =>
         decided('returned', 'Pick another week'),
       );
@@ -143,9 +144,9 @@ describe('LeaveRequestAggregate.resubmit', () => {
   });
 });
 
-describe('LeaveRequestAggregate.withdraw', () => {
-  describe('state_change: a request not yet settled is withdrawn', () => {
-    it('withdraws a returned request', () => {
+behavior<LeaveRequestAggregate>('withdraw', () => {
+  rule.stateChange('a request not yet settled is withdrawn', () => {
+    scenario('withdraws a returned request', () => {
       const request = Given('a returned request', () =>
         decided('returned', 'Pick another week'),
       );
@@ -157,7 +158,7 @@ describe('LeaveRequestAggregate.withdraw', () => {
       });
     });
 
-    it('refuses an accepted request', () => {
+    scenario('refuses an accepted request', () => {
       const request = Given('an accepted request', () => decided('accepted'));
 
       const withdrawn = When('it is withdrawn', () => () => request.withdraw(at));
@@ -169,9 +170,9 @@ describe('LeaveRequestAggregate.withdraw', () => {
   });
 });
 
-describe('LeaveRequestAggregate.takeOnDemand', () => {
-  describe('post: leave on demand is granted as it is taken', () => {
-    it('is accepted with the taking as its only event', () => {
+behavior<typeof LeaveRequestAggregate>('takeOnDemand', () => {
+  rule.post('leave on demand is granted as it is taken', () => {
+    scenario('is accepted with the taking as its only event', () => {
       const request = When('Anna takes today on demand', () =>
         LeaveRequestAggregate.takeOnDemand(
           RequestIdVO.mint(),
@@ -195,9 +196,9 @@ describe('LeaveRequestAggregate.takeOnDemand', () => {
   });
 });
 
-describe('LeaveRequestAggregate.cancel', () => {
-  describe('state_change: only granted leave is cancelled', () => {
-    it('cancels an accepted request', () => {
+behavior<LeaveRequestAggregate>('cancel', () => {
+  rule.stateChange('only granted leave is cancelled', () => {
+    scenario('cancels an accepted request', () => {
       const request = Given('an accepted request', () => decided('accepted'));
 
       When('it is cancelled a week before it begins', () => request.cancel(at));
@@ -208,7 +209,7 @@ describe('LeaveRequestAggregate.cancel', () => {
       });
     });
 
-    it('refuses a request still waiting', () => {
+    scenario('refuses a request still waiting', () => {
       const request = Given('a submitted request', filed);
 
       const cancelled = When('it is cancelled', () => () => request.cancel(at));
@@ -219,8 +220,8 @@ describe('LeaveRequestAggregate.cancel', () => {
     });
   });
 
-  describe('validation: leave is cancelled before its first day', () => {
-    it('refuses on the day the leave begins', () => {
+  rule.validation('leave is cancelled before its first day', () => {
+    scenario('refuses on the day the leave begins', () => {
       const request = Given('an accepted week from 9 March', () => decided('accepted'));
 
       const cancelled = When('it is cancelled on 9 March', () => () =>

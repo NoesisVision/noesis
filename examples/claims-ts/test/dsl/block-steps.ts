@@ -1,6 +1,8 @@
 /*
- * The three steps a spec is told in. Each takes what the step says and the
- * code that carries it out, and answers what that code answers.
+ * The three steps a block spec is told in. A block is exercised by calling
+ * it, with nobody acting in a role, so each step takes what it says and the
+ * code that carries it out, and answers what that code answers. A step spec
+ * and a process spec are told in steps that are values (`steps.ts`).
  */
 
 export function Given<Result>(_state: string, arrange: () => Result): Result {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { expect } from 'bun:test';
 import { InMemoryRequestsRepository } from '#backend/adapters/out/memory/in-memory-requests.ts';
 import { PersonIdVO } from '#backend/core/access/domain/person.ts';
 import { LeavePolicy } from '#backend/core/requests/domain/leave-policy.ts';
@@ -7,7 +7,8 @@ import { DateRangeVO } from '#backend/core/shared/domain/date-range.ts';
 import { RequestDraftVO } from '#backend/core/requests/domain/request-draft.ts';
 import { RequestIdVO } from '#backend/core/requests/domain/request-id.ts';
 import { NotFoundError } from '#backend/core/shared/domain/errors.ts';
-import { Given, Then, When } from '#test/support/spec-steps.ts';
+import { Given, Then, When } from '#test/dsl/block-steps.ts';
+import { behavior, rule, scenario } from '#test/dsl/spec.ts';
 import { NOW } from '#test/support/world.ts';
 
 const at = new Date(NOW);
@@ -15,9 +16,9 @@ const week = new RequestDraftVO(DateRangeVO.of('2026-03-09', '2026-03-13'));
 const aRequest = () =>
   LeaveRequestAggregate.file(RequestIdVO.mint(), PersonIdVO.of('anna'), week, [], new LeavePolicy(), at);
 
-describe('InMemoryRequestsRepository.save', () => {
-  describe('post: what is stored is a copy', () => {
-    it('keeps the request as it was saved', async () => {
+behavior<InMemoryRequestsRepository>('save', () => {
+  rule.post('what is stored is a copy', () => {
+    scenario('keeps the request as it was saved', async () => {
       const { requestsRepo, request } = await Given('a saved request', async () => {
         const requestsRepo = new InMemoryRequestsRepository();
         const request = aRequest();
@@ -36,8 +37,8 @@ describe('InMemoryRequestsRepository.save', () => {
     });
   });
 
-  describe('state_change: a request saved again replaces the one before', () => {
-    it('keeps one request per id', async () => {
+  rule.stateChange('a request saved again replaces the one before', () => {
+    scenario('keeps one request per id', async () => {
       const { requestsRepo, request } = await Given('a saved request', async () => {
         const requestsRepo = new InMemoryRequestsRepository();
         const request = aRequest();
@@ -58,9 +59,9 @@ describe('InMemoryRequestsRepository.save', () => {
   });
 });
 
-describe('InMemoryRequestsRepository.getOwn', () => {
-  describe('validation: someone else\'s request is as missing as one not there', () => {
-    it('finds the employee\'s own request', async () => {
+behavior<InMemoryRequestsRepository>('getOwn', () => {
+  rule.validation('someone else\'s request is as missing as one not there', () => {
+    scenario('finds the employee\'s own request', async () => {
       const { requestsRepo, request } = await Given('a request Anna saved', async () => {
         const requestsRepo = new InMemoryRequestsRepository();
         const request = aRequest();
@@ -77,7 +78,7 @@ describe('InMemoryRequestsRepository.getOwn', () => {
       });
     });
 
-    it('does not find it for anyone else', async () => {
+    scenario('does not find it for anyone else', async () => {
       const { requestsRepo, request } = await Given('a request Anna saved', async () => {
         const requestsRepo = new InMemoryRequestsRepository();
         const request = aRequest();

@@ -1,14 +1,8 @@
 import { afterEach, beforeEach, expect } from 'bun:test';
 import type { Actor } from '#test/contract/actors.ts';
 import { done, only, refused } from '#test/dsl/outcome.ts';
-import {
-  Given,
-  Then,
-  When,
-  manualProcess,
-  path,
-  refusal,
-} from '#test/dsl/process.ts';
+import { manualProcess, path, refusal } from '#test/dsl/process.ts';
+import { Given, Then, When } from '#test/dsl/steps.ts';
 import type { LeaveRequestsDriver } from '#test/drivers/driver.ts';
 import { openLeaveRequests } from '#test/drivers/open.ts';
 import {

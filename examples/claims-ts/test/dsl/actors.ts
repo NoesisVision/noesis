@@ -1,4 +1,4 @@
-import { Step } from './process.ts';
+import { Step } from './steps.ts';
 
 /*
  * Someone in a process spec, in the role they play: `anna.do.file(period)`,

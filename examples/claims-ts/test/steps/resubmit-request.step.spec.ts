@@ -1,35 +1,46 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, expect } from 'bun:test';
+import type { Actor } from '#test/contract/actors.ts';
+import type { Commands } from '#test/contract/leave-requests.ts';
 import { done, refused } from '#test/dsl/outcome.ts';
+import { behavior, rule, scenario } from '#test/dsl/spec.ts';
+import { Given, Then, When } from '#test/dsl/steps.ts';
 import type { LeaveRequestsDriver } from '#test/drivers/driver.ts';
 import { openLeaveRequests } from '#test/drivers/open.ts';
 import { A_WEEKEND, NEXT_WEEK, OVER_A_WEEKEND } from '#test/support/days.ts';
-import { Given, Then, When } from '#test/support/spec-steps.ts';
-import { anna, marta } from '#test/support/world.ts';
+import { cast } from '#test/support/world.ts';
 
 let app: LeaveRequestsDriver;
+let anna: Actor<'Employee'>;
+let marta: Actor<'Employer'>;
 beforeEach(() => {
   app = openLeaveRequests();
+  ({ anna, marta } = cast(app));
 });
 afterEach(() => app.close());
 
-const waiting = async () => done(await app.file(anna, NEXT_WEEK));
-
-const sentBack = async () => {
-  const filed = await waiting();
-  await app.decide(marta, filed.id, {
-    outcome: 'returned',
-    note: 'The audit is that week',
-  });
+/** A leg: how things stand before most of the scenarios begin, told once. */
+async function annaHasAWeekSentBack() {
+  const filed = done(
+    await Given('a week Anna has filed', anna.do.file(NEXT_WEEK)),
+  );
+  await Given(
+    "Marta's sending it back",
+    marta.do.decide(filed.id, {
+      outcome: 'returned',
+      note: 'The audit is that week',
+    }),
+  );
   return filed;
-};
+}
 
-describe('ResubmitRequestHandler.handle', () => {
-  describe('state_change: a corrected request waits for the employer again', () => {
-    it('sends it again with other days', async () => {
-      const request = await Given('a week Marta has sent back', sentBack);
+behavior<Commands>('resubmit', () => {
+  rule.stateChange('a corrected request waits for the employer again', () => {
+    scenario('sends it again with other days', async () => {
+      const request = await annaHasAWeekSentBack();
 
-      const again = await When('Anna sends it again for other days', () =>
-        app.resubmit(anna, request.id, OVER_A_WEEKEND),
+      const again = await When(
+        'Anna sends it again for other days',
+        anna.do.resubmit(request.id, OVER_A_WEEKEND),
       );
 
       Then('it is submitted for the new days, counted anew', () => {
@@ -44,12 +55,13 @@ describe('ResubmitRequestHandler.handle', () => {
     });
   });
 
-  describe('validation: corrected days meet the rules of filing', () => {
-    it('refuses a weekend', async () => {
-      const request = await Given('a week Marta has sent back', sentBack);
+  rule.validation('corrected days meet the rules of filing', () => {
+    scenario('refuses a weekend', async () => {
+      const request = await annaHasAWeekSentBack();
 
-      const again = await When('Anna sends it again for a weekend', () =>
-        app.resubmit(anna, request.id, A_WEEKEND),
+      const again = await When(
+        'Anna sends it again for a weekend',
+        anna.do.resubmit(request.id, A_WEEKEND),
       );
 
       Then('it is refused for holding no working day', () => {
@@ -58,12 +70,15 @@ describe('ResubmitRequestHandler.handle', () => {
     });
   });
 
-  describe('coordination: only a request sent back is sent again', () => {
-    it('refuses to send a waiting request again', async () => {
-      const request = await Given('a week Anna has filed', waiting);
+  rule.coordination('only a request sent back is sent again', () => {
+    scenario('refuses to send a waiting request again', async () => {
+      const request = done(
+        await Given('a week Anna has filed', anna.do.file(NEXT_WEEK)),
+      );
 
-      const again = await When('she sends it again before any answer', () =>
-        app.resubmit(anna, request.id, OVER_A_WEEKEND),
+      const again = await When(
+        'she sends it again before any answer',
+        anna.do.resubmit(request.id, OVER_A_WEEKEND),
       );
 
       Then('it is refused', () => {

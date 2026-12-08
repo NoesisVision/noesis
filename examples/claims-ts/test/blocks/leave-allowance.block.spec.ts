@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { expect } from 'bun:test';
 import { PersonIdVO } from '#backend/core/access/domain/person.ts';
 import { DecisionVO } from '#backend/core/requests/domain/decision.ts';
 import { LeaveAllowanceVO } from '#backend/core/requests/domain/leave-allowance.ts';
@@ -7,7 +7,8 @@ import { LeaveRequestAggregate } from '#backend/core/requests/domain/leave-reque
 import { DateRangeVO } from '#backend/core/shared/domain/date-range.ts';
 import { RequestDraftVO } from '#backend/core/requests/domain/request-draft.ts';
 import { RequestIdVO } from '#backend/core/requests/domain/request-id.ts';
-import { Given, Then, When } from '#test/support/spec-steps.ts';
+import { Given, Then, When } from '#test/dsl/block-steps.ts';
+import { behavior, rule, scenario } from '#test/dsl/spec.ts';
 import { NOW } from '#test/support/world.ts';
 
 const anna = PersonIdVO.of('anna');
@@ -50,9 +51,9 @@ const decidedWeekIn = (
   return request;
 };
 
-describe('LeaveAllowanceVO.of', () => {
-  describe('configuration: a year grants 26 days', () => {
-    it('grants 26 days with no request', () => {
+behavior<typeof LeaveAllowanceVO>('of', () => {
+  rule.configuration('a year grants 26 days', () => {
+    scenario('grants 26 days with no request', () => {
       const allowance = When('the allowance of 2026 is worked out with no request', () =>
         LeaveAllowanceVO.of(2026, []),
       );
@@ -69,8 +70,8 @@ describe('LeaveAllowanceVO.of', () => {
     });
   });
 
-  describe('computation: only requests that hold their days take them', () => {
-    it('counts a waiting and an accepted request, not a rejected one', () => {
+  rule.computation('only requests that hold their days take them', () => {
+    scenario('counts a waiting and an accepted request, not a rejected one', () => {
       const requests = Given('a waiting, an accepted and a rejected week of 2026', () => [
         weekIn(2026),
         decidedWeekIn(2026, 'accepted'),
@@ -87,8 +88,8 @@ describe('LeaveAllowanceVO.of', () => {
     });
   });
 
-  describe('computation: a year counts its own days alone', () => {
-    it('leaves out a request of another year', () => {
+  rule.computation('a year counts its own days alone', () => {
+    scenario('leaves out a request of another year', () => {
       const requests = Given('a week of 2026 and a week of 2027', () => [
         weekIn(2026),
         weekIn(2027),
@@ -104,8 +105,8 @@ describe('LeaveAllowanceVO.of', () => {
     });
   });
 
-  describe('computation: days on demand come off the year and off a limit of their own', () => {
-    it('counts a planned week against the year alone, and days on demand against both', () => {
+  rule.computation('days on demand come off the year and off a limit of their own', () => {
+    scenario('counts a planned week against the year alone, and days on demand against both', () => {
       const requests = Given('a planned week and two days taken on demand in 2026', () => [
         weekIn(2026),
         twoDaysOnDemand(),

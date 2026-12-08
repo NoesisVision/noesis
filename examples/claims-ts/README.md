@@ -96,15 +96,21 @@ Three kinds of test, told apart by their file names.
 | step     | `test/steps/*.step.spec.ts`   | one interaction with one handler                                  |
 | process  | `test/processes/*.process.spec.ts` | several interactions someone makes in an order they choose   |
 
-A block or a step spec says the behavior, the rule and the rule's kind with
-its suites, and tags nothing:
+No spec calls `describe` or `it`, and none carries a tag: all three kinds
+are told in the DSL of `test/dsl`.
+
+A block or a step spec says the behavior, the rule and the scenario by
+name (`test/dsl/spec.ts`), and nothing the scanner needs is in a title. The
+behavior is a member of a type, the rule's kind the member of `rule` it is
+told with:
 
 ```ts
-describe('FileRequestHandler.handle', () => {
-  describe('validation: a request stays within the yearly allowance', () => {
-    it('refuses more days than are left', async () => {
-      const filed = await When('Anna files the whole of April and May', () =>
-        app.file(anna, TWO_MONTHS),
+behavior<Commands>('file', () => {
+  rule.validation('a request stays within the yearly allowance', () => {
+    scenario('refuses more days than are left', async () => {
+      const filed = await When(
+        'Anna files the whole of April and May',
+        anna.do.file(TWO_MONTHS),
       );
 
       Then('it is refused for exceeding what she has left', () => {
@@ -115,10 +121,35 @@ describe('FileRequestHandler.handle', () => {
 });
 ```
 
-A process spec tags nothing either. It is told in the DSL of `test/dsl`,
-over the contract of `test/contract`: a process holds paths, each one way
-through it, and each `When` is one step, made by the person who calls it in
-their role:
+How the three are told:
+
+- **The behavior is `member` of the type named.** `behavior<Owner>('member',
+  …)` compiles only for a member of `Owner` that can be called, and only
+  with `Owner` named. A step spec names a member of the contract, whose
+  type says which block it reaches (`behavior<Commands>('file', …)`, and
+  `Reaches<FileRequestHandler, …>` on `Commands.file`). A block spec names
+  the block: `behavior<LeaveRequestAggregate>('decide', …)`, the class
+  itself for a static member (`behavior<typeof LeaveRequestAggregate>('file',
+  …)`), and a module for a function of it (`behavior<typeof api>('createApi',
+  …)`, after `import type * as api`).
+- **A rule is told by its kind**: `rule.validation`, `rule.stateChange`,
+  `rule.post`, `rule.computation`, `rule.coordination` or
+  `rule.configuration`, the six kinds of the system model. Each is a
+  `Rule<Kind>`, where the scanner reads the kind; the runner still prints
+  it (`file > validation: a request stays within the yearly allowance`).
+- **A scenario stands in a rule, a rule in a behavior**: `rule` outside a
+  `behavior`, or `scenario` outside a `rule`, throws as the file is read.
+- **A step spec's steps are a process spec's** (`test/dsl/steps.ts`): a
+  `Given` or a `When` takes a `Step`, one interaction by one person, as
+  below. Its `When` is the behavior it stands in: a scenario of `file`
+  whose `When` takes another member fails, so what is not the behavior is a
+  `Given` before it or a check inside a `Then`.
+- **A block spec's steps take a function** (`test/dsl/block-steps.ts`): a
+  block is exercised by calling it, and nobody acts in a role.
+
+A process spec is told over the contract of `test/contract`: a process
+holds paths, each one way through it, and each `When` is one step, made by
+the person who calls it in their role:
 
 ```ts
 /** An employee takes days off, and the employer has the last word. */
@@ -159,11 +190,14 @@ The processes, a spec file each but the first two:
 | `Cancel granted leave`        | `cancel-leave.process.spec.ts`     | `give the days back`, `take other days instead`, `find it too late to cancel`                                 | `the employer cancels granted leave`                                     |
 | `Take leave on demand`        | `leave-on-demand.process.spec.ts`  | `take today off`, `need more days than a year gives on demand`                                                | `the employer takes leave on demand`                                     |
 
-What a process spec is told with and what it is told about are apart:
+What a spec is told with and what it is told about are apart:
 
 | Path                              | What it is                                                                                         | Knows of leave requests |
 | --------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------- |
-| `test/dsl/process.ts`             | `manualProcess`, `path`, `refusal`; `Step`; `Given`, `When`, `Then`; `Reaches`                     | nothing                 |
+| `test/dsl/spec.ts`                | `behavior`, `rule` and its six kinds (`Rule`, `RuleKind`), `scenario`                              | nothing                 |
+| `test/dsl/process.ts`             | `manualProcess`, `path`, `refusal`                                                                 | nothing                 |
+| `test/dsl/steps.ts`               | `Step`; `Given`, `When`, `Then` over steps; `Reaches`                                              | nothing                 |
+| `test/dsl/block-steps.ts`         | `Given`, `When`, `Then` over functions, for a block spec                                           | nothing                 |
 | `test/dsl/actors.ts`              | `Does`, `Gets`, `Cannot` and the `Actor` made of them, over any commands, queries and roles        | nothing                 |
 | `test/dsl/outcome.ts`             | `Outcome`, `done`, `refused`, `only`                                                               | nothing                 |
 | `test/contract/leave-requests.ts` | the interactions (`LeaveRequests`, `Commands`, `Queries`), their views, and `ROLES`                | everything              |
@@ -177,12 +211,14 @@ she does is under `do`, what she sees under `get`, and what the application
 does not let an employee do under `cannot`. The scanner reads the actor of
 a step from that type, and the step and its behavior from the member called
 (below). The tags it needs stand on the DSL's declarations, once:
-`@noesis suite process`, `@noesis test path`, `@noesis test refusal`,
-`@noesis invokes` on `Reaches` and `@noesis actingAs` on `Does`, `Gets` and
-`Cannot`.
+`@noesis suite behavior`, `@noesis suite rule` on `Rule`, `@noesis test
+scenario`, `@noesis suite process`, `@noesis test path`, `@noesis test
+refusal`, `@noesis invokes` on `Reaches` and `@noesis actingAs` on `Does`,
+`Gets` and `Cannot`.
 
 How a path is told, each point after the Screenplay pattern's way of
-writing what an actor does:
+writing what an actor does. A scenario of a step spec is told the same
+way, in the same steps:
 
 - **A step is a value.** `anna.do.file(period)` makes a `Step` and takes
   nothing yet; it is taken when it is awaited. `Given` and `When` of the
@@ -204,9 +240,11 @@ writing what an actor does:
   filed. Where a path does not show her looking, the id is Anna's.
 - **A leg is told once.** `annaFilesAWeekInJuly()` is a function of the
   spec's file that holds a step; two paths start with it, and the scanner
-  reads its steps in place of the call.
-- **A path that fails says how far it got**, each step with its role and
-  the member it called:
+  reads its steps in place of the call. A step spec has legs too:
+  `annaHasAGrantedWeek()` of `cancel-request.step.spec.ts` is the two
+  `Given`s most of its scenarios begin with.
+- **A path or a scenario that fails says how far it got**, each step with
+  its role and the member it called:
 
   ```
   error: Expected it to go through, but it was refused
@@ -218,11 +256,11 @@ writing what an actor does:
 
 **The spec says what, a driver says how.** Step and process specs are
 written against one contract, `test/contract/leave-requests.ts`, in the words of
-the domain. A step spec calls `LeaveRequests` as someone:
-`app.file(anna, period)`. A process spec calls the same interactions by
-someone, through `Commands` and `Queries`, each of which names the step in
-its first sentence and the behavior it reaches in its type, once, for every
-spec and every layer:
+the domain. Both make an interaction by someone, `anna.do.file(period)`,
+through `Commands` and `Queries`, each of which names the step in its first
+sentence and the behavior it reaches in its type, once, for every spec and
+every layer. A driver carries the same interactions out as `LeaveRequests`,
+each made as someone (`app.file(anna, period)`), which no spec calls:
 
 ```ts
 export interface Commands {
@@ -306,9 +344,20 @@ Cases the parser and the builder have to meet, each small:
   `Reaches<FileRequestHandler, …>`), both read through a `Pick` or an
   `Omit` of the contract, the tagged aliases declared in a DSL that is
   generic over the contract, the actor their first argument;
-- wrappers of `describe` and `it` that tags make a suite and a test;
+- wrappers of `describe` and `it` that tags make a suite and a test, one of
+  them no function but a member of an object, typed by a tagged alias
+  whose argument is the rule's kind (`rule.validation`, a
+  `Rule<'validation'>`);
+- a behavior named by a type argument and a member of it: a member of the
+  contract that reaches a block (`behavior<Commands>('file', …)`), an
+  instance method, a static one named on `typeof` the class, and a function
+  of a module named on `typeof` its namespace import;
+- three behaviors in one spec file (`read-requests.step.spec.ts`), and two
+  blocks in one (`principal.block.spec.ts`);
 - a step handed to `When` as a call, a `Given` that is a step of a path, a
   refusal whose step is typed by `Cannot`, and a leg two paths call;
-- steps whose text is always a literal, a `Then` body that calls the
-  contract, which is no step of a process, and the `Given` and `Then`
-  bodies of the step specs, which call it too.
+- scenarios whose steps are values, a scenario's `When` typed by `Cannot`
+  (`marta.cannot.file(…)`), a scenario that begins with a leg, and block
+  specs whose steps take functions;
+- steps whose text is always a literal, and a `Then` body that calls the
+  contract, which is no step of a process or of a scenario.

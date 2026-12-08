@@ -1,26 +1,37 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, expect } from 'bun:test';
+import type { Actor } from '#test/contract/actors.ts';
+import type { Commands } from '#test/contract/leave-requests.ts';
 import { done, refused } from '#test/dsl/outcome.ts';
+import { behavior, rule, scenario } from '#test/dsl/spec.ts';
+import { Given, Then, When } from '#test/dsl/steps.ts';
 import type { LeaveRequestsDriver } from '#test/drivers/driver.ts';
 import { openLeaveRequests } from '#test/drivers/open.ts';
 import { NEXT_WEEK } from '#test/support/days.ts';
-import { Given, Then, When } from '#test/support/spec-steps.ts';
-import { anna, marta, piotr } from '#test/support/world.ts';
+import { cast } from '#test/support/world.ts';
 
 let app: LeaveRequestsDriver;
+let anna: Actor<'Employee'>;
+let piotr: Actor<'Employee'>;
+let marta: Actor<'Employer'>;
 beforeEach(() => {
   app = openLeaveRequests();
+  ({ anna, piotr, marta } = cast(app));
 });
 afterEach(() => app.close());
 
-const waiting = async () => done(await app.file(anna, NEXT_WEEK));
+/** A leg: where every scenario begins, told once. */
+async function annaHasFiledAWeek() {
+  return done(await Given('a week Anna has filed', anna.do.file(NEXT_WEEK)));
+}
 
-describe('DecideRequestHandler.handle', () => {
-  describe('state_change: the employer settles a waiting request', () => {
-    it('accepts it', async () => {
-      const request = await Given('a week Anna has filed', waiting);
+behavior<Commands>('decide', () => {
+  rule.stateChange('the employer settles a waiting request', () => {
+    scenario('accepts it', async () => {
+      const request = await annaHasFiledAWeek();
 
-      const decided = await When('Marta accepts it', () =>
-        app.decide(marta, request.id, { outcome: 'accepted' }),
+      const decided = await When(
+        'Marta accepts it',
+        marta.do.decide(request.id, { outcome: 'accepted' }),
       );
 
       Then('it is accepted', () => {
@@ -28,11 +39,12 @@ describe('DecideRequestHandler.handle', () => {
       });
     });
 
-    it('rejects it', async () => {
-      const request = await Given('a week Anna has filed', waiting);
+    scenario('rejects it', async () => {
+      const request = await annaHasFiledAWeek();
 
-      const decided = await When('Marta rejects it', () =>
-        app.decide(marta, request.id, { outcome: 'rejected' }),
+      const decided = await When(
+        'Marta rejects it',
+        marta.do.decide(request.id, { outcome: 'rejected' }),
       );
 
       Then('it is rejected', () => {
@@ -41,12 +53,13 @@ describe('DecideRequestHandler.handle', () => {
     });
   });
 
-  describe('state_change: a request sent back waits for its employee', () => {
-    it('sends it back with what to correct', async () => {
-      const request = await Given('a week Anna has filed', waiting);
+  rule.stateChange('a request sent back waits for its employee', () => {
+    scenario('sends it back with what to correct', async () => {
+      const request = await annaHasFiledAWeek();
 
-      const decided = await When('Marta sends it back, naming the reason', () =>
-        app.decide(marta, request.id, {
+      const decided = await When(
+        'Marta sends it back, naming the reason',
+        marta.do.decide(request.id, {
           outcome: 'returned',
           note: 'The audit is that week',
         }),
@@ -58,12 +71,13 @@ describe('DecideRequestHandler.handle', () => {
     });
   });
 
-  describe('validation: sending a request back says what to correct', () => {
-    it('refuses to send back without a note', async () => {
-      const request = await Given('a week Anna has filed', waiting);
+  rule.validation('sending a request back says what to correct', () => {
+    scenario('refuses to send back without a note', async () => {
+      const request = await annaHasFiledAWeek();
 
-      const decided = await When('Marta sends it back with no note', () =>
-        app.decide(marta, request.id, { outcome: 'returned' }),
+      const decided = await When(
+        'Marta sends it back with no note',
+        marta.do.decide(request.id, { outcome: 'returned' }),
       );
 
       Then('it is refused for the missing note', () => {
@@ -72,12 +86,13 @@ describe('DecideRequestHandler.handle', () => {
     });
   });
 
-  describe('validation: only the employer decides a request', () => {
-    it('refuses another employee', async () => {
-      const request = await Given('a week Anna has filed', waiting);
+  rule.validation('only the employer decides a request', () => {
+    scenario('refuses another employee', async () => {
+      const request = await annaHasFiledAWeek();
 
-      const decided = await When('Piotr, an employee, accepts it', () =>
-        app.decide(piotr, request.id, { outcome: 'accepted' }),
+      const decided = await When(
+        'Piotr, an employee, accepts it',
+        piotr.cannot.decide(request.id, { outcome: 'accepted' }),
       );
 
       Then('it is refused', () => {
@@ -86,16 +101,17 @@ describe('DecideRequestHandler.handle', () => {
     });
   });
 
-  describe('coordination: a request is settled once', () => {
-    it('refuses to decide a request already accepted', async () => {
-      const request = await Given('a week Marta has accepted', async () => {
-        const filed = await waiting();
-        await app.decide(marta, filed.id, { outcome: 'accepted' });
-        return filed;
-      });
+  rule.coordination('a request is settled once', () => {
+    scenario('refuses to decide a request already accepted', async () => {
+      const request = await annaHasFiledAWeek();
+      await Given(
+        "Marta's acceptance of it",
+        marta.do.decide(request.id, { outcome: 'accepted' }),
+      );
 
-      const again = await When('she rejects it afterwards', () =>
-        app.decide(marta, request.id, { outcome: 'rejected' }),
+      const again = await When(
+        'she rejects it afterwards',
+        marta.do.decide(request.id, { outcome: 'rejected' }),
       );
 
       Then('the second decision is refused', () => {
@@ -104,12 +120,13 @@ describe('DecideRequestHandler.handle', () => {
     });
   });
 
-  describe('post: a decision is kept with who made it', () => {
-    it('keeps the acceptance after the filing', async () => {
-      const request = await Given('a week Anna has filed', waiting);
+  rule.post('a decision is kept with who made it', () => {
+    scenario('keeps the acceptance after the filing', async () => {
+      const request = await annaHasFiledAWeek();
 
-      const decided = await When('Marta accepts it', () =>
-        app.decide(marta, request.id, { outcome: 'accepted' }),
+      const decided = await When(
+        'Marta accepts it',
+        marta.do.decide(request.id, { outcome: 'accepted' }),
       );
 
       Then('its history is the filing by Anna, then the acceptance by Marta', () => {

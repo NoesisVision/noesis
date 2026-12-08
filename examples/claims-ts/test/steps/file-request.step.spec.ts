@@ -1,5 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, expect } from 'bun:test';
+import type { Actor } from '#test/contract/actors.ts';
+import type { Commands } from '#test/contract/leave-requests.ts';
 import { done, refused } from '#test/dsl/outcome.ts';
+import { behavior, rule, scenario } from '#test/dsl/spec.ts';
+import { Given, Then, When } from '#test/dsl/steps.ts';
 import type { LeaveRequestsDriver } from '#test/drivers/driver.ts';
 import { openLeaveRequests } from '#test/drivers/open.ts';
 import {
@@ -9,20 +13,23 @@ import {
   OVER_A_WEEKEND,
   TWO_MONTHS,
 } from '#test/support/days.ts';
-import { Given, Then, When } from '#test/support/spec-steps.ts';
-import { anna, marta } from '#test/support/world.ts';
+import { cast } from '#test/support/world.ts';
 
 let app: LeaveRequestsDriver;
+let anna: Actor<'Employee'>;
+let marta: Actor<'Employer'>;
 beforeEach(() => {
   app = openLeaveRequests();
+  ({ anna, marta } = cast(app));
 });
 afterEach(() => app.close());
 
-describe('FileRequestHandler.handle', () => {
-  describe('state_change: a filed request waits for the employer', () => {
-    it('files a working week', async () => {
-      const filed = await When('Anna files Monday to Friday of next week', () =>
-        app.file(anna, NEXT_WEEK),
+behavior<Commands>('file', () => {
+  rule.stateChange('a filed request waits for the employer', () => {
+    scenario('files a working week', async () => {
+      const filed = await When(
+        'Anna files Monday to Friday of next week',
+        anna.do.file(NEXT_WEEK),
       );
 
       Then('it is submitted in her name for those days', () => {
@@ -36,10 +43,11 @@ describe('FileRequestHandler.handle', () => {
     });
   });
 
-  describe('computation: a request counts its working days', () => {
-    it('counts five days in a working week', async () => {
-      const filed = await When('Anna files Monday to Friday', () =>
-        app.file(anna, NEXT_WEEK),
+  rule.computation('a request counts its working days', () => {
+    scenario('counts five days in a working week', async () => {
+      const filed = await When(
+        'Anna files Monday to Friday',
+        anna.do.file(NEXT_WEEK),
       );
 
       Then('it holds five days', () => {
@@ -47,9 +55,10 @@ describe('FileRequestHandler.handle', () => {
       });
     });
 
-    it('leaves out the weekend in the middle', async () => {
-      const filed = await When('Anna files Thursday to the Tuesday after', () =>
-        app.file(anna, OVER_A_WEEKEND),
+    scenario('leaves out the weekend in the middle', async () => {
+      const filed = await When(
+        'Anna files Thursday to the Tuesday after',
+        anna.do.file(OVER_A_WEEKEND),
       );
 
       Then('it holds four days', () => {
@@ -58,20 +67,19 @@ describe('FileRequestHandler.handle', () => {
     });
   });
 
-  describe('validation: the days lie ahead and hold a working day', () => {
-    it('refuses days already past', async () => {
-      const filed = await When('Anna files last week', () =>
-        app.file(anna, LAST_WEEK),
-      );
+  rule.validation('the days lie ahead and hold a working day', () => {
+    scenario('refuses days already past', async () => {
+      const filed = await When('Anna files last week', anna.do.file(LAST_WEEK));
 
       Then('it is refused as past', () => {
         expect(filed).toEqual(refused('period_in_past'));
       });
     });
 
-    it('refuses a weekend', async () => {
-      const filed = await When('Anna files a Saturday and Sunday', () =>
-        app.file(anna, A_WEEKEND),
+    scenario('refuses a weekend', async () => {
+      const filed = await When(
+        'Anna files a Saturday and Sunday',
+        anna.do.file(A_WEEKEND),
       );
 
       Then('it is refused for holding no working day', () => {
@@ -79,9 +87,10 @@ describe('FileRequestHandler.handle', () => {
       });
     });
 
-    it('refuses an end before the start', async () => {
-      const filed = await When('Anna files Friday back to Monday', () =>
-        app.file(anna, { from: NEXT_WEEK.to, to: NEXT_WEEK.from }),
+    scenario('refuses an end before the start', async () => {
+      const filed = await When(
+        'Anna files Friday back to Monday',
+        anna.do.file({ from: NEXT_WEEK.to, to: NEXT_WEEK.from }),
       );
 
       Then('it is refused as reversed', () => {
@@ -90,10 +99,11 @@ describe('FileRequestHandler.handle', () => {
     });
   });
 
-  describe('validation: a request stays within the yearly allowance', () => {
-    it('refuses more days than are left', async () => {
-      const filed = await When('Anna files the whole of April and May', () =>
-        app.file(anna, TWO_MONTHS),
+  rule.validation('a request stays within the yearly allowance', () => {
+    scenario('refuses more days than are left', async () => {
+      const filed = await When(
+        'Anna files the whole of April and May',
+        anna.do.file(TWO_MONTHS),
       );
 
       Then('it is refused for exceeding what she has left', () => {
@@ -102,12 +112,13 @@ describe('FileRequestHandler.handle', () => {
     });
   });
 
-  describe('coordination: two requests of one employee share no day', () => {
-    it('refuses days a waiting request holds', async () => {
-      await Given('a week Anna has filed', () => app.file(anna, NEXT_WEEK));
+  rule.coordination('two requests of one employee share no day', () => {
+    scenario('refuses days a waiting request holds', async () => {
+      await Given('a week Anna has filed', anna.do.file(NEXT_WEEK));
 
-      const again = await When('she files days that run into it', () =>
-        app.file(anna, OVER_A_WEEKEND),
+      const again = await When(
+        'she files days that run into it',
+        anna.do.file(OVER_A_WEEKEND),
       );
 
       Then('the second request is refused', () => {
@@ -116,10 +127,11 @@ describe('FileRequestHandler.handle', () => {
     });
   });
 
-  describe('validation: only an employee files a request', () => {
-    it('refuses the employer', async () => {
-      const filed = await When('Marta, the employer, files a week', () =>
-        app.file(marta, NEXT_WEEK),
+  rule.validation('only an employee files a request', () => {
+    scenario('refuses the employer', async () => {
+      const filed = await When(
+        'Marta, the employer, files a week',
+        marta.cannot.file(NEXT_WEEK),
       );
 
       Then('it is refused', () => {

@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it } from 'bun:test';
-import { Given, Then, When } from '#test/support/spec-steps.ts';
+import { beforeEach, expect } from 'bun:test';
+import type * as api from '#backend/adapters/in/api/api.ts';
+import { Given, Then, When } from '#test/dsl/block-steps.ts';
+import { behavior, rule, scenario } from '#test/dsl/spec.ts';
 import { startWorld } from '#test/support/world.ts';
 
 /*
@@ -24,9 +26,9 @@ const json = (user: string | null, body: unknown): RequestInit => ({
 
 const nextWeek = { period: { from: '2026-03-09', to: '2026-03-13' } };
 
-describe('Leave requests API.createApi', () => {
-  describe('validation: a request says who it comes from', () => {
-    it('answers 401 to a request that names nobody', async () => {
+behavior<typeof api>('createApi', () => {
+  rule.validation('a request says who it comes from', () => {
+    scenario('answers 401 to a request that names nobody', async () => {
       const response = await When('a request is filed with no user', () =>
         app.request('/api/requests', json(null, nextWeek)),
       );
@@ -36,7 +38,7 @@ describe('Leave requests API.createApi', () => {
       });
     });
 
-    it('answers 401 to a name the directory does not have', async () => {
+    scenario('answers 401 to a name the directory does not have', async () => {
       const response = await When('a request is filed as someone unknown', () =>
         app.request('/api/requests', json('nobody', nextWeek)),
       );
@@ -46,7 +48,7 @@ describe('Leave requests API.createApi', () => {
       });
     });
 
-    it('lists who may sign in to anyone', async () => {
+    scenario('lists who may sign in to anyone', async () => {
       const response = await When('the people are asked for with no user', () =>
         app.request('/api/people'),
       );
@@ -58,8 +60,8 @@ describe('Leave requests API.createApi', () => {
     });
   });
 
-  describe('post: a refusal travels as a status of its own', () => {
-    it('answers 422 with the codes of the rules a draft broke', async () => {
+  rule.post('a refusal travels as a status of its own', () => {
+    scenario('answers 422 with the codes of the rules a draft broke', async () => {
       const response = await When('Anna files a weekend', () =>
         app.request(
           '/api/requests',
@@ -76,7 +78,7 @@ describe('Leave requests API.createApi', () => {
       });
     });
 
-    it('answers 403 to an act the role may not do', async () => {
+    scenario('answers 403 to an act the role may not do', async () => {
       const response = await When('Marta, the employer, files a week', () =>
         app.request('/api/requests', json('marta', nextWeek)),
       );
@@ -86,7 +88,7 @@ describe('Leave requests API.createApi', () => {
       });
     });
 
-    it('answers 409 to days another request holds', async () => {
+    scenario('answers 409 to days another request holds', async () => {
       await Given('a week Anna has filed', () =>
         app.request('/api/requests', json('anna', nextWeek)),
       );
@@ -100,7 +102,7 @@ describe('Leave requests API.createApi', () => {
       });
     });
 
-    it('answers 404 to a request that is not there', async () => {
+    scenario('answers 404 to a request that is not there', async () => {
       const response = await When('Marta decides a request nobody filed', () =>
         app.request(
           `/api/requests/${crypto.randomUUID()}/decision`,
@@ -114,8 +116,8 @@ describe('Leave requests API.createApi', () => {
     });
   });
 
-  describe('validation: a body fits its schema', () => {
-    it('answers 400 to a draft with no days', async () => {
+  rule.validation('a body fits its schema', () => {
+    scenario('answers 400 to a draft with no days', async () => {
       const response = await When('Anna files a body with no period', () =>
         app.request('/api/requests', json('anna', {})),
       );
