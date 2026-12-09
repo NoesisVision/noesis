@@ -322,66 +322,75 @@
 }
 
 /*
- * A card that stands without what holds it has the way to that beside its
- * menu and cross (node-controls.tsx): its name keeps clear of the third
- * button too, in the room the layout left it (BUTTON_ROOM).
+ * The buttons a card may carry besides its menu and cross — the way to show
+ * again the slots hidden on it, the way to the sequence of its calls, the
+ * way to what holds it (node-controls.tsx) — each one more: its name keeps
+ * clear of them, in the room the layout left it (BUTTON_ROOM, 24px each).
  */
-.exploration .holder:has([data-part='parent']) .card {
+.exploration .holder:has([data-extra='1']) .card {
   padding-right: 86px;
 }
 
-.exploration .holder:has([data-part='parent']) .card[data-kind='behavior'] {
-  padding-right: 96px;
-}
-
-.exploration .container:has(> .corner [data-part='parent']) .containerLabel {
-  max-width: calc(100% - 100px);
-}
-
-.exploration:not([data-detail])
-  .container[data-kind='module']:has(> .corner [data-part='parent'])
-  .containerLabel {
-  max-width: calc((100% - 100px) / var(--label-scale));
-}
-
-/*
- * So too, a card with slots hidden on it beside the way to show them again
- * — and beside both that and the way to its parent, one button further.
- */
-.exploration .holder:has([data-part='slots-hidden']) .card {
-  padding-right: 86px;
-}
-
-.exploration
-  .holder:has([data-part='slots-hidden'])
-  .card[data-kind='behavior'] {
-  padding-right: 96px;
-}
-
-.exploration
-  .container:has(> .corner [data-part='slots-hidden'])
-  .containerLabel {
-  max-width: calc(100% - 100px);
-}
-
-.exploration
-  .holder:has([data-part='parent']):has([data-part='slots-hidden'])
-  .card {
+.exploration .holder:has([data-extra='2']) .card {
   padding-right: 110px;
 }
 
-.exploration
-  .holder:has([data-part='parent']):has([data-part='slots-hidden'])
-  .card[data-kind='behavior'] {
+.exploration .holder:has([data-extra='3']) .card {
+  padding-right: 134px;
+}
+
+.exploration .holder:has([data-extra='1']) .card[data-kind='behavior'] {
+  padding-right: 96px;
+}
+
+.exploration .holder:has([data-extra='2']) .card[data-kind='behavior'] {
   padding-right: 120px;
 }
 
-.exploration
-  .container:has(> .corner [data-part='parent']):has(
-    > .corner [data-part='slots-hidden']
-  )
-  .containerLabel {
+.exploration .holder:has([data-extra='3']) .card[data-kind='behavior'] {
+  padding-right: 144px;
+}
+
+.exploration .container:has(> .corner[data-extra='1']) .containerLabel {
+  max-width: calc(100% - 100px);
+}
+
+.exploration .container:has(> .corner[data-extra='2']) .containerLabel {
   max-width: calc(100% - 124px);
+}
+
+.exploration .container:has(> .corner[data-extra='3']) .containerLabel {
+  max-width: calc(100% - 148px);
+}
+
+.exploration:not([data-detail])
+  .container[data-kind='module']:has(> .corner[data-extra])
+  .containerLabel {
+  max-width: calc(
+    (100% - 100px - 24px * (var(--extra, 1) - 1)) / var(--label-scale)
+  );
+}
+
+.exploration:not([data-detail])
+  .container[data-kind='module']:has(> .corner[data-extra='2']) {
+  --extra: 2;
+}
+
+.exploration:not([data-detail])
+  .container[data-kind='module']:has(> .corner[data-extra='3']) {
+  --extra: 3;
+}
+
+/* The way to the sequence of a selected card's calls, in the accent with the rest of it. */
+.exploration .holder[data-standing='selected'] [data-part='sequence'],
+.exploration
+  .container[data-state='selected']
+  > .corner
+  [data-part='sequence'] {
+  color: light-dark(
+    var(--mantine-color-brand-6),
+    var(--noesis-diagram-selection)
+  );
 }
 
 /*
@@ -1402,4 +1411,234 @@
 .holder[data-change='removed'] > .card .name,
 .container[data-change='removed'] > .frameTop .name {
   text-decoration: line-through;
+}
+
+/* A sequence's canvas, as what its lifelines' menu opens on: no box of its own, so the canvas fills the dialog. */
+.lanes {
+  display: contents;
+}
+
+/*
+ * A call's words and line take a right-click, for the behavior it calls,
+ * and say so under the pointer: the words' edge and ink darken, the line
+ * thickens.
+ */
+.lanes [data-line] {
+  pointer-events: all;
+  /* A click opens its menu. */
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    color 120ms ease;
+
+  &:hover {
+    border-color: var(--noesis-architecture-edge);
+    color: var(--mantine-color-text);
+  }
+}
+
+.lanes :global(.react-flow__edge[data-id^='message-']) {
+  &:hover :global(.react-flow__edge-path) {
+    stroke-width: 2.5;
+  }
+}
+
+/* A call's line, not a lifeline's: a lifeline is right-clicked by its box. */
+.lanes
+  :global(
+    .react-flow__edge[data-id^='message-'] .react-flow__edge-interaction
+  ) {
+  pointer-events: stroke;
+}
+
+/* The sequence's key: each of its marks drawn small, before its words. */
+.sequenceKey {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--noesis-secondary-text);
+  font-size: var(--mantine-font-size-xs);
+
+  & li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.keyThrough,
+.keyCycle {
+  width: 18px;
+  height: 0;
+  border-top: 2px solid var(--noesis-diagram-highlight);
+}
+
+.keyCycle {
+  border-top: 2px dotted var(--noesis-architecture-edge);
+}
+
+.keyFolded {
+  width: 14px;
+  height: 12px;
+  border-block: 1px dashed var(--noesis-diagram-folded-border);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--noesis-diagram-folded) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+/* A sequence's diagram, its entry points down its left when it has more than one. */
+.sequenceBody {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.sequenceCanvas {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/*
+ * The entry points' panel: it slides shut to the canvas's edge, and open
+ * again, as the app's rail does — its width and its room beside the canvas
+ * eased together, what it holds fading — with the tab on its edge.
+ */
+.entries {
+  --entries-width: 280px;
+
+  position: relative;
+  flex: none;
+  width: var(--entries-width);
+  margin-right: var(--mantine-spacing-sm);
+  transition:
+    width 200ms ease,
+    margin-right 200ms ease;
+
+  &[data-collapsed] {
+    width: 0;
+    margin-right: var(--mantine-spacing-md);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* What the panel holds keeps its width as the panel narrows: cut, not squeezed. */
+.entriesClip {
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-md);
+}
+
+.entriesPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  box-sizing: border-box;
+  width: var(--entries-width);
+  height: 100%;
+  padding: var(--mantine-spacing-sm);
+  background-color: var(--noesis-rail-background);
+  transition: opacity 200ms ease;
+
+  .entries[data-collapsed] & {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* As the app's rail heads its sections. */
+.entriesTitle {
+  margin: 0;
+  padding: 4px 10px 0;
+  color: var(--mantine-color-gray-6);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.entriesScroll {
+  flex: 1;
+  min-height: 0;
+}
+
+.entriesList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* An entry point, as a row of the app's rail: the one picked raised on the panel. */
+.entry.entry {
+  /* Its kind's icon by the name, the calls under the name. */
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 2px;
+  align-items: start;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: var(--noesis-secondary-text);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  transition:
+    background-color 0.1s ease,
+    color 0.1s ease;
+
+  &:hover {
+    background-color: var(--noesis-rail-surface);
+    color: var(--mantine-color-text);
+  }
+
+  &[aria-current] {
+    background-color: var(--noesis-rail-surface);
+    box-shadow: var(--noesis-diagram-card-shadow);
+    color: var(--mantine-color-text);
+    font-weight: 600;
+  }
+
+  &:focus-visible {
+    outline: var(--noesis-focus-ring);
+    outline-offset: -2px;
+  }
+}
+
+.entryIcon {
+  display: flex;
+  /* On the name's first line, whatever its line height. */
+  height: 1lh;
+  align-items: center;
+  color: var(--noesis-secondary-text);
+
+  /* The entry point picked: its icon in the accent, as the tree's row in hand. */
+  .entry[aria-current] & svg {
+    color: light-dark(
+      var(--mantine-color-brand-6),
+      var(--noesis-diagram-selection)
+    );
+  }
+}
+
+.entryName {
+  overflow-wrap: anywhere;
+}
+
+.entryCalls {
+  grid-column: 2;
+  color: var(--noesis-secondary-text);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
 }

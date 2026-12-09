@@ -15,6 +15,7 @@ export function Markers({ id }: { id: string }) {
     openArrow: <path d="M 0 0 L 10 5 L 0 10" className={classes.stroke} />,
     triangle: <path d="M 0 0 L 10 5 L 0 10 z" className={classes.hollow} />,
     circle: <circle cx="5" cy="5" r="4" className={classes.hollow} />,
+    source: <circle cx="5" cy="5" r="3.5" className={classes.source} />,
     cross: <path d="M 1 1 L 9 9 M 9 1 L 1 9" className={classes.stroke} />,
     diamond: <path d="M 0 5 L 5 1 L 10 5 L 5 9 z" className={classes.hollow} />,
     filledDiamond: (
@@ -55,10 +56,11 @@ export function Markers({ id }: { id: string }) {
                 tone === 'h' ? classes.markerHighlight : classes.marker
               }
               viewBox="0 0 10 10"
-              refX="10"
+              // A source dot sits on the line's start; the rest end at it.
+              refX={end === 'source' ? 5 : 10}
               refY="5"
-              markerWidth="11"
-              markerHeight="11"
+              markerWidth={end === 'source' ? 14 : 11}
+              markerHeight={end === 'source' ? 14 : 11}
               markerUnits="userSpaceOnUse"
               orient="auto-start-reverse"
             >

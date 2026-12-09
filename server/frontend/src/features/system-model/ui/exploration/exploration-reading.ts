@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo } from 'react';
 import type { OutlineChange } from '#/features/design-docs/element-reader.ts';
 import { createStore, type Store, useStoreValue } from '#/shared/store.ts';
+import type { CallIndex } from '../../call-sequence.ts';
 import type {
   Badge,
   DrawnRelationKind,
@@ -105,6 +106,10 @@ export interface ExplorationReading {
   slotsHidden: SlotsHidden;
   /** Shows a group of a card's slots on it again, or hides it. */
   onToggleSlots: (id: string, group: SlotGroup) => void;
+  /** The model's calls, each way, in the order of the calls. */
+  calls: CallIndex;
+  /** Opens the sequence of a card's calls. */
+  onSequence: (id: string) => void;
 }
 
 export const ExplorationReadingContext = createContext<ExplorationReading>({
@@ -126,6 +131,8 @@ export const ExplorationReadingContext = createContext<ExplorationReading>({
   slotGroups: new Map(),
   slotsHidden: { state: new Set(), signature: new Set() },
   onToggleSlots: () => {},
+  calls: { invokes: new Map(), invokedBy: new Map(), held: new Map() },
+  onSequence: () => {},
 });
 
 /** What a card may put on the diagram beside it, or take off it. */
@@ -140,8 +147,12 @@ export function useCardActions() {
     slotGroups,
     slotsHidden,
     onToggleSlots,
+    calls,
+    onSequence,
   } = useContext(ExplorationReadingContext);
   return {
+    calls,
+    onSequence,
     drawn,
     neighbours,
     elements,

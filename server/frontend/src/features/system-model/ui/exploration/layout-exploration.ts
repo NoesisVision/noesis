@@ -172,19 +172,26 @@ const NO_BADGES: readonly Badge[] = [];
  * without what holds it, and whether slots are hidden on it.
  */
 type Carrying = Pick<ExplorationGraph, 'badges'> &
-  Partial<Pick<ExplorationGraph, 'noOutput' | 'parentless' | 'slotsHiddenOn'>>;
+  Partial<
+    Pick<
+      ExplorationGraph,
+      'noOutput' | 'parentless' | 'slotsHiddenOn' | 'sequenced'
+    >
+  >;
 
 /**
  * A button more beside a card's menu and cross, and its gap: the way to its
- * parent, the way to show again the slots hidden on it.
+ * parent, the way to show again the slots hidden on it, the way to the
+ * sequence of its calls.
  */
 const BUTTON_ROOM = 24;
 const buttonRoomOf = (
   element: DrawnElement,
-  { parentless, slotsHiddenOn }: Carrying,
+  { parentless, slotsHiddenOn, sequenced }: Carrying,
 ) =>
   (parentless?.has(element.id) === true ? BUTTON_ROOM : 0) +
-  (slotsHiddenOn?.has(element.id) === true ? BUTTON_ROOM : 0);
+  (slotsHiddenOn?.has(element.id) === true ? BUTTON_ROOM : 0) +
+  (sequenced?.has(element.id) === true ? BUTTON_ROOM : 0);
 
 /**
  * The room a card's badges take, under a name needing `least` across: how

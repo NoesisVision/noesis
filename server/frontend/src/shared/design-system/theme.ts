@@ -237,6 +237,12 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
       '--noesis-diagram-edge-highlight-label': brand[0],
       '--noesis-diagram-edge-highlight-label-border': brand[3],
       '--noesis-diagram-edge-highlight-word': brand[7],
+      // Calls a sequence folds away: a hatch, and its dashed edge; and the
+      // lifeline of what the sequence is read for, tinted in the accent.
+      '--noesis-diagram-folded': alpha(gray[4], 0.35),
+      '--noesis-diagram-folded-shown': alpha(gray[4], 0.05),
+      '--noesis-diagram-folded-border': gray[5],
+      '--noesis-diagram-lane': alpha(brand[5], 0.08),
       '--noesis-requirement-quote': gray[0],
       '--noesis-requirement-gap': red[8],
       // The app's navigation: a tinted rail with white surfaces raised on it.
@@ -292,6 +298,10 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
       '--noesis-diagram-edge-highlight-label': dark[6],
       '--noesis-diagram-edge-highlight-label-border': `rgb(from ${DIAGRAM_ACCENT_DARK} r g b / 0.7)`,
       '--noesis-diagram-edge-highlight-word': DIAGRAM_ACCENT_DARK,
+      '--noesis-diagram-folded': alpha(dark[3], 0.3),
+      '--noesis-diagram-folded-shown': alpha(dark[3], 0.04),
+      '--noesis-diagram-folded-border': dark[3],
+      '--noesis-diagram-lane': `rgb(from ${DIAGRAM_ACCENT_DARK} r g b / 0.1)`,
       '--noesis-rail-background': dark[8],
       '--noesis-rail-border': dark[5],
       '--noesis-rail-surface': dark[7],

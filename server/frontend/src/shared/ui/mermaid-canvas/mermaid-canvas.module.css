@@ -50,6 +50,14 @@
   stroke-width: 1.5;
 }
 
+/* A call from outside starts at a dot in its line's colour, ringed off the canvas. */
+.source {
+  fill: currentColor;
+  stroke: var(--noesis-diagram-card);
+  stroke-width: 2;
+  paint-order: stroke;
+}
+
 /* The corner: the toolbar, and under it the words of the step being played. */
 .corner {
   display: flex;
@@ -109,8 +117,71 @@
 .diamond,
 .dot,
 .bar,
-.frame {
+.frame,
+.fold .foldBadge,
+.foldedWords .foldedTitle {
   pointer-events: all;
+}
+
+/*
+ * A box with a menu: laid out wide enough for its name and the button after
+ * it, its name centred while the button is out of sight, moving left to make
+ * room as the button comes up — the two together.
+ */
+.card.card[data-menu] :is(.words, .kindIcon) {
+  transition: transform 0.15s ease;
+
+  :global(.react-flow__node):hover &,
+  :global(.react-flow__node):has(.boxMenu:focus-visible) & {
+    /* Half the room the layout gives the button (BOX.menu). */
+    transform: translateX(-12px);
+  }
+
+  @media (hover: none) {
+    transform: translateX(-12px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* The button to a box's menu, at the box's right end, over its card. */
+.boxMenu.boxMenu {
+  position: absolute;
+  /* Centred by its margins: a pressed button's transform is Mantine's. */
+  top: 0;
+  right: 8px;
+  bottom: 0;
+  margin-block: auto;
+  /* Over the card, which a shape's ring raises. */
+  z-index: 2;
+  pointer-events: all;
+  color: var(--noesis-secondary-text);
+  /* Out of sight until the pointer is on its box, or the keyboard on it. */
+  opacity: 0;
+  transition: opacity 0.15s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  :global(.react-flow__node):hover &,
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  /* Without a pointer that hovers, there is no coming up: always shown. */
+  @media (hover: none) {
+    opacity: 1;
+  }
+}
+
+/* A participant reached only by calls folded away: dashed, its name quiet. */
+.card.card[data-quiet] {
+  border-style: dashed;
+  color: var(--noesis-secondary-text);
+  font-style: italic;
 }
 
 /* A box: its words on a card, as every diagram's card. */
@@ -184,6 +255,19 @@
   color: var(--noesis-secondary-text);
 }
 
+/* An element's kind, as the model's tree draws it; in the accent while in hand. */
+.kindIcon {
+  display: flex;
+  flex: none;
+
+  .card[data-state='selected'] & svg {
+    color: light-dark(
+      var(--mantine-color-brand-6),
+      var(--noesis-diagram-selection)
+    );
+  }
+}
+
 /* A decision: a diamond drawn as a shape, its words over it. */
 .diamond.diamond {
   position: relative;
@@ -235,6 +319,8 @@
 /* A state diagram's start, a dot; its end, a dot in a ring. Doubled, as the
    other buttons here are, to win over the unstyled button's own reset. */
 .dot.dot {
+  /* A block: inline, a button sits on the line's baseline, below its node. */
+  display: block;
   width: 100%;
   height: 100%;
   border-radius: 50%;
@@ -467,4 +553,114 @@
 
 .labelBox.faded {
   opacity: var(--noesis-diagram-edge-dimmed);
+}
+
+/*
+ * Calls a sequence leaves out: on the hatched row they would take, a badge
+ * beside the caller's lifeline, read as an edge's label, shows them.
+ */
+.fold {
+  display: flex;
+  align-items: center;
+  height: 100%;
+
+  &[data-dimmed] {
+    opacity: var(--noesis-diagram-edge-dimmed);
+  }
+}
+
+/*
+ * A sequence's own markings, under what they mark. Calls folded away, or
+ * shown though folded by default: hatched, with a dashed edge above and
+ * below, and what they are in a pill over them.
+ */
+.folded {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border-block: 1px dashed var(--noesis-diagram-folded-border);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--noesis-diagram-folded) 0 6px,
+    transparent 6px 12px
+  );
+
+  /* Its calls shown: the hatch barely there, so they read clearly over it. */
+  &[data-shown] {
+    background: repeating-linear-gradient(
+      135deg,
+      var(--noesis-diagram-folded-shown) 0 6px,
+      transparent 6px 12px
+    );
+  }
+}
+
+.foldedWords {
+  display: flex;
+  align-items: center;
+  height: 100%;
+
+  &[data-dimmed] {
+    opacity: var(--noesis-diagram-edge-dimmed);
+  }
+}
+
+.foldedWords .foldedTitle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 9px;
+  border: 1px solid var(--noesis-diagram-edge-label-border);
+  border-radius: 9px;
+  background: var(--noesis-diagram-edge-label);
+  color: var(--noesis-secondary-text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 17px;
+  white-space: nowrap;
+  &:is(button):hover {
+    border-color: var(--noesis-architecture-edge);
+    color: var(--mantine-color-text);
+  }
+
+  &:focus-visible {
+    outline: var(--noesis-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* The lifeline a sequence is read for: a tint along it, box to foot. */
+.lane {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--noesis-diagram-frame-radius);
+  background: var(--noesis-diagram-lane);
+}
+
+.fold .foldBadge {
+  flex: none;
+  padding: 1px 10px;
+  border: 1px solid var(--noesis-diagram-edge-label-border);
+  border-radius: 11px;
+  background: var(--noesis-diagram-edge-label);
+  color: var(--noesis-secondary-text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+
+  &:hover {
+    border-color: var(--noesis-architecture-edge);
+  }
+
+  &:focus-visible {
+    outline: var(--noesis-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* A box or frame part way in or out, while a drawing moves to another: as large as its node. */
+.fading {
+  width: 100%;
+  height: 100%;
 }

@@ -8,19 +8,29 @@ import {
 } from '@tabler/icons-react';
 import {
   Background,
+  getViewportForBounds,
   Panel,
+  Position,
   ReactFlow,
   type ReactFlowInstance,
   ReactFlowProvider,
   useKeyPress,
 } from '@xyflow/react';
 import { clsx } from 'clsx';
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { ActionIcon } from '#/shared/design-system/action-icon.tsx';
 import { Box } from '#/shared/design-system/box.tsx';
 import { useComputedColorScheme } from '#/shared/design-system/color-scheme.ts';
-import '@xyflow/react/dist/base.css';
 import { Text } from '#/shared/design-system/text.tsx';
+import '@xyflow/react/dist/base.css';
 import { DOT_GRID } from '#/shared/ui/diagram-canvas/canvas-background.ts';
 import {
   CANVAS_FLOW,
@@ -30,6 +40,7 @@ import { useLetGoOnEscape } from '#/shared/ui/diagram-canvas/canvas-keys.ts';
 import { selectionAfterClick } from '#/shared/ui/diagram-canvas/canvas-selection.ts';
 import { useEvenCtrlZoom } from '#/shared/ui/diagram-canvas/use-even-ctrl-zoom.ts';
 import { ZoomControls } from '#/shared/ui/zoom-controls.tsx';
+import { EASE_MS, useEasedDrawing } from './eased-drawing.ts';
 import { type LineEdge, LineEdgeView } from './mermaid-canvas-edge.tsx';
 import {
   type BoxNode,
@@ -37,7 +48,12 @@ import {
   type FrameNode,
   FrameNodeView,
 } from './mermaid-canvas-nodes.tsx';
-import { type Reading, ReadingContext } from './mermaid-canvas-reading.ts';
+import {
+  type CanvasElement,
+  CanvasElementContext,
+  type Reading,
+  ReadingContext,
+} from './mermaid-canvas-reading.ts';
 import type { DiagramGraph } from './mermaid-graph.ts';
 import type { DiagramLayout } from './mermaid-layout.ts';
 import { Markers } from './mermaid-markers.tsx';
@@ -76,6 +92,9 @@ const ROOM = { top: 60, side: 20, bottom: 24 };
 /** The strip a diagram that plays keeps over it besides: its step's words. */
 const CAPTION_ROOM = 40;
 
+/** As far off as the diagram can be looked at from. */
+const MIN_ZOOM = 0.2;
+
 /** Fitted inside the room, with the caption's strip too where there is one. */
 const fitOf = (top: number) =>
   ({
@@ -88,12 +107,47 @@ const fitOf = (top: number) =>
     maxZoom: 1,
   }) as const;
 
+/**
+ * A box's size and handles, as the layout gave them, so React Flow has
+ * nothing to measure: the lines are drawn through the layout's own points,
+ * and a node it had to measure would be measured again each time it is
+ * handed anew — on every frame of a move, more than the browser's resize
+ * observers keep up with. Its handles are where `Handles` puts them: in, at
+ * the top; out, at the bottom.
+ */
+const measuredAs = ({ width, height }: { width: number; height: number }) => ({
+  width,
+  height,
+  measured: { width, height },
+  handles: [
+    { type: 'target' as const, position: Position.Top, x: width / 2, y: 0 },
+    {
+      type: 'source' as const,
+      position: Position.Bottom,
+      x: width / 2,
+      y: height,
+    },
+  ],
+});
+
+/** Nothing marked: one set, so the diagram is not read anew for it. */
+const NONE: ReadonlySet<string> = new Set();
+const NO_HAND: readonly string[] = [];
+const NO_ELEMENT = () => undefined;
+
 export function MermaidCanvas({
-  graph,
-  layout,
+  graph: target,
+  layout: drawnAt,
   name,
   fullScreen = false,
   onFullScreen,
+  marked = NONE,
+  selected: inHand = NO_HAND,
+  onOpenFold,
+  onCloseFold,
+  corner,
+  eases = false,
+  elementOf = NO_ELEMENT,
 }: {
   graph: DiagramGraph;
   layout: DiagramLayout;
@@ -102,7 +156,26 @@ export function MermaidCanvas({
   /** Drawn over the whole screen: the wheel zooms, and it fills its box. */
   fullScreen?: boolean;
   onFullScreen?: () => void;
+  /**
+   * The lines and boxes the diagram is read for, drawn as what is in hand
+   * reaches while nothing else is: its lines in the highlight, its boxes
+   * ringed as related.
+   */
+  marked?: ReadonlySet<string>;
+  /** What is in hand as the diagram opens. */
+  selected?: readonly string[];
+  /** Shows what a fold of a sequence leaves out. */
+  onOpenFold?: (id: string) => void;
+  /** A way out of what is drawn — back to more of it — in the top left corner. */
+  corner?: ReactNode;
+  /** Folds away again the calls shown though folded, by their marking's id. */
+  onCloseFold?: (id: string) => void;
+  /** Drawn anew, it moves to the new drawing rather than jumping (eased-drawing.ts). */
+  eases?: boolean;
+  /** The element of the app's model a box or line stands for, if any: its icon and tooltip. */
+  elementOf?: (id: string) => CanvasElement | undefined;
 }) {
+  const { graph, layout, fades } = useEasedDrawing(target, drawnAt, eases);
   const scheme = useComputedColorScheme('light');
   const markers = `mermaid-${useId().replaceAll(':', '')}`;
   const [flow, setFlow] = useState<ReactFlowInstance | null>(null);
@@ -110,11 +183,27 @@ export function MermaidCanvas({
   const ctrlHeld = useKeyPress('Control');
   const cmdHeld = useKeyPress('Meta');
   const wheelZooms = fullScreen || ctrlHeld || cmdHeld;
-  const [selection, setSelection] = useState<readonly string[]>([]);
+  const [selection, setSelection] = useState<readonly string[]>(inHand);
+  // Drawn anew, it lets go of what it no longer draws — a frame pressed as
+  // it goes, an entry point's picked to be drawn alone — so nothing comes
+  // back in hand when it is drawn again.
   // The step of a diagram that plays, and whether it moves on by itself.
-  const steps = useMemo(() => graph.steps ?? [], [graph]);
   const [step, setStep] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [heldFor, setHeldFor] = useState(target);
+  if (heldFor !== target) {
+    setHeldFor(target);
+    const drawn = new Set([
+      ...target.boxes.map(({ id }) => id),
+      ...target.frames.map(({ id }) => id),
+    ]);
+    if (selection.some((id) => !drawn.has(id)))
+      setSelection(selection.filter((id) => drawn.has(id)));
+    // A step counts the messages drawn: another drawing, another count.
+    setStep(null);
+    setPlaying(false);
+  }
+  const steps = useMemo(() => graph.steps ?? [], [graph]);
   const stop = useCallback(() => {
     setPlaying(false);
     setStep(null);
@@ -214,7 +303,10 @@ export function MermaidCanvas({
         related: new Set(),
         path,
         lines,
+        marked,
         onClick,
+        onOpen: onOpenFold,
+        onClose: onCloseFold,
       };
     }
     const selected = new Set(selection);
@@ -224,7 +316,10 @@ export function MermaidCanvas({
         clear: null,
         related: new Set(),
         path: new Set(),
+        marked,
         onClick,
+        onOpen: onOpenFold,
+        onClose: onCloseFold,
       };
     const related = new Set<string>();
     for (const line of graph.lines) {
@@ -246,9 +341,23 @@ export function MermaidCanvas({
       clear: new Set([...selected, ...related, ...path]),
       related,
       path,
+      marked,
       onClick,
+      onOpen: onOpenFold,
+      onClose: onCloseFold,
     };
-  }, [selection, step, steps, graph, layout, parents, onClick]);
+  }, [
+    selection,
+    step,
+    steps,
+    graph,
+    layout,
+    parents,
+    onClick,
+    marked,
+    onOpenFold,
+    onCloseFold,
+  ]);
 
   const nodes = useMemo<(BoxNode | FrameNode)[]>(
     () => [
@@ -261,10 +370,9 @@ export function MermaidCanvas({
                 id: frame.id,
                 type: 'frame',
                 position: { x: rect.x, y: rect.y },
-                width: rect.width,
-                height: rect.height,
+                ...measuredAs(rect),
                 zIndex: rect.depth,
-                data: { frame },
+                data: { frame, fade: fades.get(frame.id) },
               },
             ];
       }),
@@ -277,15 +385,14 @@ export function MermaidCanvas({
                 id: box.id,
                 type: 'box',
                 position: { x: rect.x, y: rect.y },
-                width: rect.width,
-                height: rect.height,
+                ...measuredAs(rect),
                 zIndex: 100,
-                data: { box },
+                data: { box, fade: fades.get(box.id) },
               },
             ];
       }),
     ],
-    [graph, layout],
+    [graph, layout, fades],
   );
 
   const edges = useMemo<LineEdge[]>(() => {
@@ -298,13 +405,15 @@ export function MermaidCanvas({
         (reading.selected.has(line.source) ||
           reading.selected.has(line.target));
       const isStep = step !== null && steps[step] === line.id;
+      // Marked, while nothing is in hand or playing.
+      const shows = reading.clear === null && marked.has(line.id);
       return [
         {
           id: line.id,
           type: 'line',
           source: line.source,
           target: line.target,
-          zIndex: touches ? 150 : 50,
+          zIndex: touches || shows ? 150 : 50,
           className: clsx(
             classes.edge,
             line.pattern === 'dotted' && classes.dotted,
@@ -313,6 +422,7 @@ export function MermaidCanvas({
             isStep && classes.playing,
             reading.clear !== null &&
               (touches ? classes.highlighted : classes.faded),
+            shows && classes.highlighted,
           ),
           data: {
             line,
@@ -320,16 +430,19 @@ export function MermaidCanvas({
             markers,
             tone:
               reading.clear === null
-                ? undefined
+                ? shows
+                  ? 'highlighted'
+                  : undefined
                 : touches
                   ? 'highlighted'
                   : 'faded',
             playing: isStep,
+            fade: fades.get(line.id),
           },
         },
       ];
     });
-  }, [graph, layout, reading, markers, step, steps]);
+  }, [graph, layout, reading, markers, step, steps, marked, fades]);
 
   // Full screen, a step drawn off the screen is brought onto it.
   useEffect(() => {
@@ -373,172 +486,212 @@ export function MermaidCanvas({
     INLINE.max,
     Math.max(INLINE.min, layout.height * scale + top + ROOM.bottom),
   );
-  // Fitted again as the column it sits in changes width.
+  // Fitted again as the column it sits in changes width, and as the drawing
+  // changes height. Where it eases full screen, a new drawing is fitted
+  // below, as it moves to it: not here as well.
+  const refitAt = fullScreen && eases ? 0 : inlineHeight;
+  // Drawn anew where it eases — a fold opened or shut, all of it shown,
+  // another entry point picked — the view moves with the drawing to show
+  // the whole of the new one, centred, as large as it fits and never past
+  // its own size.
+  const drawnBefore = useRef(drawnAt);
+  useEffect(() => {
+    const before = drawnBefore.current;
+    drawnBefore.current = drawnAt;
+    const box = frame.current;
+    if (!eases || flow === null || box === null || before === drawnAt) return;
+    const view = getViewportForBounds(
+      { x: 0, y: 0, width: drawnAt.width, height: drawnAt.height },
+      box.clientWidth,
+      box.clientHeight,
+      MIN_ZOOM,
+      fit.maxZoom,
+      fit.padding,
+    );
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    void flow.setViewport(view, { duration: still ? 0 : EASE_MS });
+  }, [drawnAt, eases, flow, fit, frame]);
+  // Where it eases, a new width — a panel beside it slid open or shut —
+  // eases to the new fit too; the first fit is made at once.
+  const fitted = useRef(false);
   useEffect(() => {
     if (flow === null) return;
-    const frame = requestAnimationFrame(() => void flow.fitView(fit));
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const duration = eases && fitted.current && !still ? EASE_MS : 0;
+    const frame = requestAnimationFrame(() => {
+      fitted.current = true;
+      void flow.fitView({ ...fit, duration });
+    });
     return () => cancelAnimationFrame(frame);
-  }, [flow, inlineHeight, across, fit]);
+  }, [flow, refitAt, across, fit, eases]);
 
   return (
     <ReadingContext.Provider value={reading}>
-      <Box
-        component="section"
-        aria-label={name}
-        ref={frame}
-        className={classes.canvas}
-        data-full-screen={fullScreen || undefined}
-        style={fullScreen ? undefined : { height: inlineHeight }}
-        // Space plays or pauses, the arrows step through, while the canvas
-        // has the keyboard; a focused button's Space is the button's own.
-        onKeyDown={(event) => {
-          if (steps.length === 0) return;
-          const onButton = event.target instanceof HTMLButtonElement;
-          if (event.key === ' ' && !onButton) {
-            event.preventDefault();
-            if (playing) setPlaying(false);
-            else play();
-          } else if (event.key === 'ArrowRight') {
-            event.preventDefault();
-            goTo(step === null ? 0 : step + 1);
-          } else if (event.key === 'ArrowLeft' && step !== null) {
-            event.preventDefault();
-            goTo(step - 1);
-          }
-        }}
-      >
-        <Markers id={markers} />
-        {/* A diagram of its own wherever it is drawn: inside another
+      <CanvasElementContext.Provider value={elementOf}>
+        <Box
+          component="section"
+          aria-label={name}
+          ref={frame}
+          className={classes.canvas}
+          data-full-screen={fullScreen || undefined}
+          style={fullScreen ? undefined : { height: inlineHeight }}
+          // Space plays or pauses, the arrows step through, while the canvas
+          // has the keyboard; a focused button's Space is the button's own.
+          onKeyDown={(event) => {
+            if (steps.length === 0) return;
+            const onButton = event.target instanceof HTMLButtonElement;
+            if (event.key === ' ' && !onButton) {
+              event.preventDefault();
+              if (playing) setPlaying(false);
+              else play();
+            } else if (event.key === 'ArrowRight') {
+              event.preventDefault();
+              goTo(step === null ? 0 : step + 1);
+            } else if (event.key === 'ArrowLeft' && step !== null) {
+              event.preventDefault();
+              goTo(step - 1);
+            }
+          }}
+        >
+          <Markers id={markers} />
+          {/* A diagram of its own wherever it is drawn: inside another
             canvas's panel it would otherwise draw into that canvas. */}
-        <ReactFlowProvider>
-          <ReactFlow
-            nodes={nodes}
-            edges={edges}
-            nodeTypes={NODE_TYPES}
-            edgeTypes={EDGE_TYPES}
-            colorMode={scheme}
-            fitView
-            fitViewOptions={fit}
-            minZoom={0.2}
-            maxZoom={3}
-            nodesDraggable={false}
-            {...CANVAS_FLOW}
-            // Inline, the wheel scrolls the page; a pinch, or Ctrl/Cmd and the
-            // wheel, zooms. Full screen, the wheel zooms.
-            zoomOnScroll={wheelZooms}
-            preventScrolling={wheelZooms}
-            zoomOnPinch
-            panOnDrag
-            onPaneClick={letGo}
-            onInit={(instance) => {
-              setFlow(instance as unknown as ReactFlowInstance);
-              zoom.readZoom(instance);
-            }}
-            onMove={zoom.onMove}
-          >
-            <Background {...DOT_GRID} />
-            <Panel position="top-right" className={classes.corner}>
-              <Box className={classes.toolbar}>
-                {steps.length > 0 && (
-                  <>
+          <ReactFlowProvider>
+            <ReactFlow
+              nodes={nodes}
+              edges={edges}
+              nodeTypes={NODE_TYPES}
+              edgeTypes={EDGE_TYPES}
+              colorMode={scheme}
+              fitView
+              fitViewOptions={fit}
+              minZoom={MIN_ZOOM}
+              maxZoom={3}
+              nodesDraggable={false}
+              {...CANVAS_FLOW}
+              // Inline, the wheel scrolls the page; a pinch, or Ctrl/Cmd and the
+              // wheel, zooms. Full screen, the wheel zooms.
+              zoomOnScroll={wheelZooms}
+              preventScrolling={wheelZooms}
+              zoomOnPinch
+              panOnDrag
+              onPaneClick={letGo}
+              onInit={(instance) => {
+                setFlow(instance as unknown as ReactFlowInstance);
+                zoom.readZoom(instance);
+              }}
+              onMove={zoom.onMove}
+            >
+              <Background {...DOT_GRID} />
+              <Panel position="top-right" className={classes.corner}>
+                <Box className={classes.toolbar}>
+                  {steps.length > 0 && (
+                    <>
+                      <ActionIcon
+                        variant="subtle"
+                        color="gray"
+                        size="lg"
+                        aria-label={playing ? 'Pause' : 'Play the steps'}
+                        title={playing ? 'Pause' : 'Play the steps'}
+                        onClick={() => (playing ? setPlaying(false) : play())}
+                      >
+                        {playing ? (
+                          <IconPlayerPause size={18} stroke={1.6} aria-hidden />
+                        ) : (
+                          <IconPlayerPlay size={18} stroke={1.6} aria-hidden />
+                        )}
+                      </ActionIcon>
+                      {step !== null && (
+                        <>
+                          <ActionIcon
+                            variant="subtle"
+                            color="gray"
+                            size="lg"
+                            aria-label="Back to step 1"
+                            title="Back to step 1"
+                            disabled={step === 0}
+                            // Playing, it plays on from the start; paused, it waits there.
+                            onClick={() => setStep(0)}
+                          >
+                            <IconPlayerSkipBack
+                              size={18}
+                              stroke={1.6}
+                              aria-hidden
+                            />
+                          </ActionIcon>
+                          <ActionIcon
+                            variant="subtle"
+                            color="gray"
+                            size="lg"
+                            aria-label="Previous step"
+                            title="Previous step"
+                            disabled={step === 0}
+                            onClick={() => goTo(step - 1)}
+                          >
+                            <IconPlayerTrackPrev
+                              size={18}
+                              stroke={1.6}
+                              aria-hidden
+                            />
+                          </ActionIcon>
+                          <ActionIcon
+                            variant="subtle"
+                            color="gray"
+                            size="lg"
+                            aria-label="Next step"
+                            title="Next step"
+                            disabled={step === last}
+                            onClick={() => goTo(step + 1)}
+                          >
+                            <IconPlayerTrackNext
+                              size={18}
+                              stroke={1.6}
+                              aria-hidden
+                            />
+                          </ActionIcon>
+                          <Text
+                            component="span"
+                            size="xs"
+                            className={classes.count}
+                          >
+                            {step + 1} / {steps.length}
+                          </Text>
+                        </>
+                      )}
+                      <span className={classes.divider} aria-hidden />
+                    </>
+                  )}
+                  <ZoomControls quiet {...zoom.controls} />
+                  {onFullScreen !== undefined && (
                     <ActionIcon
                       variant="subtle"
                       color="gray"
                       size="lg"
-                      aria-label={playing ? 'Pause' : 'Play the steps'}
-                      title={playing ? 'Pause' : 'Play the steps'}
-                      onClick={() => (playing ? setPlaying(false) : play())}
+                      aria-label="Open diagram full screen"
+                      title="Open diagram full screen"
+                      onClick={onFullScreen}
                     >
-                      {playing ? (
-                        <IconPlayerPause size={18} stroke={1.6} aria-hidden />
-                      ) : (
-                        <IconPlayerPlay size={18} stroke={1.6} aria-hidden />
-                      )}
+                      <IconMaximize size={18} stroke={1.6} aria-hidden />
                     </ActionIcon>
-                    {step !== null && (
-                      <>
-                        <ActionIcon
-                          variant="subtle"
-                          color="gray"
-                          size="lg"
-                          aria-label="Back to step 1"
-                          title="Back to step 1"
-                          disabled={step === 0}
-                          // Playing, it plays on from the start; paused, it waits there.
-                          onClick={() => setStep(0)}
-                        >
-                          <IconPlayerSkipBack
-                            size={18}
-                            stroke={1.6}
-                            aria-hidden
-                          />
-                        </ActionIcon>
-                        <ActionIcon
-                          variant="subtle"
-                          color="gray"
-                          size="lg"
-                          aria-label="Previous step"
-                          title="Previous step"
-                          disabled={step === 0}
-                          onClick={() => goTo(step - 1)}
-                        >
-                          <IconPlayerTrackPrev
-                            size={18}
-                            stroke={1.6}
-                            aria-hidden
-                          />
-                        </ActionIcon>
-                        <ActionIcon
-                          variant="subtle"
-                          color="gray"
-                          size="lg"
-                          aria-label="Next step"
-                          title="Next step"
-                          disabled={step === last}
-                          onClick={() => goTo(step + 1)}
-                        >
-                          <IconPlayerTrackNext
-                            size={18}
-                            stroke={1.6}
-                            aria-hidden
-                          />
-                        </ActionIcon>
-                        <Text
-                          component="span"
-                          size="xs"
-                          className={classes.count}
-                        >
-                          {step + 1} / {steps.length}
-                        </Text>
-                      </>
-                    )}
-                    <span className={classes.divider} aria-hidden />
-                  </>
-                )}
-                <ZoomControls quiet {...zoom.controls} />
-                {onFullScreen !== undefined && (
-                  <ActionIcon
-                    variant="subtle"
-                    color="gray"
-                    size="lg"
-                    aria-label="Open diagram full screen"
-                    title="Open diagram full screen"
-                    onClick={onFullScreen}
-                  >
-                    <IconMaximize size={18} stroke={1.6} aria-hidden />
-                  </ActionIcon>
-                )}
-              </Box>
-              {/* The step's words under the controls, said as it changes. */}
-              <Box className={classes.caption} aria-live="polite">
-                {step !== null &&
-                  (graph.lines.find((line) => line.id === steps[step])?.label ??
-                    `Step ${step + 1}`)}
-              </Box>
-            </Panel>
-          </ReactFlow>
-        </ReactFlowProvider>
-      </Box>
+                  )}
+                </Box>
+                {/* The step's words under the controls, said as it changes. */}
+                <Box className={classes.caption} aria-live="polite">
+                  {step !== null &&
+                    (graph.lines.find((line) => line.id === steps[step])
+                      ?.label ??
+                      `Step ${step + 1}`)}
+                </Box>
+              </Panel>
+              {corner !== undefined && (
+                <Panel position="top-left" className={classes.corner}>
+                  <Box className={classes.toolbar}>{corner}</Box>
+                </Panel>
+              )}
+            </ReactFlow>
+          </ReactFlowProvider>
+        </Box>
+      </CanvasElementContext.Provider>
     </ReadingContext.Provider>
   );
 }

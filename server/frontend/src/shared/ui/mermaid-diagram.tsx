@@ -9,6 +9,7 @@ import {
   useMantineTheme,
 } from '#/shared/design-system/hooks.ts';
 import { Text } from '#/shared/design-system/text.tsx';
+import { measureText as measure } from './mermaid-canvas/measure-text.ts';
 import { MermaidCanvas } from './mermaid-canvas/mermaid-canvas.tsx';
 import {
   type DiagramGraph,
@@ -19,7 +20,6 @@ import {
 import {
   type DiagramLayout,
   layoutDiagram,
-  type Measure,
 } from './mermaid-canvas/mermaid-layout.ts';
 import {
   type MermaidSequenceDb,
@@ -40,15 +40,6 @@ interface ParsedDb {
   getData?: () => Omit<MermaidDiagramData, 'type'>;
   getDirection?: () => string | undefined;
 }
-
-let measuring: CanvasRenderingContext2D | null = null;
-/** A line of words' width in a font, as the page will draw it. */
-const measure: Measure = (text, font) => {
-  measuring ??= document.createElement('canvas').getContext('2d');
-  if (measuring === null) return text.length * 7;
-  measuring.font = font;
-  return measuring.measureText(text).width;
-};
 
 /**
  * The diagram as the app draws it on its own canvas: a graph read by mermaid's

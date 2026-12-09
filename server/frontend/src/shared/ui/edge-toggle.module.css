@@ -1,0 +1,62 @@
+/*
+ * The strip along a side panel's right edge, and a little past it. The
+ * toggle sits in its middle, astride the border, so it reads as belonging to
+ * the edge it moves; faint until the pointer comes into the strip. Not on a
+ * narrow screen, where the app's rail is the whole screen or not there at
+ * all — unless its panel folds there too (`data-narrow`).
+ */
+.edge {
+  position: absolute;
+  top: 0;
+  right: -8px;
+  bottom: 0;
+  z-index: 2;
+  width: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+
+  @media (max-width: 61.99em) {
+    &:not([data-narrow]) {
+      display: none;
+    }
+  }
+}
+
+.toggle.toggle {
+  /* A tall rounded tab on the edge, its long side along the border. */
+  width: 16px;
+  height: 40px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--noesis-secondary-text);
+  background-color: var(--noesis-rail-surface);
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.08),
+    0 0 0 1px var(--noesis-rail-border);
+  opacity: 0.4;
+  transition:
+    opacity 0.15s ease,
+    color 0.1s ease;
+
+  .edge:hover &,
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  &:hover {
+    color: var(--mantine-color-text);
+  }
+
+  &:focus-visible {
+    outline: var(--noesis-focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* Without a pointer that hovers, there is no coming up: always shown. */
+  @media (hover: none) {
+    opacity: 1;
+  }
+}

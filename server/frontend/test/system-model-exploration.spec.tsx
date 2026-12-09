@@ -1027,6 +1027,12 @@ describe('the selection', () => {
                   slotGroups: new Map(),
                   slotsHidden: NO_SLOTS_HIDDEN,
                   onToggleSlots: () => {},
+                  calls: {
+                    invokes: new Map(),
+                    invokedBy: new Map(),
+                    held: new Map(),
+                  },
+                  onSequence: () => {},
                 }}
               >
                 <Node
@@ -1100,6 +1106,12 @@ describe('the selection', () => {
                   slotGroups: new Map(),
                   slotsHidden: NO_SLOTS_HIDDEN,
                   onToggleSlots: () => {},
+                  calls: {
+                    invokes: new Map(),
+                    invokedBy: new Map(),
+                    held: new Map(),
+                  },
+                  onSequence: () => {},
                 }}
               >
                 <ExplorationSelectionContext.Provider
@@ -1162,6 +1174,7 @@ it('marks what steps back from further off, and gives each card what its name is
     id: string,
     holds: boolean,
     slotsHidden: typeof NO_SLOTS_HIDDEN = NO_SLOTS_HIDDEN,
+    invokes: ReadonlyMap<string, readonly string[]> = new Map(),
   ) =>
     renderToStaticMarkup(
       <MantineProvider>
@@ -1192,6 +1205,8 @@ it('marks what steps back from further off, and gives each card what its name is
                 slotGroups: new Map(),
                 slotsHidden,
                 onToggleSlots: () => {},
+                calls: { invokes, invokedBy: new Map(), held: new Map() },
+                onSequence: () => {},
               }}
             >
               <Node
@@ -1237,6 +1252,19 @@ it('marks what steps back from further off, and gives each card what its name is
     /data-part="slots-hidden"[^>]*data-tip="Show input and output"/,
   );
   expect(hid).toContain('input and output hidden"');
+  // With calls to read as a sequence, a way to it beside its menu, saying
+  // from how many entry points; the card leaves its name the room.
+  expect(render(PLACE, false)).not.toContain('data-part="sequence"');
+  const calling = render(
+    PLACE,
+    false,
+    NO_SLOTS_HIDDEN,
+    new Map([[PLACE, ['behavior|shop.orders.Order.total']]]),
+  );
+  expect(calling).toMatch(
+    /data-part="sequence"[^>]*data-tip="Show sequence · 1 entry point"/,
+  );
+  expect(calling).toContain('data-extra="1"');
   // A value object holding others keeps its cut corners as a frame: its
   // face and edge one polygon under what it holds. Any other frame is a box.
   const line = render('building_block|shop.orders.Line', true);
@@ -1642,6 +1670,8 @@ describe('slots drawn on the cards that hold them', () => {
       neighbours: neighboursOf(exploration),
       elements,
       slotGroups: new Map(),
+      calls: { invokes: new Map(), invokedBy: new Map(), held: new Map() },
+      onSequence: () => {},
     });
     const ORDER = 'building_block|shop.orders.Order';
     const PLACE = 'behavior|shop.orders.Order.place';
@@ -1764,6 +1794,10 @@ describe('slots drawn on the cards that hold them', () => {
     expect(
       cardSizeOf(longer, { ...none, slotsHiddenOn: new Set([PLACE]) }).width,
     ).toBe(cardSizeOf(longer, none).width + 24);
+    // So has one whose calls can be read as a sequence, for the way to it.
+    expect(
+      cardSizeOf(longer, { ...none, sequenced: new Set([PLACE]) }).width,
+    ).toBe(cardSizeOf(longer, none).width + 24);
     expect(cardSizeOf({ ...behavior, parent: null }, none).width).toBe(
       cardSizeOf(block, none).width,
     );
@@ -1810,6 +1844,12 @@ describe('slots drawn on the cards that hold them', () => {
                   slotGroups: new Map(),
                   slotsHidden: NO_SLOTS_HIDDEN,
                   onToggleSlots: () => {},
+                  calls: {
+                    invokes: new Map(),
+                    invokedBy: new Map(),
+                    held: new Map(),
+                  },
+                  onSequence: () => {},
                 }}
               >
                 <ExplorationSelectionContext.Provider
