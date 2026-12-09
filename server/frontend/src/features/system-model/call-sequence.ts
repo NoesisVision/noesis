@@ -171,8 +171,7 @@ export function callSequenceOf(
   const runs = entriesOf(index, [...focus]).map((entry, at): SequenceRun => {
     const lane = laneOf(entry);
     const calls: SequenceCall[] = [];
-    // The call each was made in, and whether the behavior lies down it.
-    const parents: (number | null)[] = [];
+    // Whether the behavior lies down each call.
     const onPath: boolean[] = [];
     // Whether the behavior made it.
     const byFocus: boolean[] = [];
@@ -182,7 +181,6 @@ export function callSequenceOf(
       id: string,
       path: ReadonlySet<string>,
       depth: number,
-      parent: number | null,
     ): boolean => {
       let reaches = false;
       for (const callee of index.invokes.get(id) ?? []) {
@@ -207,7 +205,6 @@ export function callSequenceOf(
           through: focus.has(callee),
           kept: false,
         });
-        parents.push(parent);
         onPath.push(false);
         byFocus.push(focus.has(id));
         drawn++;
@@ -216,7 +213,7 @@ export function callSequenceOf(
           followed.add(callee);
           if (goesOn && depth + 1 >= SEQUENCE_LIMITS.depth) cut = true;
           else if (goesOn)
-            below = follow(callee, new Set([...path, callee]), depth + 1, own);
+            below = follow(callee, new Set([...path, callee]), depth + 1);
         }
         if (focus.has(callee) || below) {
           onPath[own] = true;
@@ -225,18 +222,15 @@ export function callSequenceOf(
       }
       return reaches;
     };
-    follow(entry, new Set([entry]), 0, null);
-    // The first entry point tells the story round the behavior; the
-    // others only how they reach it.
+    follow(entry, new Set([entry]), 0);
+    // Shown by default: the way to the behavior, and — from the first
+    // entry point — what the behavior itself calls. All else is folded,
+    // the entry point's other steps too.
     calls.forEach((call, own) => {
-      const parent = parents[own] ?? null;
       call.kept =
         onPath[own] === true ||
         call.through ||
-        (at === 0 &&
-          (parent === null ||
-            onPath[parent] === true ||
-            byFocus[own] === true));
+        (at === 0 && byFocus[own] === true);
     });
     const start: SequenceStart = {
       id: `${at}.in`,

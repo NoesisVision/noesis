@@ -584,6 +584,15 @@
     var(--noesis-diagram-folded) 0 6px,
     transparent 6px 12px
   );
+
+  /* Its calls shown: the hatch barely there, so they read clearly over it. */
+  &[data-shown] {
+    background: repeating-linear-gradient(
+      135deg,
+      var(--noesis-diagram-folded-shown) 0 6px,
+      transparent 6px 12px
+    );
+  }
 }
 
 .foldedWords {

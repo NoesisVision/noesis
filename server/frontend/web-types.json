@@ -219,6 +219,10 @@
           "description": "The hatch over calls a sequence diagram folds away. Gray 4 at 35% (dark 3 at 30% in the dark), from `cssVariablesResolver` in `theme.ts`."
         },
         {
+          "name": "--noesis-diagram-folded-shown",
+          "description": "The faint hatch behind calls a sequence diagram shows though they are folded by default, so they read clearly. Gray 4 at 5% (dark 3 at 4% in the dark), from `cssVariablesResolver` in `theme.ts`."
+        },
+        {
           "name": "--noesis-diagram-folded-border",
           "description": "The dashed edge of the calls a sequence diagram folds away. Gray 5 (dark 3 in the dark), from `cssVariablesResolver` in `theme.ts`."
         },

@@ -331,7 +331,10 @@ export function FrameNodeView({ data: { frame, fade } }: NodeProps<FrameNode>) {
  */
 function SequenceMarking({ frame }: { frame: DiagramFrame }) {
   return (
-    <div className={classes[frame.kind ?? 'folded']}>
+    <div
+      className={classes[frame.kind ?? 'folded']}
+      data-shown={frame.shown || undefined}
+    >
       <Handles />
     </div>
   );

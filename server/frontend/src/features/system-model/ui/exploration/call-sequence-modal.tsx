@@ -1,4 +1,6 @@
 import {
+  IconAlertTriangle,
+  IconArrowAutofitHeight,
   IconArrowLeft,
   IconFocusCentered,
   IconFold,
@@ -19,6 +21,7 @@ import { Group } from '#/shared/design-system/group.tsx';
 import { Menu } from '#/shared/design-system/menu.tsx';
 import { SegmentedControl } from '#/shared/design-system/segmented-control.tsx';
 import { Switch } from '#/shared/design-system/switch.tsx';
+import { Text } from '#/shared/design-system/text.tsx';
 import { addressOf } from '#/shared/model/element-id.ts';
 import { measureText } from '#/shared/ui/mermaid-canvas/measure-text.ts';
 import { MermaidCanvas } from '#/shared/ui/mermaid-canvas/mermaid-canvas.tsx';
@@ -29,6 +32,7 @@ import {
   callSequenceOf,
   foldOf,
   type Lifelines,
+  SEQUENCE_LIMITS,
 } from '../../call-sequence.ts';
 import {
   type ExploredElement,
@@ -51,9 +55,9 @@ import classes from './exploration.module.css';
  * (`foldOf`): a click on a fold's badge shows what it leaves out, and Show
  * all shows everything; either way the diagram moves to its new drawing.
  * Each call to the behavior is drawn in the highlight, and its lifeline
- * ringed, so it is found wherever it falls; a block's lifeline is in hand
- * as it opens. A lifeline, right-clicked, offers to be shown on the
- * exploration.
+ * ringed, so it is found wherever it falls — a block's as well: nothing is
+ * in hand as it opens, as the ring and tint already say what it is read
+ * for. A lifeline, right-clicked, offers to be shown on the exploration.
  */
 
 const LIFELINES = [
@@ -143,6 +147,7 @@ export function CallSequenceModal({
     [sequence],
   );
   const folds = everyFold.length > 0;
+  const foldIds = useMemo(() => new Set(everyFold), [everyFold]);
   const drawn = useMemo(() => {
     const { db, through } = sequenceDbOf(
       folded,
@@ -172,12 +177,6 @@ export function CallSequenceModal({
     [all, everyFold],
   );
   const subject = nameOf(elements, id);
-  const isBlock = elements.get(id)?.kind !== 'behavior';
-  // A block's own lifeline in hand as it opens; a behavior's is only ringed.
-  const inHand = useMemo(
-    () => (isBlock ? [LANE + sequence.through] : []),
-    [isBlock, sequence.through],
-  );
   const name = `Calls through ${subject}`;
   // Each call's line, for the behavior it calls.
   const callees = useMemo(
@@ -263,6 +262,22 @@ export function CallSequenceModal({
             }}
           />
         )}
+        {/* The limits stopped it before the calls ended: said, so what is
+            drawn is not read as all there is. */}
+        {whole.cut && (
+          <Group component="output" gap={6} wrap="nowrap">
+            <IconAlertTriangle
+              size={16}
+              stroke={1.8}
+              color="var(--noesis-secondary-text)"
+              aria-hidden
+            />
+            <Text size="sm" c="var(--noesis-secondary-text)">
+              Cut short: calls are followed {SEQUENCE_LIMITS.depth} deep, and{' '}
+              {SEQUENCE_LIMITS.calls} at most are drawn.
+            </Text>
+          </Group>
+        )}
         <SequenceKey subject={subject} />
       </Group>
       {drawn !== null && (
@@ -291,10 +306,11 @@ export function CallSequenceModal({
             <ExplorationMenu
               pressOn={(event) => ({
                 subject: subjectOf(event.target, elements, callees),
-                section: sectionOf(event, sections, openFolds),
+                ...sectionOf(event, sections, openFolds, foldIds),
               })}
               onShow={onShowOnExploration}
               onFold={(fold) => closeFold(fold)}
+              onExpand={openFold}
               onFoldAll={openFolds.size > 0 ? foldAll : null}
               // With every entry point drawn, a press on one's frame shows it alone.
               onPick={
@@ -314,7 +330,6 @@ export function CallSequenceModal({
                 graph={drawn.graph}
                 layout={drawn.layout}
                 marked={drawn.marked}
-                selected={inHand}
                 onOpenFold={openFold}
                 onCloseFold={closeFold}
                 // One entry point picked of several: the way back to them all.
@@ -382,20 +397,32 @@ function sectionOf(
   event: MouseEvent,
   sections: ReadonlyMap<string, string>,
   open: ReadonlySet<string>,
-): string | null {
+  folds: ReadonlySet<string>,
+): Pick<Press, 'section' | 'closed'> {
+  const none = { section: null, closed: null };
   const target = event.target instanceof Element ? event.target : null;
   const line =
     target?.closest('[data-line]')?.getAttribute('data-line') ??
     target?.closest('.react-flow__edge')?.getAttribute('data-id');
   const byLine = line == null ? undefined : sections.get(line);
-  if (byLine !== undefined) return open.has(byLine) ? byLine : null;
+  if (byLine !== undefined)
+    return open.has(byLine) ? { section: byLine, closed: null } : none;
+  const read = (fold: string) =>
+    open.has(fold)
+      ? { section: fold, closed: null }
+      : folds.has(fold)
+        ? { section: null, closed: fold }
+        : none;
+  // A fold's badge, by its own id.
+  const box = target?.closest('.react-flow__node')?.getAttribute('data-id');
+  if (box != null && folds.has(box)) return read(box);
   // A hatch takes no pointer of its own: found by where it is drawn.
   const canvas = target?.closest('.react-flow');
   for (const band of canvas?.querySelectorAll('.react-flow__node') ?? []) {
     const fold = band
       .getAttribute('data-id')
       ?.match(/^(.*):band(?::title)?$/)?.[1];
-    if (fold === undefined || !open.has(fold)) continue;
+    if (fold === undefined || !folds.has(fold)) continue;
     const { left, right, top, bottom } = band.getBoundingClientRect();
     if (
       event.clientX >= left &&
@@ -403,13 +430,19 @@ function sectionOf(
       event.clientY >= top &&
       event.clientY <= bottom
     )
-      return fold;
+      return read(fold);
   }
-  return null;
+  return none;
 }
 
 /** What a right-click on the diagram is on: what it names, and the open fold it falls in. */
-type Press = { subject: Subject | null; section: string | null };
+type Press = {
+  subject: Subject | null;
+  /** The open fold it falls in, to fold again. */
+  section: string | null;
+  /** The fold, still folded, it falls on, to open. */
+  closed: string | null;
+};
 
 /**
  * The diagram's own menu, wherever it is right-clicked, in place of the
@@ -420,6 +453,7 @@ function ExplorationMenu({
   pressOn,
   onShow,
   onFold,
+  onExpand,
   onFoldAll,
   onPick,
   children,
@@ -427,6 +461,8 @@ function ExplorationMenu({
   pressOn: (event: MouseEvent) => Press;
   onShow: (id: string) => void;
   onFold: (fold: string) => void;
+  /** Shows the calls a fold leaves out. */
+  onExpand: (fold: string) => void;
   /** None while nothing is open. */
   onFoldAll: (() => void) | null;
   /** What a press on a box or frame does besides taking it in hand, by its id. */
@@ -437,8 +473,13 @@ function ExplorationMenu({
   const [open, setOpen] = useState(false);
   const subject = press?.subject ?? null;
   const section = press?.section ?? null;
+  const closed = press?.closed ?? null;
   // Nothing to offer, no menu: the browser's own stays away all the same.
-  const offers = subject !== null || section !== null || onFoldAll !== null;
+  const offers =
+    subject !== null ||
+    section !== null ||
+    closed !== null ||
+    onFoldAll !== null;
   return (
     <Menu opened={open && offers} onChange={setOpen} {...NODE_MENU}>
       <Menu.ContextMenu>
@@ -469,8 +510,20 @@ function ExplorationMenu({
               >
                 Show on the exploration
               </Menu.Item>
-              {(section !== null || onFoldAll !== null) && <Menu.Divider />}
+              {(section !== null || closed !== null || onFoldAll !== null) && (
+                <Menu.Divider />
+              )}
             </>
+          )}
+          {closed !== null && (
+            <Menu.Item
+              leftSection={
+                <IconArrowAutofitHeight size={14} stroke={1.8} aria-hidden />
+              }
+              onClick={() => onExpand(closed)}
+            >
+              Expand this section
+            </Menu.Item>
           )}
           {section !== null && (
             <Menu.Item

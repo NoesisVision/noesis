@@ -280,7 +280,14 @@ export function sequenceOf(
       2 * FOLD.lane,
   };
   const folded = (id: string, title: string, top: number, bottom: number) => {
-    frames.push({ id, title, parent: null, kind: 'folded' });
+    frames.push({
+      id,
+      title,
+      parent: null,
+      kind: 'folded',
+      // Calls shown under it, not folded away: their marking is titled.
+      ...(title === '' ? {} : { shown: true }),
+    });
     rects.set(id, { ...across, y: top, height: bottom - top, depth: 0 });
     if (title === '') return;
     // Its words a box of their own, so they sit over the lifelines.

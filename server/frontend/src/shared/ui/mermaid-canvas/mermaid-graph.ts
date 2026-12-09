@@ -99,6 +99,8 @@ export interface DiagramFrame {
    * `lane`, the lifeline the sequence is read for.
    */
   kind?: 'folded' | 'lane';
+  /** A `folded` marking over calls shown though folded by default: drawn fainter, to read them. */
+  shown?: boolean;
 }
 
 export interface DiagramLine {

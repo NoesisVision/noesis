@@ -220,8 +220,10 @@ describe('the whole run of calls a behavior takes part in', () => {
 });
 
 describe('the sequence folded at first', () => {
-  it('keeps, of the first entry point, the path, the other calls along it and the behavior’s own', () => {
+  it('keeps, of the first entry point, the way to the behavior and the behavior’s own calls, and folds its other steps', () => {
     const [first] = read(priceFor.id).runs;
+    // Handle → For, For → ApplyOn, (ApplyOn → Cheaper, ↺ ApplyOn),
+    // Handle → Place, Place → For, (Handle → Save: a step off the way).
     expect(first?.calls.map(({ kept }) => kept)).toEqual([
       true,
       true,
@@ -229,7 +231,7 @@ describe('the sequence folded at first', () => {
       false,
       true,
       true,
-      true,
+      false,
     ]);
   });
 
@@ -250,34 +252,33 @@ describe('the sequence folded at first', () => {
     );
     expect(folds).toEqual([
       { id: 'fold:0.2', lane: rule.id, calls: 2, lifelines: 0 },
+      { id: 'fold:0.6', lane: handler.id, calls: 1, lifelines: 1 },
       { id: 'fold:1.1', lane: prices.id, calls: 3, lifelines: 0 },
     ]);
-    expect(folded.shown).toBe(6);
+    expect(folded.shown).toBe(5);
     expect(folded.total).toBe(11);
-    expect(foldWords(folds[1]!)).toBe('3 calls');
-    expect(foldWords({ ...folds[1]!, calls: 1, lifelines: 1 })).toBe(
-      '1 call · 1 lifeline',
-    );
+    expect(foldWords(folds[2]!)).toBe('3 calls');
+    expect(foldWords(folds[1]!)).toBe('1 call · 1 lifeline');
   });
 
   it('opens a fold alone, or all of them', () => {
     const one = foldOf(read(priceFor.id), new Set(['fold:1.1']));
-    expect(one.shown).toBe(9);
+    expect(one.shown).toBe(8);
     expect(foldOf(read(priceFor.id), 'all').shown).toBe(11);
   });
 
   it('leaves out the lifelines only folded calls reach, and counts them', () => {
     const folded = foldOf(read(save.id), new Set());
+    // Only Handle → Save is on the way: the steps before it fold as one,
+    // with the three lifelines only they reach.
     expect(folded.lifelines.map(({ name }) => name)).toEqual([
       'PlaceOrderHandler',
-      'Prices',
-      'Order',
       'Orders',
     ]);
     const [fold] = folded.runs[0]!.items.flatMap((item) =>
       item.kind === 'fold' ? [item.fold] : [],
     );
-    expect(fold).toMatchObject({ lane: prices.id, calls: 3, lifelines: 1 });
+    expect(fold).toMatchObject({ lane: handler.id, calls: 6, lifelines: 3 });
   });
 
   it('hands the canvas a frame for each entry point, each call by its own id, the behavior’s named', () => {
@@ -349,8 +350,8 @@ describe('the sequence folded at first', () => {
     ).toHaveLength(
       folded.graph.boxes.filter(({ id }) => id.startsWith('p:')).length,
     );
-    expect(open.graph.lines.map(({ id }) => id)).toContain('message-0.6');
-    expect(folded.graph.lines.map(({ id }) => id)).toContain('message-0.6');
+    expect(open.graph.lines.map(({ id }) => id)).toContain('message-0.4');
+    expect(folded.graph.lines.map(({ id }) => id)).toContain('message-0.4');
   });
 
   it('keeps calls folded by default marked when shown, under the same name as their fold', () => {
@@ -376,7 +377,10 @@ describe('the sequence folded at first', () => {
     const open = drawn(priceFor.id, 'all');
     const lane = open.graph.frames.find(({ kind }) => kind === 'lane');
     expect(lane?.id).toBe(`lane:${read(priceFor.id).through}`);
-    expect(open.graph.boxes.some(({ quiet }) => quiet)).toBe(false);
+    // Orders only Handle → Save reaches, a step off the way: quiet.
+    expect(
+      open.graph.boxes.filter(({ quiet }) => quiet).map(({ id }) => id),
+    ).toEqual([`p:${repository.id}`]);
     // Every lifeline's box has its menu, a button on it.
     const lifelines = open.graph.boxes.filter(({ id }) => id.startsWith('p:'));
     expect(lifelines.length).toBeGreaterThan(0);
@@ -429,9 +433,10 @@ describe('the sequence folded at first', () => {
     const from = { ...drawn(priceFor.id, new Set()), fades: new Map() };
     const to = { ...drawn(priceFor.id, 'all'), fades: new Map() };
     const half = drawingBetween(from, to, 0.5);
-    const save = 'message-0.6';
+    // Place → For, shown either way, below the fold that opens.
+    const kept = 'message-0.5';
     const y = (drawing: Drawing) =>
-      drawing.layout.lines.find(({ id }) => id === save)!.points[0]!.y;
+      drawing.layout.lines.find(({ id }) => id === kept)!.points[0]!.y;
     expect(y(half)).toBeCloseTo((y(from) + y(to)) / 2);
     expect(half.fades.get('message-0.2')).toBeCloseTo(0.5);
     expect(half.fades.get('fold:0.2')).toBeCloseTo(0.5);
