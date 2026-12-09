@@ -147,7 +147,6 @@ export function MermaidCanvas({
   onCloseFold,
   corner,
   eases = false,
-  fitFor,
   elementOf = NO_ELEMENT,
 }: {
   graph: DiagramGraph;
@@ -173,12 +172,6 @@ export function MermaidCanvas({
   onCloseFold?: (id: string) => void;
   /** Drawn anew, it moves to the new drawing rather than jumping (eased-drawing.ts). */
   eases?: boolean;
-  /**
-   * What is drawn, where it eases: drawn for another — another entry point
-   * picked — the view fits the whole new drawing; drawn anew for the same —
-   * a fold opened or shut — the reader keeps their place.
-   */
-  fitFor?: string;
   /** The element of the app's model a box or line stands for, if any: its icon and tooltip. */
   elementOf?: (id: string) => CanvasElement | undefined;
 }) {
@@ -494,18 +487,19 @@ export function MermaidCanvas({
     Math.max(INLINE.min, layout.height * scale + top + ROOM.bottom),
   );
   // Fitted again as the column it sits in changes width. Full screen it is
-  // fitted as it opens and as the window changes, not as the diagram is
-  // drawn anew: the reader keeps their place.
+  // fitted as it opens and as the window changes, and — where it eases —
+  // as it is drawn anew (below).
   const refitAt = fullScreen ? 0 : inlineHeight;
-  // Drawn for another where it eases, the view moves with the drawing to
-  // show the whole of the new one, centred, as large as it fits and never
-  // past its own size. A fold opened or shut leaves the view where it is.
-  const fittedFor = useRef(fitFor);
+  // Drawn anew where it eases — a fold opened or shut, all of it shown,
+  // another entry point picked — the view moves with the drawing to show
+  // the whole of the new one, centred, as large as it fits and never past
+  // its own size.
+  const drawnBefore = useRef(drawnAt);
   useEffect(() => {
-    const before = fittedFor.current;
-    fittedFor.current = fitFor;
+    const before = drawnBefore.current;
+    drawnBefore.current = drawnAt;
     const box = frame.current;
-    if (!eases || flow === null || box === null || before === fitFor) return;
+    if (!eases || flow === null || box === null || before === drawnAt) return;
     const view = getViewportForBounds(
       { x: 0, y: 0, width: drawnAt.width, height: drawnAt.height },
       box.clientWidth,
@@ -516,7 +510,7 @@ export function MermaidCanvas({
     );
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     void flow.setViewport(view, { duration: still ? 0 : EASE_MS });
-  }, [fitFor, drawnAt, eases, flow, fit, frame]);
+  }, [drawnAt, eases, flow, fit, frame]);
   // Where it eases, a new width — a panel beside it slid open or shut —
   // eases to the new fit too; the first fit is made at once.
   const fitted = useRef(false);

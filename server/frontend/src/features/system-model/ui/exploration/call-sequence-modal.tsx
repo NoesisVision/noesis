@@ -336,7 +336,6 @@ export function CallSequenceModal({
                 marked={drawn.marked}
                 onOpenFold={openFold}
                 onCloseFold={closeFold}
-                fitFor={picked}
                 // One entry point picked of several: the way back to them all.
                 {...(picked === EVERY_ENTRY
                   ? {}
