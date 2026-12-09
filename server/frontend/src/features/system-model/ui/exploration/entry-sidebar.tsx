@@ -93,6 +93,7 @@ export function EntrySidebar({
           expanded ? 'Fold the entry points away' : 'Show the entry points'
         }
         controls={list}
+        narrow
         onToggle={onToggle}
       />
     </div>

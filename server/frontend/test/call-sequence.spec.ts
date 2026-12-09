@@ -212,10 +212,62 @@ describe('the whole run of calls a behavior takes part in', () => {
     expect(cut).toBeTrue();
   });
 
+  it('counts the limit for each entry point, so one does not starve the next', () => {
+    // The first entry point makes more calls than the limit; the second
+    // reaches the behavior in one.
+    const many: Pair[] = [
+      ['behavior|first', 'behavior|focus'],
+      ...Array.from({ length: SEQUENCE_LIMITS.calls + 5 }, (_, at): Pair => [
+        'behavior|first',
+        `behavior|leaf${at}`,
+      ]),
+      ['behavior|second', 'behavior|focus'],
+    ];
+    const { runs, cut } = callSequenceOf(
+      callIndexOf(many),
+      new Map(),
+      'behavior|focus',
+      'block',
+    );
+    expect(runs.map(({ calls: made }) => made.length)).toEqual([
+      SEQUENCE_LIMITS.calls,
+      1,
+    ]);
+    expect(runs.map((run) => run.cut)).toEqual([true, false]);
+    expect(cut).toBeTrue();
+  });
+
   it('is offered on a card that has calls, a block for its behaviors', () => {
     expect(hasSequence(save.id, { calls })).toBeTrue();
     expect(hasSequence(order.id, { calls })).toBeTrue();
     expect(hasSequence('module|orders', { calls })).toBeFalse();
+  });
+});
+
+describe('names drawn as they are', () => {
+  it('keeps a name’s `__`, `**` and backticks, which mermaid would read as marks', () => {
+    const caller = behavior(handler, '__init__');
+    const callee = behavior(order, 'Get**`Total`');
+    const named = new Map([
+      ...elements,
+      [caller.id, caller],
+      [callee.id, callee],
+    ]);
+    const sequence = callSequenceOf(
+      callIndexOf([[caller.id, callee.id]], named),
+      named,
+      callee.id,
+      'block',
+    );
+    const { db } = sequenceDbOf(
+      foldOf(sequence, 'all'),
+      (id) => id,
+      sequence.through,
+    );
+    const { graph } = sequenceOf(db, measure)!;
+    expect(graph.lines.map(({ label }) => label)).toEqual(
+      expect.arrayContaining(['__init__', 'Get**`Total`']),
+    );
   });
 });
 

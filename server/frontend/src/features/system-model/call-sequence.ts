@@ -75,6 +75,8 @@ interface SequenceRun {
   lane: string;
   start: SequenceStart;
   calls: SequenceCall[];
+  /** Whether the limits cut this entry point's calls short. */
+  cut: boolean;
 }
 
 export interface CallSequence {
@@ -83,11 +85,11 @@ export interface CallSequence {
   /** The lifeline of the behavior, or block, the sequence is read for. */
   through: string;
   runs: SequenceRun[];
-  /** Whether the limits cut it short. */
+  /** Whether the limits cut any of its runs short. */
   cut: boolean;
 }
 
-/** How deep calls are followed, and how many are drawn, at most. */
+/** How deep calls are followed, and how many are drawn from each entry point, at most. */
 export const SEQUENCE_LIMITS = { depth: 12, calls: 300 } as const;
 
 /** Each element's calls, in the order of the calls, either way. */
@@ -166,10 +168,12 @@ export function callSequenceOf(
       lanes.set(lane, { id: lane, name: elements.get(lane)?.name ?? lane });
     return lane;
   };
-  let drawn = 0;
-  let cut = false;
   const runs = entriesOf(index, [...focus]).map((entry, at): SequenceRun => {
     const lane = laneOf(entry);
+    // Counted for each entry point, so each reads the same picked alone or
+    // among the others.
+    let drawn = 0;
+    let cut = false;
     const calls: SequenceCall[] = [];
     // Whether the behavior lies down each call.
     const onPath: boolean[] = [];
@@ -239,13 +243,13 @@ export function callSequenceOf(
       label: elements.get(entry)?.name ?? entry,
       through: focus.has(entry),
     };
-    return { entry, lane, start, calls };
+    return { entry, lane, start, calls, cut };
   });
   return {
     lifelines: [...lanes.values()],
     through: laneOf(start),
     runs,
-    cut,
+    cut: runs.some((run) => run.cut),
   };
 }
 

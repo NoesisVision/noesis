@@ -241,18 +241,23 @@ const DIRECTIONS: Record<string, DiagramDirection> = {
 /** A label's words as they read: mermaid's line breaks kept, its marks taken off. */
 export function linesOf(label: string | undefined | null): string[] {
   if (label === undefined || label === null) return [];
-  return label
-    .replaceAll(/<br\s*\/?>/giu, '\n')
-    .replaceAll(/<[^>]+>/gu, '')
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&#39;', "'")
-    .replaceAll('&amp;', '&')
-    .replaceAll(/\*\*|__|`/gu, '')
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line !== '');
+  return (
+    label
+      .replaceAll(/<br\s*\/?>/giu, '\n')
+      .replaceAll(/<[^>]+>/gu, '')
+      // Marks off before entities are read, so an escaped `_` or `*` stays.
+      .replaceAll(/\*\*|__|`/gu, '')
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll(/&#(\d+);/gu, (_, code: string) =>
+        String.fromCodePoint(Number(code)),
+      )
+      .replaceAll('&amp;', '&')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line !== '')
+  );
 }
 
 const memberText = (member: MermaidMember) =>

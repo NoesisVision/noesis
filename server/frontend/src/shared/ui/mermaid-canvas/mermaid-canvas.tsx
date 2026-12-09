@@ -147,6 +147,7 @@ export function MermaidCanvas({
   onCloseFold,
   corner,
   eases = false,
+  fitFor,
   elementOf = NO_ELEMENT,
 }: {
   graph: DiagramGraph;
@@ -172,6 +173,12 @@ export function MermaidCanvas({
   onCloseFold?: (id: string) => void;
   /** Drawn anew, it moves to the new drawing rather than jumping (eased-drawing.ts). */
   eases?: boolean;
+  /**
+   * What is drawn, where it eases: drawn for another — another entry point
+   * picked — the view fits the whole new drawing; drawn anew for the same —
+   * a fold opened or shut — the reader keeps their place.
+   */
+  fitFor?: string;
   /** The element of the app's model a box or line stands for, if any: its icon and tooltip. */
   elementOf?: (id: string) => CanvasElement | undefined;
 }) {
@@ -187,6 +194,9 @@ export function MermaidCanvas({
   // Drawn anew, it lets go of what it no longer draws — a frame pressed as
   // it goes, an entry point's picked to be drawn alone — so nothing comes
   // back in hand when it is drawn again.
+  // The step of a diagram that plays, and whether it moves on by itself.
+  const [step, setStep] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
   const [heldFor, setHeldFor] = useState(target);
   if (heldFor !== target) {
     setHeldFor(target);
@@ -196,11 +206,11 @@ export function MermaidCanvas({
     ]);
     if (selection.some((id) => !drawn.has(id)))
       setSelection(selection.filter((id) => drawn.has(id)));
+    // A step counts the messages drawn: another drawing, another count.
+    setStep(null);
+    setPlaying(false);
   }
-  // The step of a diagram that plays, and whether it moves on by itself.
   const steps = useMemo(() => graph.steps ?? [], [graph]);
-  const [step, setStep] = useState<number | null>(null);
-  const [playing, setPlaying] = useState(false);
   const stop = useCallback(() => {
     setPlaying(false);
     setStep(null);
@@ -487,15 +497,15 @@ export function MermaidCanvas({
   // fitted as it opens and as the window changes, not as the diagram is
   // drawn anew: the reader keeps their place.
   const refitAt = fullScreen ? 0 : inlineHeight;
-  // Drawn anew where it eases — a fold opened, or all of it shown — the view
-  // moves with the drawing to show the whole of the new one, centred, as
-  // large as it fits and never past its own size.
-  const drawnBefore = useRef(drawnAt);
+  // Drawn for another where it eases, the view moves with the drawing to
+  // show the whole of the new one, centred, as large as it fits and never
+  // past its own size. A fold opened or shut leaves the view where it is.
+  const fittedFor = useRef(fitFor);
   useEffect(() => {
-    const before = drawnBefore.current;
-    drawnBefore.current = drawnAt;
+    const before = fittedFor.current;
+    fittedFor.current = fitFor;
     const box = frame.current;
-    if (!eases || flow === null || box === null || before === drawnAt) return;
+    if (!eases || flow === null || box === null || before === fitFor) return;
     const view = getViewportForBounds(
       { x: 0, y: 0, width: drawnAt.width, height: drawnAt.height },
       box.clientWidth,
@@ -506,7 +516,7 @@ export function MermaidCanvas({
     );
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     void flow.setViewport(view, { duration: still ? 0 : EASE_MS });
-  }, [drawnAt, eases, flow, fit, frame]);
+  }, [fitFor, drawnAt, eases, flow, fit, frame]);
   // Where it eases, a new width — a panel beside it slid open or shut —
   // eases to the new fit too; the first fit is made at once.
   const fitted = useRef(false);

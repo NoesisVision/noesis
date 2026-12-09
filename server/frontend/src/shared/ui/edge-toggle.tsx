@@ -15,6 +15,7 @@ export function EdgeToggle({
   expanded,
   label,
   controls,
+  narrow = false,
   onToggle,
 }: {
   expanded: boolean;
@@ -22,11 +23,13 @@ export function EdgeToggle({
   label: string;
   /** The id of what it folds. */
   controls?: string;
+  /** Shown on a narrow screen too, for a panel that stays beside its content there. */
+  narrow?: boolean;
   onToggle: () => void;
 }) {
   const Icon = expanded ? IconChevronLeft : IconChevronRight;
   return (
-    <Box className={classes.edge}>
+    <Box className={classes.edge} data-narrow={narrow || undefined}>
       <Tooltip label={label} position="right">
         <UnstyledButton
           className={classes.toggle}

@@ -127,7 +127,11 @@ export function CallSequenceModal({
     () =>
       picked === EVERY_ENTRY
         ? whole
-        : { ...whole, runs: whole.runs.filter((run) => run.entry === picked) },
+        : {
+            ...whole,
+            runs: whole.runs.filter((run) => run.entry === picked),
+            cut: whole.runs.some((run) => run.entry === picked && run.cut),
+          },
     [whole, picked],
   );
   const folded = useMemo(
@@ -264,7 +268,7 @@ export function CallSequenceModal({
         )}
         {/* The limits stopped it before the calls ended: said, so what is
             drawn is not read as all there is. */}
-        {whole.cut && (
+        {sequence.cut && (
           <Group component="output" gap={6} wrap="nowrap">
             <IconAlertTriangle
               size={16}
@@ -274,7 +278,7 @@ export function CallSequenceModal({
             />
             <Text size="sm" c="var(--noesis-secondary-text)">
               Cut short: calls are followed {SEQUENCE_LIMITS.depth} deep, and{' '}
-              {SEQUENCE_LIMITS.calls} at most are drawn.
+              {SEQUENCE_LIMITS.calls} at most are drawn from each entry point.
             </Text>
           </Group>
         )}
@@ -332,6 +336,7 @@ export function CallSequenceModal({
                 marked={drawn.marked}
                 onOpenFold={openFold}
                 onCloseFold={closeFold}
+                fitFor={picked}
                 // One entry point picked of several: the way back to them all.
                 {...(picked === EVERY_ENTRY
                   ? {}

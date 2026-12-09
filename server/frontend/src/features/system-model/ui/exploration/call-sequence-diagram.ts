@@ -43,9 +43,15 @@ export const foldWords = ({ calls, lifelines }: Fold): string =>
     .filter(Boolean)
     .join(' · ');
 
-/** Read as text, not as mermaid's markup: its marks are taken off a label. */
+/** Read as text, not as mermaid's markup: a name's `__`, `**` or backticks are kept. */
 const plain = (text: string) =>
-  text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('_', '&#95;')
+    .replaceAll('*', '&#42;')
+    .replaceAll('`', '&#96;');
 
 /** What names the frame round an entry point's calls, before the entry point's id. */
 export const ENTRY_FRAME = 'entry:';

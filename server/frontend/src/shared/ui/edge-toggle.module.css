@@ -2,7 +2,8 @@
  * The strip along a side panel's right edge, and a little past it. The
  * toggle sits in its middle, astride the border, so it reads as belonging to
  * the edge it moves; faint until the pointer comes into the strip. Not on a
- * phone, where a side panel is the whole screen or not there at all.
+ * narrow screen, where the app's rail is the whole screen or not there at
+ * all — unless its panel folds there too (`data-narrow`).
  */
 .edge {
   position: absolute;
@@ -16,7 +17,9 @@
   justify-content: flex-end;
 
   @media (max-width: 61.99em) {
-    display: none;
+    &:not([data-narrow]) {
+      display: none;
+    }
   }
 }
 
