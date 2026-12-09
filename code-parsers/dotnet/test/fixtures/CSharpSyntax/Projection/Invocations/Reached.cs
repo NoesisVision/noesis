@@ -1,10 +1,10 @@
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 // The behaviors every invocation chain in this folder ends at: one per chain, so the
 // expected `invokes` of each caller names exactly what reached it.
 namespace CSharpSyntax.Projection.Invocations;
 
-[DddDomainService]
+[DomainService]
 public static class Reached
 {
     // InterfaceDispatch.cs

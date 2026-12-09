@@ -1,10 +1,10 @@
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 // Calls through a base class: a template method, public and protected abstract hooks,
 // a virtual with a body, block and non-block derivations, a non-block intermediate.
 namespace CSharpSyntax.Projection.Invocations;
 
-[DddAggregate]
+[Aggregate]
 public abstract class BlockBase
 {
     public void TemplateMethod()
@@ -22,7 +22,7 @@ public abstract class BlockBase
     public void NonVirtual() => Reached.ByBaseOnly();
 }
 
-[DddAggregate]
+[Aggregate]
 public class BlockDerivedA : BlockBase
 {
     public override void PublicHook() => Reached.ByDerivedAPublicHook();
@@ -36,7 +36,7 @@ public class BlockDerivedA : BlockBase
     }
 }
 
-[DddAggregate]
+[Aggregate]
 public class BlockDerivedB : BlockBase
 {
     public override void PublicHook() => Reached.ByDerivedBPublicHook();
@@ -56,7 +56,7 @@ public abstract class NonBlockIntermediate : BlockBase
     public override void PublicHook() => Reached.ByIntermediatePublicHook();
 }
 
-[DddAggregate]
+[Aggregate]
 public class BlockDerivedThroughIntermediate : NonBlockIntermediate
 {
     public override void PublicHook()
@@ -68,7 +68,7 @@ public class BlockDerivedThroughIntermediate : NonBlockIntermediate
     protected override void ProtectedHook() { }
 }
 
-[DddApplicationService]
+[ApplicationService]
 public class CallsThroughBase
 {
     public void Template(BlockBase block) => block.TemplateMethod();

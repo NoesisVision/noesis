@@ -30,7 +30,7 @@ interface RoleArguments {
 
 export interface AnnotationVocabulary {
   readonly language: Language;
-  /** Roles by the annotation type's node or stub id, e.g. `T:NoesisVision.Annotations.Domain.DDD.DddAggregateAttribute`. */
+  /** Roles by the annotation type's node or stub id, e.g. `T:NoesisVision.Annotations.Logical.AggregateAttribute`. */
   readonly roles: ReadonlyMap<NodeId, AnnotationRole>;
   readonly arguments: RoleArguments;
   /** `PrimitiveTypeRef.name`s and platform type ids that are the model's primitives. */

@@ -102,7 +102,7 @@ const JAVA = {
 /* ------------------------------------------------------- annotations */
 
 const ANNOTATIONS = 'T:NoesisVision.Annotations';
-type ArgumentInput = string | null | { readonly enum: string };
+type ArgumentInput = string | null;
 
 function attr(
   short: string,
@@ -120,39 +120,23 @@ function attr(
 
 function argumentValue(value: ArgumentInput): AnnotationValue {
   if (value === null) return { kind: 'literal', text: 'null' };
-  if (typeof value === 'string') {
-    return { kind: 'literal', text: JSON.stringify(value) };
-  }
-  return {
-    kind: 'enum',
-    type: named(`${ANNOTATIONS}.Domain.TriggeredBy`),
-    member: value.enum,
-  };
+  return { kind: 'literal', text: JSON.stringify(value) };
 }
 
 const aggregate = (name: string | null = null) =>
-  attr('Domain.DDD.DddAggregateAttribute', { name });
+  attr('Logical.AggregateAttribute', { name });
 const entity = (name: string | null = null) =>
-  attr('Domain.DDD.DddEntityAttribute', { name });
+  attr('Logical.EntityAttribute', { name });
 const valueObject = (name: string | null = null) =>
-  attr('Domain.DDD.DddValueObjectAttribute', { name });
+  attr('Logical.ValueObjectAttribute', { name });
 const repository = (name: string | null = null) =>
-  attr('Domain.DDD.DddRepositoryAttribute', { name });
-const domainService = () => attr('Domain.DDD.DddDomainServiceAttribute');
+  attr('Logical.RepositoryAttribute', { name });
+const domainService = () => attr('Logical.DomainServiceAttribute');
 const behavior = (name: string | null = null) =>
-  attr('Domain.DomainBehaviorAttribute', { name });
-/** C#'s `[EntryPoint]`; a `TriggeredBy` it carries is left in the code and not read. */
-const entryPoint = (
-  name: string | null = null,
-  triggeredBy: string | null = null,
-) =>
-  attr('Domain.EntryPointAttribute', {
-    name,
-    ...(triggeredBy === null ? {} : { TriggeredBy: { enum: triggeredBy } }),
-  });
+  attr('Logical.BehaviorAttribute', { name });
 const description = (markdownText: string) =>
-  attr('ShortDescriptionAttribute', { markdownText });
-const exclude = () => attr('ExcludeFromDocsAttribute');
+  attr('Logical.DefinitionAttribute', { markdownText });
+const exclude = () => attr('ExcludeFromScanAttribute');
 const domainModel = () => attr('Domain.DomainModelAttribute');
 
 /** A `vision.noesis.annotations` annotation, which carries no arguments. */
@@ -596,7 +580,7 @@ describe('2. the annotation vocabulary', () => {
         })
         .type('T:Sales.B', { annotations: [domainModel()] })
         .type('T:Sales.C', {
-          annotations: [attr('Domain.ReadModelAttribute')],
+          annotations: [attr('Logical.IsNotSourceOfTruthAttribute')],
         }),
     ]);
     expect<unknown>(ids(model.buildingBlocks)).toEqual([
@@ -795,19 +779,16 @@ describe('4. building blocks', () => {
     const csharp = buildFrom([
       sales()
         .type('T:Sales.Orders.PlaceOrder', {
-          annotations: [attr('Domain.CommandAttribute')],
+          annotations: [attr('Logical.CommandAttribute')],
         })
         .type('T:Sales.Orders.OrderTotal', {
-          annotations: [attr('Domain.QueryAttribute')],
+          annotations: [attr('Logical.QueryAttribute')],
         })
         .type('T:Sales.Orders.OrderShipped', {
-          annotations: [attr('Domain.EventAttribute')],
-        })
-        .type('T:Sales.Orders.OrderPlaced', {
-          annotations: [attr('Domain.DDD.DddDomainEventAttribute')],
+          annotations: [attr('Logical.EventAttribute')],
         })
         .type('T:Sales.Orders.OrderSummary', {
-          annotations: [attr('Domain.ReadModelAttribute')],
+          annotations: [attr('Logical.IsNotSourceOfTruthAttribute')],
         }),
     ]).model;
     const java = buildFrom(
@@ -833,7 +814,6 @@ describe('4. building blocks', () => {
       ]),
     ).toEqual([
       ['Order', 'aggregate'],
-      ['OrderPlaced', 'event'],
       ['OrderShipped', 'event'],
       ['OrderSummary', 'value_object'],
       ['OrderTotal', 'query'],
@@ -1801,7 +1781,7 @@ describe('9. behaviors', () => {
       sales()
         .type('T:Sales.Orders.Orders', { annotations: [domainService()] })
         .method('M:Sales.Orders.Orders#Place()', {
-          annotations: [entryPoint(null, 'Query')],
+          annotations: [behavior()],
           visibility: 'artifact',
         }),
     ]).model;

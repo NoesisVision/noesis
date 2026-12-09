@@ -12,23 +12,28 @@ import type { AnnotationRole, AnnotationVocabulary } from './vocabulary';
  */
 
 const ANNOTATIONS = 'T:NoesisVision.Annotations';
-const DOMAIN = `${ANNOTATIONS}.Domain`;
-const DDD = `${DOMAIN}.DDD`;
+const LOGICAL = `${ANNOTATIONS}.Logical`;
 
 const BUILDING_BLOCKS: Record<string, BuildingBlockKind> = {
-  [`${DDD}.DddAggregateAttribute`]: 'aggregate',
-  [`${DDD}.DddEntityAttribute`]: 'entity',
-  [`${DDD}.DddValueObjectAttribute`]: 'value_object',
-  [`${DDD}.DddDomainServiceAttribute`]: 'domain_service',
-  [`${DDD}.DddApplicationServiceAttribute`]: 'application_service',
-  [`${DDD}.DddRepositoryAttribute`]: 'repository',
-  [`${DDD}.DddFactoryAttribute`]: 'factory',
-  [`${DOMAIN}.ExternalSystemIntegrationAttribute`]: 'external_integration',
-  [`${DOMAIN}.CommandAttribute`]: 'command',
-  [`${DOMAIN}.QueryAttribute`]: 'query',
-  [`${DOMAIN}.EventAttribute`]: 'event',
-  [`${DDD}.DddDomainEventAttribute`]: 'event',
-  [`${DOMAIN}.ReadModelAttribute`]: 'value_object',
+  [`${LOGICAL}.AggregateAttribute`]: 'aggregate',
+  [`${LOGICAL}.EntityAttribute`]: 'entity',
+  [`${LOGICAL}.ValueObjectAttribute`]: 'value_object',
+  [`${LOGICAL}.DomainServiceAttribute`]: 'domain_service',
+  [`${LOGICAL}.ApplicationServiceAttribute`]: 'application_service',
+  [`${LOGICAL}.RepositoryAttribute`]: 'repository',
+  [`${LOGICAL}.FactoryAttribute`]: 'factory',
+  // The ports to the outside, which 0.1 named ExternalSystemIntegration.
+  [`${LOGICAL}.GatewayAttribute`]: 'external_integration',
+  [`${LOGICAL}.ProviderAttribute`]: 'external_integration',
+  [`${LOGICAL}.PublisherAttribute`]: 'external_integration',
+  [`${LOGICAL}.InAdapterAttribute`]: 'in_adapter',
+  [`${LOGICAL}.OutAdapterAttribute`]: 'out_adapter',
+  [`${LOGICAL}.TechnicalServiceAttribute`]: 'technical_service',
+  [`${LOGICAL}.CommandAttribute`]: 'command',
+  [`${LOGICAL}.QueryAttribute`]: 'query',
+  [`${LOGICAL}.EventAttribute`]: 'event',
+  // A copy of data, as 0.1's ReadModel was.
+  [`${LOGICAL}.IsNotSourceOfTruthAttribute`]: 'value_object',
 };
 
 const ROLES = new Map<string, AnnotationRole>([
@@ -38,10 +43,9 @@ const ROLES = new Map<string, AnnotationRole>([
       { role: 'buildingBlock', type },
     ],
   ),
-  [`${DOMAIN}.DomainBehaviorAttribute`, { role: 'behavior' }],
-  [`${DOMAIN}.EntryPointAttribute`, { role: 'behavior' }],
-  [`${ANNOTATIONS}.ShortDescriptionAttribute`, { role: 'description' }],
-  [`${ANNOTATIONS}.ExcludeFromDocsAttribute`, { role: 'exclude' }],
+  [`${LOGICAL}.BehaviorAttribute`, { role: 'behavior' }],
+  [`${LOGICAL}.DefinitionAttribute`, { role: 'description' }],
+  [`${ANNOTATIONS}.ExcludeFromScanAttribute`, { role: 'exclude' }],
 ]);
 
 const PRIMITIVES = new Map<string, PrimitiveName>([

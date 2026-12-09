@@ -1,30 +1,30 @@
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 // Calls through an interface: a block interface with block, non-block and explicit
 // implementors; a non-block interface; a default member; a member satisfied by a base
 // class; overloads that implement two interfaces.
 namespace CSharpSyntax.Projection.Invocations;
 
-[DddDomainService]
+[DomainService]
 public interface BlockInterface
 {
     void Contract();
 }
 
-[DddDomainService]
+[DomainService]
 public class BlockImplementorA : BlockInterface
 {
     public void Contract() => Reached.ByBlockImplementorA();
 }
 
-[DddDomainService]
+[DomainService]
 public class BlockImplementorB : BlockInterface
 {
     public void Contract() => Reached.ByBlockImplementorB();
 }
 
 /// <summary>A block whose implementation is explicit, so not public.</summary>
-[DddDomainService]
+[DomainService]
 public class ExplicitBlockImplementor : BlockInterface
 {
     void BlockInterface.Contract() => Reached.ByExplicitBlockImplementor();
@@ -40,7 +40,7 @@ public class ExplicitNonBlockImplementor : BlockInterface
     void BlockInterface.Contract() => Reached.ByExplicitNonBlockImplementor();
 }
 
-[DddApplicationService]
+[ApplicationService]
 public class CallsThroughBlockInterface(BlockInterface fromPrimaryConstructor)
 {
     private readonly BlockInterface _field = fromPrimaryConstructor;
@@ -61,25 +61,25 @@ public interface NonBlockInterface
     void Contract();
 }
 
-[DddDomainService]
+[DomainService]
 public class NonBlockInterfaceImplementorA : NonBlockInterface
 {
     public void Contract() => Reached.ByNonBlockInterfaceImplementorA();
 }
 
-[DddDomainService]
+[DomainService]
 public class NonBlockInterfaceImplementorB : NonBlockInterface
 {
     public void Contract() => Reached.ByNonBlockInterfaceImplementorB();
 }
 
-[DddApplicationService]
+[ApplicationService]
 public class CallsThroughNonBlockInterface
 {
     public void Via(NonBlockInterface contract) => contract.Contract();
 }
 
-[DddDomainService]
+[DomainService]
 public interface InterfaceWithDefaultMember
 {
     void Required();
@@ -87,13 +87,13 @@ public interface InterfaceWithDefaultMember
     void WithDefaultBody() => Required();
 }
 
-[DddDomainService]
+[DomainService]
 public class ImplementsRequiredMemberOnly : InterfaceWithDefaultMember
 {
     public void Required() => Reached.ByRequiredMember();
 }
 
-[DddApplicationService]
+[ApplicationService]
 public class CallsDefaultMember
 {
     public void Via(InterfaceWithDefaultMember contract) => contract.WithDefaultBody();
@@ -104,30 +104,30 @@ public class NonBlockBaseProvidingMember
     public void Provided() => Reached.ByBaseProvidedMember();
 }
 
-[DddDomainService]
+[DomainService]
 public interface ContractSatisfiedByBase
 {
     void Provided();
 }
 
 /// <summary>The interface member is satisfied by the base class's method.</summary>
-[DddDomainService]
+[DomainService]
 public class SatisfiedByBaseMember : NonBlockBaseProvidingMember, ContractSatisfiedByBase;
 
-[DddDomainService]
+[DomainService]
 public interface FirstContract
 {
     void ApplyOn(ModifierA modifier);
 }
 
-[DddDomainService]
+[DomainService]
 public interface SecondContract
 {
     void ApplyOn(ModifierB modifier);
 }
 
 /// <summary>Overloads that implement members of two different interfaces.</summary>
-[DddDomainService]
+[DomainService]
 public class ImplementsTwoContracts : FirstContract, SecondContract
 {
     public void ApplyOn(ModifierA modifier) => Reached.ByFirstContract();

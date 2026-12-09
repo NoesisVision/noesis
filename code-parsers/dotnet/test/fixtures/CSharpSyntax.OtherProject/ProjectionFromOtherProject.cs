@@ -1,9 +1,9 @@
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 // A block and a step in the other artifact: a chain from CSharpSyntax crosses into it.
 namespace CSharpSyntax.OtherProject.Projection;
 
-[DddDomainService]
+[DomainService]
 public class BlockFromOtherProject
 {
     public void Target() { }

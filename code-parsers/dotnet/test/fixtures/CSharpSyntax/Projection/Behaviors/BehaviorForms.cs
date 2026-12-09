@@ -1,27 +1,21 @@
 using CSharpSyntax.Projection.Blocks;
 using NoesisVision.Annotations;
-using NoesisVision.Annotations.Domain;
-using NoesisVision.Annotations.People;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 // Methods that become (or do not become) behaviors, with every input and output form.
 namespace CSharpSyntax.Projection.Behaviors;
 
-[DddDomainService]
+[DomainService]
 public class BehaviorForms
 {
-    [Actor("Customer")]
-    public void WithActor() { }
-
-    [EntryPoint(TriggeredBy = TriggeredBy.Query)]
+    [Behavior]
     public ValueObjectBlock EntryPointQuery() => new(Guid.Empty);
 
-    [EntryPoint(TriggeredBy = TriggeredBy.Command)]
+    [Behavior]
     public void EntryPointCommand() { }
 
     /// <summary>Named by its annotation.</summary>
-    [DomainBehavior("Named behavior")]
-    [Scenario("Behavior scenario")]
+    [Behavior("Named behavior")]
     public void NamedByAnnotation() { }
 
     public void Overloaded(int first) => Overloaded(first, 0);
@@ -44,7 +38,7 @@ public class BehaviorForms
 
     public static BehaviorForms StaticFactory() => new();
 
-    [ExcludeFromDocs]
+    [ExcludeFromScan]
     public void ExcludedIsNoBehavior() { }
 
     public override string ToString() => nameof(BehaviorForms);
@@ -65,6 +59,6 @@ public class BehaviorForms
 /// <summary>A behavior annotation on a type that is no block has no home.</summary>
 public static class TypeThatIsNoBlock
 {
-    [DomainBehavior("Lost")]
+    [Behavior("Lost")]
     public static void BehaviorWithoutHome() { }
 }

@@ -108,6 +108,6 @@ public class ManifestAndArtifactTests(ParsedFixture parsed)
         var dependencies = parsed.Other.Artifact.Dependencies;
         var annotations = Assert.Single(dependencies, dependency => dependency.Kind != ArtifactKind.Platform);
         Assert.Equal(ArtifactKind.Library, annotations.Kind);
-        Assert.Equal(new PackageReference("NoesisVision.Annotations", "0.1.3"), annotations.Package);
+        Assert.Equal(new PackageReference("NoesisVision.Annotations", "0.2.1"), annotations.Package);
     }
 }

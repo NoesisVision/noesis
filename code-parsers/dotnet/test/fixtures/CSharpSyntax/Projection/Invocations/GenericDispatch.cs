@@ -1,4 +1,4 @@
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 // Calls through generics: a constrained type parameter (open and constructed), a generic
 // block interface implemented closed, open and twice, a static abstract member via T.
@@ -9,19 +9,19 @@ public interface Modifier
     void Modify();
 }
 
-[DddValueObject]
+[ValueObject]
 public record struct ModifierA : Modifier
 {
     public void Modify() => Reached.ByModifierA();
 }
 
-[DddValueObject]
+[ValueObject]
 public record struct ModifierB : Modifier
 {
     public void Modify() => Reached.ByModifierB();
 }
 
-[DddDomainService]
+[DomainService]
 public class ConstrainedGenericSteps
 {
     /// <summary>A step: internal, so no behavior; the call on its type parameter is what dispatches.</summary>
@@ -36,13 +36,13 @@ public class ConstrainedGenericSteps
     public void ApplyDirect(ModifierA modifier) => modifier.Modify();
 }
 
-[DddRepository]
+[Repository]
 public interface GenericBlockInterface<T> where T : Modifier
 {
     T Load();
 }
 
-[DddRepository]
+[Repository]
 public class ClosedImplementor : GenericBlockInterface<ModifierA>
 {
     public ModifierA Load()
@@ -52,7 +52,7 @@ public class ClosedImplementor : GenericBlockInterface<ModifierA>
     }
 }
 
-[DddRepository]
+[Repository]
 public class OpenImplementor<T> : GenericBlockInterface<T> where T : Modifier
 {
     public T Load()
@@ -77,7 +77,7 @@ public class ImplementedTwice : GenericBlockInterface<ModifierA>, GenericBlockIn
     }
 }
 
-[DddApplicationService]
+[ApplicationService]
 public class CallsThroughGenericInterface
 {
     public void ViaClosed(GenericBlockInterface<ModifierA> repository) => repository.Load();
@@ -95,13 +95,13 @@ public class CallsThroughGenericInterface
     }
 }
 
-[DddFactory]
+[Factory]
 public interface StaticAbstractBlockInterface<TSelf> where TSelf : StaticAbstractBlockInterface<TSelf>
 {
     static abstract TSelf Create();
 }
 
-[DddValueObject]
+[ValueObject]
 public record CreatedViaStaticAbstract : StaticAbstractBlockInterface<CreatedViaStaticAbstract>
 {
     public static CreatedViaStaticAbstract Create()
@@ -111,7 +111,7 @@ public record CreatedViaStaticAbstract : StaticAbstractBlockInterface<CreatedVia
     }
 }
 
-[DddApplicationService]
+[ApplicationService]
 public class CallsThroughTypeParameter
 {
     public T Create<T>() where T : StaticAbstractBlockInterface<T> => T.Create();

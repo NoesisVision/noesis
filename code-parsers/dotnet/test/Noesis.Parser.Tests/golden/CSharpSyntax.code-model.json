@@ -60,11 +60,11 @@
         }
       },
       {
-        "id": "A:NoesisVision.Annotations@0.1.3.0",
+        "id": "A:NoesisVision.Annotations@0.2.1.0",
         "kind": "library",
         "package": {
           "id": "NoesisVision.Annotations",
-          "version": "0.1.3"
+          "version": "0.2.1"
         }
       },
       {
@@ -5544,9 +5544,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 16,
+          "startLine": 14,
           "startColumn": 22,
-          "endLine": 16,
+          "endLine": 14,
           "endColumn": 46
         }
       ],
@@ -5574,9 +5574,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 17,
+          "startLine": 15,
           "startColumn": 23,
-          "endLine": 17,
+          "endLine": 15,
           "endColumn": 41
         }
       ],
@@ -5614,9 +5614,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 15,
+          "startLine": 13,
           "startColumn": 40,
-          "endLine": 15,
+          "endLine": 13,
           "endColumn": 57
         }
       ],
@@ -5647,9 +5647,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 84,
+          "startLine": 82,
           "startColumn": 5,
-          "endLine": 84,
+          "endLine": 82,
           "endColumn": 10
         }
       ],
@@ -5680,9 +5680,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 85,
+          "startLine": 83,
           "startColumn": 5,
-          "endLine": 85,
+          "endLine": 83,
           "endColumn": 11
         }
       ],
@@ -5708,9 +5708,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 73,
+          "startLine": 71,
           "startColumn": 16,
-          "endLine": 73,
+          "endLine": 71,
           "endColumn": 21
         }
       ],
@@ -5740,9 +5740,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 15,
+          "startLine": 14,
           "startColumn": 29,
-          "endLine": 15,
+          "endLine": 14,
           "endColumn": 59
         }
       ],
@@ -5770,9 +5770,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 14,
+          "startLine": 13,
           "startColumn": 26,
-          "endLine": 14,
+          "endLine": 13,
           "endColumn": 78
         }
       ],
@@ -50439,9 +50439,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 37,
+          "startLine": 31,
           "startColumn": 5,
-          "endLine": 37,
+          "endLine": 31,
           "endColumn": 51
         }
       ],
@@ -50483,9 +50483,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 35,
+          "startLine": 29,
           "startColumn": 5,
-          "endLine": 35,
+          "endLine": 29,
           "endColumn": 67
         }
       ],
@@ -50515,9 +50515,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 19,
+          "startLine": 14,
           "startColumn": 5,
-          "endLine": 20,
+          "endLine": 15,
           "endColumn": 40
         }
       ],
@@ -50525,7 +50525,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.EntryPointAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.BehaviorAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -50537,21 +50537,6 @@
               "value": {
                 "kind": "literal",
                 "text": "null"
-              }
-            },
-            {
-              "name": "TriggeredBy",
-              "positional": false,
-              "value": {
-                "kind": "enum",
-                "type": {
-                  "kind": "named",
-                  "type": "T:NoesisVision.Annotations.Domain.TriggeredBy",
-                  "typeArguments": [],
-                  "unbound": false,
-                  "nullable": false
-                },
-                "member": "Command"
               }
             }
           ]
@@ -50586,9 +50571,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 16,
+          "startLine": 11,
           "startColumn": 5,
-          "endLine": 17,
+          "endLine": 12,
           "endColumn": 66
         }
       ],
@@ -50596,7 +50581,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.EntryPointAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.BehaviorAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -50608,21 +50593,6 @@
               "value": {
                 "kind": "literal",
                 "text": "null"
-              }
-            },
-            {
-              "name": "TriggeredBy",
-              "positional": false,
-              "value": {
-                "kind": "enum",
-                "type": {
-                  "kind": "named",
-                  "type": "T:NoesisVision.Annotations.Domain.TriggeredBy",
-                  "typeArguments": [],
-                  "unbound": false,
-                  "nullable": false
-                },
-                "member": "Query"
               }
             }
           ]
@@ -50672,9 +50642,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 52,
+          "startLine": 46,
           "startColumn": 5,
-          "endLine": 52,
+          "endLine": 46,
           "endColumn": 76
         }
       ],
@@ -50704,9 +50674,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 47,
+          "startLine": 41,
           "startColumn": 5,
-          "endLine": 48,
+          "endLine": 42,
           "endColumn": 43
         }
       ],
@@ -50714,7 +50684,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.ExcludeFromDocsAttribute",
+            "type": "T:NoesisVision.Annotations.ExcludeFromScanAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -50751,9 +50721,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 54,
+          "startLine": 48,
           "startColumn": 5,
-          "endLine": 54,
+          "endLine": 48,
           "endColumn": 44
         }
       ],
@@ -50827,9 +50797,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 43,
+          "startLine": 37,
           "startColumn": 5,
-          "endLine": 43,
+          "endLine": 37,
           "endColumn": 107
         }
       ],
@@ -50859,9 +50829,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 56,
+          "startLine": 50,
           "startColumn": 5,
-          "endLine": 56,
+          "endLine": 50,
           "endColumn": 45
         }
       ],
@@ -50891,9 +50861,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 23,
+          "startLine": 18,
           "startColumn": 5,
-          "endLine": 25,
+          "endLine": 19,
           "endColumn": 40
         }
       ],
@@ -50901,7 +50871,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DomainBehaviorAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.BehaviorAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -50913,25 +50883,6 @@
               "value": {
                 "kind": "literal",
                 "text": "\"Named behavior\""
-              }
-            }
-          ]
-        },
-        {
-          "type": {
-            "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.ScenarioAttribute",
-            "typeArguments": [],
-            "unbound": false,
-            "nullable": false
-          },
-          "arguments": [
-            {
-              "name": "name",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"Behavior scenario\""
               }
             }
           ]
@@ -50993,9 +50944,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 41,
+          "startLine": 35,
           "startColumn": 5,
-          "endLine": 41,
+          "endLine": 35,
           "endColumn": 84
         }
       ],
@@ -51029,9 +50980,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 39,
+          "startLine": 33,
           "startColumn": 5,
-          "endLine": 39,
+          "endLine": 33,
           "endColumn": 55
         }
       ],
@@ -51076,9 +51027,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 27,
+          "startLine": 21,
           "startColumn": 5,
-          "endLine": 27,
+          "endLine": 21,
           "endColumn": 63
         }
       ],
@@ -51137,9 +51088,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 29,
+          "startLine": 23,
           "startColumn": 5,
-          "endLine": 29,
+          "endLine": 23,
           "endColumn": 54
         }
       ],
@@ -51169,9 +51120,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 60,
+          "startLine": 54,
           "startColumn": 5,
-          "endLine": 60,
+          "endLine": 54,
           "endColumn": 43
         }
       ],
@@ -51201,9 +51152,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 58,
+          "startLine": 52,
           "startColumn": 5,
-          "endLine": 58,
+          "endLine": 52,
           "endColumn": 47
         }
       ],
@@ -51239,9 +51190,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 45,
+          "startLine": 39,
           "startColumn": 5,
-          "endLine": 45,
+          "endLine": 39,
           "endColumn": 58
         }
       ],
@@ -51275,9 +51226,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 33,
+          "startLine": 27,
           "startColumn": 5,
-          "endLine": 33,
+          "endLine": 27,
           "endColumn": 58
         }
       ],
@@ -51319,9 +51270,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 31,
+          "startLine": 25,
           "startColumn": 5,
-          "endLine": 31,
+          "endLine": 25,
           "endColumn": 110
         }
       ],
@@ -51355,65 +51306,13 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 50,
+          "startLine": 44,
           "startColumn": 5,
-          "endLine": 50,
+          "endLine": 44,
           "endColumn": 64
         }
       ],
       "annotations": [],
-      "documentation": null,
-      "languageSpecific": {}
-    },
-    {
-      "kind": "method",
-      "methodKind": "method",
-      "visibility": "public",
-      "modifiers": [],
-      "typeParameters": [],
-      "signature": {
-        "parameters": [],
-        "returnType": {
-          "kind": "void"
-        },
-        "returnPassing": "value",
-        "returnAnnotations": []
-      },
-      "extensionReceiver": null,
-      "bodiless": false,
-      "id": "M:CSharpSyntax.Projection.Behaviors.BehaviorForms#WithActor()",
-      "name": "WithActor",
-      "origin": "declared",
-      "locations": [
-        {
-          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 13,
-          "startColumn": 5,
-          "endLine": 14,
-          "endColumn": 32
-        }
-      ],
-      "annotations": [
-        {
-          "type": {
-            "kind": "named",
-            "type": "T:NoesisVision.Annotations.People.ActorAttribute",
-            "typeArguments": [],
-            "unbound": false,
-            "nullable": false
-          },
-          "arguments": [
-            {
-              "name": "name",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"Customer\""
-              }
-            }
-          ]
-        }
-      ],
       "documentation": null,
       "languageSpecific": {}
     },
@@ -51478,9 +51377,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 62,
+          "startLine": 56,
           "startColumn": 5,
-          "endLine": 62,
+          "endLine": 56,
           "endColumn": 93
         }
       ],
@@ -51512,9 +51411,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 68,
+          "startLine": 62,
           "startColumn": 5,
-          "endLine": 69,
+          "endLine": 63,
           "endColumn": 49
         }
       ],
@@ -51522,7 +51421,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DomainBehaviorAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.BehaviorAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -51694,9 +51593,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 49,
+          "startLine": 47,
           "startColumn": 30,
-          "endLine": 49,
+          "endLine": 47,
           "endColumn": 51
         }
       ],
@@ -52144,9 +52043,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 43,
+          "startLine": 41,
           "startColumn": 9,
-          "endLine": 43,
+          "endLine": 41,
           "endColumn": 57
         }
       ],
@@ -52199,9 +52098,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 45,
+          "startLine": 43,
           "startColumn": 9,
-          "endLine": 45,
+          "endLine": 43,
           "endColumn": 45
         }
       ],
@@ -52327,9 +52226,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 89,
+          "startLine": 87,
           "startColumn": 27,
-          "endLine": 89,
+          "endLine": 87,
           "endColumn": 62
         }
       ],
@@ -52743,136 +52642,6 @@
     },
     {
       "kind": "method",
-      "methodKind": "method",
-      "visibility": "public",
-      "modifiers": [
-        "virtual"
-      ],
-      "typeParameters": [],
-      "signature": {
-        "parameters": [
-          {
-            "name": "callback",
-            "type": {
-              "kind": "named",
-              "type": "T:System.AsyncCallback",
-              "typeArguments": [],
-              "unbound": false,
-              "nullable": false
-            },
-            "passing": "value",
-            "variadic": false,
-            "optional": false,
-            "defaultValue": null,
-            "annotations": [],
-            "languageSpecific": {}
-          },
-          {
-            "name": "object",
-            "type": {
-              "kind": "primitive",
-              "name": "object",
-              "nullable": false
-            },
-            "passing": "value",
-            "variadic": false,
-            "optional": false,
-            "defaultValue": null,
-            "annotations": [],
-            "languageSpecific": {}
-          }
-        ],
-        "returnType": {
-          "kind": "named",
-          "type": "T:System.IAsyncResult",
-          "typeArguments": [],
-          "unbound": false,
-          "nullable": false
-        },
-        "returnPassing": "value",
-        "returnAnnotations": []
-      },
-      "extensionReceiver": null,
-      "bodiless": false,
-      "id": "M:CSharpSyntax.Projection.Blocks.DelegateIsNoBlock#BeginInvoke(System.AsyncCallback,object)",
-      "name": "BeginInvoke",
-      "origin": "generated",
-      "locations": [],
-      "annotations": [],
-      "documentation": null,
-      "languageSpecific": {}
-    },
-    {
-      "kind": "method",
-      "methodKind": "method",
-      "visibility": "public",
-      "modifiers": [
-        "virtual"
-      ],
-      "typeParameters": [],
-      "signature": {
-        "parameters": [
-          {
-            "name": "result",
-            "type": {
-              "kind": "named",
-              "type": "T:System.IAsyncResult",
-              "typeArguments": [],
-              "unbound": false,
-              "nullable": false
-            },
-            "passing": "value",
-            "variadic": false,
-            "optional": false,
-            "defaultValue": null,
-            "annotations": [],
-            "languageSpecific": {}
-          }
-        ],
-        "returnType": {
-          "kind": "void"
-        },
-        "returnPassing": "value",
-        "returnAnnotations": []
-      },
-      "extensionReceiver": null,
-      "bodiless": false,
-      "id": "M:CSharpSyntax.Projection.Blocks.DelegateIsNoBlock#EndInvoke(System.IAsyncResult)",
-      "name": "EndInvoke",
-      "origin": "generated",
-      "locations": [],
-      "annotations": [],
-      "documentation": null,
-      "languageSpecific": {}
-    },
-    {
-      "kind": "method",
-      "methodKind": "method",
-      "visibility": "public",
-      "modifiers": [
-        "virtual"
-      ],
-      "typeParameters": [],
-      "signature": {
-        "parameters": [],
-        "returnType": {
-          "kind": "void"
-        },
-        "returnPassing": "value",
-        "returnAnnotations": []
-      },
-      "extensionReceiver": null,
-      "bodiless": false,
-      "id": "M:CSharpSyntax.Projection.Blocks.DelegateIsNoBlock#Invoke()",
-      "name": "Invoke",
-      "origin": "generated",
-      "locations": [],
-      "annotations": [],
-      "documentation": null,
-      "languageSpecific": {}
-    },
-    {
-      "kind": "method",
       "methodKind": "constructor",
       "visibility": "public",
       "modifiers": [],
@@ -52889,483 +52658,6 @@
       "bodiless": false,
       "id": "M:CSharpSyntax.Projection.Blocks.DerivedFromBlockWithoutAnnotation#.ctor()",
       "name": ".ctor",
-      "origin": "generated",
-      "locations": [],
-      "annotations": [],
-      "documentation": null,
-      "languageSpecific": {}
-    },
-    {
-      "kind": "method",
-      "methodKind": "constructor",
-      "visibility": "protected",
-      "modifiers": [],
-      "typeParameters": [],
-      "signature": {
-        "parameters": [
-          {
-            "name": "original",
-            "type": {
-              "kind": "named",
-              "type": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock",
-              "typeArguments": [],
-              "unbound": false,
-              "nullable": false
-            },
-            "passing": "value",
-            "variadic": false,
-            "optional": false,
-            "defaultValue": null,
-            "annotations": [],
-            "languageSpecific": {}
-          }
-        ],
-        "returnType": {
-          "kind": "void"
-        },
-        "returnPassing": "value",
-        "returnAnnotations": []
-      },
-      "extensionReceiver": null,
-      "bodiless": false,
-      "id": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#.ctor(CSharpSyntax.Projection.Blocks.DomainEventBlock)",
-      "name": ".ctor",
-      "origin": "generated",
-      "locations": [],
-      "annotations": [],
-      "documentation": null,
-      "languageSpecific": {}
-    },
-    {
-      "kind": "method",
-      "methodKind": "constructor",
-      "visibility": "public",
-      "modifiers": [],
-      "typeParameters": [],
-      "signature": {
-        "parameters": [
-          {
-            "name": "Id",
-            "type": {
-              "kind": "named",
-              "type": "T:CSharpSyntax.Projection.Blocks.ValueObjectBlock",
-              "typeArguments": [],
-              "unbound": false,
-              "nullable": false
-            },
-            "passing": "value",
-            "variadic": false,
-            "optional": false,
-            "defaultValue": null,
-            "annotations": [],
-            "languageSpecific": {}
-          }
-        ],
-        "returnType": {
-          "kind": "void"
-        },
-        "returnPassing": "value",
-        "returnAnnotations": []
-      },
-      "extensionReceiver": null,
-      "bodiless": false,
-      "id": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#.ctor(CSharpSyntax.Projection.Blocks.ValueObjectBlock)",
-      "name": ".ctor",
-      "origin": "declared",
-      "locations": [
-        {
-          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 98,
-          "startColumn": 31,
-          "endLine": 98,
-          "endColumn": 52
-        }
-      ],
-      "annotations": [],
-      "documentation": null,
-      "languageSpecific": {
-        "csharp.primaryConstructor": true
-      }
-    },
-    {
-      "kind": "method",
-      "methodKind": "method",
-      "visibility": "public",
-      "modifiers": [
-        "virtual"
-      ],
-      "typeParameters": [],
-      "signature": {
-        "parameters": [],
-        "returnType": {
-          "kind": "named",
-          "type": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock",
-          "typeArguments": [],
-          "unbound": false,
-          "nullable": false
-        },
-        "returnPassing": "value",
-        "returnAnnotations": []
-      },
-      "extensionReceiver": null,
-      "bodiless": false,
-      "id": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#<Clone>$()",
-      "name": "<Clone>$",
-      "origin": "generated",
-      "locations": [],
-      "annotations": [],
-      "documentation": null,
-      "languageSpecific": {}
-    },
-    {
-      "kind": "method",
-      "methodKind": "method",
-      "visibility": "public",
-      "modifiers": [],
-      "typeParameters": [],
-      "signature": {
-        "parameters": [
-          {
-            "name": "Id",
-            "type": {
-              "kind": "named",
-              "type": "T:CSharpSyntax.Projection.Blocks.ValueObjectBlock",
-              "typeArguments": [],
-              "unbound": false,
-              "nullable": false
-            },
-            "passing": "ref",
-            "variadic": false,
-            "optional": false,
-            "defaultValue": null,
-            "annotations": [],
-            "languageSpecific": {
-              "csharp.refKind": "out",
-              "csharp.scoped": true
-            }
-          }
-        ],
-        "returnType": {
-          "kind": "void"
-        },
-        "returnPassing": "value",
-        "returnAnnotations": []
-      },
-      "extensionReceiver": null,
-      "bodiless": false,
-      "id": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#Deconstruct(CSharpSyntax.Projection.Blocks.ValueObjectBlock)",
-      "name": "Deconstruct",
-      "origin": "generated",
-      "locations": [],
-      "annotations": [],
-      "documentation": null,
-      "languageSpecific": {}
-    },
-    {
-      "kind": "method",
-      "methodKind": "method",
-      "visibility": "public",
-      "modifiers": [
-        "virtual"
-      ],
-      "typeParameters": [],
-      "signature": {
-        "parameters": [
-          {
-            "name": "other",
-            "type": {
-              "kind": "named",
-              "type": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock",
-              "typeArguments": [],
-              "unbound": false,
-              "nullable": true
-            },
-            "passing": "value",
-            "variadic": false,
-            "optional": false,
-            "defaultValue": null,
-            "annotations": [],
-            "languageSpecific": {}
-          }
-        ],
-        "returnType": {
-          "kind": "primitive",
-          "name": "bool",
-          "nullable": false
-        },
-        "returnPassing": "value",
-        "returnAnnotations": []
-      },
-      "extensionReceiver": null,
-      "bodiless": false,
-      "id": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#Equals(CSharpSyntax.Projection.Blocks.DomainEventBlock)",
-      "name": "Equals",
-      "origin": "generated",
-      "locations": [],
-      "annotations": [],
-      "documentation": null,
-      "languageSpecific": {}
-    },
-    {
-      "kind": "method",
-      "methodKind": "method",
-      "visibility": "public",
-      "modifiers": [
-        "virtual"
-      ],
-      "typeParameters": [],
-      "signature": {
-        "parameters": [
-          {
-            "name": "obj",
-            "type": {
-              "kind": "primitive",
-              "name": "object",
-              "nullable": true
-            },
-            "passing": "value",
-            "variadic": false,
-            "optional": false,
-            "defaultValue": null,
-            "annotations": [],
-            "languageSpecific": {}
-          }
-        ],
-        "returnType": {
-          "kind": "primitive",
-          "name": "bool",
-          "nullable": false
-        },
-        "returnPassing": "value",
-        "returnAnnotations": []
-      },
-      "extensionReceiver": null,
-      "bodiless": false,
-      "id": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#Equals(object)",
-      "name": "Equals",
-      "origin": "generated",
-      "locations": [],
-      "annotations": [],
-      "documentation": null,
-      "languageSpecific": {}
-    },
-    {
-      "kind": "method",
-      "methodKind": "method",
-      "visibility": "public",
-      "modifiers": [
-        "virtual"
-      ],
-      "typeParameters": [],
-      "signature": {
-        "parameters": [],
-        "returnType": {
-          "kind": "primitive",
-          "name": "int",
-          "nullable": false
-        },
-        "returnPassing": "value",
-        "returnAnnotations": []
-      },
-      "extensionReceiver": null,
-      "bodiless": false,
-      "id": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#GetHashCode()",
-      "name": "GetHashCode",
-      "origin": "generated",
-      "locations": [],
-      "annotations": [],
-      "documentation": null,
-      "languageSpecific": {}
-    },
-    {
-      "kind": "method",
-      "methodKind": "method",
-      "visibility": "protected",
-      "modifiers": [
-        "virtual"
-      ],
-      "typeParameters": [],
-      "signature": {
-        "parameters": [
-          {
-            "name": "builder",
-            "type": {
-              "kind": "named",
-              "type": "T:System.Text.StringBuilder",
-              "typeArguments": [],
-              "unbound": false,
-              "nullable": false
-            },
-            "passing": "value",
-            "variadic": false,
-            "optional": false,
-            "defaultValue": null,
-            "annotations": [],
-            "languageSpecific": {}
-          }
-        ],
-        "returnType": {
-          "kind": "primitive",
-          "name": "bool",
-          "nullable": false
-        },
-        "returnPassing": "value",
-        "returnAnnotations": []
-      },
-      "extensionReceiver": null,
-      "bodiless": false,
-      "id": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#PrintMembers(System.Text.StringBuilder)",
-      "name": "PrintMembers",
-      "origin": "generated",
-      "locations": [],
-      "annotations": [],
-      "documentation": null,
-      "languageSpecific": {}
-    },
-    {
-      "kind": "method",
-      "methodKind": "method",
-      "visibility": "public",
-      "modifiers": [
-        "virtual"
-      ],
-      "typeParameters": [],
-      "signature": {
-        "parameters": [],
-        "returnType": {
-          "kind": "primitive",
-          "name": "string",
-          "nullable": false
-        },
-        "returnPassing": "value",
-        "returnAnnotations": []
-      },
-      "extensionReceiver": null,
-      "bodiless": false,
-      "id": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#ToString()",
-      "name": "ToString",
-      "origin": "generated",
-      "locations": [],
-      "annotations": [],
-      "documentation": null,
-      "languageSpecific": {}
-    },
-    {
-      "kind": "method",
-      "methodKind": "operator",
-      "visibility": "public",
-      "modifiers": [
-        "static"
-      ],
-      "typeParameters": [],
-      "signature": {
-        "parameters": [
-          {
-            "name": "left",
-            "type": {
-              "kind": "named",
-              "type": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock",
-              "typeArguments": [],
-              "unbound": false,
-              "nullable": true
-            },
-            "passing": "value",
-            "variadic": false,
-            "optional": false,
-            "defaultValue": null,
-            "annotations": [],
-            "languageSpecific": {}
-          },
-          {
-            "name": "right",
-            "type": {
-              "kind": "named",
-              "type": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock",
-              "typeArguments": [],
-              "unbound": false,
-              "nullable": true
-            },
-            "passing": "value",
-            "variadic": false,
-            "optional": false,
-            "defaultValue": null,
-            "annotations": [],
-            "languageSpecific": {}
-          }
-        ],
-        "returnType": {
-          "kind": "primitive",
-          "name": "bool",
-          "nullable": false
-        },
-        "returnPassing": "value",
-        "returnAnnotations": []
-      },
-      "extensionReceiver": null,
-      "bodiless": false,
-      "id": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#op_Equality(CSharpSyntax.Projection.Blocks.DomainEventBlock,CSharpSyntax.Projection.Blocks.DomainEventBlock)",
-      "name": "op_Equality",
-      "origin": "generated",
-      "locations": [],
-      "annotations": [],
-      "documentation": null,
-      "languageSpecific": {}
-    },
-    {
-      "kind": "method",
-      "methodKind": "operator",
-      "visibility": "public",
-      "modifiers": [
-        "static"
-      ],
-      "typeParameters": [],
-      "signature": {
-        "parameters": [
-          {
-            "name": "left",
-            "type": {
-              "kind": "named",
-              "type": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock",
-              "typeArguments": [],
-              "unbound": false,
-              "nullable": true
-            },
-            "passing": "value",
-            "variadic": false,
-            "optional": false,
-            "defaultValue": null,
-            "annotations": [],
-            "languageSpecific": {}
-          },
-          {
-            "name": "right",
-            "type": {
-              "kind": "named",
-              "type": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock",
-              "typeArguments": [],
-              "unbound": false,
-              "nullable": true
-            },
-            "passing": "value",
-            "variadic": false,
-            "optional": false,
-            "defaultValue": null,
-            "annotations": [],
-            "languageSpecific": {}
-          }
-        ],
-        "returnType": {
-          "kind": "primitive",
-          "name": "bool",
-          "nullable": false
-        },
-        "returnPassing": "value",
-        "returnAnnotations": []
-      },
-      "extensionReceiver": null,
-      "bodiless": false,
-      "id": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#op_Inequality(CSharpSyntax.Projection.Blocks.DomainEventBlock,CSharpSyntax.Projection.Blocks.DomainEventBlock)",
-      "name": "op_Inequality",
       "origin": "generated",
       "locations": [],
       "annotations": [],
@@ -53500,9 +52792,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 95,
+          "startLine": 93,
           "startColumn": 25,
-          "endLine": 95,
+          "endLine": 93,
           "endColumn": 46
         }
       ],
@@ -53938,9 +53230,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 115,
+          "startLine": 110,
           "startColumn": 5,
-          "endLine": 115,
+          "endLine": 110,
           "endColumn": 38
         }
       ],
@@ -54016,9 +53308,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 122,
+          "startLine": 117,
           "startColumn": 5,
-          "endLine": 122,
+          "endLine": 117,
           "endColumn": 32
         }
       ],
@@ -54089,9 +53381,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 131,
+          "startLine": 126,
           "startColumn": 5,
-          "endLine": 131,
+          "endLine": 126,
           "endColumn": 51
         }
       ],
@@ -54177,9 +53469,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 78,
+          "startLine": 76,
           "startColumn": 42,
-          "endLine": 78,
+          "endLine": 76,
           "endColumn": 53
         }
       ],
@@ -54650,9 +53942,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 92,
+          "startLine": 90,
           "startColumn": 25,
-          "endLine": 92,
+          "endLine": 90,
           "endColumn": 35
         }
       ],
@@ -55139,9 +54431,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 101,
+          "startLine": 96,
           "startColumn": 29,
-          "endLine": 101,
+          "endLine": 96,
           "endColumn": 63
         }
       ],
@@ -55614,9 +54906,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 68,
+          "startLine": 66,
           "startColumn": 48,
-          "endLine": 68,
+          "endLine": 66,
           "endColumn": 59
         }
       ],
@@ -56079,9 +55371,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 65,
+          "startLine": 63,
           "startColumn": 31,
-          "endLine": 65,
+          "endLine": 63,
           "endColumn": 43
         }
       ],
@@ -57258,9 +56550,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 77,
+          "startLine": 76,
           "startColumn": 5,
-          "endLine": 77,
+          "endLine": 76,
           "endColumn": 59
         }
       ],
@@ -57305,9 +56597,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 79,
+          "startLine": 78,
           "startColumn": 5,
-          "endLine": 79,
+          "endLine": 78,
           "endColumn": 69
         }
       ],
@@ -57337,9 +56629,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 102,
+          "startLine": 101,
           "startColumn": 5,
-          "endLine": 102,
+          "endLine": 101,
           "endColumn": 61
         }
       ],
@@ -57369,9 +56661,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 35,
+          "startLine": 34,
           "startColumn": 5,
-          "endLine": 35,
+          "endLine": 34,
           "endColumn": 43
         }
       ],
@@ -57401,9 +56693,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 37,
+          "startLine": 36,
           "startColumn": 5,
-          "endLine": 41,
+          "endLine": 40,
           "endColumn": 6
         }
       ],
@@ -57463,9 +56755,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 27,
+          "startLine": 26,
           "startColumn": 5,
-          "endLine": 31,
+          "endLine": 30,
           "endColumn": 6
         }
       ],
@@ -57495,9 +56787,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 81,
+          "startLine": 80,
           "startColumn": 5,
-          "endLine": 81,
+          "endLine": 80,
           "endColumn": 40
         }
       ],
@@ -57527,9 +56819,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 83,
+          "startLine": 82,
           "startColumn": 5,
-          "endLine": 83,
+          "endLine": 82,
           "endColumn": 40
         }
       ],
@@ -57559,9 +56851,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 104,
+          "startLine": 103,
           "startColumn": 5,
-          "endLine": 105,
+          "endLine": 104,
           "endColumn": 67
         }
       ],
@@ -57569,7 +56861,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DomainBehaviorAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.BehaviorAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -57618,9 +56910,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 49,
+          "startLine": 48,
           "startColumn": 5,
-          "endLine": 53,
+          "endLine": 52,
           "endColumn": 6
         }
       ],
@@ -57650,9 +56942,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 19,
+          "startLine": 18,
           "startColumn": 5,
-          "endLine": 19,
+          "endLine": 18,
           "endColumn": 41
         }
       ],
@@ -57684,9 +56976,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 23,
+          "startLine": 22,
           "startColumn": 5,
-          "endLine": 23,
+          "endLine": 22,
           "endColumn": 63
         }
       ],
@@ -57716,9 +57008,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 21,
+          "startLine": 20,
           "startColumn": 5,
-          "endLine": 21,
+          "endLine": 20,
           "endColumn": 43
         }
       ],
@@ -57748,9 +57040,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 17,
+          "startLine": 16,
           "startColumn": 5,
-          "endLine": 17,
+          "endLine": 16,
           "endColumn": 47
         }
       ],
@@ -57786,9 +57078,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 47,
+          "startLine": 46,
           "startColumn": 5,
-          "endLine": 47,
+          "endLine": 46,
           "endColumn": 65
         }
       ],
@@ -57818,9 +57110,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 75,
+          "startLine": 74,
           "startColumn": 5,
-          "endLine": 75,
+          "endLine": 74,
           "endColumn": 70
         }
       ],
@@ -57850,9 +57142,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 33,
+          "startLine": 32,
           "startColumn": 5,
-          "endLine": 33,
+          "endLine": 32,
           "endColumn": 46
         }
       ],
@@ -57882,9 +57174,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 85,
+          "startLine": 84,
           "startColumn": 5,
-          "endLine": 85,
+          "endLine": 84,
           "endColumn": 55
         }
       ],
@@ -57914,9 +57206,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 43,
+          "startLine": 42,
           "startColumn": 5,
-          "endLine": 43,
+          "endLine": 42,
           "endColumn": 83
         }
       ],
@@ -57946,9 +57238,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 25,
+          "startLine": 24,
           "startColumn": 5,
-          "endLine": 25,
+          "endLine": 24,
           "endColumn": 79
         }
       ],
@@ -57978,9 +57270,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 55,
+          "startLine": 54,
           "startColumn": 5,
-          "endLine": 64,
+          "endLine": 63,
           "endColumn": 6
         }
       ],
@@ -58010,9 +57302,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 66,
+          "startLine": 65,
           "startColumn": 5,
-          "endLine": 72,
+          "endLine": 71,
           "endColumn": 6
         }
       ],
@@ -58042,9 +57334,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 87,
+          "startLine": 86,
           "startColumn": 5,
-          "endLine": 91,
+          "endLine": 90,
           "endColumn": 6
         }
       ],
@@ -58074,9 +57366,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 45,
+          "startLine": 44,
           "startColumn": 5,
-          "endLine": 45,
+          "endLine": 44,
           "endColumn": 73
         }
       ],
@@ -59567,9 +58859,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 110,
+          "startLine": 109,
           "startColumn": 5,
-          "endLine": 110,
+          "endLine": 109,
           "endColumn": 60
         }
       ],
@@ -61930,9 +61222,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 114,
+          "startLine": 113,
           "startColumn": 28,
-          "endLine": 114,
+          "endLine": 113,
           "endColumn": 39
         }
       ],
@@ -62015,9 +61307,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 116,
+          "startLine": 115,
           "startColumn": 5,
-          "endLine": 120,
+          "endLine": 119,
           "endColumn": 6
         }
       ],
@@ -62317,9 +61609,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 122,
+          "startLine": 121,
           "startColumn": 5,
-          "endLine": 122,
+          "endLine": 121,
           "endColumn": 104
         }
       ],
@@ -92555,14 +91847,14 @@
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
           "startLine": 1,
           "startColumn": 1,
-          "endLine": 71,
+          "endLine": 65,
           "endColumn": 1
         },
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
           "startLine": 1,
           "startColumn": 1,
-          "endLine": 140,
+          "endLine": 131,
           "endColumn": 1
         },
         {
@@ -92583,7 +91875,7 @@
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
           "startLine": 1,
           "startColumn": 1,
-          "endLine": 124,
+          "endLine": 123,
           "endColumn": 1
         },
         {
@@ -92865,16 +92157,16 @@
         },
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 8,
+          "startLine": 6,
           "startColumn": 11,
-          "endLine": 8,
+          "endLine": 6,
           "endColumn": 23
         },
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 7,
+          "startLine": 6,
           "startColumn": 11,
-          "endLine": 7,
+          "endLine": 6,
           "endColumn": 23
         },
         {
@@ -92893,9 +92185,9 @@
         },
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 9,
+          "startLine": 8,
           "startColumn": 11,
-          "endLine": 9,
+          "endLine": 8,
           "endColumn": 23
         },
         {
@@ -93233,16 +92525,16 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 8,
+          "startLine": 6,
           "startColumn": 24,
-          "endLine": 8,
+          "endLine": 6,
           "endColumn": 34
         },
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 7,
+          "startLine": 6,
           "startColumn": 24,
-          "endLine": 7,
+          "endLine": 6,
           "endColumn": 34
         },
         {
@@ -93261,9 +92553,9 @@
         },
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 9,
+          "startLine": 8,
           "startColumn": 24,
-          "endLine": 9,
+          "endLine": 8,
           "endColumn": 34
         },
         {
@@ -93300,9 +92592,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 8,
+          "startLine": 6,
           "startColumn": 35,
-          "endLine": 8,
+          "endLine": 6,
           "endColumn": 44
         }
       ],
@@ -93318,9 +92610,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 7,
+          "startLine": 6,
           "startColumn": 35,
-          "endLine": 7,
+          "endLine": 6,
           "endColumn": 41
         }
       ],
@@ -93361,9 +92653,9 @@
         },
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 9,
+          "startLine": 8,
           "startColumn": 35,
-          "endLine": 9,
+          "endLine": 8,
           "endColumn": 46
         },
         {
@@ -102045,9 +101337,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 49,
+          "startLine": 47,
           "startColumn": 31,
-          "endLine": 49,
+          "endLine": 47,
           "endColumn": 50
         }
       ],
@@ -102091,9 +101383,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 29,
+          "startLine": 27,
           "startColumn": 5,
-          "endLine": 29,
+          "endLine": 27,
           "endColumn": 73
         }
       ],
@@ -102132,9 +101424,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 21,
+          "startLine": 19,
           "startColumn": 5,
-          "endLine": 21,
+          "endLine": 19,
           "endColumn": 61
         }
       ],
@@ -102166,9 +101458,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 27,
+          "startLine": 25,
           "startColumn": 5,
-          "endLine": 27,
+          "endLine": 25,
           "endColumn": 67
         }
       ],
@@ -102200,9 +101492,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 18,
+          "startLine": 16,
           "startColumn": 26,
-          "endLine": 18,
+          "endLine": 16,
           "endColumn": 43
         }
       ],
@@ -102232,9 +101524,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 35,
+          "startLine": 33,
           "startColumn": 5,
-          "endLine": 36,
+          "endLine": 34,
           "endColumn": 55
         }
       ],
@@ -102242,7 +101534,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.ExcludeFromDocsAttribute",
+            "type": "T:NoesisVision.Annotations.ExcludeFromScanAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -102275,9 +101567,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 38,
+          "startLine": 36,
           "startColumn": 5,
-          "endLine": 38,
+          "endLine": 36,
           "endColumn": 52
         }
       ],
@@ -102317,9 +101609,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 25,
+          "startLine": 23,
           "startColumn": 5,
-          "endLine": 25,
+          "endLine": 23,
           "endColumn": 61
         }
       ],
@@ -102351,9 +101643,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 23,
+          "startLine": 21,
           "startColumn": 5,
-          "endLine": 23,
+          "endLine": 21,
           "endColumn": 71
         }
       ],
@@ -102385,9 +101677,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 31,
+          "startLine": 29,
           "startColumn": 5,
-          "endLine": 31,
+          "endLine": 29,
           "endColumn": 72
         }
       ],
@@ -102431,9 +101723,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 33,
+          "startLine": 31,
           "startColumn": 5,
-          "endLine": 33,
+          "endLine": 31,
           "endColumn": 41
         }
       ],
@@ -102492,9 +101784,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 89,
+          "startLine": 87,
           "startColumn": 28,
-          "endLine": 89,
+          "endLine": 87,
           "endColumn": 47
         }
       ],
@@ -102526,73 +101818,10 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 89,
+          "startLine": 87,
           "startColumn": 49,
-          "endLine": 89,
+          "endLine": 87,
           "endColumn": 61
-        }
-      ],
-      "annotations": [],
-      "documentation": null,
-      "languageSpecific": {
-        "csharp.positional": true
-      }
-    },
-    {
-      "kind": "property",
-      "visibility": "protected",
-      "modifiers": [
-        "virtual"
-      ],
-      "type": {
-        "kind": "named",
-        "type": "T:System.Type",
-        "typeArguments": [],
-        "unbound": false,
-        "nullable": false
-      },
-      "returnPassing": "value",
-      "parameters": [],
-      "extensionReceiver": null,
-      "accessors": [
-        "get"
-      ],
-      "id": "P:CSharpSyntax.Projection.Blocks.DomainEventBlock.EqualityContract",
-      "name": "EqualityContract",
-      "origin": "generated",
-      "locations": [],
-      "annotations": [],
-      "documentation": null,
-      "languageSpecific": {}
-    },
-    {
-      "kind": "property",
-      "visibility": "public",
-      "modifiers": [],
-      "type": {
-        "kind": "named",
-        "type": "T:CSharpSyntax.Projection.Blocks.ValueObjectBlock",
-        "typeArguments": [],
-        "unbound": false,
-        "nullable": false
-      },
-      "returnPassing": "value",
-      "parameters": [],
-      "extensionReceiver": null,
-      "accessors": [
-        "get",
-        "init"
-      ],
-      "id": "P:CSharpSyntax.Projection.Blocks.DomainEventBlock.Id",
-      "name": "Id",
-      "origin": "declared",
-      "locations": [
-        {
-          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 98,
-          "startColumn": 32,
-          "endLine": 98,
-          "endColumn": 51
         }
       ],
       "annotations": [],
@@ -102624,9 +101853,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 58,
+          "startLine": 56,
           "startColumn": 5,
-          "endLine": 58,
+          "endLine": 56,
           "endColumn": 62
         }
       ],
@@ -102685,9 +101914,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 95,
+          "startLine": 93,
           "startColumn": 26,
-          "endLine": 95,
+          "endLine": 93,
           "endColumn": 45
         }
       ],
@@ -102746,9 +101975,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 78,
+          "startLine": 76,
           "startColumn": 43,
-          "endLine": 78,
+          "endLine": 76,
           "endColumn": 52
         }
       ],
@@ -102807,9 +102036,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 92,
+          "startLine": 90,
           "startColumn": 26,
-          "endLine": 92,
+          "endLine": 90,
           "endColumn": 34
         }
       ],
@@ -102870,9 +102099,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 101,
+          "startLine": 96,
           "startColumn": 30,
-          "endLine": 101,
+          "endLine": 96,
           "endColumn": 49
         }
       ],
@@ -102904,9 +102133,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 101,
+          "startLine": 96,
           "startColumn": 51,
-          "endLine": 101,
+          "endLine": 96,
           "endColumn": 62
         }
       ],
@@ -102938,9 +102167,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 68,
+          "startLine": 66,
           "startColumn": 49,
-          "endLine": 68,
+          "endLine": 66,
           "endColumn": 58
         }
       ],
@@ -103001,9 +102230,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 65,
+          "startLine": 63,
           "startColumn": 32,
-          "endLine": 65,
+          "endLine": 63,
           "endColumn": 42
         }
       ],
@@ -103034,9 +102263,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 93,
+          "startLine": 92,
           "startColumn": 5,
-          "endLine": 100,
+          "endLine": 99,
           "endColumn": 6
         }
       ],
@@ -103120,9 +102349,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 114,
+          "startLine": 113,
           "startColumn": 29,
-          "endLine": 114,
+          "endLine": 113,
           "endColumn": 38
         }
       ],
@@ -114990,9 +114219,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 10,
+          "startLine": 8,
           "startColumn": 1,
-          "endLine": 63,
+          "endLine": 57,
           "endColumn": 2
         }
       ],
@@ -115000,7 +114229,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddDomainServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -115037,9 +114266,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 66,
+          "startLine": 60,
           "startColumn": 1,
-          "endLine": 70,
+          "endLine": 64,
           "endColumn": 2
         }
       ],
@@ -115064,9 +114293,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 125,
+          "startLine": 120,
           "startColumn": 1,
-          "endLine": 126,
+          "endLine": 121,
           "endColumn": 37
         }
       ],
@@ -115074,7 +114303,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddEntityAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.EntityAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -115109,9 +114338,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 10,
+          "startLine": 9,
           "startColumn": 1,
-          "endLine": 53,
+          "endLine": 51,
           "endColumn": 2
         }
       ],
@@ -115119,7 +114348,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddAggregateAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.AggregateAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -115138,7 +114367,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.ShortDescriptionAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.DefinitionAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -115153,28 +114382,9 @@
               }
             }
           ]
-        },
-        {
-          "type": {
-            "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.ScenarioAttribute",
-            "typeArguments": [],
-            "unbound": false,
-            "nullable": false
-          },
-          "arguments": [
-            {
-              "name": "name",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"Aggregate scenario\""
-              }
-            }
-          ]
         }
       ],
-      "documentation": "Doc comment shadowed by the ShortDescription.",
+      "documentation": "Doc comment shadowed by the Definition.",
       "languageSpecific": {}
     },
     {
@@ -115192,9 +114402,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 51,
+          "startLine": 49,
           "startColumn": 5,
-          "endLine": 52,
+          "endLine": 50,
           "endColumn": 48
         }
       ],
@@ -115202,7 +114412,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddEntityAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.EntityAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -115239,9 +114449,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 48,
+          "startLine": 46,
           "startColumn": 5,
-          "endLine": 49,
+          "endLine": 47,
           "endColumn": 52
         }
       ],
@@ -115249,7 +114459,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.EventAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.EventAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -115277,9 +114487,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 40,
+          "startLine": 38,
           "startColumn": 5,
-          "endLine": 46,
+          "endLine": 44,
           "endColumn": 6
         }
       ],
@@ -115287,7 +114497,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddRepositoryAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.RepositoryAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -115322,9 +114532,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 106,
+          "startLine": 101,
           "startColumn": 1,
-          "endLine": 107,
+          "endLine": 102,
           "endColumn": 38
         }
       ],
@@ -115332,7 +114542,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddApplicationServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.ApplicationServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -115369,9 +114579,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 88,
+          "startLine": 86,
           "startColumn": 1,
-          "endLine": 89,
+          "endLine": 87,
           "endColumn": 63
         }
       ],
@@ -115379,7 +114589,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.CommandAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.CommandAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -115391,58 +114601,6 @@
       "languageSpecific": {
         "csharp.primaryConstructor": true
       }
-    },
-    {
-      "kind": "type",
-      "typeKind": "delegate",
-      "visibility": "public",
-      "modifiers": [],
-      "typeParameters": [],
-      "underlyingType": null,
-      "delegateSignature": {
-        "parameters": [],
-        "returnType": {
-          "kind": "void"
-        },
-        "returnPassing": "value",
-        "returnAnnotations": []
-      },
-      "aliasOf": null,
-      "id": "T:CSharpSyntax.Projection.Blocks.DelegateIsNoBlock",
-      "name": "DelegateIsNoBlock",
-      "origin": "declared",
-      "locations": [
-        {
-          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 138,
-          "startColumn": 1,
-          "endLine": 139,
-          "endColumn": 42
-        }
-      ],
-      "annotations": [
-        {
-          "type": {
-            "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddValueObjectAttribute",
-            "typeArguments": [],
-            "unbound": false,
-            "nullable": false
-          },
-          "arguments": [
-            {
-              "name": "name",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "null"
-              }
-            }
-          ]
-        }
-      ],
-      "documentation": "Annotated delegate: never a block.",
-      "languageSpecific": {}
     },
     {
       "kind": "type",
@@ -115459,64 +114617,15 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 62,
+          "startLine": 60,
           "startColumn": 1,
-          "endLine": 62,
+          "endLine": 60,
           "endColumn": 62
         }
       ],
       "annotations": [],
       "documentation": "Deriving from a block gives no block without an annotation of its own.",
       "languageSpecific": {}
-    },
-    {
-      "kind": "type",
-      "typeKind": "class",
-      "visibility": "public",
-      "modifiers": [
-        "record"
-      ],
-      "typeParameters": [],
-      "underlyingType": null,
-      "delegateSignature": null,
-      "aliasOf": null,
-      "id": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock",
-      "name": "DomainEventBlock",
-      "origin": "declared",
-      "locations": [
-        {
-          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 97,
-          "startColumn": 1,
-          "endLine": 98,
-          "endColumn": 53
-        }
-      ],
-      "annotations": [
-        {
-          "type": {
-            "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddDomainEventAttribute",
-            "typeArguments": [],
-            "unbound": false,
-            "nullable": false
-          },
-          "arguments": [
-            {
-              "name": "name",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "null"
-              }
-            }
-          ]
-        }
-      ],
-      "documentation": null,
-      "languageSpecific": {
-        "csharp.primaryConstructor": true
-      }
     },
     {
       "kind": "type",
@@ -115533,9 +114642,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 103,
+          "startLine": 98,
           "startColumn": 1,
-          "endLine": 104,
+          "endLine": 99,
           "endColumn": 33
         }
       ],
@@ -115543,7 +114652,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddDomainServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -115578,9 +114687,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 55,
+          "startLine": 53,
           "startColumn": 1,
-          "endLine": 59,
+          "endLine": 57,
           "endColumn": 2
         }
       ],
@@ -115588,7 +114697,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddEntityAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.EntityAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -115627,9 +114736,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 81,
+          "startLine": 79,
           "startColumn": 1,
-          "endLine": 86,
+          "endLine": 84,
           "endColumn": 2
         }
       ],
@@ -115637,7 +114746,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddValueObjectAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.ValueObjectAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -115674,9 +114783,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 94,
+          "startLine": 92,
           "startColumn": 1,
-          "endLine": 95,
+          "endLine": 93,
           "endColumn": 47
         }
       ],
@@ -115684,7 +114793,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.EventAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.EventAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -115712,9 +114821,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 112,
+          "startLine": 107,
           "startColumn": 1,
-          "endLine": 116,
+          "endLine": 111,
           "endColumn": 2
         }
       ],
@@ -115722,20 +114831,12 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.ExternalSystemIntegrationAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.GatewayAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
           },
           "arguments": [
-            {
-              "name": "externalSystemName",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"Forex\""
-              }
-            },
             {
               "name": "name",
               "positional": true,
@@ -115765,9 +114866,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 109,
+          "startLine": 104,
           "startColumn": 1,
-          "endLine": 110,
+          "endLine": 105,
           "endColumn": 27
         }
       ],
@@ -115775,7 +114876,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddFactoryAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.FactoryAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -115830,9 +114931,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 119,
+          "startLine": 114,
           "startColumn": 1,
-          "endLine": 123,
+          "endLine": 118,
           "endColumn": 2
         }
       ],
@@ -115840,7 +114941,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddRepositoryAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.RepositoryAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -115875,9 +114976,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 128,
+          "startLine": 123,
           "startColumn": 1,
-          "endLine": 132,
+          "endLine": 127,
           "endColumn": 2
         }
       ],
@@ -115885,7 +114986,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddEntityAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.EntityAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -115922,9 +115023,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 77,
+          "startLine": 75,
           "startColumn": 1,
-          "endLine": 78,
+          "endLine": 76,
           "endColumn": 54
         }
       ],
@@ -115932,7 +115033,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddValueObjectAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.ValueObjectAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -115971,9 +115072,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 91,
+          "startLine": 89,
           "startColumn": 1,
-          "endLine": 92,
+          "endLine": 90,
           "endColumn": 36
         }
       ],
@@ -115981,7 +115082,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.QueryAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.QueryAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116011,9 +115112,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 100,
+          "startLine": 95,
           "startColumn": 1,
-          "endLine": 101,
+          "endLine": 96,
           "endColumn": 64
         }
       ],
@@ -116021,21 +115122,12 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.ReadModelAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.IsNotSourceOfTruthAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "name",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "null"
-              }
-            }
-          ]
+          "arguments": []
         }
       ],
       "documentation": null,
@@ -116060,9 +115152,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 67,
+          "startLine": 65,
           "startColumn": 1,
-          "endLine": 68,
+          "endLine": 66,
           "endColumn": 60
         }
       ],
@@ -116070,7 +115162,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddValueObjectAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.ValueObjectAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116108,9 +115200,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 70,
+          "startLine": 68,
           "startColumn": 1,
-          "endLine": 74,
+          "endLine": 72,
           "endColumn": 2
         }
       ],
@@ -116118,7 +115210,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddValueObjectAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.ValueObjectAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116153,9 +115245,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 135,
+          "startLine": 130,
           "startColumn": 1,
-          "endLine": 135,
+          "endLine": 130,
           "endColumn": 39
         }
       ],
@@ -116180,9 +115272,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 64,
+          "startLine": 62,
           "startColumn": 1,
-          "endLine": 65,
+          "endLine": 63,
           "endColumn": 44
         }
       ],
@@ -116190,7 +115282,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddValueObjectAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.ValueObjectAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116237,7 +115329,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddDomainServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116284,7 +115376,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddAggregateAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.AggregateAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116329,7 +115421,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddAggregateAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.AggregateAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116374,7 +115466,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddAggregateAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.AggregateAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116419,7 +115511,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddAggregateAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.AggregateAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116464,7 +115556,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddDomainServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116509,7 +115601,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddDomainServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116554,7 +115646,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddDomainServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116589,9 +115681,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 11,
+          "startLine": 10,
           "startColumn": 1,
-          "endLine": 106,
+          "endLine": 105,
           "endColumn": 2
         }
       ],
@@ -116599,7 +115691,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddApplicationServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.ApplicationServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116644,7 +115736,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddApplicationServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.ApplicationServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116689,7 +115781,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddApplicationServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.ApplicationServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116734,7 +115826,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddApplicationServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.ApplicationServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116781,7 +115873,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddApplicationServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.ApplicationServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116826,7 +115918,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddApplicationServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.ApplicationServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116871,7 +115963,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddApplicationServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.ApplicationServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116916,7 +116008,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddRepositoryAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.RepositoryAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116961,7 +116053,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddDomainServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -116996,9 +116088,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 108,
+          "startLine": 107,
           "startColumn": 1,
-          "endLine": 111,
+          "endLine": 110,
           "endColumn": 2
         }
       ],
@@ -117031,7 +116123,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddDomainServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -117078,7 +116170,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddValueObjectAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.ValueObjectAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -117123,7 +116215,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddDomainServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -117193,7 +116285,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddDomainServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -117258,7 +116350,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddRepositoryAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.RepositoryAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -117328,7 +116420,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddDomainServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -117373,7 +116465,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddDomainServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -117418,7 +116510,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddDomainServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -117490,7 +116582,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddValueObjectAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.ValueObjectAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -117537,7 +116629,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddValueObjectAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.ValueObjectAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -117682,7 +116774,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddDomainServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -117727,7 +116819,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddDomainServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -117819,7 +116911,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddRepositoryAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.RepositoryAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -117856,9 +116948,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 113,
+          "startLine": 112,
           "startColumn": 1,
-          "endLine": 123,
+          "endLine": 122,
           "endColumn": 2
         }
       ],
@@ -117866,7 +116958,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddValueObjectAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.ValueObjectAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -117915,7 +117007,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddDomainServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -117960,7 +117052,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddDomainServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -118005,7 +117097,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddDomainServiceAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -118077,7 +117169,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:NoesisVision.Annotations.Domain.DDD.DddFactoryAttribute",
+            "type": "T:NoesisVision.Annotations.Logical.FactoryAttribute",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -128485,9 +127577,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 17,
+          "startLine": 12,
           "startColumn": 54,
-          "endLine": 17,
+          "endLine": 12,
           "endColumn": 64
         },
         "viaClosure": false,
@@ -128503,9 +127595,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 33,
+          "startLine": 27,
           "startColumn": 39,
-          "endLine": 33,
+          "endLine": 27,
           "endColumn": 57
         },
         "viaClosure": false,
@@ -128521,9 +127613,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 31,
+          "startLine": 25,
           "startColumn": 97,
-          "endLine": 31,
+          "endLine": 25,
           "endColumn": 107
         },
         "viaClosure": false,
@@ -128539,9 +127631,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 85,
+          "startLine": 84,
           "startColumn": 43,
-          "endLine": 85,
+          "endLine": 84,
           "endColumn": 52
         },
         "viaClosure": false,
@@ -131567,9 +130659,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 21,
+          "startLine": 19,
           "startColumn": 51,
-          "endLine": 21,
+          "endLine": 19,
           "endColumn": 60
         },
         "viaClosure": false,
@@ -131585,9 +130677,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 27,
+          "startLine": 25,
           "startColumn": 51,
-          "endLine": 27,
+          "endLine": 25,
           "endColumn": 66
         },
         "viaClosure": false,
@@ -131603,9 +130695,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 58,
+          "startLine": 56,
           "startColumn": 50,
-          "endLine": 58,
+          "endLine": 56,
           "endColumn": 60
         },
         "viaClosure": false,
@@ -131621,9 +130713,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 98,
+          "startLine": 97,
           "startColumn": 20,
-          "endLine": 98,
+          "endLine": 97,
           "endColumn": 41
         },
         "viaClosure": false,
@@ -133162,17 +132254,7 @@
     },
     {
       "kind": "CONTAINS",
-      "to": "T:CSharpSyntax.Projection.Blocks.DelegateIsNoBlock",
-      "from": "N:CSharpSyntax.Projection.Blocks"
-    },
-    {
-      "kind": "CONTAINS",
       "to": "T:CSharpSyntax.Projection.Blocks.DerivedFromBlockWithoutAnnotation",
-      "from": "N:CSharpSyntax.Projection.Blocks"
-    },
-    {
-      "kind": "CONTAINS",
-      "to": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock",
       "from": "N:CSharpSyntax.Projection.Blocks"
     },
     {
@@ -140612,11 +139694,6 @@
     },
     {
       "kind": "CONTAINS",
-      "to": "M:CSharpSyntax.Projection.Behaviors.BehaviorForms#WithActor()",
-      "from": "T:CSharpSyntax.Projection.Behaviors.BehaviorForms"
-    },
-    {
-      "kind": "CONTAINS",
       "to": "M:CSharpSyntax.Projection.Behaviors.BehaviorForms#op_Addition(CSharpSyntax.Projection.Behaviors.BehaviorForms,CSharpSyntax.Projection.Behaviors.BehaviorForms)",
       "from": "T:CSharpSyntax.Projection.Behaviors.BehaviorForms"
     },
@@ -140872,88 +139949,8 @@
     },
     {
       "kind": "CONTAINS",
-      "to": "M:CSharpSyntax.Projection.Blocks.DelegateIsNoBlock#BeginInvoke(System.AsyncCallback,object)",
-      "from": "T:CSharpSyntax.Projection.Blocks.DelegateIsNoBlock"
-    },
-    {
-      "kind": "CONTAINS",
-      "to": "M:CSharpSyntax.Projection.Blocks.DelegateIsNoBlock#EndInvoke(System.IAsyncResult)",
-      "from": "T:CSharpSyntax.Projection.Blocks.DelegateIsNoBlock"
-    },
-    {
-      "kind": "CONTAINS",
-      "to": "M:CSharpSyntax.Projection.Blocks.DelegateIsNoBlock#Invoke()",
-      "from": "T:CSharpSyntax.Projection.Blocks.DelegateIsNoBlock"
-    },
-    {
-      "kind": "CONTAINS",
       "to": "M:CSharpSyntax.Projection.Blocks.DerivedFromBlockWithoutAnnotation#.ctor()",
       "from": "T:CSharpSyntax.Projection.Blocks.DerivedFromBlockWithoutAnnotation"
-    },
-    {
-      "kind": "CONTAINS",
-      "to": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#.ctor(CSharpSyntax.Projection.Blocks.DomainEventBlock)",
-      "from": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock"
-    },
-    {
-      "kind": "CONTAINS",
-      "to": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#.ctor(CSharpSyntax.Projection.Blocks.ValueObjectBlock)",
-      "from": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock"
-    },
-    {
-      "kind": "CONTAINS",
-      "to": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#<Clone>$()",
-      "from": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock"
-    },
-    {
-      "kind": "CONTAINS",
-      "to": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#Deconstruct(CSharpSyntax.Projection.Blocks.ValueObjectBlock)",
-      "from": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock"
-    },
-    {
-      "kind": "CONTAINS",
-      "to": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#Equals(CSharpSyntax.Projection.Blocks.DomainEventBlock)",
-      "from": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock"
-    },
-    {
-      "kind": "CONTAINS",
-      "to": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#Equals(object)",
-      "from": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock"
-    },
-    {
-      "kind": "CONTAINS",
-      "to": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#GetHashCode()",
-      "from": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock"
-    },
-    {
-      "kind": "CONTAINS",
-      "to": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#PrintMembers(System.Text.StringBuilder)",
-      "from": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock"
-    },
-    {
-      "kind": "CONTAINS",
-      "to": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#ToString()",
-      "from": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock"
-    },
-    {
-      "kind": "CONTAINS",
-      "to": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#op_Equality(CSharpSyntax.Projection.Blocks.DomainEventBlock,CSharpSyntax.Projection.Blocks.DomainEventBlock)",
-      "from": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock"
-    },
-    {
-      "kind": "CONTAINS",
-      "to": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#op_Inequality(CSharpSyntax.Projection.Blocks.DomainEventBlock,CSharpSyntax.Projection.Blocks.DomainEventBlock)",
-      "from": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock"
-    },
-    {
-      "kind": "CONTAINS",
-      "to": "P:CSharpSyntax.Projection.Blocks.DomainEventBlock.EqualityContract",
-      "from": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock"
-    },
-    {
-      "kind": "CONTAINS",
-      "to": "P:CSharpSyntax.Projection.Blocks.DomainEventBlock.Id",
-      "from": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock"
     },
     {
       "kind": "CONTAINS",
@@ -148789,100 +147786,12 @@
       "kind": "EXTENDS",
       "to": {
         "kind": "named",
-        "type": "T:NoesisVision.Annotations.Domain.DomainObjectAttribute",
+        "type": "T:System.Attribute",
         "typeArguments": [],
         "unbound": false,
         "nullable": false
       },
-      "from": "T:NoesisVision.Annotations.Domain.CommandAttribute"
-    },
-    {
-      "kind": "EXTENDS",
-      "to": {
-        "kind": "named",
-        "type": "T:NoesisVision.Annotations.Domain.DomainObjectAttribute",
-        "typeArguments": [],
-        "unbound": false,
-        "nullable": false
-      },
-      "from": "T:NoesisVision.Annotations.Domain.DDD.DddAggregateAttribute"
-    },
-    {
-      "kind": "EXTENDS",
-      "to": {
-        "kind": "named",
-        "type": "T:NoesisVision.Annotations.Domain.DomainObjectAttribute",
-        "typeArguments": [],
-        "unbound": false,
-        "nullable": false
-      },
-      "from": "T:NoesisVision.Annotations.Domain.DDD.DddApplicationServiceAttribute"
-    },
-    {
-      "kind": "EXTENDS",
-      "to": {
-        "kind": "named",
-        "type": "T:NoesisVision.Annotations.Domain.DomainObjectAttribute",
-        "typeArguments": [],
-        "unbound": false,
-        "nullable": false
-      },
-      "from": "T:NoesisVision.Annotations.Domain.DDD.DddDomainEventAttribute"
-    },
-    {
-      "kind": "EXTENDS",
-      "to": {
-        "kind": "named",
-        "type": "T:NoesisVision.Annotations.Domain.DomainObjectAttribute",
-        "typeArguments": [],
-        "unbound": false,
-        "nullable": false
-      },
-      "from": "T:NoesisVision.Annotations.Domain.DDD.DddDomainServiceAttribute"
-    },
-    {
-      "kind": "EXTENDS",
-      "to": {
-        "kind": "named",
-        "type": "T:NoesisVision.Annotations.Domain.DomainObjectAttribute",
-        "typeArguments": [],
-        "unbound": false,
-        "nullable": false
-      },
-      "from": "T:NoesisVision.Annotations.Domain.DDD.DddEntityAttribute"
-    },
-    {
-      "kind": "EXTENDS",
-      "to": {
-        "kind": "named",
-        "type": "T:NoesisVision.Annotations.Domain.DomainObjectAttribute",
-        "typeArguments": [],
-        "unbound": false,
-        "nullable": false
-      },
-      "from": "T:NoesisVision.Annotations.Domain.DDD.DddFactoryAttribute"
-    },
-    {
-      "kind": "EXTENDS",
-      "to": {
-        "kind": "named",
-        "type": "T:NoesisVision.Annotations.Domain.DomainObjectAttribute",
-        "typeArguments": [],
-        "unbound": false,
-        "nullable": false
-      },
-      "from": "T:NoesisVision.Annotations.Domain.DDD.DddRepositoryAttribute"
-    },
-    {
-      "kind": "EXTENDS",
-      "to": {
-        "kind": "named",
-        "type": "T:NoesisVision.Annotations.Domain.DomainObjectAttribute",
-        "typeArguments": [],
-        "unbound": false,
-        "nullable": false
-      },
-      "from": "T:NoesisVision.Annotations.Domain.DDD.DddValueObjectAttribute"
+      "from": "T:NoesisVision.Annotations.ExcludeFromScanAttribute"
     },
     {
       "kind": "EXTENDS",
@@ -148893,7 +147802,7 @@
         "unbound": false,
         "nullable": false
       },
-      "from": "T:NoesisVision.Annotations.Domain.DomainBehaviorAttribute"
+      "from": "T:NoesisVision.Annotations.Logical.AggregateAttribute"
     },
     {
       "kind": "EXTENDS",
@@ -148904,29 +147813,7 @@
         "unbound": false,
         "nullable": false
       },
-      "from": "T:NoesisVision.Annotations.Domain.DomainObjectAttribute"
-    },
-    {
-      "kind": "EXTENDS",
-      "to": {
-        "kind": "named",
-        "type": "T:NoesisVision.Annotations.Domain.DomainBehaviorAttribute",
-        "typeArguments": [],
-        "unbound": false,
-        "nullable": false
-      },
-      "from": "T:NoesisVision.Annotations.Domain.EntryPointAttribute"
-    },
-    {
-      "kind": "EXTENDS",
-      "to": {
-        "kind": "named",
-        "type": "T:NoesisVision.Annotations.Domain.DomainObjectAttribute",
-        "typeArguments": [],
-        "unbound": false,
-        "nullable": false
-      },
-      "from": "T:NoesisVision.Annotations.Domain.EventAttribute"
+      "from": "T:NoesisVision.Annotations.Logical.ApplicationServiceAttribute"
     },
     {
       "kind": "EXTENDS",
@@ -148937,18 +147824,7 @@
         "unbound": false,
         "nullable": false
       },
-      "from": "T:NoesisVision.Annotations.Domain.ExternalSystemIntegrationAttribute"
-    },
-    {
-      "kind": "EXTENDS",
-      "to": {
-        "kind": "named",
-        "type": "T:NoesisVision.Annotations.Domain.DomainObjectAttribute",
-        "typeArguments": [],
-        "unbound": false,
-        "nullable": false
-      },
-      "from": "T:NoesisVision.Annotations.Domain.QueryAttribute"
+      "from": "T:NoesisVision.Annotations.Logical.BehaviorAttribute"
     },
     {
       "kind": "EXTENDS",
@@ -148959,7 +147835,7 @@
         "unbound": false,
         "nullable": false
       },
-      "from": "T:NoesisVision.Annotations.Domain.ReadModelAttribute"
+      "from": "T:NoesisVision.Annotations.Logical.CommandAttribute"
     },
     {
       "kind": "EXTENDS",
@@ -148970,7 +147846,7 @@
         "unbound": false,
         "nullable": false
       },
-      "from": "T:NoesisVision.Annotations.Domain.ScenarioAttribute"
+      "from": "T:NoesisVision.Annotations.Logical.DefinitionAttribute"
     },
     {
       "kind": "EXTENDS",
@@ -148981,7 +147857,7 @@
         "unbound": false,
         "nullable": false
       },
-      "from": "T:NoesisVision.Annotations.ExcludeFromDocsAttribute"
+      "from": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute"
     },
     {
       "kind": "EXTENDS",
@@ -148992,7 +147868,7 @@
         "unbound": false,
         "nullable": false
       },
-      "from": "T:NoesisVision.Annotations.People.ActorAttribute"
+      "from": "T:NoesisVision.Annotations.Logical.EntityAttribute"
     },
     {
       "kind": "EXTENDS",
@@ -149003,7 +147879,73 @@
         "unbound": false,
         "nullable": false
       },
-      "from": "T:NoesisVision.Annotations.ShortDescriptionAttribute"
+      "from": "T:NoesisVision.Annotations.Logical.EventAttribute"
+    },
+    {
+      "kind": "EXTENDS",
+      "to": {
+        "kind": "named",
+        "type": "T:System.Attribute",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      },
+      "from": "T:NoesisVision.Annotations.Logical.FactoryAttribute"
+    },
+    {
+      "kind": "EXTENDS",
+      "to": {
+        "kind": "named",
+        "type": "T:System.Attribute",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      },
+      "from": "T:NoesisVision.Annotations.Logical.GatewayAttribute"
+    },
+    {
+      "kind": "EXTENDS",
+      "to": {
+        "kind": "named",
+        "type": "T:System.Attribute",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      },
+      "from": "T:NoesisVision.Annotations.Logical.IsNotSourceOfTruthAttribute"
+    },
+    {
+      "kind": "EXTENDS",
+      "to": {
+        "kind": "named",
+        "type": "T:System.Attribute",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      },
+      "from": "T:NoesisVision.Annotations.Logical.QueryAttribute"
+    },
+    {
+      "kind": "EXTENDS",
+      "to": {
+        "kind": "named",
+        "type": "T:System.Attribute",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      },
+      "from": "T:NoesisVision.Annotations.Logical.RepositoryAttribute"
+    },
+    {
+      "kind": "EXTENDS",
+      "to": {
+        "kind": "named",
+        "type": "T:System.Attribute",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      },
+      "from": "T:NoesisVision.Annotations.Logical.ValueObjectAttribute"
     },
     {
       "kind": "EXTENDS",
@@ -158896,25 +157838,6 @@
         "typeArguments": [
           {
             "kind": "named",
-            "type": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock",
-            "typeArguments": [],
-            "unbound": false,
-            "nullable": false
-          }
-        ],
-        "unbound": false,
-        "nullable": false
-      },
-      "from": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock"
-    },
-    {
-      "kind": "IMPLEMENTS",
-      "to": {
-        "kind": "named",
-        "type": "T:System.IEquatable`1",
-        "typeArguments": [
-          {
-            "kind": "named",
             "type": "T:CSharpSyntax.Projection.Blocks.EventBlock",
             "typeArguments": [],
             "unbound": false,
@@ -161635,7 +160558,7 @@
         "unbound": false,
         "nullable": false
       },
-      "from": "T:NoesisVision.Annotations.ExcludeFromDocsAttribute"
+      "from": "T:NoesisVision.Annotations.ExcludeFromScanAttribute"
     },
     {
       "kind": "IMPLEMENTS",
@@ -170087,27 +169010,6 @@
         "typeArguments": [
           {
             "kind": "named",
-            "type": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock",
-            "typeArguments": [],
-            "unbound": false,
-            "nullable": false
-          }
-        ],
-        "unbound": false,
-        "nullable": false
-      },
-      "declaredOn": "T:CSharpSyntax.Projection.Blocks.DomainEventBlock",
-      "from": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#Equals(CSharpSyntax.Projection.Blocks.DomainEventBlock)"
-    },
-    {
-      "kind": "IMPLEMENTS_MEMBER",
-      "to": "M:System.IEquatable`1#Equals(!0)",
-      "interface": {
-        "kind": "named",
-        "type": "T:System.IEquatable`1",
-        "typeArguments": [
-          {
-            "kind": "named",
             "type": "T:CSharpSyntax.Projection.Blocks.EventBlock",
             "typeArguments": [],
             "unbound": false,
@@ -175806,9 +174708,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 15,
+          "startLine": 13,
           "startColumn": 52,
-          "endLine": 15,
+          "endLine": 13,
           "endColumn": 57
         },
         "viaClosure": false,
@@ -175825,9 +174727,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 14,
+          "startLine": 13,
           "startColumn": 50,
-          "endLine": 14,
+          "endLine": 13,
           "endColumn": 78
         },
         "viaClosure": false,
@@ -185758,9 +184660,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 17,
+          "startLine": 12,
           "startColumn": 50,
-          "endLine": 17,
+          "endLine": 12,
           "endColumn": 65
         },
         "viaClosure": false,
@@ -185777,9 +184679,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 52,
+          "startLine": 46,
           "startColumn": 49,
-          "endLine": 52,
+          "endLine": 46,
           "endColumn": 75
         },
         "viaClosure": false,
@@ -185796,9 +184698,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 27,
+          "startLine": 21,
           "startColumn": 42,
-          "endLine": 27,
+          "endLine": 21,
           "endColumn": 62
         },
         "viaClosure": false,
@@ -185815,9 +184717,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 45,
+          "startLine": 39,
           "startColumn": 52,
-          "endLine": 45,
+          "endLine": 39,
           "endColumn": 57
         },
         "viaClosure": false,
@@ -185834,9 +184736,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 31,
+          "startLine": 25,
           "startColumn": 76,
-          "endLine": 31,
+          "endLine": 25,
           "endColumn": 108
         },
         "viaClosure": false,
@@ -185861,9 +184763,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/BehaviorForms.cs",
-          "startLine": 31,
+          "startLine": 25,
           "startColumn": 60,
-          "endLine": 31,
+          "endLine": 25,
           "endColumn": 109
         },
         "viaClosure": false,
@@ -186165,9 +185067,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 77,
+          "startLine": 76,
           "startColumn": 39,
-          "endLine": 77,
+          "endLine": 76,
           "endColumn": 58
         },
         "viaClosure": false,
@@ -186184,9 +185086,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 79,
+          "startLine": 78,
           "startColumn": 48,
-          "endLine": 79,
+          "endLine": 78,
           "endColumn": 68
         },
         "viaClosure": false,
@@ -186203,9 +185105,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 102,
+          "startLine": 101,
           "startColumn": 43,
-          "endLine": 102,
+          "endLine": 101,
           "endColumn": 60
         },
         "viaClosure": false,
@@ -186222,9 +185124,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 35,
+          "startLine": 34,
           "startColumn": 32,
-          "endLine": 35,
+          "endLine": 34,
           "endColumn": 42
         },
         "viaClosure": false,
@@ -186241,9 +185143,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 39,
+          "startLine": 38,
           "startColumn": 9,
-          "endLine": 39,
+          "endLine": 38,
           "endColumn": 19
         },
         "viaClosure": false,
@@ -186260,9 +185162,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 40,
+          "startLine": 39,
           "startColumn": 9,
-          "endLine": 40,
+          "endLine": 39,
           "endColumn": 26
         },
         "viaClosure": false,
@@ -186279,9 +185181,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 29,
+          "startLine": 28,
           "startColumn": 9,
-          "endLine": 29,
+          "endLine": 28,
           "endColumn": 32
         },
         "viaClosure": false,
@@ -186298,9 +185200,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 81,
+          "startLine": 80,
           "startColumn": 30,
-          "endLine": 81,
+          "endLine": 80,
           "endColumn": 39
         },
         "viaClosure": false,
@@ -186317,9 +185219,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 83,
+          "startLine": 82,
           "startColumn": 30,
-          "endLine": 83,
+          "endLine": 82,
           "endColumn": 39
         },
         "viaClosure": false,
@@ -186336,9 +185238,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 105,
+          "startLine": 104,
           "startColumn": 39,
-          "endLine": 105,
+          "endLine": 104,
           "endColumn": 66
         },
         "viaClosure": false,
@@ -186355,9 +185257,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 52,
+          "startLine": 51,
           "startColumn": 9,
-          "endLine": 52,
+          "endLine": 51,
           "endColumn": 32
         },
         "viaClosure": false,
@@ -186374,9 +185276,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 51,
+          "startLine": 50,
           "startColumn": 15,
-          "endLine": 51,
+          "endLine": 50,
           "endColumn": 27
         },
         "viaClosure": false,
@@ -186393,9 +185295,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 19,
+          "startLine": 18,
           "startColumn": 31,
-          "endLine": 19,
+          "endLine": 18,
           "endColumn": 40
         },
         "viaClosure": false,
@@ -186412,9 +185314,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 23,
+          "startLine": 22,
           "startColumn": 40,
-          "endLine": 23,
+          "endLine": 22,
           "endColumn": 62
         },
         "viaClosure": false,
@@ -186431,9 +185333,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 21,
+          "startLine": 20,
           "startColumn": 31,
-          "endLine": 21,
+          "endLine": 20,
           "endColumn": 42
         },
         "viaClosure": false,
@@ -186450,9 +185352,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 17,
+          "startLine": 16,
           "startColumn": 37,
-          "endLine": 17,
+          "endLine": 16,
           "endColumn": 46
         },
         "viaClosure": false,
@@ -186469,9 +185371,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 47,
+          "startLine": 46,
           "startColumn": 53,
-          "endLine": 47,
+          "endLine": 46,
           "endColumn": 64
         },
         "viaClosure": false,
@@ -186488,9 +185390,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 75,
+          "startLine": 74,
           "startColumn": 45,
-          "endLine": 75,
+          "endLine": 74,
           "endColumn": 69
         },
         "viaClosure": false,
@@ -186507,9 +185409,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 33,
+          "startLine": 32,
           "startColumn": 35,
-          "endLine": 33,
+          "endLine": 32,
           "endColumn": 45
         },
         "viaClosure": false,
@@ -186526,9 +185428,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 43,
+          "startLine": 42,
           "startColumn": 47,
-          "endLine": 43,
+          "endLine": 42,
           "endColumn": 82
         },
         "viaClosure": false,
@@ -186553,9 +185455,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 25,
+          "startLine": 24,
           "startColumn": 41,
-          "endLine": 25,
+          "endLine": 24,
           "endColumn": 69
         },
         "viaClosure": false,
@@ -186572,9 +185474,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 25,
+          "startLine": 24,
           "startColumn": 53,
-          "endLine": 25,
+          "endLine": 24,
           "endColumn": 68
         },
         "viaClosure": false,
@@ -186591,9 +185493,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 25,
+          "startLine": 24,
           "startColumn": 41,
-          "endLine": 25,
+          "endLine": 24,
           "endColumn": 78
         },
         "viaClosure": false,
@@ -186610,9 +185512,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 58,
+          "startLine": 57,
           "startColumn": 39,
-          "endLine": 58,
+          "endLine": 57,
           "endColumn": 56
         },
         "viaClosure": true,
@@ -186629,9 +185531,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 61,
+          "startLine": 60,
           "startColumn": 13,
-          "endLine": 61,
+          "endLine": 60,
           "endColumn": 31
         },
         "viaClosure": true,
@@ -186656,9 +185558,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 57,
+          "startLine": 56,
           "startColumn": 25,
-          "endLine": 57,
+          "endLine": 56,
           "endColumn": 56
         },
         "viaClosure": false,
@@ -186675,9 +185577,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 57,
+          "startLine": 56,
           "startColumn": 47,
-          "endLine": 57,
+          "endLine": 56,
           "endColumn": 54
         },
         "viaClosure": false,
@@ -186694,9 +185596,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 58,
+          "startLine": 57,
           "startColumn": 9,
-          "endLine": 58,
+          "endLine": 57,
           "endColumn": 57
         },
         "viaClosure": false,
@@ -186728,9 +185630,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 59,
+          "startLine": 58,
           "startColumn": 13,
-          "endLine": 63,
+          "endLine": 62,
           "endColumn": 11
         },
         "viaClosure": false,
@@ -186755,9 +185657,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 59,
+          "startLine": 58,
           "startColumn": 13,
-          "endLine": 63,
+          "endLine": 62,
           "endColumn": 20
         },
         "viaClosure": false,
@@ -186774,9 +185676,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 71,
+          "startLine": 70,
           "startColumn": 32,
-          "endLine": 71,
+          "endLine": 70,
           "endColumn": 57
         },
         "viaClosure": true,
@@ -186793,9 +185695,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 89,
+          "startLine": 88,
           "startColumn": 21,
-          "endLine": 89,
+          "endLine": 88,
           "endColumn": 41
         },
         "viaClosure": false,
@@ -186812,9 +185714,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 45,
+          "startLine": 44,
           "startColumn": 42,
-          "endLine": 45,
+          "endLine": 44,
           "endColumn": 72
         },
         "viaClosure": false,
@@ -187386,9 +186288,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 110,
+          "startLine": 109,
           "startColumn": 36,
-          "endLine": 110,
+          "endLine": 109,
           "endColumn": 59
         },
         "viaClosure": false,
@@ -187405,9 +186307,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 110,
+          "startLine": 109,
           "startColumn": 5,
-          "endLine": 110,
+          "endLine": 109,
           "endColumn": 60
         },
         "viaClosure": false,
@@ -187804,9 +186706,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 118,
+          "startLine": 117,
           "startColumn": 9,
-          "endLine": 118,
+          "endLine": 117,
           "endColumn": 33
         },
         "viaClosure": false,
@@ -187823,9 +186725,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 122,
+          "startLine": 121,
           "startColumn": 88,
-          "endLine": 122,
+          "endLine": 121,
           "endColumn": 103
         },
         "viaClosure": false,
@@ -190369,9 +189271,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 29,
+          "startLine": 27,
           "startColumn": 67,
-          "endLine": 29,
+          "endLine": 27,
           "endColumn": 72
         },
         "viaClosure": false,
@@ -190388,9 +189290,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Blocks/BlockKinds.cs",
-          "startLine": 58,
+          "startLine": 56,
           "startColumn": 46,
-          "endLine": 58,
+          "endLine": 56,
           "endColumn": 61
         },
         "viaClosure": false,
@@ -190407,9 +189309,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 97,
+          "startLine": 96,
           "startColumn": 13,
-          "endLine": 97,
+          "endLine": 96,
           "endColumn": 39
         },
         "viaClosure": false,
@@ -191263,21 +190165,6 @@
       "kind": "OVERRIDES",
       "to": "M:System.Object#ToString()",
       "from": "M:CSharpSyntax.Projection.Blocks.CommandBlock#ToString()"
-    },
-    {
-      "kind": "OVERRIDES",
-      "to": "M:System.Object#Equals(object)",
-      "from": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#Equals(object)"
-    },
-    {
-      "kind": "OVERRIDES",
-      "to": "M:System.Object#GetHashCode()",
-      "from": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#GetHashCode()"
-    },
-    {
-      "kind": "OVERRIDES",
-      "to": "M:System.Object#ToString()",
-      "from": "M:CSharpSyntax.Projection.Blocks.DomainEventBlock#ToString()"
     },
     {
       "kind": "OVERRIDES",
@@ -195917,35 +194804,21 @@
       "kind": "namespace",
       "name": "NoesisVision",
       "typeKind": null,
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
     },
     {
       "id": "N:NoesisVision.Annotations",
       "kind": "namespace",
       "name": "Annotations",
       "typeKind": null,
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
     },
     {
-      "id": "N:NoesisVision.Annotations.Domain",
+      "id": "N:NoesisVision.Annotations.Logical",
       "kind": "namespace",
-      "name": "Domain",
+      "name": "Logical",
       "typeKind": null,
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
-    },
-    {
-      "id": "N:NoesisVision.Annotations.Domain.DDD",
-      "kind": "namespace",
-      "name": "DDD",
-      "typeKind": null,
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
-    },
-    {
-      "id": "N:NoesisVision.Annotations.People",
-      "kind": "namespace",
-      "name": "People",
-      "typeKind": null,
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
     },
     {
       "id": "N:System",
@@ -196907,158 +195780,116 @@
       "artifact": "A:NodaTime@3.3.2.0"
     },
     {
-      "id": "T:NoesisVision.Annotations.Domain.CommandAttribute",
+      "id": "T:NoesisVision.Annotations.ExcludeFromScanAttribute",
+      "kind": "type",
+      "name": "ExcludeFromScanAttribute",
+      "typeKind": "class",
+      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
+    },
+    {
+      "id": "T:NoesisVision.Annotations.Logical.AggregateAttribute",
+      "kind": "type",
+      "name": "AggregateAttribute",
+      "typeKind": "class",
+      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
+    },
+    {
+      "id": "T:NoesisVision.Annotations.Logical.ApplicationServiceAttribute",
+      "kind": "type",
+      "name": "ApplicationServiceAttribute",
+      "typeKind": "class",
+      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
+    },
+    {
+      "id": "T:NoesisVision.Annotations.Logical.BehaviorAttribute",
+      "kind": "type",
+      "name": "BehaviorAttribute",
+      "typeKind": "class",
+      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
+    },
+    {
+      "id": "T:NoesisVision.Annotations.Logical.CommandAttribute",
       "kind": "type",
       "name": "CommandAttribute",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
     },
     {
-      "id": "T:NoesisVision.Annotations.Domain.DDD.DddAggregateAttribute",
+      "id": "T:NoesisVision.Annotations.Logical.DefinitionAttribute",
       "kind": "type",
-      "name": "DddAggregateAttribute",
+      "name": "DefinitionAttribute",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
     },
     {
-      "id": "T:NoesisVision.Annotations.Domain.DDD.DddApplicationServiceAttribute",
+      "id": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
       "kind": "type",
-      "name": "DddApplicationServiceAttribute",
+      "name": "DomainServiceAttribute",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
     },
     {
-      "id": "T:NoesisVision.Annotations.Domain.DDD.DddDomainEventAttribute",
+      "id": "T:NoesisVision.Annotations.Logical.EntityAttribute",
       "kind": "type",
-      "name": "DddDomainEventAttribute",
+      "name": "EntityAttribute",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
     },
     {
-      "id": "T:NoesisVision.Annotations.Domain.DDD.DddDomainServiceAttribute",
-      "kind": "type",
-      "name": "DddDomainServiceAttribute",
-      "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
-    },
-    {
-      "id": "T:NoesisVision.Annotations.Domain.DDD.DddEntityAttribute",
-      "kind": "type",
-      "name": "DddEntityAttribute",
-      "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
-    },
-    {
-      "id": "T:NoesisVision.Annotations.Domain.DDD.DddFactoryAttribute",
-      "kind": "type",
-      "name": "DddFactoryAttribute",
-      "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
-    },
-    {
-      "id": "T:NoesisVision.Annotations.Domain.DDD.DddRepositoryAttribute",
-      "kind": "type",
-      "name": "DddRepositoryAttribute",
-      "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
-    },
-    {
-      "id": "T:NoesisVision.Annotations.Domain.DDD.DddValueObjectAttribute",
-      "kind": "type",
-      "name": "DddValueObjectAttribute",
-      "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
-    },
-    {
-      "id": "T:NoesisVision.Annotations.Domain.DomainBehaviorAttribute",
-      "kind": "type",
-      "name": "DomainBehaviorAttribute",
-      "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
-    },
-    {
-      "id": "T:NoesisVision.Annotations.Domain.DomainObjectAttribute",
-      "kind": "type",
-      "name": "DomainObjectAttribute",
-      "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
-    },
-    {
-      "id": "T:NoesisVision.Annotations.Domain.EntryPointAttribute",
-      "kind": "type",
-      "name": "EntryPointAttribute",
-      "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
-    },
-    {
-      "id": "T:NoesisVision.Annotations.Domain.EventAttribute",
+      "id": "T:NoesisVision.Annotations.Logical.EventAttribute",
       "kind": "type",
       "name": "EventAttribute",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
     },
     {
-      "id": "T:NoesisVision.Annotations.Domain.ExternalSystemIntegrationAttribute",
+      "id": "T:NoesisVision.Annotations.Logical.FactoryAttribute",
       "kind": "type",
-      "name": "ExternalSystemIntegrationAttribute",
+      "name": "FactoryAttribute",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
     },
     {
-      "id": "T:NoesisVision.Annotations.Domain.QueryAttribute",
+      "id": "T:NoesisVision.Annotations.Logical.GatewayAttribute",
+      "kind": "type",
+      "name": "GatewayAttribute",
+      "typeKind": "class",
+      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
+    },
+    {
+      "id": "T:NoesisVision.Annotations.Logical.IsNotSourceOfTruthAttribute",
+      "kind": "type",
+      "name": "IsNotSourceOfTruthAttribute",
+      "typeKind": "class",
+      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
+    },
+    {
+      "id": "T:NoesisVision.Annotations.Logical.QueryAttribute",
       "kind": "type",
       "name": "QueryAttribute",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
     },
     {
-      "id": "T:NoesisVision.Annotations.Domain.ReadModelAttribute",
+      "id": "T:NoesisVision.Annotations.Logical.RepositoryAttribute",
       "kind": "type",
-      "name": "ReadModelAttribute",
+      "name": "RepositoryAttribute",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
     },
     {
-      "id": "T:NoesisVision.Annotations.Domain.ScenarioAttribute",
+      "id": "T:NoesisVision.Annotations.Logical.ValueObjectAttribute",
       "kind": "type",
-      "name": "ScenarioAttribute",
+      "name": "ValueObjectAttribute",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
-    },
-    {
-      "id": "T:NoesisVision.Annotations.Domain.TriggeredBy",
-      "kind": "type",
-      "name": "TriggeredBy",
-      "typeKind": "enum",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
-    },
-    {
-      "id": "T:NoesisVision.Annotations.ExcludeFromDocsAttribute",
-      "kind": "type",
-      "name": "ExcludeFromDocsAttribute",
-      "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
     },
     {
       "id": "T:NoesisVision.Annotations.NamespaceApplicable",
       "kind": "type",
       "name": "NamespaceApplicable",
       "typeKind": "interface",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
-    },
-    {
-      "id": "T:NoesisVision.Annotations.People.ActorAttribute",
-      "kind": "type",
-      "name": "ActorAttribute",
-      "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
-    },
-    {
-      "id": "T:NoesisVision.Annotations.ShortDescriptionAttribute",
-      "kind": "type",
-      "name": "ShortDescriptionAttribute",
-      "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.1.3.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
     },
     {
       "id": "T:System.Action",

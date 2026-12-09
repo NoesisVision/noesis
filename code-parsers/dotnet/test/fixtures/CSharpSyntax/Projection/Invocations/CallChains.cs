@@ -1,14 +1,13 @@
 using CSharpSyntax.OtherProject.Projection;
 using CSharpSyntax.Projection.ExcludedNamespace;
-using NoesisVision.Annotations.Domain;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 // Chains from a behavior through methods that are no behavior: private steps, a generic
 // step, a cycle, an excluded namespace, the other project, async, lambdas, local
 // functions; and the forms that end or never start a chain.
 namespace CSharpSyntax.Projection.Invocations;
 
-[DddApplicationService]
+[ApplicationService]
 public class CallChains
 {
     private readonly int _fromFieldInitializer = Reached.ByFieldInitializer();
@@ -101,7 +100,7 @@ public class CallChains
 
     public void CallsPrivateBehavior() => PrivateBehavior();
 
-    [DomainBehavior("Private behavior")]
+    [Behavior("Private behavior")]
     private void PrivateBehavior() => Reached.ByPrivateBehavior();
 }
 
@@ -110,7 +109,7 @@ public class ConstructedInChain
     public ConstructedInChain() => Reached.ByConstructor();
 }
 
-[DddValueObject]
+[ValueObject]
 public record OperatorBlock(int Value)
 {
     public OperatorBlock Add(OperatorBlock other)

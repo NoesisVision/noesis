@@ -1,10 +1,10 @@
 using CSharpSyntax.Projection.Invocations;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 // Excluded by .noesis/settings.json: no block, no module; a chain still walks through it.
 namespace CSharpSyntax.Projection.ExcludedNamespace;
 
-[DddDomainService]
+[DomainService]
 public class ExcludedBlock
 {
     public void Run() { }

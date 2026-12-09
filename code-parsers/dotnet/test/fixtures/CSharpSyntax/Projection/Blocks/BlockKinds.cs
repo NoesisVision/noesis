@@ -1,15 +1,13 @@
 using NoesisVision.Annotations;
-using NoesisVision.Annotations.Domain;
-using NoesisVision.Annotations.Domain.DDD;
+using NoesisVision.Annotations.Logical;
 
 // Types the projection turns into building blocks, one per annotation, plus the
 // member forms that become (or do not become) properties.
 namespace CSharpSyntax.Projection.Blocks;
 
-/// <summary>Doc comment shadowed by the ShortDescription.</summary>
-[DddAggregate]
-[ShortDescription("An aggregate with a *short* description.")]
-[Scenario("Aggregate scenario")]
+/// <summary>Doc comment shadowed by the Definition.</summary>
+[Aggregate]
+[Definition("An aggregate with a *short* description.")]
 public class AggregateBlock
 {
     private readonly List<EntityBlock> _entities = new();
@@ -32,12 +30,12 @@ public class AggregateBlock
 
     public int this[int index] => index;
 
-    [ExcludeFromDocs]
+    [ExcludeFromScan]
     public string ExcludedProperty { get; set; } = "";
 
     internal int InternalIsNoProperty { get; set; }
 
-    [DddRepository]
+    [Repository]
     public interface Repository
     {
         Task<AggregateBlock> GetBy(ValueObjectBlock id);
@@ -48,11 +46,11 @@ public class AggregateBlock
     [Event]
     public record NestedEvent(ValueObjectBlock Id);
 
-    [DddEntity("Named nested entity")]
+    [Entity("Named nested entity")]
     public class NestedEntityNamedByAnnotation;
 }
 
-[DddEntity]
+[Entity]
 public class EntityBlock
 {
     public ValueObjectBlock Value { get; } = new(Guid.Empty);
@@ -61,24 +59,24 @@ public class EntityBlock
 /// <summary>Deriving from a block gives no block without an annotation of its own.</summary>
 public class DerivedFromBlockWithoutAnnotation : EntityBlock;
 
-[DddValueObject]
+[ValueObject]
 public record ValueObjectBlock(Guid Value);
 
-[DddValueObject]
+[ValueObject]
 public readonly record struct RecordStructBlock(int Value);
 
-[DddValueObject]
+[ValueObject]
 public struct StructBlock
 {
     public int Value;
 }
 
 /// <summary>The name override is no element name, so the code's name stands.</summary>
-[DddValueObject("Blocks.Badly named")]
+[ValueObject("Blocks.Badly named")]
 public record NameOverrideIsNoElementName(int Value);
 
 /// <summary>An enum is a block without properties.</summary>
-[DddValueObject]
+[ValueObject]
 public enum EnumBlock
 {
     First,
@@ -94,38 +92,35 @@ public record QueryBlock(int Page);
 [Event]
 public record EventBlock(ValueObjectBlock Id);
 
-[DddDomainEvent]
-public record DomainEventBlock(ValueObjectBlock Id);
-
-[ReadModel]
+[IsNotSourceOfTruth]
 public record ReadModelBlock(ValueObjectBlock Id, string Name);
 
-[DddDomainService]
+[DomainService]
 public class DomainServiceBlock;
 
-[DddApplicationService]
+[ApplicationService]
 public class ApplicationServiceBlock;
 
-[DddFactory]
+[Factory]
 public class FactoryBlock;
 
-[ExternalSystemIntegration("Forex")]
+[Gateway]
 public interface ExternalIntegrationBlock
 {
     decimal RateFor(string currency);
 }
 
 /// <summary>A generic block; its type parameter resolves through the constraint.</summary>
-[DddRepository]
+[Repository]
 public interface GenericRepositoryBlock<T> where T : AggregateBlock
 {
     T Get(ValueObjectBlock id);
 }
 
-[DddEntity]
+[Entity]
 public abstract class AbstractBlock;
 
-[DddEntity]
+[Entity]
 public class ImplementsBlocksAndOthers : AbstractBlock, ExternalIntegrationBlock, UnannotatedInterface
 {
     public decimal RateFor(string currency) => 0m;
@@ -133,7 +128,3 @@ public class ImplementsBlocksAndOthers : AbstractBlock, ExternalIntegrationBlock
 
 /// <summary>Not annotated: no block, so members typed with it have no word.</summary>
 public interface UnannotatedInterface;
-
-/// <summary>Annotated delegate: never a block.</summary>
-[DddValueObject]
-public delegate void DelegateIsNoBlock();

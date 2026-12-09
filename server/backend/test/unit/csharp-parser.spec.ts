@@ -128,8 +128,8 @@ describe('Scanning through the C# parser', () => {
       model.modules.find((m) => m.id === 'module|Projection.Blocks')?.source,
     ).toEqual({
       path: `${SOURCES}/Blocks/BlockKinds.cs`,
-      startLine: 7,
-      endLine: 7,
+      startLine: 6,
+      endLine: 6,
     });
 
     // One block per annotation; nested types get the enclosing type's name
@@ -147,7 +147,6 @@ describe('Scanning through the C# parser', () => {
       [block('AggregateBlock Repository'), 'repository'],
       [block('ApplicationServiceBlock'), 'application_service'],
       [block('CommandBlock'), 'command'],
-      [block('DomainEventBlock'), 'event'],
       [block('DomainServiceBlock'), 'domain_service'],
       [block('EntityBlock'), 'entity'],
       [block('EnumBlock'), 'value_object'],
@@ -178,8 +177,8 @@ describe('Scanning through the C# parser', () => {
       description: 'An aggregate with a *short* description.',
       source: {
         path: `${SOURCES}/Blocks/BlockKinds.cs`,
-        startLine: 10,
-        endLine: 53,
+        startLine: 9,
+        endLine: 51,
       },
     });
     // Public instance members only; the dictionary and the unannotated
@@ -239,7 +238,6 @@ describe('Scanning through the C# parser', () => {
       ],
       [form('TaskOutputIsVoid'), [], []],
       [form('TaskOutputUnwrapped'), [], [[block('ValueObjectBlock'), '1']]],
-      [form('WithActor'), [], []],
     ]);
     expect<unknown>(
       model.behaviors.find((b) => b.id === form('Named behavior')),
@@ -247,8 +245,8 @@ describe('Scanning through the C# parser', () => {
       description: 'Named by its annotation.',
       source: {
         path: `${SOURCES}/Behaviors/BehaviorForms.cs`,
-        startLine: 23,
-        endLine: 25,
+        startLine: 18,
+        endLine: 19,
       },
     });
     // An annotated private method is a behavior with nothing on it to say so;
