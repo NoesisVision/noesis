@@ -9,5 +9,4 @@ public enum Language
     [JsonStringEnumMemberName("csharp")] CSharp,
     [JsonStringEnumMemberName("java")] Java,
     [JsonStringEnumMemberName("typescript")] TypeScript,
-    [JsonStringEnumMemberName("php")] Php,
 }

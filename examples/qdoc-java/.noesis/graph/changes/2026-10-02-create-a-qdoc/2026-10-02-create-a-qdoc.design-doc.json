@@ -488,7 +488,7 @@
         },
         "type": {
           "changed": true,
-          "value": "external_integration",
+          "value": "provider",
           "author": "agent"
         },
         "definition": {
@@ -509,7 +509,7 @@
         },
         "type": {
           "changed": true,
-          "value": "external_integration",
+          "value": "publisher",
           "author": "agent"
         },
         "definition": {
@@ -635,7 +635,7 @@
         },
         "type": {
           "changed": true,
-          "value": "external_integration",
+          "value": "gateway",
           "author": "agent"
         },
         "definition": {

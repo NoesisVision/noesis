@@ -82,26 +82,50 @@ interface Written {
 interface Scanned {
   id: string;
   name: string;
-  description: string | null;
   source: SourceLocation;
 }
 
-/** What every element is built from: the design's word where it writes one, else the model's. */
-const elementOf = <Base extends Scanned>(
-  written: Written,
-  base: Base | undefined,
-): Scanned => ({
+/** An element that says what it is: a module, a building block, a behavior, an actor, a manual process. */
+interface Defined extends Scanned {
+  definition: string | null;
+}
+
+/** A rule or a scenario: the Gherkin description under its keyword. */
+interface Described extends Scanned {
+  description: string | null;
+}
+
+const scannedOf = (written: Written, base: Scanned | undefined): Scanned => ({
   id: written.id,
   name: valueOf(written.name) ?? base?.name ?? nameOf(written.id),
-  description:
-    valueOf(written.definition ?? written.description) ??
-    base?.description ??
-    null,
   source: base?.source ?? NOWHERE,
 });
 
+/** What every element is built from: the design's word where it writes one, else the model's. */
+const elementOf = (written: Written, base: Defined | undefined): Defined => ({
+  ...scannedOf(written, base),
+  definition: valueOf(written.definition) ?? base?.definition ?? null,
+});
+
+/** A rule or a scenario, built as an element is, its description for a definition. */
+const gherkinOf = (
+  written: Written,
+  base: Described | undefined,
+): Described => ({
+  ...scannedOf(written, base),
+  description: valueOf(written.description) ?? base?.description ?? null,
+});
+
 /** An element the design names only by id, which the model does not hold. */
-const conjuredOf = (id: string): Scanned => ({
+const conjuredOf = (id: string): Defined => ({
+  id,
+  name: nameOf(id),
+  definition: null,
+  source: NOWHERE,
+});
+
+/** A rule or a scenario the design names only by id. */
+const conjuredGherkinOf = (id: string): Described => ({
   id,
   name: nameOf(id),
   description: null,
@@ -244,12 +268,12 @@ export function overlayOf(
     doc.rules,
     (item, base) =>
       ({
-        ...elementOf(item, base),
+        ...gherkinOf(item, base),
         kind: valueOf(item.kind) ?? base?.kind ?? NO_RULE_KIND,
       }) as (typeof model.rules)[number],
     (id) =>
       ({
-        ...conjuredOf(id),
+        ...conjuredGherkinOf(id),
         kind: NO_RULE_KIND,
       }) as (typeof model.rules)[number],
     changes,
@@ -259,12 +283,12 @@ export function overlayOf(
     doc.scenarios,
     (item, base) =>
       ({
-        ...elementOf(item, base),
+        ...gherkinOf(item, base),
         steps: valueOf(item.steps) ?? base?.steps ?? [],
       }) as (typeof model.scenarios)[number],
     (id) =>
       ({
-        ...conjuredOf(id),
+        ...conjuredGherkinOf(id),
         steps: [] as (typeof model.scenarios)[number]['steps'],
       }) as (typeof model.scenarios)[number],
     changes,

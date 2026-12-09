@@ -6,8 +6,8 @@ import type {
 import type { CodeParser } from '#backend/app/scanners/code-parsers/code-parser';
 import type { ScanLog, ScanSummary } from '#backend/app/scanners/scan-log';
 import { Scanner } from '#backend/app/scanners/scanner';
-import { NamespaceConfig } from '#backend/app/scanners/system-model-builders/namespace-config';
-import { SystemModelBuilder } from '#backend/app/scanners/system-model-builders/system-model-builder';
+import { NamespaceConfig } from '#backend/app/scanners/system-model-builder/shared/namespace-config';
+import { SystemModelBuilder } from '#backend/app/scanners/system-model-builder/system-model-builder';
 import { SystemModel } from '#backend/app/system-model/system-model';
 import { SystemModelId } from '#backend/app/system-model/system-model-id';
 import { fixedClock } from '../support/fixed-clock';
@@ -45,7 +45,7 @@ const recordingLog = () => {
 const scannerWith = (parser: CodeParser, log: ScanLog = recordingLog().log) =>
   new Scanner({
     parser,
-    builder: new SystemModelBuilder(NamespaceConfig.of({})),
+    builder: new SystemModelBuilder({ namespaces: NamespaceConfig.of({}) }),
     repository: { name: 'shop', headCommit: () => Promise.resolve('7ba8217') },
     clock: fixedClock(NOW),
     log,
@@ -82,10 +82,10 @@ describe('Scanner', () => {
     ]);
   });
 
-  it('refuses a code model in a language the builder has no vocabulary for', async () => {
-    await expect<unknown>(scannerWith(parserOf('php')).scan()).rejects.toThrow(
-      'no annotation vocabulary for php',
-    );
+  it('refuses a code model in a language the builder has no profile for', async () => {
+    await expect<unknown>(
+      scannerWith(parserOf('typescript')).scan(),
+    ).rejects.toThrow('no language profile for typescript');
   });
 
   it('fails with the parser and logs no scan', async () => {

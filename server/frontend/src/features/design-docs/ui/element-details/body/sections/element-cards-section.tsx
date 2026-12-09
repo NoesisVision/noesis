@@ -88,7 +88,7 @@ function PatternGroup({
       cells={nodes.map((node) => ({
         key: node.path,
         content: (
-          <ElementCard node={node} description={descriptionOf(doc, node)} />
+          <ElementCard node={node} definition={definitionOf(doc, node)} />
         ),
       }))}
     />
@@ -112,10 +112,10 @@ function PatternGroup({
 
 function ElementCard({
   node,
-  description,
+  definition,
 }: {
   node: OutlineNode;
-  description: string | null;
+  definition: string | null;
 }) {
   const { has } = useElementNavigation();
   const marked = useChangeMarks() && node.change !== 'unchanged';
@@ -152,9 +152,9 @@ function ElementCard({
               {kindLabelOf(node.kind as ElementCardsSectionProps['kind'])}
             </span>
           )}
-          {description !== null && (
-            <div className={classes.description}>
-              <MarkdownReading markdown={description} />
+          {definition !== null && (
+            <div className={classes.definition}>
+              <MarkdownReading markdown={definition} />
             </div>
           )}
         </div>
@@ -168,7 +168,7 @@ function ElementCard({
  * a diagram's fence or a heading is no way to start a card. None for an
  * element the document does not describe.
  */
-const descriptionOf = (
+const definitionOf = (
   doc: DesignDocumentInput,
   node: OutlineNode,
 ): string | null => {

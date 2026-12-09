@@ -69,7 +69,9 @@ describe('buildingBlockTypesOf', () => {
         ring: 'Driven ports',
         types: [
           { pattern: 'repository', count: 1 },
-          { pattern: 'external_integration', count: 3 },
+          { pattern: 'provider', count: 1 },
+          { pattern: 'publisher', count: 1 },
+          { pattern: 'gateway', count: 1 },
         ],
       },
     ]);
@@ -112,12 +114,12 @@ describe('the building block filter in the diagram', () => {
   it('shows no count when nothing is left out', () => {
     const html = render([]);
     expect(html).toContain('Building blocks');
-    expect(html).not.toContain(' of 9');
+    expect(html).not.toContain(' of 11');
   });
 
   it('counts the types shown on its button, and nothing else names them', () => {
     const html = render(['value_object', 'entity']);
-    expect(html).toContain('7 of 9');
+    expect(html).toContain('9 of 11');
     expect(html).not.toContain('Hiding');
     expect(html).not.toContain('aria-label="Show every building block"');
     expect(html).not.toContain('aria-label="QDocId,');

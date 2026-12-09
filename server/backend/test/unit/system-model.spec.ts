@@ -117,7 +117,7 @@ describe('A system model', () => {
     expect(SystemModel.parse(written)).toEqual(parsed);
     expect(written.modules?.[0]).toEqual({
       ...module,
-      description: null,
+      definition: null,
       source: { path: 'src/sales/orders', startLine: null, endLine: null },
     });
     expect(written.relations).toEqual([]);
@@ -132,12 +132,12 @@ describe('A scanned element', () => {
     expect(isValid(withBehavior({ source: undefined }))).toBe(false);
   });
 
-  it('has a description only when the code gives one', () => {
+  it('has a definition only when the code gives one', () => {
     const parsed = SystemModel.parse(model());
 
-    expect(parsed.modules[0]?.description).toBe(null);
-    expect(parsed.buildingBlocks[0]?.description).toBe(null);
-    expect(parsed.behaviors[0]?.description).toBe(null);
+    expect(parsed.modules[0]?.definition).toBe(null);
+    expect(parsed.buildingBlocks[0]?.definition).toBe(null);
+    expect(parsed.behaviors[0]?.definition).toBe(null);
   });
 
   it('is named by an id of its own kind', () => {
@@ -332,7 +332,7 @@ describe('A relation', () => {
       isRelation({ kind: 'has_input', from: PLACE, ...slot, position: 0 }),
     ).toBe(false);
     expect(
-      isRelation({ kind: 'has_state', from: ORDER, ...slot, description: 'x' }),
+      isRelation({ kind: 'has_state', from: ORDER, ...slot, definition: 'x' }),
     ).toBe(false);
     expect(
       isRelation({ kind: 'exposes', from: ORDER, to: PLACE, order: 1 }),

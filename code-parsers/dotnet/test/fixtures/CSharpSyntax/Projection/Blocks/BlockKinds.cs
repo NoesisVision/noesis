@@ -1,4 +1,3 @@
-using NoesisVision.Annotations;
 using NoesisVision.Annotations.Logical;
 
 // Types the projection turns into building blocks, one per annotation, plus the
@@ -29,9 +28,6 @@ public class AggregateBlock
     public UnannotatedInterface? UnannotatedTypeHasNoWord { get; set; }
 
     public int this[int index] => index;
-
-    [ExcludeFromScan]
-    public string ExcludedProperty { get; set; } = "";
 
     internal int InternalIsNoProperty { get; set; }
 

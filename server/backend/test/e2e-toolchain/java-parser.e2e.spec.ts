@@ -1,18 +1,19 @@
+import { beforeAll, describe, expect, it } from 'bun:test';
+import { join, resolve } from 'node:path';
+import { ScannerSettingsFileRepository } from '#backend/adapters/out/store/scanner-settings.repository';
+import { systemClock } from '#backend/app/clock';
 // The Java parser end to end: the shop fixture declares the `noesis:parse`
 // Maven plugin (built and installed from code-parsers/java), and its
 // .noesis/settings.json runs it through the java parser, then the system
 // model builder. Needs a JDK and Maven. The model must equal the one built of the
 // committed code model, which keeps the fixture's committed files honest.
-import { beforeAll, describe, expect, it } from 'bun:test';
-import { join, resolve } from 'node:path';
-import { ScannerSettingsFileRepository } from '#backend/adapters/out/store/scanner-settings.repository';
-import { systemClock } from '#backend/app/clock';
+import { normalizeCode } from '#backend/app/scanners/code-normalizer/code-normalizer';
 import {
   CodeModelFile,
   ParseManifest,
 } from '#backend/app/scanners/code-parsers/code-model';
-import { buildSystemModel } from '#backend/app/scanners/system-model-builders/build-system-model';
-import { JAVA_VOCABULARY } from '#backend/app/scanners/system-model-builders/java.vocabulary';
+import { readMetadata } from '#backend/app/scanners/metadata-reader/metadata-reader';
+import { SystemModelBuilder } from '#backend/app/scanners/system-model-builder/system-model-builder';
 import { SystemModel } from '#backend/app/system-model/system-model';
 import { codeParserFor } from '#backend/boot/code-parsers';
 import { NoesisDir } from '#backend/platform/files/noesis-dir';
@@ -84,12 +85,9 @@ describe('test/fixtures/java/shop through the Java parser (e2e)', () => {
           CodeModelFile.parse(await Bun.file(join(FIXTURE, file)).json()),
         ),
       );
-      const { model: committed } = buildSystemModel({
-        manifest,
-        files,
-        vocabulary: JAVA_VOCABULARY,
-        config,
-      });
+      const { model: committed } = new SystemModelBuilder({
+        namespaces: config,
+      }).build(readMetadata(normalizeCode({ manifest, files })));
 
       console.log(
         `[e2e] java shop: both stages ${Math.round(bothStages)} ms, ${files.length} artifacts, ${model.buildingBlocks.length} blocks, ${model.behaviors.length} behaviors`,

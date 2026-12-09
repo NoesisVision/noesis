@@ -123,8 +123,9 @@ Both land on the same service layer. Neither bypasses it.
   `.noesis/settings.json` (`"parser": { "language": … }`), read through `ScannerSettingsRepository`. `java`
   runs the `command` in its parser settings (a Gradle build's `noesisParse` task, say)
   and `SystemModelBuilder` projects the code model it wrote onto the system model by the
-  vocabulary of the language the manifest names, with the rules in
-  `docs/plans/code-model-to-system-model.md`. The system model is a projection of the code
+  language profile of the language the manifest names, with the rules in
+  `docs/plans/code-model-to-system-model.md` and the shape of the code in
+  `docs/plans/system-model-builder-redesign.md`. The system model is a projection of the code
   model alone; the scan reads no file on the side, so rules and scenarios stay empty until a
   parser reads feature files (R12). A Java repository
   is parsed this way: its build declares the Noesis Maven or Gradle plugin, with the engine in the

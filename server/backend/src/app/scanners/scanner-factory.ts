@@ -1,6 +1,6 @@
 import type { Clock } from '#backend/app/clock';
 import type { CodeParser } from '#backend/app/scanners/code-parsers/code-parser';
-import { SystemModelBuilder } from '#backend/app/scanners/system-model-builders/system-model-builder';
+import { SystemModelBuilder } from '#backend/app/scanners/system-model-builder/system-model-builder';
 import type { ScanLog } from './scan-log';
 import { Scanner } from './scanner';
 import type {
@@ -9,14 +9,8 @@ import type {
 } from './scanner-settings.repository';
 import type { SourceRepository } from './source-repository';
 
-/** Builds the parser the repository's settings name, from its settings. */
 export type CreateCodeParser = (settings: CodeParserSettings) => CodeParser;
 
-/**
- * The only place a scanner is chosen, at every scan: the parser the
- * repository names in `.noesis/settings.json`, and a builder over its
- * namespace settings.
- */
 export class ScannerFactory {
   private readonly settings: ScannerSettingsRepository;
   private readonly createParser: CreateCodeParser;
@@ -42,7 +36,7 @@ export class ScannerFactory {
     const settings = await this.settings.repositorySettings();
     return new Scanner({
       parser: this.createParser(settings.parser),
-      builder: new SystemModelBuilder(settings.namespaces),
+      builder: new SystemModelBuilder(settings),
       repository: this.repository,
       clock: this.clock,
       log: this.log,

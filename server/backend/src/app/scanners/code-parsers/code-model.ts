@@ -1,36 +1,17 @@
 import { z } from 'zod';
 
-/**
- * The common code model every parser writes: one manifest and one file per
- * artifact under `<output root>/code-model/<language>/`. Described in
- * docs/arch/code-model.md. The .NET and Java parsers keep their own copies
- * of these shapes; their golden files are checked against this schema.
- * Objects are strict so a field added on one side fails the other.
- */
-
-/**
- * The one code model schema this service reads. A parser states the schema
- * it writes in every manifest and model file; a scan compares the two before
- * anything else. Any change to the shape below bumps it.
- */
 export const CODE_MODEL_SCHEMA_VERSION = 1;
 
-export const Language = z.enum(['csharp', 'java', 'typescript', 'php']);
+export const Language = z.enum(['csharp', 'java', 'typescript']);
 export type Language = z.infer<typeof Language>;
 
-/** `<kind-letter>:<canonical path>`; unique within one artifact file. */
 export const NodeId = z.string().regex(/^[ANTMPF]:/);
 export type NodeId = z.infer<typeof NodeId>;
 
-const bagValue = z.union([
+export const LanguageBag = z.record(
   z.string(),
-  z.number(),
-  z.boolean(),
-  z.array(z.string()),
-]);
-
-/** Flat, scalar, language-prefixed facts; unknown keys are allowed and ignored. */
-export const LanguageBag = z.record(z.string(), bagValue);
+  z.union([z.string(), z.number(), z.boolean(), z.array(z.string())]),
+);
 export type LanguageBag = z.infer<typeof LanguageBag>;
 
 export const SourceSpan = z.strictObject({
@@ -419,7 +400,6 @@ export const DeclarationNode = z.discriminatedUnion('kind', [
 ]);
 export type DeclarationNode = z.infer<typeof DeclarationNode>;
 
-/** One shape for every stubbed symbol; never visibility, modifiers, signatures or members. */
 export const StubNode = z.strictObject({
   id: NodeId,
   kind: z.enum(['namespace', 'type', 'method', 'property', 'field']),
@@ -492,16 +472,90 @@ export const Edge = z.discriminatedUnion('kind', [
     role: z.enum(['creation', 'cast', 'typeTest']),
     site: UsageSite,
   }),
+  z.strictObject({
+    kind: z.literal('EXPOSES_STATE'),
+    from: NodeId,
+    to: NodeId,
+    through: NodeId.nullable(),
+  }),
 ]);
 export type Edge = z.infer<typeof Edge>;
 
+export const PrimitiveKind = z.enum([
+  'string',
+  'integer',
+  'decimal',
+  'boolean',
+  'date',
+  'datetime',
+  'duration',
+  'uuid',
+]);
+export type PrimitiveKind = z.infer<typeof PrimitiveKind>;
+
+const platformTypeKey = {
+  type: z.string(),
+};
+
+export const PlatformType = z.discriminatedUnion('kind', [
+  z.strictObject({
+    ...platformTypeKey,
+    kind: z.literal('primitive'),
+    name: PrimitiveKind,
+  }),
+  z.strictObject({ ...platformTypeKey, kind: z.literal('collection') }),
+  z.strictObject({ ...platformTypeKey, kind: z.literal('dictionary') }),
+  z.strictObject({
+    ...platformTypeKey,
+    kind: z.literal('wrapper'),
+    optional: z.boolean(),
+  }),
+  z.strictObject({ ...platformTypeKey, kind: z.literal('nothing') }),
+]);
+export type PlatformType = z.infer<typeof PlatformType>;
+
+export const BuildingBlockRoleKind = z.enum([
+  'aggregate',
+  'entity',
+  'value_object',
+  'domain_service',
+  'application_service',
+  'repository',
+  'factory',
+  'gateway',
+  'provider',
+  'publisher',
+  'in_adapter',
+  'out_adapter',
+  'technical_service',
+  'command',
+  'event',
+  'query',
+]);
+export type BuildingBlockRoleKind = z.infer<typeof BuildingBlockRoleKind>;
+
+export const Role = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('buildingBlock'),
+    blockKind: BuildingBlockRoleKind,
+    name: z.string().nullable(),
+  }),
+  z.strictObject({
+    kind: z.literal('behavior'),
+    name: z.string().nullable(),
+  }),
+]);
+export type Role = z.infer<typeof Role>;
+
+export const Metadata = z.strictObject({
+  node: NodeId,
+  roles: z.array(Role),
+  definition: z.string().nullable(),
+});
+export type Metadata = z.infer<typeof Metadata>;
+
 const generator = z.strictObject({ name: z.string(), version: z.string() });
 
-/**
- * What a manifest of any schema version still says about itself: the schema
- * it was written in and the tool that wrote it. Read before the manifest
- * itself, so a schema mismatch is named instead of failing field by field.
- */
 export const ParseManifestHeader = z.object({
   schemaVersion: z.number().int(),
   generator: z.object({ name: z.string(), version: z.string() }),
@@ -517,6 +571,7 @@ export const ParseManifest = z.strictObject({
   root: z.string(),
   artifacts: z.array(z.strictObject({ id: NodeId, file: z.string() })),
   diagnostics: z.array(Diagnostic),
+  platformTypes: z.array(PlatformType).optional(),
 });
 export type ParseManifest = z.infer<typeof ParseManifest>;
 
@@ -528,5 +583,6 @@ export const CodeModelFile = z.strictObject({
   edges: z.array(Edge),
   stubs: z.array(StubNode),
   diagnostics: z.array(Diagnostic),
+  metadata: z.array(Metadata).optional(),
 });
 export type CodeModelFile = z.infer<typeof CodeModelFile>;

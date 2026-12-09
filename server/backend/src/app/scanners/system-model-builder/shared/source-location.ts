@@ -1,0 +1,35 @@
+import type { SourceLocation } from '#backend/app/system-model/system-model';
+import type {
+  DeclarationNode,
+  SourceSpan,
+} from '../../code-parsers/code-model';
+import { byCodeUnit } from './ordering';
+
+export function locationOrUnknown(node: DeclarationNode): SourceLocation {
+  return locationOrNull(node) ?? { path: '', startLine: null, endLine: null };
+}
+
+export function locationOrNull(node: DeclarationNode): SourceLocation | null {
+  const [first] = node.locations;
+  return first === undefined ? null : toSourceLocation(first);
+}
+
+export function toSourceLocation(span: SourceSpan): SourceLocation {
+  const startLine = span.startLine >= 1 ? span.startLine : null;
+  const endLine =
+    span.endLine >= 1 && span.endLine >= (startLine ?? 1) ? span.endLine : null;
+  return { path: span.file, startLine, endLine };
+}
+
+export function byLocationThenName(
+  a: DeclarationNode,
+  b: DeclarationNode,
+): number {
+  const [la] = a.locations;
+  const [lb] = b.locations;
+  if (la !== undefined && lb !== undefined) {
+    if (la.file !== lb.file) return byCodeUnit(la.file, lb.file);
+    if (la.startLine !== lb.startLine) return la.startLine - lb.startLine;
+  }
+  return byCodeUnit(a.name, b.name);
+}

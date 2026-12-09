@@ -78,8 +78,8 @@ export const BARE_ROW = {
  * how the design is taught, so it belongs with the model rather than with the
  * view that draws it.
  *
- * `external_integration` stands where a hexagonal port would; the model has no
- * port of its own.
+ * The outgoing ports — `gateway`, `provider`, `publisher` — stand between
+ * what calls them and the adapters out that implement them.
  */
 const BUILDING_BLOCK_READING_ORDER = [
   'in_adapter',
@@ -87,7 +87,9 @@ const BUILDING_BLOCK_READING_ORDER = [
   'domain_service',
   'repository',
   'factory',
-  'external_integration',
+  'gateway',
+  'provider',
+  'publisher',
   'out_adapter',
   'technical_service',
   'aggregate',
@@ -126,8 +128,8 @@ export function patternLabelOf(pattern: string | null): string | null {
 /** The fence a diagram is written in, the one the reader draws. */
 const MERMAID_FENCE = /^ {0,3}(?:`{3,}|~{3,})[^\n]*\bmermaid\b/mu;
 
-export function drawsDiagram(description: string | null | undefined): boolean {
-  return description ? MERMAID_FENCE.test(description) : false;
+export function drawsDiagram(text: string | null | undefined): boolean {
+  return text ? MERMAID_FENCE.test(text) : false;
 }
 
 /**

@@ -6,7 +6,7 @@
     {
       "id": "module|discounts",
       "name": "discounts",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/App.java",
         "startLine": 4,
@@ -16,7 +16,7 @@
     {
       "id": "module|discounts.calculation",
       "name": "calculation",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/Conditions.java",
         "startLine": 1,
@@ -26,7 +26,7 @@
     {
       "id": "module|discounts.offers",
       "name": "offers",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/offers/Offer.java",
         "startLine": 1,
@@ -36,7 +36,7 @@
     {
       "id": "module|discounts.users",
       "name": "users",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/users/UserId.java",
         "startLine": 1,
@@ -49,7 +49,7 @@
       "id": "building_block|discounts.calculation.Conditions",
       "name": "Conditions",
       "type": "value_object",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/Conditions.java",
         "startLine": 9,
@@ -60,7 +60,7 @@
       "id": "building_block|discounts.calculation.Discount",
       "name": "Discount",
       "type": "domain_service",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/Discount.java",
         "startLine": 7,
@@ -71,7 +71,7 @@
       "id": "building_block|discounts.calculation.DiscountAmount",
       "name": "DiscountAmount",
       "type": "value_object",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/DiscountAmount.java",
         "startLine": 7,
@@ -82,7 +82,7 @@
       "id": "building_block|discounts.calculation.DiscountCalculation",
       "name": "DiscountCalculation",
       "type": "application_service",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/DiscountCalculation.java",
         "startLine": 10,
@@ -93,7 +93,7 @@
       "id": "building_block|discounts.calculation.DiscountConfig",
       "name": "DiscountConfig",
       "type": "value_object",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/DiscountConfig.java",
         "startLine": 8,
@@ -104,7 +104,7 @@
       "id": "building_block|discounts.calculation.DiscountPolicyFactory",
       "name": "DiscountPolicyFactory",
       "type": "factory",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/DiscountPolicyFactory.java",
         "startLine": 11,
@@ -115,7 +115,7 @@
       "id": "building_block|discounts.calculation.DiscountedOffer",
       "name": "DiscountedOffer",
       "type": "value_object",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/DiscountedOffer.java",
         "startLine": 9,
@@ -126,7 +126,7 @@
       "id": "building_block|discounts.calculation.DiscountedProduct",
       "name": "DiscountedProduct",
       "type": "value_object",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/DiscountedProduct.java",
         "startLine": 10,
@@ -137,7 +137,7 @@
       "id": "building_block|discounts.calculation.DiscountsConfigProvider",
       "name": "DiscountsConfigProvider",
       "type": "repository",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/DiscountsConfigProvider.java",
         "startLine": 7,
@@ -148,7 +148,7 @@
       "id": "building_block|discounts.calculation.ExclusiveOfferLevelDiscount",
       "name": "ExclusiveOfferLevelDiscount",
       "type": "domain_service",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/Discount.java",
         "startLine": 35,
@@ -159,7 +159,7 @@
       "id": "building_block|discounts.calculation.FixedDiscount",
       "name": "FixedDiscount",
       "type": "domain_service",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/Discount.java",
         "startLine": 23,
@@ -170,7 +170,7 @@
       "id": "building_block|discounts.calculation.PotentialDiscount",
       "name": "PotentialDiscount",
       "type": "domain_service",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/PotentialDiscount.java",
         "startLine": 7,
@@ -181,7 +181,7 @@
       "id": "building_block|discounts.calculation.PotentialVipUserDiscount",
       "name": "PotentialVipUserDiscount",
       "type": "domain_service",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/PotentialDiscount.java",
         "startLine": 13,
@@ -192,7 +192,7 @@
       "id": "building_block|discounts.calculation.ProductDiscount",
       "name": "ProductDiscount",
       "type": "domain_service",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/Discount.java",
         "startLine": 12,
@@ -203,7 +203,7 @@
       "id": "building_block|discounts.offers.Offer",
       "name": "Offer",
       "type": "value_object",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/offers/Offer.java",
         "startLine": 8,
@@ -214,7 +214,7 @@
       "id": "building_block|discounts.offers.Product",
       "name": "Product",
       "type": "value_object",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/offers/Product.java",
         "startLine": 5,
@@ -225,7 +225,7 @@
       "id": "building_block|discounts.users.UserId",
       "name": "UserId",
       "type": "value_object",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/users/UserId.java",
         "startLine": 9,
@@ -236,7 +236,7 @@
       "id": "building_block|discounts.users.UserStatus",
       "name": "UserStatus",
       "type": "value_object",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/users/UserStatus.java",
         "startLine": 7,
@@ -246,8 +246,8 @@
     {
       "id": "building_block|discounts.users.UserStatusProvider",
       "name": "UserStatusProvider",
-      "type": "external_integration",
-      "description": null,
+      "type": "gateway",
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/users/UserStatusProvider.java",
         "startLine": 6,
@@ -259,7 +259,7 @@
     {
       "id": "behavior|discounts.calculation.Discount.apply",
       "name": "apply",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/Discount.java",
         "startLine": 9,
@@ -269,7 +269,7 @@
     {
       "id": "behavior|discounts.calculation.DiscountCalculation.calculate",
       "name": "calculate",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/DiscountCalculation.java",
         "startLine": 16,
@@ -279,7 +279,7 @@
     {
       "id": "behavior|discounts.calculation.DiscountsConfigProvider.getDiscountsConfig",
       "name": "getDiscountsConfig",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/DiscountsConfigProvider.java",
         "startLine": 10,
@@ -289,7 +289,7 @@
     {
       "id": "behavior|discounts.calculation.ExclusiveOfferLevelDiscount.apply",
       "name": "apply",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/Discount.java",
         "startLine": 43,
@@ -299,7 +299,7 @@
     {
       "id": "behavior|discounts.calculation.FixedDiscount.apply",
       "name": "apply",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/Discount.java",
         "startLine": 29,
@@ -309,7 +309,7 @@
     {
       "id": "behavior|discounts.calculation.PotentialDiscount.getDiscount",
       "name": "getDiscount",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/PotentialDiscount.java",
         "startLine": 10,
@@ -319,7 +319,7 @@
     {
       "id": "behavior|discounts.calculation.PotentialDiscount.isApplicableFor",
       "name": "isApplicableFor",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/PotentialDiscount.java",
         "startLine": 9,
@@ -329,7 +329,7 @@
     {
       "id": "behavior|discounts.calculation.PotentialVipUserDiscount.getDiscount",
       "name": "getDiscount",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/PotentialDiscount.java",
         "startLine": 22,
@@ -339,7 +339,7 @@
     {
       "id": "behavior|discounts.calculation.PotentialVipUserDiscount.isApplicableFor",
       "name": "isApplicableFor",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/PotentialDiscount.java",
         "startLine": 18,
@@ -349,7 +349,7 @@
     {
       "id": "behavior|discounts.calculation.ProductDiscount.apply",
       "name": "apply",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/calculation/Discount.java",
         "startLine": 15,
@@ -359,7 +359,7 @@
     {
       "id": "behavior|discounts.users.UserStatusProvider.getFor",
       "name": "getFor",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "app/src/main/java/com/itlibrium/discounts/users/UserStatusProvider.java",
         "startLine": 9,

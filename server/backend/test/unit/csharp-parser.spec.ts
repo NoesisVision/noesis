@@ -3,7 +3,7 @@ import { readdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { CSharpParser } from '#backend/adapters/out/scanners/code-parsers/csharp-parser';
 import type { Scanner } from '#backend/app/scanners/scanner';
-import { NamespaceConfig } from '#backend/app/scanners/system-model-builders/namespace-config';
+import { NamespaceConfig } from '#backend/app/scanners/system-model-builder/shared/namespace-config';
 import { SystemModel } from '#backend/app/system-model/system-model';
 import { SystemModelId } from '#backend/app/system-model/system-model-id';
 import {
@@ -128,8 +128,8 @@ describe('Scanning through the C# parser', () => {
       model.modules.find((m) => m.id === 'module|Projection.Blocks')?.source,
     ).toEqual({
       path: `${SOURCES}/Blocks/BlockKinds.cs`,
-      startLine: 6,
-      endLine: 6,
+      startLine: 5,
+      endLine: 5,
     });
 
     // One block per annotation; nested types get the enclosing type's name
@@ -151,14 +151,13 @@ describe('Scanning through the C# parser', () => {
       [block('EntityBlock'), 'entity'],
       [block('EnumBlock'), 'value_object'],
       [block('EventBlock'), 'event'],
-      [block('ExternalIntegrationBlock'), 'external_integration'],
+      [block('ExternalIntegrationBlock'), 'gateway'],
       [block('FactoryBlock'), 'factory'],
       [block('GenericRepositoryBlock'), 'repository'],
       [block('ImplementsBlocksAndOthers'), 'entity'],
       [block('NameOverrideIsNoElementName'), 'value_object'],
       [block('Named nested entity'), 'entity'],
       [block('QueryBlock'), 'query'],
-      [block('ReadModelBlock'), 'value_object'],
       [block('RecordStructBlock'), 'value_object'],
       [block('StructBlock'), 'value_object'],
       [block('ValueObjectBlock'), 'value_object'],
@@ -174,15 +173,15 @@ describe('Scanning through the C# parser', () => {
       (b) => b.id === block('AggregateBlock'),
     );
     expect<unknown>(aggregate).toMatchObject({
-      description: 'An aggregate with a *short* description.',
+      definition: 'An aggregate with a *short* description.',
       source: {
         path: `${SOURCES}/Blocks/BlockKinds.cs`,
-        startLine: 9,
-        endLine: 51,
+        startLine: 8,
+        endLine: 47,
       },
     });
     // Public instance members only; the dictionary and the unannotated
-    // interface have no word in the model; the excluded property is dropped.
+    // interface have no word in the model.
     expect<unknown>(stateOf(model, block('AggregateBlock'))).toEqual([
       ['Entities', block('EntityBlock'), '*'],
       ['Enum', block('EnumBlock'), '1'],
@@ -200,8 +199,8 @@ describe('Scanning through the C# parser', () => {
       extendsOf(model, block('ImplementsBlocksAndOthers')),
     ).toEqual([block('AbstractBlock'), block('ExternalIntegrationBlock')]);
 
-    // Public methods become behaviors: static ones too; not the excluded,
-    // technical, non-public ones nor the operator. Overloads collapse into
+    // Public methods become behaviors: static ones too;
+    // not the technical, non-public ones nor the operator. Overloads collapse into
     // one that the widest stands for; Task<T> is unwrapped, Task is void.
     expect<unknown>(
       model.behaviors
@@ -242,11 +241,11 @@ describe('Scanning through the C# parser', () => {
     expect<unknown>(
       model.behaviors.find((b) => b.id === form('Named behavior')),
     ).toMatchObject({
-      description: 'Named by its annotation.',
+      definition: 'Named by its annotation.',
       source: {
         path: `${SOURCES}/Behaviors/BehaviorForms.cs`,
-        startLine: 18,
-        endLine: 19,
+        startLine: 17,
+        endLine: 18,
       },
     });
     // An annotated private method is a behavior with nothing on it to say so;

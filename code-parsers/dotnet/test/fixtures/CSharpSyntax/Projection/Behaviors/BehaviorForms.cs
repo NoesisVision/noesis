@@ -1,5 +1,4 @@
 using CSharpSyntax.Projection.Blocks;
-using NoesisVision.Annotations;
 using NoesisVision.Annotations.Logical;
 
 // Methods that become (or do not become) behaviors, with every input and output form.
@@ -37,9 +36,6 @@ public class BehaviorForms
     public void InputWithoutWord(UnannotatedInterface unannotated, Dictionary<string, int> dictionary) { }
 
     public static BehaviorForms StaticFactory() => new();
-
-    [ExcludeFromScan]
-    public void ExcludedIsNoBehavior() { }
 
     public override string ToString() => nameof(BehaviorForms);
 

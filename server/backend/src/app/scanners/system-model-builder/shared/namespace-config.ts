@@ -1,17 +1,7 @@
 import { z } from 'zod';
 
-/*
- * How namespaces map to module paths (section 6 of
- * docs/plans/code-model-to-system-model.md): `.noesis/settings.json` in the
- * repository names the dotted sequences to drop wherever they occur
- * (a company prefix) and the patterns whose namespaces are not in the model
- * at all. The adapter reads the file; this is the rule.
- */
-
 export const NamespaceConfigSchema = z.object({
-  /** Dotted sequences dropped wherever they occur, e.g. a company prefix. */
   namespacePartsToSkip: z.array(z.string()).default([]),
-  /** Patterns whose `*` stands for any number of parts, e.g. `*.Tests.*`. */
   namespacesToExclude: z.array(z.string()).default([]),
 });
 export type NamespaceConfigInput = z.input<typeof NamespaceConfigSchema>;
@@ -36,7 +26,6 @@ export class NamespaceConfig {
     return new NamespaceConfig(NamespaceConfigSchema.parse(config));
   }
 
-  /** The module path `namespace` maps to, as segments; null when excluded or nothing is left. */
   modulePathOf(namespace: string): string[] | null {
     const parts = namespace.split('.');
     if (this.patternsToExclude.some((pattern) => matches(pattern, parts))) {

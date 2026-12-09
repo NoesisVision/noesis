@@ -76,20 +76,20 @@ type `QDoc` in the package of `module|qdocmanagement.preparation`, in
 block's name, verbatim. The design document's `type` picks the shape and
 the annotation:
 
-| `type`                 | Java shape                                                         | Annotation                                  |
-| ---------------------- | ------------------------------------------------------------------ | ------------------------------------------- |
-| `aggregate`            | `public final class`, the aggregate root                           | `@AggregateRoot`                            |
-| `entity`               | `final class`, package-private when only its aggregate uses it     | `@DomainEntity`                             |
-| `value_object`         | `public record`; an `enum` for a closed set of values (below)      | `@ValueObject`, or `@Identifier` (below)    |
-| — an identifier        | `public record` with one component                                 | `@Identifier`                               |
-| `command`              | `public record`                                                    | `@Command`                                  |
-| `query`                | `public record`                                                    | `@Query`                                    |
-| `event`                | `public record`                                                    | `@Event`                                    |
-| `domain_service`       | `public final class`, or a `@FunctionalInterface` for one decision | `@DomainService`                            |
-| `application_service`  | `public class` with constructor-injected collaborators             | `@ApplicationService`                       |
-| `repository`           | `public interface`                                                 | `@Repository`                               |
-| `factory`              | `public final class`                                               | `@Factory`                                  |
-| `external_integration` | `public interface`, the port; never its implementation             | `@ExternalIntegration(Direction.SECONDARY)` |
+| `type`                             | Java shape                                                         | Annotation                                  |
+| ---------------------------------- | ------------------------------------------------------------------ | ------------------------------------------- |
+| `aggregate`                        | `public final class`, the aggregate root                           | `@AggregateRoot`                            |
+| `entity`                           | `final class`, package-private when only its aggregate uses it     | `@DomainEntity`                             |
+| `value_object`                     | `public record`; an `enum` for a closed set of values (below)      | `@ValueObject`, or `@Identifier` (below)    |
+| — an identifier                    | `public record` with one component                                 | `@Identifier`                               |
+| `command`                          | `public record`                                                    | `@Command`                                  |
+| `query`                            | `public record`                                                    | `@Query`                                    |
+| `event`                            | `public record`                                                    | `@Event`                                    |
+| `domain_service`                   | `public final class`, or a `@FunctionalInterface` for one decision | `@DomainService`                            |
+| `application_service`              | `public class` with constructor-injected collaborators             | `@ApplicationService`                       |
+| `repository`                       | `public interface`                                                 | `@Repository`                               |
+| `factory`                          | `public final class`                                               | `@Factory`                                  |
+| `gateway`, `provider`, `publisher` | `public interface`, the port; never its implementation             | `@ExternalIntegration(Direction.SECONDARY)` |
 
 A design document types identifiers as `value_object`. Tell them apart by
 their definition and their use:

@@ -109,7 +109,7 @@
           "author": "agent"
         },
         "type": {
-          "value": "external_integration",
+          "value": "provider",
           "author": "agent"
         },
         "definition": {
@@ -124,7 +124,7 @@
           "author": "agent"
         },
         "type": {
-          "value": "external_integration",
+          "value": "out_adapter",
           "author": "agent"
         },
         "definition": {

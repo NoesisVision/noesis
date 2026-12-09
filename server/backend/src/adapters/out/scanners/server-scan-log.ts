@@ -1,5 +1,5 @@
 import type { ScanLog, ScanSummary } from '#backend/app/scanners/scan-log';
-import type { BuildDiagnostic } from '#backend/app/scanners/system-model-builders/build-system-model';
+import type { BuildDiagnostic } from '#backend/app/scanners/system-model-builder/shared/diagnostics';
 import { serverLogger } from '#backend/platform/logging/logging';
 
 /** A scan's report in the service log, under the `scanner` category. */
@@ -18,7 +18,7 @@ export class ServerScanLog implements ScanLog {
 
   scanned(summary: ScanSummary): void {
     this.log.info(
-      'Scanned {name}: {artifacts} {language} artifacts in {parseMs} ms, built {blocks} building blocks and {behaviors} behaviors in {buildMs} ms',
+      'Scanned {name}: {artifacts} {language} artifacts in {parseMs} ms, normalized in {normalizeMs} ms, metadata read in {metadataMs} ms, built {blocks} building blocks and {behaviors} behaviors in {buildMs} ms',
       { ...summary },
     );
   }

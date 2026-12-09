@@ -15,7 +15,9 @@ const WHAT_IT_IS = {
   application_service: 'application',
   repository: 'drivenPort',
   factory: 'service',
-  external_integration: 'drivenPort',
+  gateway: 'drivenPort',
+  provider: 'drivenPort',
+  publisher: 'drivenPort',
   in_adapter: 'adapter',
   out_adapter: 'adapter',
   technical_service: 'technical',
@@ -45,5 +47,5 @@ export const DOMAIN_TYPES: readonly BuildingBlockKind[] = ofWhat(
   'message',
 );
 
-/** The ports a hexagon drives: its repositories and external integrations. */
+/** The ports a hexagon drives: its repositories, gateways, providers and publishers. */
 export const DRIVEN_PORTS: readonly BuildingBlockKind[] = ofWhat('drivenPort');

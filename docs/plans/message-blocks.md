@@ -41,7 +41,7 @@ kinds (`in_adapter`, `out_adapter`, `technical_service`).
    `@Event` → `event`; C# `[Command]` → `command`, `[Query]` → `query`,
    `[Event]` and `[DddDomainEvent]` → `event`. `[ReadModel]` stays
    `value_object`. Both tables live in the backend
-   (`app/scanners/system-model-builders/`), so no parser changes.
+   (`app/scanners/system-model-builder/`), so no parser changes.
 5. **No migration code** (as decision 17 of the new-system-model plan): the
    committed system models and design documents, and the test fixtures, are
    converted by a script in the same pull request; a stored model of the old
@@ -68,7 +68,7 @@ kinds (`in_adapter`, `out_adapter`, `technical_service`).
 
 ## 3. The builder
 
-`server/backend/src/app/scanners/system-model-builders/`:
+`server/backend/src/app/scanners/system-model-builder/`:
 
 - `vocabulary.ts`: `{ role: 'behavior' }` without `type`; `RoleArguments`
   loses `triggeredBy`; the `BehaviorType` import goes.

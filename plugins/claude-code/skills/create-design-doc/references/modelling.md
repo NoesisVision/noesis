@@ -79,8 +79,12 @@ For a new one:
   aggregates, whole. Methods say intent (`findActiveOrdersFor`).
 - `factory`: creation too complex for a constructor. Returns fully valid
   objects.
-- `external_integration`: a port to another system, or the adapter that
-  implements one.
+- `gateway`: an outgoing port that encapsulates access to another module
+  or an external system.
+- `provider`: an outgoing port that supplies data or capabilities to the
+  domain (the current time, the signed-in user).
+- `publisher`: an outgoing port that publishes events to other parts of the
+  system or to external consumers.
 
 ### Interchangeable building blocks
 

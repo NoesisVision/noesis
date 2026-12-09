@@ -1,10 +1,12 @@
 import type { Clock } from '#backend/app/clock';
+import { normalizeCode } from '#backend/app/scanners/code-normalizer/code-normalizer';
 import type {
   CodeParser,
   ParsedCode,
 } from '#backend/app/scanners/code-parsers/code-parser';
-import type { BuiltSystemModel } from '#backend/app/scanners/system-model-builders/build-system-model';
-import type { SystemModelBuilder } from '#backend/app/scanners/system-model-builders/system-model-builder';
+import { readMetadata } from '#backend/app/scanners/metadata-reader/metadata-reader';
+import type { SystemModelBuildResult } from '#backend/app/scanners/system-model-builder/system-model-builder';
+import type { SystemModelBuilder } from '#backend/app/scanners/system-model-builder/system-model-builder';
 import type { SystemModel } from '#backend/app/system-model/system-model';
 import { SystemModelId } from '#backend/app/system-model/system-model-id';
 import type { ScanLog } from './scan-log';
@@ -18,11 +20,6 @@ interface ScannerDeps {
   readonly log: ScanLog;
 }
 
-/**
- * Reads a codebase and tells what it implements, in two stages: the parser
- * reads the source code into the code model, the builder makes the system
- * model of it. Rules in docs/plans/code-model-to-system-model.md.
- */
 export class Scanner {
   private readonly parser: CodeParser;
   private readonly builder: SystemModelBuilder;
@@ -38,20 +35,20 @@ export class Scanner {
     this.log = log;
   }
 
-  /** Mints the id as the scan starts, so the newest scan has the highest id. */
   async scan(): Promise<SystemModel> {
     const id = SystemModelId.mint();
     const scannedAt = this.clock.now();
     const commit = await this.repository.headCommit();
     const parsed = await timed(() => this.parser.parse());
-    const built = await timed(async () => this.builder.build(parsed.result));
-    this.report(parsed, built);
+    const normalized = await timed(async () => normalizeCode(parsed.result));
+    const annotated = await timed(async () => readMetadata(normalized.result));
+    const built = await timed(async () => this.builder.build(annotated.result));
+    this.report(parsed, normalized, annotated, built);
     return {
       id,
       name: this.repository.name,
       scanned_at: scannedAt,
       commit,
-      // Kinds no builder finds yet.
       deployableUnits: [],
       libraries: [],
       layers: [],
@@ -62,7 +59,9 @@ export class Scanner {
 
   private report(
     parsed: Timed<ParsedCode>,
-    built: Timed<BuiltSystemModel>,
+    normalized: Timed<ParsedCode>,
+    annotated: Timed<ParsedCode>,
+    built: Timed<SystemModelBuildResult>,
   ): void {
     const { manifest, files } = parsed.result;
     const { model, diagnostics } = built.result;
@@ -72,6 +71,8 @@ export class Scanner {
       language: manifest.language,
       artifacts: files.length,
       parseMs: parsed.ms,
+      normalizeMs: normalized.ms,
+      metadataMs: annotated.ms,
       blocks: model.buildingBlocks.length,
       behaviors: model.behaviors.length,
       buildMs: built.ms,

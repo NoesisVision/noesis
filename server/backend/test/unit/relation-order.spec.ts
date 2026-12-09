@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { byRelation } from '#backend/app/scanners/system-model-builders/relation-order';
+import { byRelation } from '#backend/app/scanners/system-model-builder/shared/relation-order';
 import { Relation } from '#backend/app/system-model/system-model';
 
 const ORDER = 'building_block|sales.orders.Order';

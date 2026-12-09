@@ -495,7 +495,7 @@ export const relationKeyOf = (relation: RelationKey): string =>
     : `${relation.kind}|${relation.from}|${'to' in relation ? String(relation.to) : ''}`;
 ```
 
-### 2.3 Order: `scanners/system-model-builders/relation-order.ts` (new)
+### 2.3 Order: `scanners/system-model-builder/relation-order.ts` (new)
 
 Relations are sorted by kind, holder, position, target, then name or
 order, so two builds give one file and a signature reads in its order.
@@ -548,7 +548,7 @@ value is no vocabulary. The vocabularies (`vocabulary.ts`) take
 
 ## 3. The builder
 
-`server/backend/src/app/scanners/system-model-builders/`:
+`server/backend/src/app/scanners/system-model-builder/`:
 
 - `build-system-model.ts`: `assemble()` returns the three element lists and
   one `relations` list sorted by `byRelation`. The nested `relations`,

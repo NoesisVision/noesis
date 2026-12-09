@@ -100,7 +100,7 @@ describe('A Java repository scanned through its Maven plugin', () => {
 
     const order = model.buildingBlocks.find((b) => b.name === 'Order');
     expect<unknown>(order).toMatchObject({
-      description: 'An order *placed* by a customer.',
+      definition: 'An order *placed* by a customer.',
       source: {
         path: `${domain}/orders/Order.java`,
         startLine: 14,
@@ -219,7 +219,7 @@ describe('A Java repository scanned through its Maven plugin', () => {
     expect<unknown>(
       model.behaviors.find((b) => b.name === 'placeOrder'),
     ).toMatchObject({
-      description: 'Places the order.',
+      definition: 'Places the order.',
       source: {
         path: `${domain}/orders/Order.java`,
         startLine: 42,

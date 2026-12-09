@@ -98,7 +98,7 @@ export function designOf(model: SystemModel): DesignDocument {
       model.modules.map((module) => ({
         id: module.id,
         name: field(module.name),
-        definition: optional(module.description),
+        definition: optional(module.definition),
         diagram: UNSET,
       })),
     ),
@@ -107,7 +107,7 @@ export function designOf(model: SystemModel): DesignDocument {
         id: block.id,
         name: field(block.name),
         type: field(block.type),
-        definition: optional(block.description),
+        definition: optional(block.definition),
         diagram: UNSET,
       })),
     ),
@@ -115,7 +115,7 @@ export function designOf(model: SystemModel): DesignDocument {
       model.behaviors.map((behavior) => ({
         id: behavior.id,
         name: field(behavior.name),
-        definition: optional(behavior.description),
+        definition: optional(behavior.definition),
         diagram: UNSET,
       })),
     ),
@@ -125,14 +125,14 @@ export function designOf(model: SystemModel): DesignDocument {
       model.actors.map((actor) => ({
         id: actor.id,
         name: field(actor.name),
-        definition: optional(actor.description),
+        definition: optional(actor.definition),
       })),
     ),
     manualProcesses: added(
       model.manualProcesses.map((process) => ({
         id: process.id,
         name: field(process.name),
-        definition: optional(process.description),
+        definition: optional(process.definition),
       })),
     ),
     relations: added(model.relations.flatMap((found) => relation(found) ?? [])),

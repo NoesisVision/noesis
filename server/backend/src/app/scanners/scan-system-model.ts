@@ -8,7 +8,6 @@ export function scanSystemModelHandler(
   systemModels: SystemModelsRepository,
 ): ScanSystemModelHandler {
   return {
-    /** Scans the code and stores the model found beside the ones before. */
     async handle() {
       const model = await scanners
         .create()

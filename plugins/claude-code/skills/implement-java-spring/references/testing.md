@@ -20,7 +20,7 @@ directly.
 | a `public` behavior of an `application_service`, or a rule of one                              | a **full-graph test** of that behavior                                                  |
 | an `application_service` building block, or one of its rules                                   | a **full-graph test** of the behavior the scenario's _when_ calls                       |
 | any other building block or behavior: value object, entity, aggregate, domain service, factory | a **unit test** of that element                                                         |
-| a `repository` or an `external_integration`, or a behavior of one                              | **no test now**: there is no implementation in scope. Report it for the adapter's tests |
+| a `repository`, `gateway`, `provider` or `publisher`, or a behavior of one                     | **no test now**: there is no implementation in scope. Report it for the adapter's tests |
 
 ### Full-graph tests
 

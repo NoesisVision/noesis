@@ -111,7 +111,7 @@ describe('the code model schema version', () => {
     ).toBe(
       'noesis-parse-csharp 0.1.0 wrote code model schema 1; this Noesis plugin reads schema 2. Update the parser with the setup-dotnet-scanner skill.',
     );
-    expect(checkCodeModelSchema(header(1, '0.1.0', 'php'), 2)).toBe(
+    expect(checkCodeModelSchema(header(1, '0.1.0', 'typescript'), 2)).toBe(
       'noesis-parse-java 0.1.0 wrote code model schema 1; this Noesis plugin reads schema 2. Update the parser to a release that writes schema 2.',
     );
   });

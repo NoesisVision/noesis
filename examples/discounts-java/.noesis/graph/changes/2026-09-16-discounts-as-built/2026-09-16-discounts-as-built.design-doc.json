@@ -466,7 +466,7 @@
         },
         "type": {
           "changed": true,
-          "value": "external_integration",
+          "value": "out_adapter",
           "author": "agent"
         },
         "definition": {

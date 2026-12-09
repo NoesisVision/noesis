@@ -238,7 +238,7 @@ Points that surprise a first reader:
 - **Generated members are nodes too.** A default constructor or a record's
   `Equals` is a node with `origin: generated` and no locations, so edges
   can point at it.
-- **A free function** (TypeScript, PHP) hangs off its namespace, not off a
+- **A free function** (TypeScript) hangs off its namespace, not off a
   synthetic type.
 - **The artifact node** sits outside `nodes`, in `artifact`. It records its
   kind, the name references bind to, the version, the root directory, the
@@ -340,7 +340,78 @@ target is a constructed type.
 | `ACCESSES`          | Method/Property/Field → Property/Field | id      | A read, write or read-write of a member                                                                       |
 | `USES_TYPE`         | Method/Property/Field → Type           | TypeRef | A cast, a type test, or a creation that has no constructor                                                    |
 
-The first five describe structure and carry no location. The last three
+One more edge kind is **derived**, not parsed. No parser writes it yet; the
+code normalizer, the stage between a parser and the system model builder
+(`server/backend/src/app/scanners/code-normalizer/`), adds it after the
+parse:
+
+| Edge            | From → to             | Target | Meaning                                                                                                           |
+| --------------- | --------------------- | ------ | ----------------------------------------------------------------------------------------------------------------- |
+| `EXPOSES_STATE` | Type → Property/Field | id     | The type exposes the state the member holds; `through` is the method that reads it, or null when it is read as is |
+
+What counts as exposed state differs by language: a public property or
+field in C#; in Java also a record component and a field behind a getter.
+The normalizer knows those idioms; the edge says the result in one form, so
+a consumer asks no language. A type may have several edges to one member,
+one per method the state is read through.
+
+The edge is part of the schema, but adding it did not bump `schemaVersion`:
+every file a schema 1 parser writes is still read. The first parser release
+that writes the edge itself bumps the version, since an older service
+refuses the kind. The normalizer never writes an edge that is already
+there.
+
+The manifest holds the second derived fact, `platformTypes`: what the
+platform types and the primitive keywords of the language are. Each entry
+has a `type` (a type id such as `T:System.Guid`, or the `name` of a
+`primitive` reference such as `int`) and a `kind`: `primitive` with the
+`name` of the value kind, `collection`, `dictionary`, `wrapper` with
+`optional`, or `nothing`. The list is sorted by `type` and holds each `type`
+once. It is optional in the schema for the same reason the edge did not
+bump the version: no parser writes it yet. An entry the manifest already
+has wins over the normalizer's.
+
+Each model file holds the third derived fact, `metadata`: what the Noesis
+annotations say of its nodes. Every language has its own annotation library
+(`NoesisVision.Annotations`, `vision.noesis.annotations`) with its own type
+names and argument names. The metadata reader, the stage after the
+normalizer (`server/backend/src/app/scanners/metadata-reader/`), reads the
+`annotations` of every node by the vocabulary of the manifest's language
+and writes what they say in one form. The annotations themselves stay on
+the nodes.
+
+The list has one entry per node that has anything to say, in node order.
+An entry is a bag: each piece of information is a field of its own, and a
+new piece is a new field.
+
+| Field        | Holds                                                                 |
+| ------------ | --------------------------------------------------------------------- |
+| `node`       | The id of the node the entry is about; the node is in the same file   |
+| `roles`      | What the node is: a building block, a behavior                        |
+| `definition` | The definition an annotation gives the node, Markdown; null when none |
+
+| Role            | On       | Carries                                            | How many per node                             |
+| --------------- | -------- | -------------------------------------------------- | --------------------------------------------- |
+| `buildingBlock` | A type   | `blockKind`; `name`, null when the code gives none | One per such annotation, in declaration order |
+| `behavior`      | A method | `name`, null when the code gives none              | At most one                                   |
+
+The roles of one node come in the order of the table. A `name` or a
+`definition` is the string itself, not the literal the code spelled: the
+reader has undone the quotes and escapes.
+
+The definition is no role and belongs to no role. Today a separate
+annotation gives it (`Definition`); when an annotation that gives a
+role also gives the definition (`[Aggregate("Order", "…")]`), the
+reader fills the same field and no consumer changes.
+
+`metadata` is optional in the schema, for the same reason as `platformTypes`:
+no parser writes it yet. The field is also the handover between the
+metadata reader and a parser. A file that has `metadata`, even an empty
+list, has had its annotations read, and the metadata reader leaves it as it
+is. So a parser can take the step over one language at a time: it holds the
+same vocabulary table and writes the same list.
+
+The first five parsed edges describe structure and carry no location. The last three
 are the **body facts**, and each carries a `UsageSite`: the source span,
 whether the site is inside a lambda or local function (`viaClosure`), and a
 `languageSpecific` bag.

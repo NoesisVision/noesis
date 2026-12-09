@@ -7,7 +7,7 @@
     {
       "id": "module|Sales",
       "name": "Sales",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Clients/ClientId.cs",
         "startLine": 4,
@@ -17,7 +17,7 @@
     {
       "id": "module|Sales.Clients",
       "name": "Clients",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Clients/ClientId.cs",
         "startLine": 4,
@@ -27,7 +27,7 @@
     {
       "id": "module|Sales.Commons",
       "name": "Commons",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Commons/Currency.cs",
         "startLine": 3,
@@ -37,7 +37,7 @@
     {
       "id": "module|Sales.ExchangeRates",
       "name": "ExchangeRates",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/ExchangeRates/ExchangeRate.cs",
         "startLine": 7,
@@ -47,7 +47,7 @@
     {
       "id": "module|Sales.Fulfillment",
       "name": "Fulfillment",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/Fulfillment/OrderPlacedHandler.cs",
         "startLine": 5,
@@ -57,7 +57,7 @@
     {
       "id": "module|Sales.Integrations",
       "name": "Integrations",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Integrations/RiskManagement/RiskManagementIntegration.cs",
         "startLine": 5,
@@ -67,7 +67,7 @@
     {
       "id": "module|Sales.Integrations.Payments",
       "name": "Payments",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/Integrations/Payments/PaymentRequestFulfilled.cs",
         "startLine": 1,
@@ -77,7 +77,7 @@
     {
       "id": "module|Sales.Integrations.ProductsDelivery",
       "name": "ProductsDelivery",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/Integrations/ProductsDelivery/ProductsDeliveryModule.cs",
         "startLine": 4,
@@ -87,7 +87,7 @@
     {
       "id": "module|Sales.Integrations.RiskManagement",
       "name": "RiskManagement",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Integrations/RiskManagement/RiskManagementIntegration.cs",
         "startLine": 5,
@@ -97,7 +97,7 @@
     {
       "id": "module|Sales.OnlineOrdering",
       "name": "OnlineOrdering",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/OnlineOrdering/CartItemDto.cs",
         "startLine": 1,
@@ -107,7 +107,7 @@
     {
       "id": "module|Sales.Orders",
       "name": "Orders",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/AllOrderDetails.cs",
         "startLine": 6,
@@ -117,7 +117,7 @@
     {
       "id": "module|Sales.Orders.PriceChanges",
       "name": "PriceChanges",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/PriceChanges/AllowAnyPriceChanges.cs",
         "startLine": 5,
@@ -127,7 +127,7 @@
     {
       "id": "module|Sales.Pricing",
       "name": "Pricing",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/AggregatedOfferModifier.cs",
         "startLine": 1,
@@ -137,7 +137,7 @@
     {
       "id": "module|Sales.Pricing.Discounts",
       "name": "Discounts",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Discounts/ClientLevelDiscounts.cs",
         "startLine": 5,
@@ -147,7 +147,7 @@
     {
       "id": "module|Sales.Pricing.PriceLists",
       "name": "PriceLists",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/PriceLists/BasePrice.cs",
         "startLine": 5,
@@ -157,7 +157,7 @@
     {
       "id": "module|Sales.Pricing.SpecialOffers",
       "name": "SpecialOffers",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/SpecialOffers/EverySecondBoxForHalfPrice.cs",
         "startLine": 3,
@@ -167,7 +167,7 @@
     {
       "id": "module|Sales.Products",
       "name": "Products",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Products/Amount.cs",
         "startLine": 4,
@@ -177,7 +177,7 @@
     {
       "id": "module|Sales.SalesChannels",
       "name": "SalesChannels",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/SalesChannels/SalesChannel.cs",
         "startLine": 3,
@@ -187,7 +187,7 @@
     {
       "id": "module|Sales.Time",
       "name": "Time",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Time/Clock.cs",
         "startLine": 3,
@@ -197,7 +197,7 @@
     {
       "id": "module|Sales.WholesaleOrdering",
       "name": "WholesaleOrdering",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/WholesaleOrdering/AddToOrder.cs",
         "startLine": 3,
@@ -209,7 +209,7 @@
     {
       "id": "building_block|Sales.Clients.ClientId",
       "name": "ClientId",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Clients/ClientId.cs",
         "startLine": 6,
@@ -220,7 +220,7 @@
     {
       "id": "building_block|Sales.Clients.ClientRepository",
       "name": "ClientRepository",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Clients/ClientRepository.cs",
         "startLine": 5,
@@ -231,7 +231,7 @@
     {
       "id": "building_block|Sales.Clients.ClientStatus",
       "name": "ClientStatus",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Clients/ClientStatus.cs",
         "startLine": 5,
@@ -242,7 +242,7 @@
     {
       "id": "building_block|Sales.Commons.Currency",
       "name": "Currency",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Commons/Currency.cs",
         "startLine": 5,
@@ -253,7 +253,7 @@
     {
       "id": "building_block|Sales.Commons.Money",
       "name": "Money",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Commons/Money.cs",
         "startLine": 8,
@@ -264,7 +264,7 @@
     {
       "id": "building_block|Sales.Commons.Percentage",
       "name": "Percentage",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Commons/Percentage.cs",
         "startLine": 6,
@@ -275,7 +275,7 @@
     {
       "id": "building_block|Sales.Commons.TaxId",
       "name": "TaxId",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Commons/TaxId.cs",
         "startLine": 6,
@@ -286,7 +286,7 @@
     {
       "id": "building_block|Sales.ExchangeRates.ExchangeRate",
       "name": "ExchangeRate",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/ExchangeRates/ExchangeRate.cs",
         "startLine": 9,
@@ -297,18 +297,18 @@
     {
       "id": "building_block|Sales.ExchangeRates.ExchangeRateProvider",
       "name": "ExchangeRateProvider",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/ExchangeRates/ExchangeRateProvider.cs",
         "startLine": 6,
         "endLine": 10
       },
-      "type": "external_integration"
+      "type": "gateway"
     },
     {
       "id": "building_block|Sales.Fulfillment.OrderPlacedHandler",
       "name": "OrderPlacedHandler",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/Fulfillment/OrderPlacedHandler.cs",
         "startLine": 10,
@@ -319,40 +319,40 @@
     {
       "id": "building_block|Sales.Integrations.Payments.PaymentsModule",
       "name": "PaymentsModule",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/Integrations/Payments/PaymentsModule.cs",
         "startLine": 7,
         "endLine": 11
       },
-      "type": "external_integration"
+      "type": "gateway"
     },
     {
       "id": "building_block|Sales.Integrations.ProductsDelivery.ProductsDeliveryModule",
       "name": "ProductsDeliveryModule",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/Integrations/ProductsDelivery/ProductsDeliveryModule.cs",
         "startLine": 6,
         "endLine": 10
       },
-      "type": "external_integration"
+      "type": "gateway"
     },
     {
       "id": "building_block|Sales.Integrations.RiskManagement.RiskManagementIntegration",
       "name": "RiskManagementIntegration",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Integrations/RiskManagement/RiskManagementIntegration.cs",
         "startLine": 7,
         "endLine": 11
       },
-      "type": "external_integration"
+      "type": "gateway"
     },
     {
       "id": "building_block|Sales.OnlineOrdering.OrderDetails",
       "name": "OrderDetails",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/OnlineOrdering/OrderDetails.cs",
         "startLine": 5,
@@ -363,7 +363,7 @@
     {
       "id": "building_block|Sales.OnlineOrdering.OrderDetailsFinder",
       "name": "OrderDetailsFinder",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/OnlineOrdering/OrderDetailsFinder.cs",
         "startLine": 5,
@@ -374,7 +374,7 @@
     {
       "id": "building_block|Sales.OnlineOrdering.OrderPlaced",
       "name": "OrderPlaced",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/OnlineOrdering/OrderPlaced.cs",
         "startLine": 5,
@@ -385,7 +385,7 @@
     {
       "id": "building_block|Sales.OnlineOrdering.PlaceOrder",
       "name": "PlaceOrder",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/OnlineOrdering/PlaceOrder.cs",
         "startLine": 8,
@@ -396,7 +396,7 @@
     {
       "id": "building_block|Sales.OnlineOrdering.PlaceOrderHandler",
       "name": "PlaceOrderHandler",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/OnlineOrdering/PlaceOrderHandler.cs",
         "startLine": 16,
@@ -407,7 +407,7 @@
     {
       "id": "building_block|Sales.OnlineOrdering.PriceCartHandler",
       "name": "PriceCartHandler",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/OnlineOrdering/PriceCartHandler.cs",
         "startLine": 15,
@@ -418,7 +418,7 @@
     {
       "id": "building_block|Sales.Orders.AllOrderDetails",
       "name": "AllOrderDetails",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/AllOrderDetails.cs",
         "startLine": 8,
@@ -429,7 +429,7 @@
     {
       "id": "building_block|Sales.Orders.FinalAgreement",
       "name": "FinalAgreement",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.PriceAgreement.cs",
         "startLine": 32,
@@ -440,7 +440,7 @@
     {
       "id": "building_block|Sales.Orders.FinalConfirmation",
       "name": "FinalConfirmation",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.PriceConfirmation.cs",
         "startLine": 21,
@@ -451,7 +451,7 @@
     {
       "id": "building_block|Sales.Orders.InvoicingDetails",
       "name": "InvoicingDetails",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/InvoicingDetails.cs",
         "startLine": 5,
@@ -462,7 +462,7 @@
     {
       "id": "building_block|Sales.Orders.NoAgreement",
       "name": "NoAgreement",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.PriceAgreement.cs",
         "startLine": 26,
@@ -473,7 +473,7 @@
     {
       "id": "building_block|Sales.Orders.Order",
       "name": "Order",
-      "description": "*An order is a request for products.* It is placed by a customer and contains a list of products with their amounts. The order is placed when the customer confirms the prices of the products.",
+      "definition": "*An order is a request for products.* It is placed by a customer and contains a list of products with their amounts. The order is placed when the customer confirms the prices of the products.",
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.Data.cs",
         "startLine": 7,
@@ -484,7 +484,7 @@
     {
       "id": "building_block|Sales.Orders.Order Factory",
       "name": "Order Factory",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.Factory.cs",
         "startLine": 11,
@@ -495,7 +495,7 @@
     {
       "id": "building_block|Sales.Orders.Order Repository",
       "name": "Order Repository",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.Repository.cs",
         "startLine": 7,
@@ -506,7 +506,7 @@
     {
       "id": "building_block|Sales.Orders.OrderHeader",
       "name": "OrderHeader",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/OrderHeader.cs",
         "startLine": 6,
@@ -517,7 +517,7 @@
     {
       "id": "building_block|Sales.Orders.OrderId",
       "name": "OrderId",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/OrderId.cs",
         "startLine": 6,
@@ -528,7 +528,7 @@
     {
       "id": "building_block|Sales.Orders.OrderItemDetails",
       "name": "OrderItemDetails",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/OrderItemDetails.cs",
         "startLine": 6,
@@ -539,7 +539,7 @@
     {
       "id": "building_block|Sales.Orders.OrderNote",
       "name": "OrderNote",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/OrderNote.cs",
         "startLine": 5,
@@ -550,7 +550,7 @@
     {
       "id": "building_block|Sales.Orders.OrderNoteId",
       "name": "OrderNoteId",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/OrderNoteId.cs",
         "startLine": 6,
@@ -561,7 +561,7 @@
     {
       "id": "building_block|Sales.Orders.PriceChanges.AllowAnyPriceChanges",
       "name": "AllowAnyPriceChanges",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/PriceChanges/AllowAnyPriceChanges.cs",
         "startLine": 7,
@@ -572,7 +572,7 @@
     {
       "id": "building_block|Sales.Orders.PriceChanges.AllowPriceChangesIfTotalPriceIsLower",
       "name": "AllowPriceChangesIfTotalPriceIsLower",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/PriceChanges/AllowPriceChangesIfTotalPriceIsLower.cs",
         "startLine": 8,
@@ -583,7 +583,7 @@
     {
       "id": "building_block|Sales.Orders.PriceChanges.PriceChangesPolicies",
       "name": "PriceChangesPolicies",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/PriceChanges/PriceChangesPolicies.cs",
         "startLine": 6,
@@ -594,7 +594,7 @@
     {
       "id": "building_block|Sales.Orders.PriceChanges.PriceChangesPolicy",
       "name": "PriceChangesPolicy",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/PriceChanges/PriceChangesPolicy.cs",
         "startLine": 7,
@@ -605,7 +605,7 @@
     {
       "id": "building_block|Sales.Orders.TemporaryAgreement",
       "name": "TemporaryAgreement",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.PriceAgreement.cs",
         "startLine": 29,
@@ -616,7 +616,7 @@
     {
       "id": "building_block|Sales.Orders.TemporaryConfirmation",
       "name": "TemporaryConfirmation",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.PriceConfirmation.cs",
         "startLine": 18,
@@ -627,7 +627,7 @@
     {
       "id": "building_block|Sales.Pricing.CalculatePrices",
       "name": "CalculatePrices",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/CalculatePrices.cs",
         "startLine": 12,
@@ -638,7 +638,7 @@
     {
       "id": "building_block|Sales.Pricing.Discounts.ClientLevelDiscounts",
       "name": "ClientLevelDiscounts",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Discounts/ClientLevelDiscounts.cs",
         "startLine": 7,
@@ -649,7 +649,7 @@
     {
       "id": "building_block|Sales.Pricing.Discounts.DiscountsRepository",
       "name": "DiscountsRepository",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Discounts/DiscountsRepository.cs",
         "startLine": 8,
@@ -660,7 +660,7 @@
     {
       "id": "building_block|Sales.Pricing.Discounts.PercentageDiscount",
       "name": "PercentageDiscount",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Discounts/PercentageDiscount.cs",
         "startLine": 6,
@@ -671,7 +671,7 @@
     {
       "id": "building_block|Sales.Pricing.Discounts.ProductDiscount",
       "name": "ProductDiscount",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Discounts/ProductDiscount.cs",
         "startLine": 6,
@@ -682,7 +682,7 @@
     {
       "id": "building_block|Sales.Pricing.Discounts.ProductLevelDiscounts",
       "name": "ProductLevelDiscounts",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Discounts/ProductLevelDiscounts.cs",
         "startLine": 7,
@@ -693,7 +693,7 @@
     {
       "id": "building_block|Sales.Pricing.Discounts.ValueDiscount",
       "name": "ValueDiscount",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Discounts/ValueDiscount.cs",
         "startLine": 6,
@@ -704,7 +704,7 @@
     {
       "id": "building_block|Sales.Pricing.IndividualSalesConditions",
       "name": "IndividualSalesConditions",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/IndividualSalesConditions.cs",
         "startLine": 6,
@@ -715,7 +715,7 @@
     {
       "id": "building_block|Sales.Pricing.Offer",
       "name": "Offer",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Offer.cs",
         "startLine": 10,
@@ -726,7 +726,7 @@
     {
       "id": "building_block|Sales.Pricing.OfferModifier",
       "name": "OfferModifier",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/OfferModifier.cs",
         "startLine": 6,
@@ -737,7 +737,7 @@
     {
       "id": "building_block|Sales.Pricing.OfferModifiers",
       "name": "OfferModifiers",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/OfferModifiers.cs",
         "startLine": 8,
@@ -748,7 +748,7 @@
     {
       "id": "building_block|Sales.Pricing.OfferRequest",
       "name": "OfferRequest",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/OfferRequest.cs",
         "startLine": 9,
@@ -759,7 +759,7 @@
     {
       "id": "building_block|Sales.Pricing.PriceLists.BasePrice",
       "name": "BasePrice",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/PriceLists/BasePrice.cs",
         "startLine": 7,
@@ -770,7 +770,7 @@
     {
       "id": "building_block|Sales.Pricing.PriceLists.BasePrices",
       "name": "BasePrices",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/PriceLists/BasePrices.cs",
         "startLine": 9,
@@ -781,7 +781,7 @@
     {
       "id": "building_block|Sales.Pricing.PriceLists.PriceListRepository",
       "name": "PriceListRepository",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/PriceLists/PriceListRepository.cs",
         "startLine": 9,
@@ -792,7 +792,7 @@
     {
       "id": "building_block|Sales.Pricing.Quote",
       "name": "Quote",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Quote.cs",
         "startLine": 7,
@@ -803,7 +803,7 @@
     {
       "id": "building_block|Sales.Pricing.QuoteModifier",
       "name": "QuoteModifier",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/QuoteModifier.cs",
         "startLine": 6,
@@ -814,7 +814,7 @@
     {
       "id": "building_block|Sales.Pricing.SpecialOffers.EverySecondBoxForHalfPrice",
       "name": "EverySecondBoxForHalfPrice",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/SpecialOffers/EverySecondBoxForHalfPrice.cs",
         "startLine": 5,
@@ -825,7 +825,7 @@
     {
       "id": "building_block|Sales.Pricing.SpecialOffers.SpecialOffer",
       "name": "SpecialOffer",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/SpecialOffers/SpecialOffer.cs",
         "startLine": 5,
@@ -836,7 +836,7 @@
     {
       "id": "building_block|Sales.Pricing.SpecialOffers.ThreeForTwo",
       "name": "ThreeForTwo",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/SpecialOffers/ThreeForTwo.cs",
         "startLine": 5,
@@ -847,7 +847,7 @@
     {
       "id": "building_block|Sales.Products.Amount",
       "name": "Amount",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Products/Amount.cs",
         "startLine": 6,
@@ -858,7 +858,7 @@
     {
       "id": "building_block|Sales.Products.AmountUnit",
       "name": "AmountUnit",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Products/AmountUnit.cs",
         "startLine": 5,
@@ -869,7 +869,7 @@
     {
       "id": "building_block|Sales.Products.ProductAmount",
       "name": "ProductAmount",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Products/ProductAmount.cs",
         "startLine": 6,
@@ -880,7 +880,7 @@
     {
       "id": "building_block|Sales.Products.ProductId",
       "name": "ProductId",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Products/ProductId.cs",
         "startLine": 6,
@@ -891,7 +891,7 @@
     {
       "id": "building_block|Sales.Products.ProductUnit",
       "name": "ProductUnit",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Products/ProductUnit.cs",
         "startLine": 5,
@@ -902,7 +902,7 @@
     {
       "id": "building_block|Sales.SalesChannels.SalesChannel",
       "name": "SalesChannel",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/SalesChannels/SalesChannel.cs",
         "startLine": 5,
@@ -913,7 +913,7 @@
     {
       "id": "building_block|Sales.Time.Clock",
       "name": "Clock",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Time/Clock.cs",
         "startLine": 5,
@@ -924,7 +924,7 @@
     {
       "id": "building_block|Sales.WholesaleOrdering.AddToOrderHandler",
       "name": "AddToOrderHandler",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/WholesaleOrdering/AddToOrderHandler.cs",
         "startLine": 11,
@@ -935,7 +935,7 @@
     {
       "id": "building_block|Sales.WholesaleOrdering.ConfirmOfferHandler",
       "name": "ConfirmOfferHandler",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/WholesaleOrdering/ConfirmOfferHandler.cs",
         "startLine": 17,
@@ -946,7 +946,7 @@
     {
       "id": "building_block|Sales.WholesaleOrdering.CreateOrderHandler",
       "name": "CreateOrderHandler",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/WholesaleOrdering/CreateOrderHandler.cs",
         "startLine": 11,
@@ -957,7 +957,7 @@
     {
       "id": "building_block|Sales.WholesaleOrdering.GetOfferHandler",
       "name": "GetOfferHandler",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/WholesaleOrdering/GetOfferHandler.cs",
         "startLine": 15,
@@ -968,7 +968,7 @@
     {
       "id": "building_block|Sales.WholesaleOrdering.GetQuickQuoteHandler",
       "name": "GetQuickQuoteHandler",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/WholesaleOrdering/GetQuickQuoteHandler.cs",
         "startLine": 14,
@@ -979,7 +979,7 @@
     {
       "id": "building_block|Sales.WholesaleOrdering.OrderDetailsFinder",
       "name": "OrderDetailsFinder",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/WholesaleOrdering/OrderDetailsFinder.cs",
         "startLine": 6,
@@ -990,7 +990,7 @@
     {
       "id": "building_block|Sales.WholesaleOrdering.PlaceOrderHandler",
       "name": "PlaceOrderHandler",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/WholesaleOrdering/PlaceOrderHandler.cs",
         "startLine": 9,
@@ -1003,7 +1003,7 @@
     {
       "id": "behavior|Sales.Clients.ClientId.New",
       "name": "New",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Clients/ClientId.cs",
         "startLine": 9,
@@ -1013,7 +1013,7 @@
     {
       "id": "behavior|Sales.Clients.ClientRepository.GetStatusFor",
       "name": "GetStatusFor",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Clients/ClientRepository.cs",
         "startLine": 8,
@@ -1023,7 +1023,7 @@
     {
       "id": "behavior|Sales.Commons.Money.Max",
       "name": "Max",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Commons/Money.cs",
         "startLine": 38,
@@ -1033,7 +1033,7 @@
     {
       "id": "behavior|Sales.Commons.Money.Zero",
       "name": "Zero",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Commons/Money.cs",
         "startLine": 11,
@@ -1043,7 +1043,7 @@
     {
       "id": "behavior|Sales.ExchangeRates.ExchangeRate.ApplyOn",
       "name": "ApplyOn",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/ExchangeRates/ExchangeRate.cs",
         "startLine": 12,
@@ -1053,7 +1053,7 @@
     {
       "id": "behavior|Sales.ExchangeRates.ExchangeRateProvider.GetFor",
       "name": "GetFor",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/ExchangeRates/ExchangeRateProvider.cs",
         "startLine": 9,
@@ -1063,7 +1063,7 @@
     {
       "id": "behavior|Sales.Fulfillment.OrderPlacedHandler.Handle",
       "name": "Handle",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/Fulfillment/OrderPlacedHandler.cs",
         "startLine": 20,
@@ -1073,7 +1073,7 @@
     {
       "id": "behavior|Sales.Integrations.Payments.PaymentsModule.AddPaymentRequestFor",
       "name": "AddPaymentRequestFor",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/Integrations/Payments/PaymentsModule.cs",
         "startLine": 10,
@@ -1083,7 +1083,7 @@
     {
       "id": "behavior|Sales.Integrations.ProductsDelivery.ProductsDeliveryModule.AddDeliveryRequestFor",
       "name": "AddDeliveryRequestFor",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/Integrations/ProductsDelivery/ProductsDeliveryModule.cs",
         "startLine": 9,
@@ -1093,7 +1093,7 @@
     {
       "id": "behavior|Sales.Integrations.RiskManagement.RiskManagementIntegration.GetMaxOrderTotalCostFor",
       "name": "GetMaxOrderTotalCostFor",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Integrations/RiskManagement/RiskManagementIntegration.cs",
         "startLine": 10,
@@ -1103,7 +1103,7 @@
     {
       "id": "behavior|Sales.OnlineOrdering.OrderDetailsFinder.GetBy",
       "name": "GetBy",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/OnlineOrdering/OrderDetailsFinder.cs",
         "startLine": 8,
@@ -1113,7 +1113,7 @@
     {
       "id": "behavior|Sales.OnlineOrdering.PlaceOrderHandler.Handle",
       "name": "Handle",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/OnlineOrdering/PlaceOrderHandler.cs",
         "startLine": 25,
@@ -1123,7 +1123,7 @@
     {
       "id": "behavior|Sales.OnlineOrdering.PriceCartHandler.Handle",
       "name": "Handle",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/OnlineOrdering/PriceCartHandler.cs",
         "startLine": 18,
@@ -1133,7 +1133,7 @@
     {
       "id": "behavior|Sales.Orders.Order Factory.ImmediatelyPlacedBasedOn",
       "name": "ImmediatelyPlacedBasedOn",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.Factory.cs",
         "startLine": 27,
@@ -1143,7 +1143,7 @@
     {
       "id": "behavior|Sales.Orders.Order Factory.NewWith",
       "name": "NewWith",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.Factory.cs",
         "startLine": 20,
@@ -1153,7 +1153,7 @@
     {
       "id": "behavior|Sales.Orders.Order Factory.NewWithMaxTotalCostFor",
       "name": "NewWithMaxTotalCostFor",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.Factory.cs",
         "startLine": 14,
@@ -1163,7 +1163,7 @@
     {
       "id": "behavior|Sales.Orders.Order Repository.GetBy",
       "name": "GetBy",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.Repository.cs",
         "startLine": 10,
@@ -1173,7 +1173,7 @@
     {
       "id": "behavior|Sales.Orders.Order Repository.GetHeaderBy",
       "name": "GetHeaderBy",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.Repository.cs",
         "startLine": 12,
@@ -1183,7 +1183,7 @@
     {
       "id": "behavior|Sales.Orders.Order Repository.Save",
       "name": "Save",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.Repository.cs",
         "startLine": 11,
@@ -1193,7 +1193,7 @@
     {
       "id": "behavior|Sales.Orders.Order.Add",
       "name": "Add",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.cs",
         "startLine": 22,
@@ -1203,7 +1203,7 @@
     {
       "id": "behavior|Sales.Orders.Order.AgreementFor",
       "name": "AgreementFor",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.PriceConfirmation.cs",
         "startLine": 11,
@@ -1213,7 +1213,7 @@
     {
       "id": "behavior|Sales.Orders.Order.CanChangePrice",
       "name": "CanChangePrice",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.PriceAgreement.cs",
         "startLine": 11,
@@ -1223,7 +1223,7 @@
     {
       "id": "behavior|Sales.Orders.Order.ConfirmPrices",
       "name": "ConfirmPrices",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.cs",
         "startLine": 35,
@@ -1233,7 +1233,7 @@
     {
       "id": "behavior|Sales.Orders.Order.IsValidOn",
       "name": "IsValidOn",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.PriceAgreement.cs",
         "startLine": 18,
@@ -1243,7 +1243,7 @@
     {
       "id": "behavior|Sales.Orders.Order.Place",
       "name": "Place",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.cs",
         "startLine": 75,
@@ -1253,7 +1253,7 @@
     {
       "id": "behavior|Sales.Orders.Order.PriceAgreement",
       "name": "PriceAgreement",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.PriceAgreement.cs",
         "startLine": 8,
@@ -1263,7 +1263,7 @@
     {
       "id": "behavior|Sales.Orders.Order.PriceConfirmation",
       "name": "PriceConfirmation",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.PriceConfirmation.cs",
         "startLine": 8,
@@ -1273,7 +1273,7 @@
     {
       "id": "behavior|Sales.Orders.Order.RestoreFrom",
       "name": "RestoreFrom",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.Data.cs",
         "startLine": 13,
@@ -1283,7 +1283,7 @@
     {
       "id": "behavior|Sales.Orders.OrderId.New",
       "name": "New",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/OrderId.cs",
         "startLine": 9,
@@ -1293,7 +1293,7 @@
     {
       "id": "behavior|Sales.Orders.OrderNoteId.New",
       "name": "New",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/OrderNoteId.cs",
         "startLine": 9,
@@ -1303,7 +1303,7 @@
     {
       "id": "behavior|Sales.Orders.PriceChanges.AllowAnyPriceChanges.CanChangePrices",
       "name": "CanChangePrices",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/PriceChanges/AllowAnyPriceChanges.cs",
         "startLine": 10,
@@ -1313,7 +1313,7 @@
     {
       "id": "behavior|Sales.Orders.PriceChanges.AllowPriceChangesIfTotalPriceIsLower.CanChangePrices",
       "name": "CanChangePrices",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/PriceChanges/AllowPriceChangesIfTotalPriceIsLower.cs",
         "startLine": 11,
@@ -1323,7 +1323,7 @@
     {
       "id": "behavior|Sales.Orders.PriceChanges.PriceChangesPolicies.ChooseFor",
       "name": "ChooseFor",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/PriceChanges/PriceChangesPolicies.cs",
         "startLine": 12,
@@ -1333,7 +1333,7 @@
     {
       "id": "behavior|Sales.Orders.PriceChanges.PriceChangesPolicy.CanChangePrices",
       "name": "CanChangePrices",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/PriceChanges/PriceChangesPolicy.cs",
         "startLine": 10,
@@ -1343,7 +1343,7 @@
     {
       "id": "behavior|Sales.Pricing.CalculatePrices.For",
       "name": "For",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/CalculatePrices.cs",
         "startLine": 18,
@@ -1353,7 +1353,7 @@
     {
       "id": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn",
       "name": "ApplyOn",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Discounts/ClientLevelDiscounts.cs",
         "startLine": 16,
@@ -1363,7 +1363,7 @@
     {
       "id": "behavior|Sales.Pricing.Discounts.DiscountsRepository.GetFor",
       "name": "GetFor",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Discounts/DiscountsRepository.cs",
         "startLine": 11,
@@ -1373,7 +1373,7 @@
     {
       "id": "behavior|Sales.Pricing.Discounts.PercentageDiscount.ApplyOn",
       "name": "ApplyOn",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Discounts/PercentageDiscount.cs",
         "startLine": 9,
@@ -1383,7 +1383,7 @@
     {
       "id": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn",
       "name": "ApplyOn",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Discounts/ProductLevelDiscounts.cs",
         "startLine": 20,
@@ -1393,7 +1393,7 @@
     {
       "id": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.Of",
       "name": "Of",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Discounts/ProductLevelDiscounts.cs",
         "startLine": 12,
@@ -1403,7 +1403,7 @@
     {
       "id": "behavior|Sales.Pricing.Discounts.ValueDiscount.ApplyOn",
       "name": "ApplyOn",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Discounts/ValueDiscount.cs",
         "startLine": 9,
@@ -1413,7 +1413,7 @@
     {
       "id": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn",
       "name": "ApplyOn",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/IndividualSalesConditions.cs",
         "startLine": 12,
@@ -1423,7 +1423,7 @@
     {
       "id": "behavior|Sales.Pricing.Offer.Compare",
       "name": "Compare",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Offer.cs",
         "startLine": 54,
@@ -1433,7 +1433,7 @@
     {
       "id": "behavior|Sales.Pricing.Offer.FromQuotes",
       "name": "FromQuotes",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Offer.cs",
         "startLine": 25,
@@ -1443,7 +1443,7 @@
     {
       "id": "behavior|Sales.Pricing.OfferModifier.ApplyOn",
       "name": "ApplyOn",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/OfferModifier.cs",
         "startLine": 9,
@@ -1453,7 +1453,7 @@
     {
       "id": "behavior|Sales.Pricing.OfferModifiers.ChooseFor",
       "name": "ChooseFor",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/OfferModifiers.cs",
         "startLine": 11,
@@ -1463,7 +1463,7 @@
     {
       "id": "behavior|Sales.Pricing.PriceLists.BasePrices.GetFor",
       "name": "GetFor",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/PriceLists/BasePrices.cs",
         "startLine": 21,
@@ -1473,7 +1473,7 @@
     {
       "id": "behavior|Sales.Pricing.PriceLists.BasePrices.Of",
       "name": "Of",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/PriceLists/BasePrices.cs",
         "startLine": 14,
@@ -1483,7 +1483,7 @@
     {
       "id": "behavior|Sales.Pricing.PriceLists.PriceListRepository.GetBasePriceFor",
       "name": "GetBasePriceFor",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/PriceLists/PriceListRepository.cs",
         "startLine": 12,
@@ -1493,7 +1493,7 @@
     {
       "id": "behavior|Sales.Pricing.PriceLists.PriceListRepository.GetBasePricesFor",
       "name": "GetBasePricesFor",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/PriceLists/PriceListRepository.cs",
         "startLine": 13,
@@ -1503,7 +1503,7 @@
     {
       "id": "behavior|Sales.Pricing.Quote.ChangePrice",
       "name": "ChangePrice",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Quote.cs",
         "startLine": 15,
@@ -1513,7 +1513,7 @@
     {
       "id": "behavior|Sales.Pricing.QuoteModifier.ApplyOn",
       "name": "ApplyOn",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/QuoteModifier.cs",
         "startLine": 9,
@@ -1523,7 +1523,7 @@
     {
       "id": "behavior|Sales.Pricing.SpecialOffers.EverySecondBoxForHalfPrice.ApplyOn",
       "name": "ApplyOn",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/SpecialOffers/EverySecondBoxForHalfPrice.cs",
         "startLine": 14,
@@ -1533,7 +1533,7 @@
     {
       "id": "behavior|Sales.Pricing.SpecialOffers.EverySecondBoxForHalfPrice.Or",
       "name": "Or",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/SpecialOffers/EverySecondBoxForHalfPrice.cs",
         "startLine": 8,
@@ -1543,7 +1543,7 @@
     {
       "id": "behavior|Sales.Pricing.SpecialOffers.SpecialOffer.ApplyOn",
       "name": "ApplyOn",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/SpecialOffers/SpecialOffer.cs",
         "startLine": 12,
@@ -1553,7 +1553,7 @@
     {
       "id": "behavior|Sales.Pricing.SpecialOffers.ThreeForTwo.ApplyOn",
       "name": "ApplyOn",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/SpecialOffers/ThreeForTwo.cs",
         "startLine": 14,
@@ -1563,7 +1563,7 @@
     {
       "id": "behavior|Sales.Pricing.SpecialOffers.ThreeForTwo.Or",
       "name": "Or",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/SpecialOffers/ThreeForTwo.cs",
         "startLine": 8,
@@ -1573,7 +1573,7 @@
     {
       "id": "behavior|Sales.Products.ProductAmount.Of",
       "name": "Of",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Products/ProductAmount.cs",
         "startLine": 11,
@@ -1583,7 +1583,7 @@
     {
       "id": "behavior|Sales.Products.ProductId.New",
       "name": "New",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Products/ProductId.cs",
         "startLine": 9,
@@ -1593,7 +1593,7 @@
     {
       "id": "behavior|Sales.WholesaleOrdering.AddToOrderHandler.Handle",
       "name": "Handle",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/WholesaleOrdering/AddToOrderHandler.cs",
         "startLine": 15,
@@ -1603,7 +1603,7 @@
     {
       "id": "behavior|Sales.WholesaleOrdering.ConfirmOfferHandler.Handle",
       "name": "Handle",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/WholesaleOrdering/ConfirmOfferHandler.cs",
         "startLine": 28,
@@ -1613,7 +1613,7 @@
     {
       "id": "behavior|Sales.WholesaleOrdering.CreateOrderHandler.Handle",
       "name": "Handle",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/WholesaleOrdering/CreateOrderHandler.cs",
         "startLine": 20,
@@ -1623,7 +1623,7 @@
     {
       "id": "behavior|Sales.WholesaleOrdering.GetOfferHandler.Handle",
       "name": "Handle",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/WholesaleOrdering/GetOfferHandler.cs",
         "startLine": 21,
@@ -1633,7 +1633,7 @@
     {
       "id": "behavior|Sales.WholesaleOrdering.GetQuickQuoteHandler.Handle",
       "name": "Handle",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/WholesaleOrdering/GetQuickQuoteHandler.cs",
         "startLine": 17,
@@ -1643,7 +1643,7 @@
     {
       "id": "behavior|Sales.WholesaleOrdering.OrderDetailsFinder.GetBy",
       "name": "GetBy",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/WholesaleOrdering/OrderDetailsFinder.cs",
         "startLine": 9,
@@ -1653,7 +1653,7 @@
     {
       "id": "behavior|Sales.WholesaleOrdering.PlaceOrderHandler.Handle",
       "name": "Handle",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/WholesaleOrdering/PlaceOrderHandler.cs",
         "startLine": 16,
@@ -1667,7 +1667,7 @@
     {
       "id": "actor|RetailClient",
       "name": "RetailClient",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/OnlineOrdering/PlaceOrderHandler.cs",
         "startLine": 25,
@@ -1677,7 +1677,7 @@
     {
       "id": "actor|WholesaleClient",
       "name": "WholesaleClient",
-      "description": null,
+      "definition": null,
       "source": {
         "path": "Sales/Sales.Application/WholesaleOrdering/AddToOrderHandler.cs",
         "startLine": 15,

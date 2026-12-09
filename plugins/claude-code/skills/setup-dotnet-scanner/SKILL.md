@@ -133,8 +133,8 @@ From the `NoesisVision.Annotations` package. On a type:
 
 On a member: `[DomainBehavior]` and `[EntryPoint]` (`NoesisVision.Annotations.Domain`)
 mark behaviors (a behavior has no type, so `[EntryPoint]`'s `TriggeredBy` is
-not read), `[Scenario]` a scenario. `[ShortDescription("…")]` and
-`[ExcludeFromDocs]` (`NoesisVision.Annotations`) describe or hide an element,
+not read), `[Scenario]` a scenario. `[ShortDescription("…")]`
+(`NoesisVision.Annotations`) describes an element,
 and `[Actor]` (`NoesisVision.Annotations.People`) on a method, or on a type
 for all its behaviors, names who calls it: each name becomes an actor of the
 model, joined to no behavior. Which manual process the actor performs, and

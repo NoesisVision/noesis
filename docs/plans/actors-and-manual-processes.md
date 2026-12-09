@@ -159,7 +159,7 @@ Out of scope:
 
 ## 3. The builder
 
-`server/backend/src/app/scanners/system-model-builders/`:
+`server/backend/src/app/scanners/system-model-builder/`:
 
 - `vocabulary.ts`: the `actor` role's comment reads "names an actor
   element", and `RoleArguments` gains `actor`.

@@ -1,34 +1,36 @@
 import { describe, expect, it } from 'bun:test';
-import type {
-  Annotation,
-  AnnotationValue,
-  CodeModelFile,
-  DeclarationNode,
-  Edge,
-  LanguageBag,
-  MethodNode,
-  Modifier,
-  ParseManifest,
-  SourceSpan,
-  StubNode,
-  TypeKind,
-  TypeParameter,
-  TypeRef,
-  Visibility,
-} from '#backend/app/scanners/code-parsers/code-model';
-import { unquote } from '#backend/app/scanners/system-model-builders/annotations';
+import { normalizeCode } from '#backend/app/scanners/code-normalizer/code-normalizer';
 import {
-  type BuiltSystemModel,
-  buildSystemModel,
-} from '#backend/app/scanners/system-model-builders/build-system-model';
-import { CSHARP_VOCABULARY } from '#backend/app/scanners/system-model-builders/csharp.vocabulary';
-import { JAVA_VOCABULARY } from '#backend/app/scanners/system-model-builders/java.vocabulary';
+  type Annotation,
+  type AnnotationValue,
+  CodeModelFile,
+  type DeclarationNode,
+  type Edge,
+  type Language,
+  type LanguageBag,
+  type MethodNode,
+  type Modifier,
+  type ParseManifest,
+  type SourceSpan,
+  type StubNode,
+  type TypeKind,
+  type TypeParameter,
+  type TypeRef,
+  type Visibility,
+} from '#backend/app/scanners/code-parsers/code-model';
+import type { ParsedCode } from '#backend/app/scanners/code-parsers/code-parser';
+import { csharpLiterals } from '#backend/app/scanners/metadata-reader/csharp-literals';
+import { javaLiterals } from '#backend/app/scanners/metadata-reader/java-literals';
+import { readMetadata } from '#backend/app/scanners/metadata-reader/metadata-reader';
 import {
   NamespaceConfig,
   type NamespaceConfigInput,
-} from '#backend/app/scanners/system-model-builders/namespace-config';
-import { byRelation } from '#backend/app/scanners/system-model-builders/relation-order';
-import type { AnnotationVocabulary } from '#backend/app/scanners/system-model-builders/vocabulary';
+} from '#backend/app/scanners/system-model-builder/shared/namespace-config';
+import { byRelation } from '#backend/app/scanners/system-model-builder/shared/relation-order';
+import {
+  type SystemModelBuildResult,
+  SystemModelBuilder,
+} from '#backend/app/scanners/system-model-builder/system-model-builder';
 import { SystemModel } from '#backend/app/system-model/system-model';
 import {
   containedBy,
@@ -134,9 +136,8 @@ const repository = (name: string | null = null) =>
 const domainService = () => attr('Logical.DomainServiceAttribute');
 const behavior = (name: string | null = null) =>
   attr('Logical.BehaviorAttribute', { name });
-const description = (markdownText: string) =>
+const definition = (markdownText: string) =>
   attr('Logical.DefinitionAttribute', { markdownText });
-const exclude = () => attr('ExcludeFromScanAttribute');
 const domainModel = () => attr('Domain.DomainModelAttribute');
 
 /** A `vision.noesis.annotations` annotation, which carries no arguments. */
@@ -499,12 +500,12 @@ const artifact = (
 function buildFrom(
   artifacts: ArtifactBuilder[],
   config: NamespaceConfigInput = {},
-  vocabulary: AnnotationVocabulary = CSHARP_VOCABULARY,
-): BuiltSystemModel {
+  language: Language = 'csharp',
+): SystemModelBuildResult {
   return buildFiles(
     artifacts.map((a) => a.build()),
     config,
-    vocabulary,
+    language,
   );
 }
 
@@ -512,12 +513,12 @@ function buildFrom(
 function buildFiles(
   files: CodeModelFile[],
   config: NamespaceConfigInput = {},
-  vocabulary: AnnotationVocabulary = CSHARP_VOCABULARY,
-): BuiltSystemModel {
+  language: Language = 'csharp',
+): SystemModelBuildResult {
   const manifest: ParseManifest = {
     schemaVersion: 1,
     generator: { name: 'spec', version: '0' },
-    language: vocabulary.language,
+    language,
     repository: { name: 'spec', revision: 'none' },
     root: '',
     artifacts: files.map((file) => ({
@@ -526,12 +527,9 @@ function buildFiles(
     })),
     diagnostics: [],
   };
-  const built = buildSystemModel({
-    manifest,
-    files,
-    vocabulary,
-    config: NamespaceConfig.of(config),
-  });
+  const built = new SystemModelBuilder({
+    namespaces: NamespaceConfig.of(config),
+  }).build(readMetadata(normalizeCode({ manifest, files })));
   // Whatever the builder yields must be a system model.
   SystemModel.parse({
     id: '019a0000-0000-7000-8000-000000000000',
@@ -543,7 +541,7 @@ function buildFiles(
 }
 
 const ids = (items: readonly { id: string }[]) => items.map((item) => item.id);
-const messages = (built: BuiltSystemModel, level?: 'info' | 'debug') =>
+const messages = (built: SystemModelBuildResult, level?: 'info' | 'debug') =>
   built.diagnostics
     .filter((d) => level === undefined || d.level === level)
     .map((d) => d.message);
@@ -559,17 +557,185 @@ const ORDER = 'building_block|Sales.Orders.Order';
 /* ====================================================== 2 vocabulary */
 
 describe('2. the annotation vocabulary', () => {
-  it('reads a literal as the compiler spells it: quoted, verbatim, raw, or null', () => {
-    expect<unknown>(unquote('"Customer order"')).toBe('Customer order');
-    expect<unknown>(unquote('"Say \\"hi\\"\\n"')).toBe('Say "hi"\n');
-    expect<unknown>(unquote('@"C:\\x ""quoted"""')).toBe('C:\\x "quoted"');
-    expect<unknown>(unquote('"""  raw text  """')).toBe('raw text');
-    // A Java text block spells itself the raw way.
-    expect<unknown>(unquote('"""\n    Placed by the customer.\n    """')).toBe(
-      'Placed by the customer.',
+  it('reads a C# literal as the compiler spells it: quoted, verbatim, raw, or null', () => {
+    expect<unknown>(csharpLiterals('"Customer order"')).toBe('Customer order');
+    expect<unknown>(csharpLiterals('"Say \\"hi\\"\\n"')).toBe('Say "hi"\n');
+    expect<unknown>(csharpLiterals('@"C:\\x ""quoted"""')).toBe(
+      'C:\\x "quoted"',
     );
-    expect<unknown>(unquote('null')).toBe(null);
-    expect<unknown>(unquote('42')).toBe('42');
+    expect<unknown>(csharpLiterals('"""  raw text  """')).toBe('raw text');
+    expect<unknown>(csharpLiterals('"\\x41\\u00e9"')).toBe('Aé');
+    expect<unknown>(csharpLiterals('null')).toBe(null);
+    expect<unknown>(csharpLiterals('42')).toBe('42');
+  });
+
+  it('reads a Java literal as the compiler spells it: quoted, a text block, or null', () => {
+    expect<unknown>(javaLiterals('"Zero total"')).toBe('Zero total');
+    expect<unknown>(javaLiterals('"Caf\\u00e9\\n\\b"')).toBe('Café\n\b');
+    expect<unknown>(
+      javaLiterals('"""\n    Placed by the customer.\n    """'),
+    ).toBe('Placed by the customer.');
+    expect<unknown>(javaLiterals('null')).toBe(null);
+    expect<unknown>(javaLiterals('42')).toBe('42');
+  });
+
+  const parsedIn = (language: Language, file: CodeModelFile): ParsedCode => ({
+    manifest: {
+      schemaVersion: 1,
+      generator: { name: 'spec', version: '0' },
+      language,
+      repository: { name: 'spec', revision: 'none' },
+      root: '',
+      artifacts: [{ id: file.artifact.id, file: 'spec.code-model.json' }],
+      diagnostics: [],
+    },
+    files: [file],
+  });
+
+  it('the metadata reader writes what the annotations of a file say as its metadata: per node, its roles and its definition', () => {
+    const file = artifact('Sales')
+      .type('T:Sales.Order', {
+        annotations: [
+          definition('*Short*'),
+          entity(),
+          aggregate('Customer order'),
+        ],
+      })
+      .method('M:Sales.Order#Place()', {
+        annotations: [behavior('Place order')],
+      })
+      .method('M:Sales.Order#Cancel()', { annotations: [domainModel()] })
+      .method('M:Sales.Order#Describe()', {
+        annotations: [definition('Says what it is')],
+      })
+      .build();
+    const read = readMetadata(parsedIn('csharp', file)).files[0];
+
+    expect<unknown>(read?.metadata).toEqual([
+      {
+        node: 'T:Sales.Order',
+        // Building blocks, then the behavior.
+        roles: [
+          { kind: 'buildingBlock', blockKind: 'entity', name: null },
+          {
+            kind: 'buildingBlock',
+            blockKind: 'aggregate',
+            name: 'Customer order',
+          },
+        ],
+        definition: '*Short*',
+      },
+      {
+        node: 'M:Sales.Order#Place()',
+        roles: [{ kind: 'behavior', name: 'Place order' }],
+        definition: null,
+      },
+      // A node whose annotations say nothing has no entry; a definition needs no role.
+      {
+        node: 'M:Sales.Order#Describe()',
+        roles: [],
+        definition: 'Says what it is',
+      },
+    ]);
+    expect<unknown>(read?.nodes).toBe(file.nodes);
+    expect<unknown>(read?.edges).toBe(file.edges);
+    expect<unknown>(CodeModelFile.safeParse(read).success).toBe(true);
+  });
+
+  it('the metadata reader reads each language by its own vocabulary', () => {
+    const file = artifact('shop')
+      .type('T:shop.Order', {
+        annotations: [javaAnnotation('AggregateRoot')],
+      })
+      .method('M:shop.Order#place()', {
+        annotations: [javaAnnotation('CommandHandler')],
+      })
+      .build();
+
+    expect<unknown>(
+      readMetadata(parsedIn('java', file)).files[0]?.metadata,
+    ).toEqual([
+      {
+        node: 'T:shop.Order',
+        roles: [{ kind: 'buildingBlock', blockKind: 'aggregate', name: null }],
+        definition: null,
+      },
+      {
+        node: 'M:shop.Order#place()',
+        roles: [{ kind: 'behavior', name: null }],
+        definition: null,
+      },
+    ]);
+    // A C# reader finds nothing in Java's annotations.
+    expect<unknown>(
+      readMetadata(parsedIn('csharp', file)).files[0]?.metadata,
+    ).toEqual([]);
+  });
+
+  it('the metadata reader leaves a file that has its metadata as it is, so a parser may write it and reading twice changes nothing', () => {
+    const file = artifact('Sales')
+      .type('T:Sales.Order', { annotations: [aggregate()] })
+      .build();
+    const once = readMetadata(parsedIn('csharp', file));
+    const byParser = parsedIn('csharp', { ...file, metadata: [] });
+
+    expect<unknown>(readMetadata(once)).toBe(once);
+    expect<unknown>(readMetadata(byParser)).toBe(byParser);
+  });
+
+  it('the metadata reader leaves a language without a vocabulary as it is', () => {
+    const parsed = parsedIn(
+      'typescript',
+      artifact('Sales')
+        .type('T:Sales.Order', { annotations: [aggregate()] })
+        .build(),
+    );
+
+    expect<unknown>(readMetadata(parsed)).toBe(parsed);
+  });
+
+  it('takes metadata from the code model whatever wrote it: the builder asks no language what an annotation is', () => {
+    const file = artifact('Sales')
+      .type('T:Sales.Orders.Order')
+      .method('M:Sales.Orders.Order#Place()', { visibility: 'private' })
+      .build();
+    const { model } = buildFiles([
+      {
+        ...file,
+        metadata: [
+          {
+            node: 'T:Sales.Orders.Order',
+            roles: [
+              {
+                kind: 'buildingBlock',
+                blockKind: 'aggregate',
+                name: 'Customer order',
+              },
+            ],
+            definition: 'An order',
+          },
+          {
+            node: 'M:Sales.Orders.Order#Place()',
+            roles: [{ kind: 'behavior', name: null }],
+            definition: 'Places it',
+          },
+        ],
+      },
+    ]);
+
+    expect<unknown>(model.buildingBlocks).toMatchObject([
+      {
+        id: 'building_block|Sales.Orders.Customer order',
+        type: 'aggregate',
+        definition: 'An order',
+      },
+    ]);
+    expect<unknown>(model.behaviors).toMatchObject([
+      {
+        id: 'behavior|Sales.Orders.Customer order.Place',
+        definition: 'Places it',
+      },
+    ]);
   });
 
   it('matches an annotation by the id of its type alone: the package base type is no role', () => {
@@ -580,7 +746,7 @@ describe('2. the annotation vocabulary', () => {
         })
         .type('T:Sales.B', { annotations: [domainModel()] })
         .type('T:Sales.C', {
-          annotations: [attr('Logical.IsNotSourceOfTruthAttribute')],
+          annotations: [attr('Logical.ValueObjectAttribute')],
         }),
     ]);
     expect<unknown>(ids(model.buildingBlocks)).toEqual([
@@ -605,34 +771,6 @@ describe('2. the annotation vocabulary', () => {
 /* ============================================================ 3 scope */
 
 describe('3. scope', () => {
-  it('R3.1 reads an excluded artifact for resolution only: no block, module or behavior from it', () => {
-    const technical = artifact('Technical', { annotations: [exclude()] })
-      .type('T:Technical.Entity', { annotations: [entity()] })
-      .type('T:Technical.Guard', { modifiers: ['static'] })
-      .method('M:Technical.Guard#Check(object)', { modifiers: ['static'] });
-    const sales = artifact('Sales', { dependsOn: ['A:Technical'] })
-      .type('T:Sales.Order', {
-        annotations: [aggregate()],
-        extends: [named('T:Technical.Entity')],
-      })
-      .method('M:Sales.Order#Total()', { returns: prim('decimal') })
-      .method('M:Sales.Order#Place()', {
-        invokes: ['M:Technical.Guard#Check(object)', 'M:Sales.Audit#Run()'],
-      })
-      // An excluded type: no block, but its calls are stepped through (R3.3).
-      .type('T:Sales.Audit', { annotations: [domainService(), exclude()] })
-      .method('M:Sales.Audit#Run()', { invokes: ['M:Sales.Order#Total()'] });
-    const { model } = buildFrom([technical, sales]);
-    expect<unknown>(ids(model.modules)).toEqual(['module|Sales']);
-    expect<unknown>(ids(model.buildingBlocks)).toEqual([
-      'building_block|Sales.Order',
-    ]);
-    expect<unknown>(extendsOf(model, 'building_block|Sales.Order')).toEqual([]);
-    expect<unknown>(invokesOf(model, 'behavior|Sales.Order.Place')).toEqual([
-      'behavior|Sales.Order.Total',
-    ]);
-  });
-
   it('R3.2 drops a namespace .noesis/settings.json excludes, with everything in it', () => {
     const { model, diagnostics } = buildFrom(
       [
@@ -653,33 +791,6 @@ describe('3. scope', () => {
     ]);
     expect<unknown>(diagnostics.map((d) => d.message)).toEqual([
       expect.stringContaining('T:Sales.Internal.Tools.Hidden'),
-    ]);
-  });
-
-  it('R3.3 drops an excluded type, method or property, and nothing else with it', () => {
-    const { model } = buildFrom([
-      sales()
-        .type('T:Sales.Orders.Draft', { annotations: [aggregate(), exclude()] })
-        .method('M:Sales.Orders.Order#Place()')
-        .method('M:Sales.Orders.Order#Debug()', { annotations: [exclude()] })
-        .property('P:Sales.Orders.Order.Total', prim('decimal'))
-        .property('P:Sales.Orders.Order.Secret', prim('string'), {
-          annotations: [exclude()],
-        })
-        .type('T:Sales.Orders.Special', {
-          annotations: [aggregate()],
-          extends: [named('T:Sales.Orders.Draft')],
-        }),
-    ]);
-    expect<unknown>(ids(model.buildingBlocks)).toEqual([
-      ORDER,
-      'building_block|Sales.Orders.Special',
-    ]);
-    expect<unknown>(ids(model.behaviors)).toEqual([
-      'behavior|Sales.Orders.Order.Place',
-    ]);
-    expect<unknown>(stateOf(model, ORDER)).toEqual([
-      ['Total', 'primitive|decimal', '1'],
     ]);
   });
 
@@ -775,6 +886,57 @@ describe('4. building blocks', () => {
     ]);
   });
 
+  it('R4.1 gives each outgoing port annotation its own port kind', () => {
+    const csharp = buildFrom([
+      sales()
+        .type('T:Sales.Payments', {
+          annotations: [attr('Logical.GatewayAttribute')],
+        })
+        .type('T:Sales.Clock', {
+          annotations: [attr('Logical.ProviderAttribute')],
+        })
+        .type('T:Sales.OrderEvents', {
+          annotations: [attr('Logical.PublisherAttribute')],
+        }),
+    ]).model;
+    const java = buildFrom(
+      [
+        artifact('shop')
+          .type('T:com.acme.Payments', {
+            annotations: [javaAnnotation('ExternalIntegration')],
+          })
+          .type('T:com.acme.HttpPayments', {
+            annotations: [javaAnnotation('Adapter')],
+          }),
+      ],
+      {},
+      'java',
+    ).model;
+    expect<unknown>(
+      [...csharp.buildingBlocks, ...java.buildingBlocks].map((b) => [
+        b.name,
+        b.type,
+      ]),
+    ).toEqual([
+      ['Clock', 'provider'],
+      ['OrderEvents', 'publisher'],
+      ['Order', 'aggregate'],
+      ['Payments', 'gateway'],
+      ['Payments', 'gateway'],
+    ]);
+  });
+
+  it('R4.1 takes IsNotSourceOfTruth for no building block', () => {
+    const { model } = buildFrom([
+      sales().type('T:Sales.OrderSummary', {
+        annotations: [attr('Logical.IsNotSourceOfTruthAttribute')],
+      }),
+    ]);
+    expect<unknown>(ids(model.buildingBlocks)).toEqual([
+      'building_block|Sales.Orders.Order',
+    ]);
+  });
+
   it('R4.1 gives the message annotations of each language their message types', () => {
     const csharp = buildFrom([
       sales()
@@ -786,9 +948,6 @@ describe('4. building blocks', () => {
         })
         .type('T:Sales.Orders.OrderShipped', {
           annotations: [attr('Logical.EventAttribute')],
-        })
-        .type('T:Sales.Orders.OrderSummary', {
-          annotations: [attr('Logical.IsNotSourceOfTruthAttribute')],
         }),
     ]).model;
     const java = buildFrom(
@@ -805,7 +964,7 @@ describe('4. building blocks', () => {
           }),
       ],
       {},
-      JAVA_VOCABULARY,
+      'java',
     ).model;
     expect<unknown>(
       [...csharp.buildingBlocks, ...java.buildingBlocks].map((b) => [
@@ -815,7 +974,6 @@ describe('4. building blocks', () => {
     ).toEqual([
       ['Order', 'aggregate'],
       ['OrderShipped', 'event'],
-      ['OrderSummary', 'value_object'],
       ['OrderTotal', 'query'],
       ['PlaceOrder', 'command'],
       ['OrderPlaced', 'event'],
@@ -870,6 +1028,33 @@ describe('4. building blocks', () => {
     ]);
   });
 
+  it('R4.3 keeps the first of two types with one id in two artifacts, and tells their members apart', () => {
+    const sales = artifact('Sales')
+      .type('T:Sales.Orders.Order', { annotations: [aggregate()] })
+      .method('M:Sales.Orders.Order#Place()');
+    const shop = artifact('Shop')
+      .type('T:Sales.Orders.Order', { annotations: [aggregate()] })
+      .method('M:Sales.Orders.Order#Cancel()');
+    const built = buildFrom([sales, shop]);
+    expect<unknown>(ids(built.model.buildingBlocks)).toEqual([ORDER]);
+    expect<unknown>(ids(built.model.behaviors)).toEqual([
+      'behavior|Sales.Orders.Order.Place',
+    ]);
+    expect<unknown>(messages(built, 'info')).toEqual([
+      expect.stringContaining(
+        'T:Sales.Orders.Order in A:Shop has the id of T:Sales.Orders.Order in A:Sales',
+      ),
+    ]);
+  });
+
+  it('refuses a node two artifact files hold: a node is known by its object', () => {
+    const file = artifact('Sales')
+      .type('T:Sales.Orders.Order', { annotations: [aggregate()] })
+      .build();
+    const copy = { ...file, artifact: { ...file.artifact, id: 'A:Copy' } };
+    expect(() => buildFiles([file, copy])).toThrow(/held by two artifacts/);
+  });
+
   it('R4.4 lists the blocks among the direct supertypes, type arguments ignored, sorted and unique', () => {
     const { model } = buildFrom([
       artifact('Sales')
@@ -901,13 +1086,13 @@ describe('4. building blocks', () => {
     const { model } = buildFrom([
       artifact('Sales')
         .type('T:Sales.A', {
-          annotations: [aggregate(), description('*Short*')],
+          annotations: [aggregate(), definition('*Short*')],
           documentation: 'Doc',
         })
         .type('T:Sales.B', { annotations: [aggregate()], documentation: 'Doc' })
         .type('T:Sales.C', { annotations: [aggregate()] }),
     ]);
-    expect<unknown>(model.buildingBlocks.map((b) => b.description)).toEqual([
+    expect<unknown>(model.buildingBlocks.map((b) => b.definition)).toEqual([
       '*Short*',
       'Doc',
       null,
@@ -1052,6 +1237,20 @@ describe('5. properties', () => {
     ]);
   });
 
+  it('R5.3 leaves out a member whose name is no element name, with a debug diagnostic', () => {
+    const built = buildFrom([
+      sales()
+        .property('P:Sales.Orders.Order.Bad|x', prim('decimal'))
+        .property('P:Sales.Orders.Order.Total', prim('decimal')),
+    ]);
+    expect<unknown>(stateOf(built.model, ORDER)).toEqual([
+      ['Total', 'primitive|decimal', '1'],
+    ]);
+    expect<unknown>(messages(built, 'debug')).toEqual([
+      expect.stringContaining('"Bad|x" is no element name'),
+    ]);
+  });
+
   it('R5.4 marks a nullable or Nullable<T> member 0..1, any other 1', () => {
     const { model } = buildFrom([
       sales()
@@ -1124,7 +1323,7 @@ describe('5. properties', () => {
           }),
       ],
       {},
-      JAVA_VOCABULARY,
+      'java',
     );
     expect<unknown>(stateOf(model, 'building_block|com.acme.Money')).toEqual([
       ['amount', 'primitive|integer', '1'],
@@ -1143,8 +1342,8 @@ describe('5. properties', () => {
     modifiers: ['readonly'],
   };
   const javaModel = (artifact: ArtifactBuilder) =>
-    buildFrom([artifact], {}, JAVA_VOCABULARY).model;
-  const propertiesOfOffer = (model: BuiltSystemModel['model']) =>
+    buildFrom([artifact], {}, 'java').model;
+  const propertiesOfOffer = (model: SystemModelBuildResult['model']) =>
     stateOf(model, 'building_block|com.acme.Offer').map(([name, to]) => [
       name,
       to,
@@ -1259,7 +1458,7 @@ describe('5. properties', () => {
     ]);
   });
 
-  it('R5.8 takes no static field, constant or excluded field for a property, getter or not', () => {
+  it('R5.8 takes no static field or constant for a property, getter or not', () => {
     const model = javaModel(
       offer()
         .field('F:com.acme.Offer.instances', prim('long'), {
@@ -1294,6 +1493,151 @@ describe('5. properties', () => {
       'getTotal',
       'total',
     ]);
+  });
+
+  /** A Java value object with a private field behind a getter, as one code model file. */
+  const offerWithGetter = () =>
+    offer()
+      .field('F:com.acme.Offer.total', prim('long'), privateField)
+      .method('M:com.acme.Offer#getTotal()', { returns: prim('long') })
+      .build();
+  const manifestOf = (
+    files: CodeModelFile[],
+    language: Language,
+  ): ParseManifest => ({
+    schemaVersion: 1,
+    generator: { name: 'spec', version: '0' },
+    language,
+    repository: { name: 'spec', revision: 'none' },
+    root: '',
+    artifacts: files.map((file) => ({ id: file.artifact.id, file: 'f' })),
+    diagnostics: [],
+  });
+  const stateEdges = (file: CodeModelFile | undefined) =>
+    file?.edges.filter((edge) => edge.kind === 'EXPOSES_STATE');
+
+  it('the normalizer writes the state a type exposes as EXPOSES_STATE edges, after the edges the parser wrote', () => {
+    const file = offerWithGetter();
+    const normalized = normalizeCode({
+      manifest: manifestOf([file], 'java'),
+      files: [file],
+    });
+
+    expect<unknown>(stateEdges(normalized.files[0])).toEqual([
+      {
+        kind: 'EXPOSES_STATE',
+        from: 'T:com.acme.Offer',
+        to: 'F:com.acme.Offer.total',
+        through: 'M:com.acme.Offer#getTotal()',
+      },
+    ]);
+    expect<unknown>(
+      normalized.files[0]?.edges.slice(0, file.edges.length),
+    ).toEqual(file.edges);
+    expect<unknown>(normalized.files[0]?.nodes[0]).toBe(file.nodes[0]);
+  });
+
+  it('the normalizer writes no edge twice, so normalizing twice changes nothing', () => {
+    const file = offerWithGetter();
+    const once = normalizeCode({
+      manifest: manifestOf([file], 'java'),
+      files: [file],
+    });
+    const twice = normalizeCode(once);
+
+    expect<unknown>(twice.files[0]).toBe(once.files[0]);
+  });
+
+  it('the normalizer leaves a language without state idioms as it is', () => {
+    const file = offerWithGetter();
+    const parsed = {
+      manifest: manifestOf([file], 'typescript'),
+      files: [file],
+    };
+
+    expect<unknown>(normalizeCode(parsed)).toBe(parsed);
+  });
+
+  it('the normalizer writes what the platform types of the language are into the manifest, sorted, keeping an entry the parser wrote', () => {
+    const file = offerWithGetter();
+    const written = {
+      type: 'T:java.util.List`1',
+      kind: 'dictionary',
+    } as const;
+    const { manifest } = normalizeCode({
+      manifest: { ...manifestOf([file], 'java'), platformTypes: [written] },
+      files: [file],
+    });
+    const platformTypes = manifest.platformTypes ?? [];
+
+    expect<unknown>(platformTypes.map((p) => p.type)).toEqual(
+      platformTypes.map((p) => p.type).sort(),
+    );
+    expect<unknown>(
+      platformTypes.filter((p) => p.type === written.type),
+    ).toEqual([written]);
+    expect<unknown>(platformTypes).toContainEqual({
+      type: 'long',
+      kind: 'primitive',
+      name: 'integer',
+    });
+    expect<unknown>(platformTypes).toContainEqual({
+      type: 'T:java.util.Optional`1',
+      kind: 'wrapper',
+      optional: true,
+    });
+  });
+
+  it("resolves a type by the manifest's platformTypes: the builder asks no language what a platform type is", () => {
+    const file = artifact('Sales')
+      .type('T:Sales.Orders.Order', { annotations: [aggregate()] })
+      .property('P:Sales.Orders.Order.Total', named('T:Acme.Money'))
+      .property(
+        'P:Sales.Orders.Order.Lines',
+        named('T:Acme.Bag`1', prim('string')),
+      )
+      .build();
+    const built = new SystemModelBuilder({
+      namespaces: NamespaceConfig.of({}),
+    }).build(
+      readMetadata(
+        normalizeCode({
+          manifest: {
+            ...manifestOf([file], 'csharp'),
+            platformTypes: [
+              { type: 'T:Acme.Money', kind: 'primitive', name: 'decimal' },
+              { type: 'T:Acme.Bag`1', kind: 'collection' },
+            ],
+          },
+          files: [file],
+        }),
+      ),
+    );
+
+    expect<unknown>(stateOf(built.model, ORDER)).toEqual([
+      ['Total', 'primitive|decimal', '1'],
+      ['Lines', 'primitive|string', '*'],
+    ]);
+  });
+
+  it('takes state from an EXPOSES_STATE edge whatever the language: the builder asks no language what state is', () => {
+    const file = artifact('Sales')
+      .type('T:Sales.Orders.Order', { annotations: [aggregate()] })
+      .field('F:Sales.Orders.Order.total', prim('decimal'), privateField)
+      .method('M:Sales.Orders.Order#getTotal()', { returns: prim('decimal') })
+      .build();
+    file.edges.push({
+      kind: 'EXPOSES_STATE',
+      from: 'T:Sales.Orders.Order',
+      to: 'F:Sales.Orders.Order.total',
+      through: 'M:Sales.Orders.Order#getTotal()',
+    });
+    const { model } = buildFiles([file]);
+
+    expect<unknown>(stateOf(model, ORDER)).toEqual([
+      ['total', 'primitive|decimal', '1'],
+    ]);
+    expect<unknown>(model.behaviors).toEqual([]);
   });
 });
 
@@ -1366,10 +1710,34 @@ describe('6. modules', () => {
     ]);
   });
 
-  it('R6.4 sources a module at the first namespace declaring it, in scan order, excluded artifacts aside; else at a directory above its descendant', () => {
-    const technical = artifact('Technical', {
-      annotations: [exclude()],
-    }).namespace('Sales.Orders', 'Technical/T.cs');
+  it('R6.1 puts the blocks of a namespace two artifacts declare into one module', () => {
+    const { model } = buildFrom([
+      artifact('Sales').type('T:Sales.Orders.Order', {
+        annotations: [aggregate()],
+      }),
+      artifact('Billing').type('T:Sales.Orders.Invoice', {
+        annotations: [aggregate()],
+      }),
+    ]);
+    expect<unknown>(ids(model.modules)).toEqual([
+      'module|Sales',
+      'module|Sales.Orders',
+    ]);
+    expect<unknown>(
+      model.relations
+        .filter((r) => r.kind === 'module_contains_block')
+        .map((r) => [r.from, r.to]),
+    ).toEqual([
+      ['module|Sales.Orders', 'building_block|Sales.Orders.Invoice'],
+      ['module|Sales.Orders', ORDER],
+    ]);
+  });
+
+  it('R6.4 makes one module of a namespace several artifacts declare, sourced at the first declaring it in scan order; else at a directory above its descendant', () => {
+    const technical = artifact('Technical').namespace(
+      'Sales.Orders',
+      'Technical/T.cs',
+    );
     const sales = artifact('Sales', { dependsOn: ['A:Technical'] }).type(
       'T:MyCompany.Sales.Orders.Deep.Order',
       { annotations: [aggregate()], file: 'Sales/Orders/Deep/Order.cs' },
@@ -1378,13 +1746,10 @@ describe('6. modules', () => {
       namespacePartsToSkip: ['MyCompany'],
     });
     expect<unknown>(model.modules.map((m) => [m.id, m.source])).toEqual([
-      [
-        'module|Sales',
-        { path: 'Sales/Orders/Deep/Order.cs', startLine: 2, endLine: 2 },
-      ],
+      ['module|Sales', { path: 'Technical/T.cs', startLine: 1, endLine: 1 }],
       [
         'module|Sales.Orders',
-        { path: 'Sales/Orders/Deep/Order.cs', startLine: 3, endLine: 3 },
+        { path: 'Technical/T.cs', startLine: 2, endLine: 2 },
       ],
       [
         'module|Sales.Orders.Deep',
@@ -1428,12 +1793,12 @@ describe('6. modules', () => {
     ]);
   });
 
-  it('R6.5 gives a module no description', () => {
+  it('R6.5 gives a module no definition', () => {
     const { model } = buildFrom([
       artifact('Sales').type('T:Sales.Order', { annotations: [aggregate()] }),
     ]);
     expect<unknown>(model.modules[0]).toMatchObject({
-      description: null,
+      definition: null,
     });
   });
 });
@@ -1540,8 +1905,7 @@ describe('7. resolving a type reference', () => {
       [],
     );
     expect<unknown>(messages(built, 'debug')).toEqual([
-      expect.stringContaining('key-value pairs'),
-      expect.stringContaining('P:Sales.Order.Tags'),
+      expect.stringMatching(/^P:Sales\.Order\.Tags: .*key-value pairs/),
     ]);
   });
 
@@ -1586,6 +1950,24 @@ describe('7. resolving a type reference', () => {
         named('T:System.IComparable`1', tparam('T:Sales.Order+Box`1')),
       ]),
     ).toBeUndefined();
+  });
+
+  it('R7.5 says why a type parameter resolved to nothing when its constraint can', () => {
+    const built = buildFrom([
+      artifact('Sales')
+        .type('T:Sales.Order', { annotations: [aggregate()] })
+        .type('T:Sales.Order+Box`1', {
+          typeParameters: [
+            typeParameter('T', 0, [
+              named(SYS.dictionary, prim('string'), prim('int')),
+            ]),
+          ],
+        })
+        .property('P:Sales.Order.Probe', tparam('T:Sales.Order+Box`1')),
+    ]);
+    expect<unknown>(messages(built, 'debug')).toEqual([
+      expect.stringMatching(/^P:Sales\.Order\.Probe: .*key-value pairs/),
+    ]);
   });
 
   it('R7.6 looks through an unmapped generic with exactly one resolving argument', () => {
@@ -1806,7 +2188,7 @@ describe('9. behaviors', () => {
           }),
       ],
       {},
-      JAVA_VOCABULARY,
+      'java',
     ).model;
     expect<unknown>(
       [...csharp.behaviors, ...java.behaviors].map((b) => [
@@ -1930,7 +2312,7 @@ describe('9. behaviors', () => {
     const { model } = buildFrom([
       sales()
         .method('M:Sales.Orders.Order#A()', {
-          annotations: [description('Short')],
+          annotations: [definition('Short')],
           documentation: 'Doc',
         })
         .method('M:Sales.Orders.Order#B()', { documentation: 'Doc' })
@@ -1942,7 +2324,7 @@ describe('9. behaviors', () => {
         })
         .method('M:Sales.Orders.Order#D()'),
     ]);
-    expect<unknown>(model.behaviors.map((b) => b.description)).toEqual([
+    expect<unknown>(model.behaviors.map((b) => b.definition)).toEqual([
       'Short',
       'Doc',
       'From the shorter overload',
@@ -2101,8 +2483,8 @@ describe('11. relations derived from invocations', () => {
     ]);
   });
 
-  it('R11.2 walks through methods that are no behavior, across artifacts and excluded types, to the behaviors they reach, and stops at stubs, constructors and cycles', () => {
-    const technical = artifact('Technical', { annotations: [exclude()] })
+  it('R11.2 walks through methods that are no behavior, across artifacts, to the behaviors they reach, and stops at stubs, constructors and cycles', () => {
+    const technical = artifact('Technical')
       .type('T:Technical.Guard', { modifiers: ['static'] })
       .method('M:Technical.Guard#NotNull(object)', { modifiers: ['static'] });
     const sales = artifact('Sales', { dependsOn: ['A:Technical'] })

@@ -8,6 +8,9 @@ describe('KindIcon', () => {
   it.each([
     ['building_block', 'repository', 'database'],
     ['building_block', 'query', 'circle-letter-q'],
+    ['building_block', 'gateway', 'world'],
+    ['building_block', 'provider', 'plug-connected'],
+    ['building_block', 'publisher', 'speakerphone'],
     ['building_block', 'in_adapter', 'login-2'],
     ['building_block', 'out_adapter', 'logout-2'],
     ['building_block', 'technical_service', 'tool'],

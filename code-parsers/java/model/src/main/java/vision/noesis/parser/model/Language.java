@@ -6,8 +6,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 public enum Language {
     CSHARP("csharp"),
     JAVA("java"),
-    TYPESCRIPT("typescript"),
-    PHP("php");
+    TYPESCRIPT("typescript");
 
     private final String id;
 

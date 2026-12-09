@@ -7,7 +7,7 @@ import {
 import {
   NamespaceConfig,
   NamespaceConfigSchema,
-} from '#backend/app/scanners/system-model-builders/namespace-config';
+} from '#backend/app/scanners/system-model-builder/shared/namespace-config';
 import type { NoesisDir } from '#backend/platform/files/noesis-dir';
 
 const SETTINGS_FILE = 'settings.json';

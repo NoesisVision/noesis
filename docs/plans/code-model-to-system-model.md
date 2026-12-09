@@ -11,6 +11,19 @@ TypeScript server, once for every language, and knows a language only through
 its **annotation vocabulary**: which annotation types mean what, which
 platform types are the model's primitives, which are collections.
 
+Between the two runs the **code normalizer**
+(`server/backend/src/app/scanners/code-normalizer/`). It writes into the code
+model, as `EXPOSES_STATE` edges, which state each type exposes by the idioms
+of its language (R5.1, R5.2, R5.7, R5.8), and, as the manifest's
+`platformTypes`, what each platform type is (R7.1 to R7.3). This stage
+therefore reads state and platform types the same way for every language.
+
+After it runs the **metadata reader**
+(`server/backend/src/app/scanners/metadata-reader/`). It reads the
+annotations by the vocabulary of the language (section 2) and writes what
+they say into each file as `metadata`: the roles of each node and its
+description. This stage reads the metadata, not the annotations.
+
 This document states the rules of the system model builder. Section 12 records the
 decisions taken on the first draft, section 13 the implementation. The old
 .NET scanner (`Noesis-old/Sources/Scanner/Scanner/Analysis/Domain`) is the
@@ -49,14 +62,13 @@ with an annotation goes through a role, so Java's
 | `behavior`      | The method is a behavior; `name` overrides its name                                      | `DomainBehavior`, `EntryPoint` (its `TriggeredBy` is not read: a behavior has no type)                                                                                                                                                                                                                                                                                                               |
 | `actor`         | Who drives the system: `name` becomes an `actors` element (R9.5)                         | `Actor`                                                                                                                                                                                                                                                                                                                                                                                              |
 | `description`   | The element's description, Markdown                                                      | `ShortDescription` (`markdownText`)                                                                                                                                                                                                                                                                                                                                                                  |
-| `exclude`       | The element is not in the system model (section 3)                                       | `ExcludeFromDocs`                                                                                                                                                                                                                                                                                                                                                                                    |
 | ignored         | Read for nothing in this iteration                                                       | `DomainModel`, `NotDomainModel`, `DomainModule`, `DddBoundedContext`, `SkipNamespaceInDomainModulesHierarchy` (section 12: no namespace-wide annotations yet), `DomainObject` alone, `CoreConcept`, `Exemplary`, `PublicContract`, `ExternalContract`, `Process`, everything under `People` except `Actor`, everything under `Technology`                                                            |
 
 An argument whose literal is `null` (an attribute's optional parameter left
 out, which Roslyn reports as `null`) counts as absent.
 
 The Java vocabulary (`vision.noesis.annotations`, in
-`java.vocabulary.ts`): `AggregateRoot` → aggregate, `DomainEntity` → entity,
+`metadata-reader/noesis-java-vocabulary.ts`): `AggregateRoot` → aggregate, `DomainEntity` → entity,
 `ValueObject` and `Identifier` → value_object, `DomainService`,
 `ApplicationService`, `Repository`, `Factory` as named,
 `ExternalIntegration` and `Adapter` → external_integration, the messages
@@ -64,8 +76,7 @@ The Java vocabulary (`vision.noesis.annotations`, in
 `QueryHandler` and `EventHandler` are plain `behavior` roles, which carry
 no argument. `Actor` is the `actor` role, its name the `value` argument,
 repeatable (two or more on one element come in its `Actor.Actors`
-container). No Java annotation has a description or exclude role yet, and
-`Module` is a
+container). No Java annotation has a description role yet, and `Module` is a
 package annotation (decision 13). Primitives are the eight keywords and the
 `java.lang` boxes, `String`, `BigDecimal`, `UUID` and the `java.time` types;
 collections are the `java.util` collection interfaces and classes and
@@ -90,18 +101,10 @@ attribute.
 
 ## 3. Scope: what is in the model
 
-- **R3.1 Excluded artifact.** An artifact whose `artifact.annotations` carry
-  an `exclude` role contributes no module, block or behavior
-  (`[assembly: ExcludeFromDocs]` on `TechnicalStuff`). Its nodes are still
-  read: a type reference into it, or a call into it, resolves as usual.
 - **R3.2 Excluded namespace.** A `namespacesToExclude` pattern of
-  `.noesis/settings.json` drops the namespace and everything in it. (An
-  `exclude` role with `ApplyOnNamespace = true` is read as a plain element
-  exclusion; the namespace-wide form is not supported yet, section 12.)
-- **R3.3 Excluded element.** A type, method, property or field with an
-  `exclude` role is not in the model. Exclusion is not inherited by derived
-  types or overriding members, and it hides nothing else: an excluded type's
-  methods still take part in the invocation walk (section 11).
+  `.noesis/settings.json` drops the namespace and everything in it. This is
+  the only exclusion: no annotation keeps an artifact or a declaration out
+  of the model.
 - **R3.4 Generated members** (`origin: generated`) are never behaviors or
   properties. A generated getter can still make the field it reads a
   property (R5.8).
@@ -147,8 +150,8 @@ A property is one `has_state` relation from the block: `name`, `to` the
 block or primitive its type resolves to, and `cardinality` (R5.4).
 
 - **R5.1 Candidates.** The property and field nodes the block `CONTAINS`
-  that are `public` (or, in Java, exposed by a getter, R5.8), not static,
-  not generated and not excluded. Not a candidate: an event (accessors
+  that are `public` (or, in Java, exposed by a getter, R5.8), not static
+  and not generated. Not a candidate: an event (accessors
   `add`/`remove`), an indexer (`parameters` not empty), an enum member, a
   constant (`constantValue` not null).
 - **R5.2 One name, one property.** A field and a property whose names match
@@ -182,7 +185,7 @@ block or primitive its type resolves to, and `cardinality` (R5.4).
   field's type, nullability aside, so `String getTotal()` exposes no
   `long total`; it may be declared or generated (Lombok's `@Value`,
   `@Data`, `@Getter`), and the field must otherwise be a candidate: an
-  instance field, no constant, not generated, not excluded. A getter that
+  instance field, no constant, not generated. A getter that
   makes its field a property is not a behavior (R9.1), unless a
   `behavior` role says it is. Getters are looked up on the type itself,
   not inherited, and only by these names; a C# getter method exposes
@@ -287,7 +290,7 @@ projects is one module.
 
 - **R9.1 Candidates.** The method nodes a block `CONTAINS` with
   `methodKind: method` (constructors, static initialisers, destructors and
-  operators are not behaviors), `public`, not generated, not excluded, not a
+  operators are not behaviors), `public`, not generated, not a
   record component's accessor (R5.7) or a getter that makes its field a
   property (R5.8), and not a technical member: `Equals`, `GetHashCode`,
   `GetType`, `ToString`, `Finalize`, `MemberwiseClone`, `Clone`,
@@ -373,8 +376,8 @@ The old scanner derived three relations between elements:
   the same way (the method's own, then those of the members it overrides or
   implements). When it has none, the invoked method is a step: its own
   `INVOKES` edges are followed, each method visited once per walk, until
-  methods with behaviors are reached. Steps may cross blocks and artifacts
-  and pass through excluded types; the walk stops at stubs, at constructors
+  methods with behaviors are reached. Steps may cross blocks and
+  artifacts; the walk stops at stubs, at constructors
   and at methods with no outgoing calls.
 - **R11.3 Shape.** One `behavior_invokes_behavior` relation from the
   behavior to each behavior its calls reach, never to itself, with
@@ -431,7 +434,7 @@ them.
 
 ## 13. Implementation
 
-**Where.** `server/backend/src/app/scanners/system-model-builders/`: the
+**Where.** `server/backend/src/app/scanners/system-model-builder/`: the
 system model builder, pure functions over the two contracts, in the app layer
 because they are domain logic every parser's code model goes through.
 

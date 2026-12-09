@@ -1,8 +1,3 @@
-// The C# parser end to end: the real `noesis-parse-csharp` (built from
-// code-parsers/dotnet) over the fixture solution under code-parsers/dotnet/test/fixtures,
-// then the system model builder. Needs the .NET SDK. Besides the model, the test measures
-// both stages against a budget, so a performance regression in either fails
-// here and the timings are printed for the record.
 import { beforeAll, describe, expect, it } from 'bun:test';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -10,12 +5,18 @@ import { join, resolve } from 'node:path';
 import { CSharpParser } from '#backend/adapters/out/scanners/code-parsers/csharp-parser';
 import { ScannerSettingsFileRepository } from '#backend/adapters/out/store/scanner-settings.repository';
 import { systemClock } from '#backend/app/clock';
+// The C# parser end to end: the real `noesis-parse-csharp` (built from
+// code-parsers/dotnet) over the fixture solution under code-parsers/dotnet/test/fixtures,
+// then the system model builder. Needs the .NET SDK. Besides the model, the test measures
+// both stages against a budget, so a performance regression in either fails
+// here and the timings are printed for the record.
+import { normalizeCode } from '#backend/app/scanners/code-normalizer/code-normalizer';
 import {
   CodeModelFile,
   ParseManifest,
 } from '#backend/app/scanners/code-parsers/code-model';
-import { buildSystemModel } from '#backend/app/scanners/system-model-builders/build-system-model';
-import { CSHARP_VOCABULARY } from '#backend/app/scanners/system-model-builders/csharp.vocabulary';
+import { readMetadata } from '#backend/app/scanners/metadata-reader/metadata-reader';
+import { SystemModelBuilder } from '#backend/app/scanners/system-model-builder/system-model-builder';
 import { SystemModel } from '#backend/app/system-model/system-model';
 import { NoesisDir } from '#backend/platform/files/noesis-dir';
 import {
@@ -146,12 +147,9 @@ describe('the fixture solution through the C# parser (e2e)', () => {
         await rm(outDir, { recursive: true, force: true });
       }
       const buildStart = performance.now();
-      const { model: built } = buildSystemModel({
-        manifest,
-        files,
-        vocabulary: CSHARP_VOCABULARY,
-        config,
-      });
+      const { model: built } = new SystemModelBuilder({
+        namespaces: config,
+      }).build(readMetadata(normalizeCode({ manifest, files })));
       const building = performance.now() - buildStart;
 
       // Both stages through the scanner, which leaves no tmp directory behind.
@@ -181,7 +179,7 @@ describe('the fixture solution through the C# parser (e2e)', () => {
         block('building_block|Projection.Blocks.AggregateBlock'),
       ).toMatchObject({
         type: 'aggregate',
-        description: 'An aggregate with a *short* description.',
+        definition: 'An aggregate with a *short* description.',
         source: { path: 'CSharpSyntax/Projection/Blocks/BlockKinds.cs' },
       });
       expect<unknown>(

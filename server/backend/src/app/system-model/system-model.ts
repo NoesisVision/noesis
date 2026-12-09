@@ -49,14 +49,19 @@ export type SourceLocation = z.infer<typeof SourceLocation>;
 
 /**
  * What every element of the model carries: its id, its name, an optional
- * description and where it was found. Each kind of element narrows the id
+ * definition and where it was found. Each kind of element narrows the id
  * and adds what is its own.
  */
 const ScannedElement = z.strictObject({
   id: z.string(),
   name: ElementName,
-  description: z.string().nullable().default(null),
+  definition: z.string().nullable().default(null),
   source: SourceLocation,
+});
+
+/** A rule and a scenario carry the Gherkin description under their keyword, no definition. */
+const ScannedGherkinElement = ScannedElement.omit({ definition: true }).extend({
+  description: z.string().nullable().default(null),
 });
 
 /**
@@ -95,7 +100,9 @@ export const BuildingBlockKind = z
     'application_service',
     'repository',
     'factory',
-    'external_integration',
+    'gateway',
+    'provider',
+    'publisher',
     'in_adapter',
     'out_adapter',
     'technical_service',
@@ -104,7 +111,7 @@ export const BuildingBlockKind = z
     'query',
   ])
   .describe(
-    "What a building block is. The domain's values: 'aggregate', 'entity', 'value_object', and the messages 'command', 'event', 'query'. The parts that do the work: 'domain_service', 'application_service', 'repository', 'factory', 'external_integration', 'in_adapter' (drives the system from outside), 'out_adapter' (the system drives something outside through it), 'technical_service'.",
+    "What a building block is. The domain's values: 'aggregate', 'entity', 'value_object', and the messages 'command', 'event', 'query'. The parts that do the work: 'domain_service', 'application_service', 'repository', 'factory', the outgoing ports 'gateway' (reaches a module or an external system), 'provider' (supplies data or capabilities to the domain) and 'publisher' (publishes events to other parts or external consumers), 'in_adapter' (drives the system from outside), 'out_adapter' (the system drives something outside through it), 'technical_service'.",
   );
 export type BuildingBlockKind = z.infer<typeof BuildingBlockKind>;
 
@@ -137,7 +144,7 @@ export const RuleKind = z
   );
 export type RuleKind = z.infer<typeof RuleKind>;
 
-export const ScannedRule = ScannedElement.extend({
+export const ScannedRule = ScannedGherkinElement.extend({
   id: RuleId,
   kind: RuleKind,
 }).describe(
@@ -164,7 +171,7 @@ export const ScenarioSteps = z
     'The steps in reading order; each kind may repeat or be left out, but there is at least one step. Consecutive steps of one kind read as "And".',
   );
 
-export const ScannedScenario = ScannedElement.extend({
+export const ScannedScenario = ScannedGherkinElement.extend({
   id: ScenarioId,
   steps: ScenarioSteps,
 }).describe(

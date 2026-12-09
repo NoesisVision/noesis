@@ -158,7 +158,7 @@ frontend's `features/design-docs/element-id.ts` follows (`kindOf`,
   (**copy**, HEAD versions, which already have the `46eb092f` fix and the
   start and end lines).
 
-### 4.4 Builder — `app/scanners/system-model-builders/` (merge)
+### 4.4 Builder — `app/scanners/system-model-builder/` (merge)
 
 The builder reads the code model the parsers already write; only how it
 projects that model changes.

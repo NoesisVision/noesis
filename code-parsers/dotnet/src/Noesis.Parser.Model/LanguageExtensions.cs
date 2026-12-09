@@ -7,7 +7,6 @@ public static class LanguageExtensions
         Language.CSharp => "csharp",
         Language.Java => "java",
         Language.TypeScript => "typescript",
-        Language.Php => "php",
         _ => throw new ArgumentOutOfRangeException(nameof(language), language, null),
     };
 }
