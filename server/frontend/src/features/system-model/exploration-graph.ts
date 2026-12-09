@@ -58,6 +58,11 @@ export interface ExplorationGraph {
    * them again beside its menu, and the room for that.
    */
   slotsHiddenOn?: ReadonlySet<string>;
+  /**
+   * The cards whose calls can be read as a sequence: each has the way to it
+   * beside its menu, and the room for that.
+   */
+  sequenced?: ReadonlySet<string>;
 }
 
 /**

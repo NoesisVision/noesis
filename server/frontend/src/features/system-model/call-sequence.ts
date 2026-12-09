@@ -147,6 +147,10 @@ export function entriesOf(index: CallIndex, ids: readonly string[]): string[] {
   return entries.length === 0 ? [...ids] : entries;
 }
 
+/** How many entry points the sequence of `start` — a behavior, or a block's behaviors — opens with. */
+export const entryCountOf = (index: CallIndex, start: string): number =>
+  entriesOf(index, behaviorsOf(index, start)).length;
+
 /** The calls `start` — a behavior, or a block's behaviors — takes part in, from each entry point that reaches it, onto lifelines of the kind asked. */
 export function callSequenceOf(
   index: CallIndex,

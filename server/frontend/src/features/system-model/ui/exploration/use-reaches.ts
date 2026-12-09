@@ -18,14 +18,12 @@ import type { CanvasPoint } from './place-locally.ts';
 
 type Reading = Pick<
   ReturnType<typeof useCardActions>,
-  'drawn' | 'neighbours' | 'elements' | 'slotGroups' | 'calls' | 'onSequence'
+  'drawn' | 'neighbours' | 'elements' | 'slotGroups' | 'calls'
 >;
 
-/** Whether the card's calls can be read as a sequence: dev tools allow it, and it — or, a block, one of its behaviors — makes or takes one. */
-export const hasSequence = (
-  id: string,
-  { calls, onSequence }: Pick<Reading, 'calls' | 'onSequence'>,
-) => onSequence !== null && hasCalls(calls, id);
+/** Whether the card's calls can be read as a sequence: it — or, a block, one of its behaviors — makes or takes one. */
+export const hasSequence = (id: string, { calls }: Pick<Reading, 'calls'>) =>
+  hasCalls(calls, id);
 
 /** What one card still reaches: by each way it does, and by each chain followed. */
 interface Reaching {

@@ -213,7 +213,7 @@ export function NodeMenuDropdown({
           })}
         </>
       )}
-      {/* Its calls, read as a sequence: dev tools only, for now. */}
+      {/* Its calls, read as a sequence. */}
       {sequence !== null && (
         <>
           <Menu.Divider />

@@ -37,12 +37,6 @@ const featuresSchema = z.object({
     .describe(
       'On the system model exploration, the diagram and each frame are set out by kind alone: modules, domain services, application services, factories, the rest, value objects last. Off, they are reordered by their relations, so the edges cross each other and run through cards as little as can be found.',
     ),
-  sequenceFromCard: z
-    .boolean()
-    .default(false)
-    .describe(
-      'On the system model exploration, the menu of a behavior, or of a block with behaviors that call or are called, offers Show sequence…: a sequence diagram of every run of calls it takes part in, from each entry point that reaches it to where the calls end, each call to it in blue. It opens folded round the behavior; a badge shows what a fold leaves out, Show all shows everything. Off, the menu has no such item.',
-    ),
 });
 
 type Features = z.infer<typeof featuresSchema>;
@@ -68,7 +62,6 @@ const INIT_VALUE: DevToolsContextProps = {
     outlineDragForBigGroups: false,
     animateEdgesWhileDragging: true,
     placeByKinds: false,
-    sequenceFromCard: false,
   },
   setFeatures: noop,
 };

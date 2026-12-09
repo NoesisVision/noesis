@@ -322,66 +322,75 @@
 }
 
 /*
- * A card that stands without what holds it has the way to that beside its
- * menu and cross (node-controls.tsx): its name keeps clear of the third
- * button too, in the room the layout left it (BUTTON_ROOM).
+ * The buttons a card may carry besides its menu and cross — the way to show
+ * again the slots hidden on it, the way to the sequence of its calls, the
+ * way to what holds it (node-controls.tsx) — each one more: its name keeps
+ * clear of them, in the room the layout left it (BUTTON_ROOM, 24px each).
  */
-.exploration .holder:has([data-part='parent']) .card {
+.exploration .holder:has([data-extra='1']) .card {
   padding-right: 86px;
 }
 
-.exploration .holder:has([data-part='parent']) .card[data-kind='behavior'] {
-  padding-right: 96px;
-}
-
-.exploration .container:has(> .corner [data-part='parent']) .containerLabel {
-  max-width: calc(100% - 100px);
-}
-
-.exploration:not([data-detail])
-  .container[data-kind='module']:has(> .corner [data-part='parent'])
-  .containerLabel {
-  max-width: calc((100% - 100px) / var(--label-scale));
-}
-
-/*
- * So too, a card with slots hidden on it beside the way to show them again
- * — and beside both that and the way to its parent, one button further.
- */
-.exploration .holder:has([data-part='slots-hidden']) .card {
-  padding-right: 86px;
-}
-
-.exploration
-  .holder:has([data-part='slots-hidden'])
-  .card[data-kind='behavior'] {
-  padding-right: 96px;
-}
-
-.exploration
-  .container:has(> .corner [data-part='slots-hidden'])
-  .containerLabel {
-  max-width: calc(100% - 100px);
-}
-
-.exploration
-  .holder:has([data-part='parent']):has([data-part='slots-hidden'])
-  .card {
+.exploration .holder:has([data-extra='2']) .card {
   padding-right: 110px;
 }
 
-.exploration
-  .holder:has([data-part='parent']):has([data-part='slots-hidden'])
-  .card[data-kind='behavior'] {
+.exploration .holder:has([data-extra='3']) .card {
+  padding-right: 134px;
+}
+
+.exploration .holder:has([data-extra='1']) .card[data-kind='behavior'] {
+  padding-right: 96px;
+}
+
+.exploration .holder:has([data-extra='2']) .card[data-kind='behavior'] {
   padding-right: 120px;
 }
 
-.exploration
-  .container:has(> .corner [data-part='parent']):has(
-    > .corner [data-part='slots-hidden']
-  )
-  .containerLabel {
+.exploration .holder:has([data-extra='3']) .card[data-kind='behavior'] {
+  padding-right: 144px;
+}
+
+.exploration .container:has(> .corner[data-extra='1']) .containerLabel {
+  max-width: calc(100% - 100px);
+}
+
+.exploration .container:has(> .corner[data-extra='2']) .containerLabel {
   max-width: calc(100% - 124px);
+}
+
+.exploration .container:has(> .corner[data-extra='3']) .containerLabel {
+  max-width: calc(100% - 148px);
+}
+
+.exploration:not([data-detail])
+  .container[data-kind='module']:has(> .corner[data-extra])
+  .containerLabel {
+  max-width: calc(
+    (100% - 100px - 24px * (var(--extra, 1) - 1)) / var(--label-scale)
+  );
+}
+
+.exploration:not([data-detail])
+  .container[data-kind='module']:has(> .corner[data-extra='2']) {
+  --extra: 2;
+}
+
+.exploration:not([data-detail])
+  .container[data-kind='module']:has(> .corner[data-extra='3']) {
+  --extra: 3;
+}
+
+/* The way to the sequence of a selected card's calls, in the accent with the rest of it. */
+.exploration .holder[data-standing='selected'] [data-part='sequence'],
+.exploration
+  .container[data-state='selected']
+  > .corner
+  [data-part='sequence'] {
+  color: light-dark(
+    var(--mantine-color-brand-6),
+    var(--noesis-diagram-selection)
+  );
 }
 
 /*

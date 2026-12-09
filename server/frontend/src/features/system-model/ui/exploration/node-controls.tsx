@@ -1,9 +1,10 @@
-import { IconEyeOff, IconPlus, IconX } from '@tabler/icons-react';
-import { useState } from 'react';
+import { IconEyeOff, IconPlus, IconTimeline, IconX } from '@tabler/icons-react';
+import { useMemo, useState } from 'react';
 import { ActionIcon } from '#/shared/design-system/action-icon.tsx';
 import { Menu } from '#/shared/design-system/menu.tsx';
 import { UnstyledButton } from '#/shared/design-system/unstyled-button.tsx';
 import { IconParentFrame } from '#/shared/ui/icons/icons.ts';
+import { entryCountOf } from '../../call-sequence.ts';
 import { type DrawnElement } from '../../system-model-exploration.ts';
 import { useCardActions } from './exploration-reading.ts';
 import { keepInMenu, NodeMenuButton, ReachItems } from './reach-menu.tsx';
@@ -15,7 +16,12 @@ import {
 } from './reach-words.ts';
 import { useThemedSurface } from './themes/diagram-theme-context.ts';
 import { useLazyOpening } from './use-lazy-opening.ts';
-import { useAdd, useMissing, useMissingParent } from './use-reaches.ts';
+import {
+  hasSequence,
+  useAdd,
+  useMissing,
+  useMissingParent,
+} from './use-reaches.ts';
 import classes from './exploration.module.css';
 
 /*
@@ -85,7 +91,8 @@ export function Contains({
 
 /*
  * In the top right corner: the way to show again the slots hidden on the
- * card, while any are; its own menu; then the way to its parent while that
+ * card, while any are; the way to the sequence of its calls, while it has
+ * any; its own menu; then the way to its parent while that
  * is not on the diagram; apart from them the way off the diagram, its
  * cross. A frame's cross takes it with everything inside: what
  * holds something never leaves without it.
@@ -99,12 +106,27 @@ export function Remove({
   name: string;
   holds: boolean;
 }) {
-  const { onShow, slotsHidden, onToggleSlots } = useCardActions();
+  const { onShow, slotsHidden, onToggleSlots, calls, onSequence } =
+    useCardActions();
   const parent = useMissingParent(id);
   const showParent = useAdd(id, 'isPartOf');
   const hid = SLOT_GROUPS.filter((group) => slotsHidden[group].has(id));
+  const sequenced = hasSequence(id, { calls });
+  const entries = useMemo(
+    () => (sequenced ? entryCountOf(calls, id) : 0),
+    [sequenced, calls, id],
+  );
+  const entryWords = `${entries} entry point${entries === 1 ? '' : 's'}`;
   return (
-    <div className={`nodrag nopan ${classes.corner}`}>
+    <div
+      className={`nodrag nopan ${classes.corner}`}
+      // How many buttons it holds besides its menu and cross, for the room
+      // the card leaves its name (exploration.module.css).
+      data-extra={
+        [hid.length > 0, sequenced, parent !== null].filter(Boolean).length ||
+        undefined
+      }
+    >
       {/* Apart from the ways off, so a click meant for it never takes one. */}
       <div className={classes.strip}>
         {hid.length > 0 && (
@@ -121,6 +143,19 @@ export function Remove({
             }}
           >
             <IconEyeOff size={14} stroke={1.8} aria-hidden />
+          </ActionIcon>
+        )}
+        {sequenced && (
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size="sm"
+            data-part="sequence"
+            aria-label={`Show the sequence of ${name}'s calls, from ${entryWords}`}
+            data-tip={`Show sequence · ${entryWords}`}
+            onClick={() => onSequence(id)}
+          >
+            <IconTimeline size={14} stroke={1.8} aria-hidden />
           </ActionIcon>
         )}
         <NodeMenuButton id={id} name={name} holds={holds} />

@@ -212,12 +212,10 @@ describe('the whole run of calls a behavior takes part in', () => {
     expect(cut).toBeTrue();
   });
 
-  it('is offered only with dev tools on, on a card that has calls, a block for its behaviors', () => {
-    const onSequence = () => {};
-    expect(hasSequence(save.id, { calls, onSequence })).toBeTrue();
-    expect(hasSequence(order.id, { calls, onSequence })).toBeTrue();
-    expect(hasSequence('module|orders', { calls, onSequence })).toBeFalse();
-    expect(hasSequence(save.id, { calls, onSequence: null })).toBeFalse();
+  it('is offered on a card that has calls, a block for its behaviors', () => {
+    expect(hasSequence(save.id, { calls })).toBeTrue();
+    expect(hasSequence(order.id, { calls })).toBeTrue();
+    expect(hasSequence('module|orders', { calls })).toBeFalse();
   });
 });
 

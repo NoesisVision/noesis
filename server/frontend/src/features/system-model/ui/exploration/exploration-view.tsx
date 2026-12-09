@@ -49,7 +49,7 @@ import { useEvenCtrlZoom } from '#/shared/ui/diagram-canvas/use-even-ctrl-zoom.t
 import { ZoomControls } from '#/shared/ui/zoom-controls.tsx';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import type { SystemModel } from '#backend/app/system-model/system-model.ts';
-import { callIndexOf } from '../../call-sequence.ts';
+import { callIndexOf, hasCalls } from '../../call-sequence.ts';
 import {
   choiceWithin,
   detailAt,
@@ -216,7 +216,7 @@ export function ExplorationView({
   design,
 }: ExplorationViewProps) {
   const {
-    features: { animateEdgesWhileDragging, sequenceFromCard },
+    features: { animateEdgesWhileDragging },
   } = useDevToolsContext();
   const exploration = useMemo(() => explorationOf(model), [model]);
   // The card whose calls are read as a sequence, over the canvas.
@@ -281,10 +281,22 @@ export function ExplorationView({
   const [slotsHidden, setSlotsHidden] = useState<SlotsHidden>(
     () => opening?.slotsHidden ?? NO_SLOTS_HIDDEN,
   );
-  const graph = useMemo(
-    () => graphOf(exploration, { hidden, relations, picks, slotsHidden }),
-    [exploration, hidden, relations, picks, slotsHidden],
-  );
+  const graph = useMemo(() => {
+    const drawing = graphOf(exploration, {
+      hidden,
+      relations,
+      picks,
+      slotsHidden,
+    });
+    return {
+      ...drawing,
+      sequenced: new Set(
+        drawing.elements
+          .filter(({ id }) => hasCalls(calls, id))
+          .map(({ id }) => id),
+      ),
+    };
+  }, [exploration, hidden, relations, picks, slotsHidden, calls]);
   const slotGroups = useMemo(
     () => slotGroupsOf(exploration, graph.elements, relations),
     [exploration, graph, relations],
@@ -825,11 +837,10 @@ export function ExplorationView({
         });
       },
       calls,
-      onSequence: sequenceFromCard ? setSequenceFrom : null,
+      onSequence: setSequenceFrom,
     }),
     [
       calls,
-      sequenceFromCard,
       graph.badges,
       design?.changes,
       graph.noOutput,

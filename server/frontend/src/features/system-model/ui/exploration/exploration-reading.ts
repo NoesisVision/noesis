@@ -108,8 +108,8 @@ export interface ExplorationReading {
   onToggleSlots: (id: string, group: SlotGroup) => void;
   /** The model's calls, each way, in the order of the calls. */
   calls: CallIndex;
-  /** Opens the sequence of a card's calls; null while dev tools leave it off. */
-  onSequence: ((id: string) => void) | null;
+  /** Opens the sequence of a card's calls. */
+  onSequence: (id: string) => void;
 }
 
 export const ExplorationReadingContext = createContext<ExplorationReading>({
@@ -132,7 +132,7 @@ export const ExplorationReadingContext = createContext<ExplorationReading>({
   slotsHidden: { state: new Set(), signature: new Set() },
   onToggleSlots: () => {},
   calls: { invokes: new Map(), invokedBy: new Map(), held: new Map() },
-  onSequence: null,
+  onSequence: () => {},
 });
 
 /** What a card may put on the diagram beside it, or take off it. */
