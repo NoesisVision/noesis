@@ -1,8 +1,7 @@
 using MyCompany.ECommerce.Sales.Orders;
-using MyCompany.ECommerce.Sales.WholesaleOrdering;
 using NoesisVision.Annotations.Logical;
 
-namespace MyCompany.ECommerce.Sales.Adapters.WholesaleOrdering;
+namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 
 [OutAdapter]
 [ConnectsTo("SalesDB")]

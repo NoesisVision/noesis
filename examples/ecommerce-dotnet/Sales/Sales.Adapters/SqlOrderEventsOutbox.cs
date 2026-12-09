@@ -1,6 +1,6 @@
 using NoesisVision.Annotations.Logical;
 
-namespace MyCompany.ECommerce.Sales.Adapters;
+namespace MyCompany.ECommerce.Sales;
 
 [OutAdapter]
 [ConnectsTo("SalesDB")]

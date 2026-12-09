@@ -1,9 +1,8 @@
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
-using MyCompany.ECommerce.Sales.Integrations.RiskManagement;
 using NoesisVision.Annotations.Logical;
 
-namespace MyCompany.ECommerce.Sales.Adapters.Integrations.RiskManagement;
+namespace MyCompany.ECommerce.Sales.Integrations.RiskManagement;
 
 [OutAdapter]
 [ConnectsTo("Risk Management")]

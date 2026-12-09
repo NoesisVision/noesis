@@ -1,8 +1,7 @@
-using MyCompany.ECommerce.Sales.Integrations.ProductsDelivery;
 using MyCompany.ECommerce.Sales.Orders;
 using NoesisVision.Annotations.Logical;
 
-namespace MyCompany.ECommerce.Sales.Adapters.Integrations.ProductsDelivery;
+namespace MyCompany.ECommerce.Sales.Integrations.ProductsDelivery;
 
 [OutAdapter]
 [ConnectsTo("Products Delivery")]

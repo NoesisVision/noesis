@@ -1,7 +1,6 @@
-using MyCompany.ECommerce.Sales.Time;
 using NoesisVision.Annotations.Logical;
 
-namespace MyCompany.ECommerce.Sales.Adapters.Time;
+namespace MyCompany.ECommerce.Sales.Time;
 
 [OutAdapter]
 public class SystemClock : Clock

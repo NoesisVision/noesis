@@ -4,7 +4,7 @@ using MyCompany.ECommerce.Sales.Pricing.Discounts;
 using MyCompany.ECommerce.Sales.Products;
 using NoesisVision.Annotations.Logical;
 
-namespace MyCompany.ECommerce.Sales.Adapters.Pricing;
+namespace MyCompany.ECommerce.Sales.Pricing;
 
 [OutAdapter]
 [ConnectsTo("SalesDB")]

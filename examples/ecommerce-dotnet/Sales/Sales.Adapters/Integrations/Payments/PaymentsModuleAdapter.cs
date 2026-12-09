@@ -1,9 +1,8 @@
 using MyCompany.ECommerce.Sales.Commons;
-using MyCompany.ECommerce.Sales.Integrations.Payments;
 using MyCompany.ECommerce.Sales.Orders;
 using NoesisVision.Annotations.Logical;
 
-namespace MyCompany.ECommerce.Sales.Adapters.Integrations.Payments;
+namespace MyCompany.ECommerce.Sales.Integrations.Payments;
 
 [OutAdapter]
 [ConnectsTo("Payments")]
