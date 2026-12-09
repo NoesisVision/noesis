@@ -5,7 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="NoesisVision.Annotations" Version="0.2.0" />
+    <PackageReference Include="NoesisVision.Annotations" Version="0.2.1" />
     <PackageReference Include="TaskTupleAwaiter" Version="2.1.0" />
   </ItemGroup>
 
