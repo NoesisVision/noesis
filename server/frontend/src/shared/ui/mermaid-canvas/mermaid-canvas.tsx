@@ -486,10 +486,10 @@ export function MermaidCanvas({
     INLINE.max,
     Math.max(INLINE.min, layout.height * scale + top + ROOM.bottom),
   );
-  // Fitted again as the column it sits in changes width. Full screen it is
-  // fitted as it opens and as the window changes, and — where it eases —
-  // as it is drawn anew (below).
-  const refitAt = fullScreen ? 0 : inlineHeight;
+  // Fitted again as the column it sits in changes width, and as the drawing
+  // changes height. Where it eases full screen, a new drawing is fitted
+  // below, as it moves to it: not here as well.
+  const refitAt = fullScreen && eases ? 0 : inlineHeight;
   // Drawn anew where it eases — a fold opened or shut, all of it shown,
   // another entry point picked — the view moves with the drawing to show
   // the whole of the new one, centred, as large as it fits and never past
