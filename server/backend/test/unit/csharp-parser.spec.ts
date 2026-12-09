@@ -251,21 +251,9 @@ describe('Scanning through the C# parser', () => {
         endLine: 25,
       },
     });
-    // An actor annotation names an actor element where it is first seen, and
-    // no relation joins it to the behavior. An annotated private method is a
-    // behavior with nothing on it to say so; an explicit interface
-    // implementation and a member inherited from a non-block base give the
-    // block no behavior of their own.
-    expect<unknown>(model.actors).toEqual([
-      {
-        id: 'actor|Customer',
-        name: 'Customer',
-        description: null,
-        source: expect.objectContaining({
-          path: `${SOURCES}/Behaviors/BehaviorForms.cs`,
-        }),
-      },
-    ]);
+    // An annotated private method is a behavior with nothing on it to say so;
+    // an explicit interface implementation and a member inherited from a
+    // non-block base give the block no behavior of their own.
     expect<unknown>(model.manualProcesses).toEqual([]);
     expect<unknown>(ids(model.behaviors)).toContain(
       invocation('CallChains.Private behavior'),

@@ -40,7 +40,6 @@ const ROLES = new Map<string, AnnotationRole>([
   ),
   [`${DOMAIN}.DomainBehaviorAttribute`, { role: 'behavior' }],
   [`${DOMAIN}.EntryPointAttribute`, { role: 'behavior' }],
-  [`${ANNOTATIONS}.People.ActorAttribute`, { role: 'actor' }],
   [`${ANNOTATIONS}.ShortDescriptionAttribute`, { role: 'description' }],
   [`${ANNOTATIONS}.ExcludeFromDocsAttribute`, { role: 'exclude' }],
 ]);
@@ -135,7 +134,7 @@ const TECHNICAL_MEMBERS = new Set([
 export const CSHARP_VOCABULARY: AnnotationVocabulary = {
   language: 'csharp',
   roles: ROLES,
-  arguments: { name: 'name', description: 'markdownText', actor: 'name' },
+  arguments: { name: 'name', description: 'markdownText' },
   primitives: PRIMITIVES,
   collections: COLLECTIONS,
   dictionaries: DICTIONARIES,

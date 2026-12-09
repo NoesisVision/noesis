@@ -150,7 +150,6 @@ const entryPoint = (
     name,
     ...(triggeredBy === null ? {} : { TriggeredBy: { enum: triggeredBy } }),
   });
-const actor = (name: string) => attr('People.ActorAttribute', { name });
 const description = (markdownText: string) =>
   attr('ShortDescriptionAttribute', { markdownText });
 const exclude = () => attr('ExcludeFromDocsAttribute');
@@ -160,18 +159,6 @@ const domainModel = () => attr('Domain.DomainModelAttribute');
 const javaAnnotation = (short: string): Annotation => ({
   type: named(`T:vision.noesis.annotations.${short}`),
   arguments: [],
-});
-
-/** Java's `@Actor("<name>")`: one string argument, named `value`. */
-const javaActor = (name: string): Annotation => ({
-  type: named('T:vision.noesis.annotations.Actor'),
-  arguments: [
-    {
-      name: 'value',
-      positional: true,
-      value: { kind: 'literal', text: JSON.stringify(name) },
-    },
-  ],
 });
 
 /* ----------------------------------------------------------- builder */
@@ -1854,115 +1841,6 @@ describe('9. behaviors', () => {
     ]);
   });
 
-  it('R9.5 makes an actor of each name on the method, the members it implements and its type, once, where it is first named, and nothing on the behavior', () => {
-    const { model } = buildFrom([
-      artifact('Sales')
-        .type('T:Sales.IOrder', {
-          kind: 'interface',
-          annotations: [repository()],
-        })
-        .method('M:Sales.IOrder#Place()', { annotations: [actor('Sales rep')] })
-        .type('T:Sales.Order', {
-          annotations: [aggregate(), actor('Customer')],
-        })
-        .method('M:Sales.Order#Place()', {
-          annotations: [actor('Customer'), actor('Admin')],
-          implementsMember: ['M:Sales.IOrder#Place()'],
-        })
-        .method('M:Sales.Order#Cancel()'),
-    ]);
-    // Behaviors are taken in id order: `IOrder.Place` names the sales rep,
-    // `Order.Cancel` the customer through its type, `Order.Place` the admin.
-    const sourceOf = (id: string) =>
-      [...model.behaviors, ...model.buildingBlocks].find((e) => e.id === id)
-        ?.source;
-    expect<unknown>(model.actors).toEqual([
-      {
-        id: 'actor|Admin',
-        name: 'Admin',
-        description: null,
-        source: sourceOf('behavior|Sales.Order.Place'),
-      },
-      {
-        id: 'actor|Customer',
-        name: 'Customer',
-        description: null,
-        source: sourceOf('building_block|Sales.Order'),
-      },
-      {
-        id: 'actor|Sales rep',
-        name: 'Sales rep',
-        description: null,
-        source: sourceOf('behavior|Sales.IOrder.Place'),
-      },
-    ]);
-    expect<unknown>(model.behaviors.every((b) => !('visibility' in b))).toBe(
-      true,
-    );
-    expect<unknown>(model.relations.map((r) => r.kind)).not.toContain(
-      'performs',
-    );
-    expect<unknown>(model.manualProcesses).toEqual([]);
-  });
-
-  it("R9.5 reads Java's @Actor by its value, repeated ones through their Actor.Actors container", () => {
-    const { model } = buildFrom(
-      [
-        artifact('shop')
-          .type('T:shop.Order', {
-            annotations: [javaAnnotation('AggregateRoot'), javaActor('Clerk')],
-          })
-          .method('M:shop.Order#place()', {
-            annotations: [
-              {
-                type: named('T:vision.noesis.annotations.Actor+Actors'),
-                arguments: [
-                  {
-                    name: 'value',
-                    positional: true,
-                    value: {
-                      kind: 'array',
-                      items: [
-                        {
-                          kind: 'annotation',
-                          annotation: javaActor('Customer'),
-                        },
-                        {
-                          kind: 'annotation',
-                          annotation: javaActor('Sales rep'),
-                        },
-                      ],
-                    },
-                  },
-                ],
-              },
-            ],
-          }),
-      ],
-      {},
-      JAVA_VOCABULARY,
-    );
-    expect<unknown>(model.actors.map((a) => a.id)).toEqual([
-      'actor|Clerk',
-      'actor|Customer',
-      'actor|Sales rep',
-    ]);
-  });
-
-  it('R9.5 drops an actor whose name is no element name, with a diagnostic', () => {
-    const { model, diagnostics } = buildFrom([
-      artifact('Sales')
-        .type('T:Sales.Order', { annotations: [aggregate()] })
-        .method('M:Sales.Order#Place()', {
-          annotations: [actor('Sales.rep'), actor('Customer')],
-        }),
-    ]);
-    expect<unknown>(model.actors.map((a) => a.name)).toEqual(['Customer']);
-    expect<unknown>(diagnostics.map((d) => d.message)).toContainEqual(
-      expect.stringContaining('the actor name "Sales.rep" is no element name'),
-    );
-  });
-
   it("R9.6 gives each parameter a has_input at its position in the signature, counting from 1; 0..1 for a default or a nullable type, a collection '*' even with a default; what has no word is left out, its position with it", () => {
     const built = buildFrom([
       sales()
@@ -2128,12 +2006,12 @@ describe('9. behaviors', () => {
 /* ====================================================== 10 determinism */
 
 describe('10. order and determinism', () => {
-  it('R10.1 sorts modules, blocks, behaviors and actors by id, and the relations by kind, holder, position, target, name and order, and gives one output for one input', () => {
+  it('R10.1 sorts modules, blocks and behaviors by id, and the relations by kind, holder, position, target, name and order, and gives one output for one input', () => {
     const build = () => [
       artifact('Sales')
         .type('T:Sales.Zed', { annotations: [valueObject()] })
         .type('T:Sales.Alpha', {
-          annotations: [aggregate(), actor('Zoe'), actor('Adam')],
+          annotations: [aggregate()],
         })
         .method('M:Sales.Alpha#Zip()', {
           invokes: ['M:Sales.Zed#Make()', 'M:Sales.Alpha#Act()'],
@@ -2152,10 +2030,6 @@ describe('10. order and determinism', () => {
       'behavior|Sales.Alpha.Act',
       'behavior|Sales.Alpha.Zip',
       'behavior|Sales.Zed.Make',
-    ]);
-    expect<unknown>(first.model.actors.map((a) => a.id)).toEqual([
-      'actor|Adam',
-      'actor|Zoe',
     ]);
     expect<unknown>(first.model.relations).toEqual(
       [...first.model.relations].sort(byRelation),
