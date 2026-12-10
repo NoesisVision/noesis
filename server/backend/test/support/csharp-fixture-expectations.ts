@@ -364,6 +364,40 @@ export const UNIONS = {
   },
 } as const;
 
+const kind = (name: string): string =>
+  `building_block|Projection.Blocks.${name}`;
+
+/**
+ * The `[Dto]` types under CSharpSyntax/Projection/Blocks and the behavior
+ * under Projection/Behaviors that takes and returns one: a class, a record
+ * struct and an interface are `dto` blocks with the state they declare, and a
+ * dto is data, so a message holds it as state and a behavior has it as input
+ * and output.
+ */
+export const DTOS = {
+  blocks: [
+    [kind('DtoBlock'), 'dto'],
+    [kind('DtoInterfaceBlock'), 'dto'],
+    [kind('DtoRecordStructBlock'), 'dto'],
+  ],
+  state: {
+    [kind('DtoBlock')]: [
+      ['Id', kind('ValueObjectBlock'), '1'],
+      ['Note', 'primitive|string', '0..1'],
+    ],
+    [kind('DtoInterfaceBlock')]: [['Value', 'primitive|integer', '1']],
+    [kind('DtoRecordStructBlock')]: [['Value', 'primitive|integer', '1']],
+    [kind('CommandWithDtoState')]: [
+      ['Dto', kind('DtoBlock'), '1'],
+      ['OptionalDto', kind('DtoInterfaceBlock'), '0..1'],
+      ['ManyDtos', kind('DtoRecordStructBlock'), '*'],
+    ],
+  },
+  behavior: 'behavior|Projection.Behaviors.BehaviorForms.DtoInputAndOutput',
+  input: [['dto', kind('DtoBlock'), '1']],
+  output: [[kind('DtoBlock'), '1']],
+} as const;
+
 /*
  * The fixture cases of the builder rules of tasks S2 to S7 ("Target rules"
  * in docs/arch/system-model-coverage-ecommerce-dotnet.md), as data: what the

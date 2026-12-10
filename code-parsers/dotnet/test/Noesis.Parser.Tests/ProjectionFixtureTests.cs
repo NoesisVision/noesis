@@ -21,6 +21,13 @@ public class ProjectionFixtureTests(ParsedFixture parsed)
         Assert.Empty(AnnotationsOf("M:" + Block + "#KeptBehavior()"));
     }
 
+    [Theory]
+    [InlineData("DtoBlock")]
+    [InlineData("DtoRecordStructBlock")]
+    [InlineData("DtoInterfaceBlock")]
+    public void TheDtoAnnotationStaysOnAClassAStructAndAnInterface(string type) =>
+        Assert.Equal([Annotations + "Logical.DtoAttribute"], AnnotationsOf("T:" + Projection + "Blocks." + type));
+
     [Fact]
     public void ApplyOnNamespaceIsANamedArgumentOfANamespaceExclusion() =>
         AssertApplyOnNamespace(ExcludeFromScanOf(parsed.Main.Type(Projection + "Exclusions.ExcludedByNamespace.ExcludesItsNamespace").Annotations));

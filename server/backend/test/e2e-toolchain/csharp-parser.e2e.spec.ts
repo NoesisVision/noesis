@@ -23,6 +23,7 @@ import { NoesisDir } from '#backend/platform/files/noesis-dir';
 import {
   COLLABORATORS_OF,
   DELEGATES,
+  DTOS,
   EXCLUSIONS,
   INVOKES,
   LAYERS,
@@ -41,9 +42,11 @@ import {
   collaboratorsOf,
   copiedStateOf,
   extendsOf,
+  inputOf,
   invokedTargetsOf,
   layersHolding,
   modulesOfUnit,
+  outputOf,
   stateOf,
 } from '../support/relations';
 import { scannerOver } from '../support/test-scanner';
@@ -207,13 +210,23 @@ describe('the fixture solution through the C# parser (e2e)', () => {
         definition: 'An aggregate with a *short* description.',
         source: { path: 'CSharpSyntax/Projection/Blocks/BlockKinds.cs' },
       });
-      // Annotations 0.2.2 allows a value object and an event on an interface.
+      // The annotations package allows a value object and an event on an
+      // interface since 0.2.2, and has the dto since 0.2.3.
       expect<unknown>(
         block('building_block|Projection.Blocks.ValueObjectInterfaceBlock'),
       ).toMatchObject({ type: 'value_object' });
       expect<unknown>(
         block('building_block|Projection.Blocks.EventInterfaceBlock'),
       ).toMatchObject({ type: 'event' });
+      expect<unknown>(
+        blocksUnder(model, 'Projection.Blocks').filter(
+          ([, type]) => type === 'dto',
+        ),
+      ).toEqual(DTOS.blocks);
+      for (const [id, expected] of Object.entries(DTOS.state))
+        expect<unknown>(stateOf(model, id)).toEqual(expected);
+      expect<unknown>(inputOf(model, DTOS.behavior)).toEqual(DTOS.input);
+      expect<unknown>(outputOf(model, DTOS.behavior)).toEqual(DTOS.output);
       expect<unknown>(
         extendsOf(
           model,

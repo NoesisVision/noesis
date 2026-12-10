@@ -88,6 +88,21 @@ public record QueryBlock(int Page);
 [Event]
 public record EventBlock(ValueObjectBlock Id);
 
+[Dto]
+public class DtoBlock
+{
+    public ValueObjectBlock Id { get; set; } = new(Guid.Empty);
+
+    public string? Note { get; set; }
+}
+
+[Dto]
+public readonly record struct DtoRecordStructBlock(int Value);
+
+/// <summary>A dto is data like a value object: a message holds it as state.</summary>
+[Command]
+public record CommandWithDtoState(DtoBlock Dto, IReadOnlyList<DtoRecordStructBlock> ManyDtos, DtoInterfaceBlock? OptionalDto);
+
 [IsNotSourceOfTruth]
 public record ReadModelBlock(ValueObjectBlock Id, string Name);
 
@@ -125,7 +140,7 @@ public class ImplementsBlocksAndOthers : AbstractBlock, ExternalIntegrationBlock
 /// <summary>Not annotated: no block, so members typed with it have no word.</summary>
 public interface UnannotatedInterface;
 
-/// <summary>An interface can be a value object and an event.</summary>
+/// <summary>An interface can be a value object, an event and a dto.</summary>
 [ValueObject]
 public interface ValueObjectInterfaceBlock
 {
@@ -136,4 +151,10 @@ public interface ValueObjectInterfaceBlock
 public interface EventInterfaceBlock
 {
     ValueObjectBlock Id { get; }
+}
+
+[Dto]
+public interface DtoInterfaceBlock
+{
+    int Value { get; }
 }

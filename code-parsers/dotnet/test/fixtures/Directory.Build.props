@@ -16,7 +16,7 @@
 
   <ItemGroup>
     <!-- The annotations the server's projection reads: on the types under CSharpSyntax/Projection and in the other projects, and on the assemblies. -->
-    <PackageReference Include="NoesisVision.Annotations" Version="0.2.2" />
+    <PackageReference Include="NoesisVision.Annotations" Version="0.2.3" />
   </ItemGroup>
 
 </Project>

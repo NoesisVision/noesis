@@ -33,6 +33,8 @@ public class BehaviorForms
 
     public void OptionalInputs(ValueObjectBlock? nullable, int withDefault = 0) { }
 
+    public DtoBlock DtoInputAndOutput(DtoBlock dto) => dto;
+
     public void InputWithoutWord(UnannotatedInterface unannotated, Dictionary<string, int> dictionary) { }
 
     public static BehaviorForms StaticFactory() => new();

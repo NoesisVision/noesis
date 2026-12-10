@@ -94,11 +94,11 @@
         "package": null
       },
       {
-        "id": "A:NoesisVision.Annotations@0.2.2.0",
+        "id": "A:NoesisVision.Annotations@0.2.3.0",
         "kind": "library",
         "package": {
           "id": "NoesisVision.Annotations",
-          "version": "0.2.2"
+          "version": "0.2.3"
         }
       },
       {
@@ -6777,21 +6777,21 @@
       "kind": "namespace",
       "name": "NoesisVision",
       "typeKind": null,
-      "artifact": "A:NoesisVision.Annotations@0.2.2.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.3.0"
     },
     {
       "id": "N:NoesisVision.Annotations",
       "kind": "namespace",
       "name": "Annotations",
       "typeKind": null,
-      "artifact": "A:NoesisVision.Annotations@0.2.2.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.3.0"
     },
     {
       "id": "N:NoesisVision.Annotations.Logical",
       "kind": "namespace",
       "name": "Logical",
       "typeKind": null,
-      "artifact": "A:NoesisVision.Annotations@0.2.2.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.3.0"
     },
     {
       "id": "N:System",
@@ -6854,35 +6854,35 @@
       "kind": "type",
       "name": "DomainServiceAttribute",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.2.2.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.3.0"
     },
     {
       "id": "T:NoesisVision.Annotations.Logical.LayerAttribute",
       "kind": "type",
       "name": "LayerAttribute",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.2.2.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.3.0"
     },
     {
       "id": "T:NoesisVision.Annotations.Logical.LibraryAttribute",
       "kind": "type",
       "name": "LibraryAttribute",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.2.2.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.3.0"
     },
     {
       "id": "T:NoesisVision.Annotations.Logical.ValueObjectAttribute",
       "kind": "type",
       "name": "ValueObjectAttribute",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.2.2.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.3.0"
     },
     {
       "id": "T:NoesisVision.Annotations.NamespaceApplicable",
       "kind": "type",
       "name": "NamespaceApplicable",
       "typeKind": "interface",
-      "artifact": "A:NoesisVision.Annotations@0.2.2.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.3.0"
     },
     {
       "id": "T:System.AsyncCallback",

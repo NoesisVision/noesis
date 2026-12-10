@@ -2,7 +2,7 @@ using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 
-[ValueObject]
+[Dto]
 [IsNotSourceOfTruth]
 public class OrderDetails
 {

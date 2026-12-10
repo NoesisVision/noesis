@@ -2,7 +2,7 @@ using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 
-[ValueObject]
+[Dto]
 public readonly record struct QuoteDto(
     Guid ProductId,
     int Amount,

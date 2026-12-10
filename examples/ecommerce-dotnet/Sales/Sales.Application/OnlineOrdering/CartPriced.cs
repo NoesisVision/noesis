@@ -3,7 +3,7 @@ using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 
-[ValueObject]
+[Event]
 public readonly record struct CartPriced(
     DateTime PricedOn,
     Guid ClientId,

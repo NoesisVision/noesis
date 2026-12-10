@@ -19,6 +19,7 @@ import {
   COLLABORATORS_OF,
   COLLABORATORS_OUT_OF_REACH,
   DELEGATES,
+  DTOS,
   EXCLUSIONS,
   INVOKES,
   IN_NEITHER_LIBRARY_NOR_UNIT,
@@ -193,7 +194,9 @@ describe('Scanning through the C# parser', () => {
       [block('AggregateBlock Repository'), 'repository'],
       [block('ApplicationServiceBlock'), 'application_service'],
       [block('CommandBlock'), 'command'],
+      [block('CommandWithDtoState'), 'command'],
       [block('DomainServiceBlock'), 'domain_service'],
+      ...DTOS.blocks,
       [block('EntityBlock'), 'entity'],
       [block('EnumBlock'), 'value_object'],
       [block('EventBlock'), 'event'],
@@ -252,6 +255,10 @@ describe('Scanning through the C# parser', () => {
     expect<unknown>(stateOf(model, block('EventInterfaceBlock'))).toEqual([
       ['Id', block('ValueObjectBlock'), '1'],
     ]);
+    // A class, a record struct and an interface are dtos with the state they
+    // declare, and a command holds a dto as state.
+    for (const [id, expected] of Object.entries(DTOS.state))
+      expect<unknown>(stateOf(model, id)).toEqual(expected);
     // Direct supertypes that are blocks only (R4.4).
     expect<unknown>(
       extendsOf(model, block('ImplementsBlocksAndOthers')),
@@ -267,6 +274,7 @@ describe('Scanning through the C# parser', () => {
     ).toEqual([
       [form('ArrayOutput'), [], [[block('ValueObjectBlock'), '*']]],
       [form('CollectionOutput'), [], [[block('ValueObjectBlock'), '*']]],
+      [DTOS.behavior, DTOS.input, DTOS.output],
       [form('EntryPointCommand'), [], []],
       [form('EntryPointQuery'), [], [[block('ValueObjectBlock'), '1']]],
       [form('InputWithoutWord'), [], []],

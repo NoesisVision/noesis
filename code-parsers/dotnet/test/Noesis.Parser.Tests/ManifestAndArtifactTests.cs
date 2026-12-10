@@ -113,7 +113,7 @@ public class ManifestAndArtifactTests(ParsedFixture parsed)
         var dependencies = parsed.Other.Artifact.Dependencies;
         Assert.Equal([Library, TransitiveLibrary], SourceDependenciesOf(parsed.Other));
         var annotations = Assert.Single(dependencies, dependency => dependency.Kind == ArtifactKind.Library);
-        Assert.Equal(new PackageReference("NoesisVision.Annotations", "0.2.2"), annotations.Package);
+        Assert.Equal(new PackageReference("NoesisVision.Annotations", "0.2.3"), annotations.Package);
     }
 
     /// <summary>MSBuild flattens a project reference into its dependents, unless it is private: a reader that wants every project a unit reaches walks the dependencies transitively.</summary>

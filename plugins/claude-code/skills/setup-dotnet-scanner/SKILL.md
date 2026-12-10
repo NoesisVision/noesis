@@ -135,8 +135,10 @@ struct, an interface or an enum:
 | `[Command]`            | command             |
 | `[Query]`              | query               |
 | `[Event]`              | event               |
+| `[Dto]`                | dto                 |
 
-Each takes an optional name. `[Behavior]` on a method marks a behavior, with
+Each takes an optional name, except `[Command]`, `[Query]`, `[Event]` and
+`[Dto]`. `[Behavior]` on a method marks a behavior, with
 an optional name; a public method of a block is a behavior without it.
 `[Definition("…")]` describes a block or a behavior. `[Layer("…")]` puts a
 block in a layer, from its type, from its namespace
