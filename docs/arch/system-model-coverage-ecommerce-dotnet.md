@@ -21,7 +21,7 @@ on the example:
    `examples/ecommerce-dotnet`, which holds `MyCommerce.slnx`, into a
    temporary directory. It reported no diagnostic for any of the five
    projects.
-2. `normalizeCode` added the `HOLDS` edges (200) and the platform types. It
+2. `normalizeCode` added the `HOLDS` edges (198) and the platform types. It
    writes no `EXPOSES_STATE` edge for C#.
 3. `readMetadata` turned the Noesis attributes into metadata, with the
    `NoesisVision.Annotations` 0.2.2 vocabulary.
@@ -44,12 +44,12 @@ Result, beside the scan of 2026-12-09 at `9ba86491`, before the tasks:
 | ---------------------- | ------------------- | --- |
 | Modules                | 20                  | 20  |
 | Building blocks        | 97                  | 110 |
-| Behaviors              | 87                  | 88  |
+| Behaviors              | 87                  | 90  |
 | Layers                 | 0                   | 3   |
 | Libraries              | 0                   | 0   |
 | Deployable units       | 0                   | 1   |
 | Actors                 | 0                   | 0   |
-| Relations              | 545                 | 801 |
+| Relations              | 545                 | 806 |
 | Parser compiler errors | 57                  | 0   |
 | Warning diagnostics    | 0                   | 0   |
 | Info diagnostics       | 0                   | 0   |
@@ -82,7 +82,7 @@ Sources read:
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
 | module               | Yes. Built from the namespace of each building block, and every parent namespace, after the namespace settings are applied. A namespace with no block makes no module.                                                                                                                                                                                                                                                      | Yes                                                                                                                                                                                                                    | 20                  |
 | building_block       | Yes. A class, struct, interface or enum with a building-block attribute from `NoesisVision.Annotations.Logical`, unless `[ExcludeFromScan]` reaches it. A delegate is never a block (see [Delegates](#delegates)). A C# 15 `union` declaration reaches the builder as a struct, a `[Union]` class as a class; the builder does not read the `csharp.union` flag. If a type has two block attributes, the first wins (info). | Yes, 108 annotated types                                                                                                                                                                                               | 110                 |
-| behavior             | Yes. Public methods of a block that are not readers of a member or technical members (`Equals`, `ToString`, …), and any method of a block marked `[Behavior]`; not an excluded method. Overloads with the same behavior name are merged; the first overload with most parameters wins.                                                                                                                                      | Yes, 10 `[Behavior("…")]` on handler methods                                                                                                                                                                           | 88                  |
+| behavior             | Yes. Public methods of a block that are not readers of a member or technical members (`Equals`, `ToString`, …), and any method of a block marked `[Behavior]`; not an excluded method. Overloads with the same behavior name are merged; the first overload with most parameters wins.                                                                                                                                      | Yes, 10 `[Behavior("…")]` on handler methods                                                                                                                                                                           | 90                  |
 | actor                | No. The builder always returns `[]`. `NoesisVision.Annotations` 0.2.2 has no actor attribute.                                                                                                                                                                                                                                                                                                                               | No                                                                                                                                                                                                                     | 0                   |
 | rule                 | No. The builder always returns `[]`. The schema expects `Rule:` in feature files.                                                                                                                                                                                                                                                                                                                                           | No `.feature` files                                                                                                                                                                                                    | 0                   |
 | scenario             | No. The builder always returns `[]`.                                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                                                                                                                                     | 0                   |
@@ -210,12 +210,12 @@ library comes from the annotation, else from the assembly name.
 | module_contains_module    | Yes                                                                                                                                                                                                                                                                                                                                                                       | Yes                                                                                                | 19          |
 | module_contains_block     | Yes                                                                                                                                                                                                                                                                                                                                                                       | Yes                                                                                                | 110         |
 | extends                   | Yes. `EXTENDS` and `IMPLEMENTS` edges where both ends are blocks.                                                                                                                                                                                                                                                                                                         | Yes, including the 12 adapters implementing their ports and the 6 events implementing `OrderEvent` | 29          |
-| has_state                 | Yes, from blocks of any kind, from the `HOLDS` edges: what a block holds that is typed by a data block or a primitive, in a field, a property or a captured primary-constructor parameter of any visibility, static or not; not generated, constant, event, indexer or enum members, and one per name. See [State and IsNotSourceOfTruth](#state-and-isnotsourceoftruth). | Yes                                                                                                | 135         |
+| has_state                 | Yes, from blocks of any kind, from the `HOLDS` edges: what a block holds that is typed by a data block or a primitive, in a field, a property or a captured primary-constructor parameter of any visibility, static or not; not generated, constant, event, indexer or enum members, and one per name. See [State and IsNotSourceOfTruth](#state-and-isnotsourceoftruth). | Yes                                                                                                | 133         |
 | has_collaborator          | Yes, from the same `HOLDS` edges: what a block holds that is typed by a block that does work. See [has_collaborator](#has_collaborator).                                                                                                                                                                                                                                  | Yes (see below)                                                                                    | 33          |
-| exposes                   | Yes                                                                                                                                                                                                                                                                                                                                                                       | Yes                                                                                                | 88          |
+| exposes                   | Yes                                                                                                                                                                                                                                                                                                                                                                       | Yes                                                                                                | 90          |
 | has_input                 | Yes, from the chosen overload.                                                                                                                                                                                                                                                                                                                                            | Yes                                                                                                | 104         |
-| has_output                | Yes, from the chosen overload. `Task<T>` is unwrapped; `void` and `Task` give no output.                                                                                                                                                                                                                                                                                  | Yes                                                                                                | 71          |
-| behavior_invokes_behavior | Yes. Follows calls through methods that are not behaviors, excluded ones too, but not through constructors. A delegate call gives none.                                                                                                                                                                                                                                   | Yes                                                                                                | 82          |
+| has_output                | Yes, from the chosen overload. `Task<T>` is unwrapped; `void` and `Task` give no output.                                                                                                                                                                                                                                                                                  | Yes                                                                                                | 73          |
+| behavior_invokes_behavior | Yes. Follows calls through methods that are not behaviors, excluded ones too, but not through constructors. A delegate call gives none.                                                                                                                                                                                                                                   | Yes                                                                                                | 85          |
 | unit_contains_module      | Yes. See [Libraries and deployable units](#libraries-and-deployable-units).                                                                                                                                                                                                                                                                                               | Yes (Startup references all projects)                                                              | 20          |
 | library_contains_block    | Yes. See [Libraries and deployable units](#libraries-and-deployable-units).                                                                                                                                                                                                                                                                                               | No. The one library holds no block.                                                                | 0           |
 | layer_contains_block      | Yes. See [Layers](#layers).                                                                                                                                                                                                                                                                                                                                               | Yes                                                                                                | 110         |
@@ -258,10 +258,10 @@ writes a `HOLDS` edge for each of them, and for each field and property.
 | Property      | Relations                                          | Supported values                                  | In the example scan          |
 | ------------- | -------------------------------------------------- | ------------------------------------------------- | ---------------------------- |
 | name          | has_state, has_collaborator, has_input, has_output | has_output is always `result`                     | Yes                          |
-| cardinality   | has_state                                          | `1`, `0..1`, `*`                                  | `1` ×118, `0..1` ×3, `*` ×14 |
+| cardinality   | has_state                                          | `1`, `0..1`, `*`                                  | `1` ×116, `0..1` ×3, `*` ×14 |
 | cardinality   | has_collaborator                                   | `1`, `0..1`, `*`                                  | `1` ×33 only                 |
 | cardinality   | has_input                                          | `1`, `0..1` (nullable or optional parameter), `*` | `1` ×92, `0..1` ×1, `*` ×11  |
-| cardinality   | has_output                                         | `1`, `0..1`, `*`                                  | `1` ×71 only                 |
+| cardinality   | has_output                                         | `1`, `0..1`, `*`                                  | `1` ×73 only                 |
 | sourceOfTruth | has_state                                          | `true` (default), `false`                         | `true` ×127, `false` ×8      |
 | position      | has_input                                          | from 1                                            | Yes                          |
 | order         | behavior_invokes_behavior                          | from 1                                            | Yes                          |
@@ -288,20 +288,19 @@ writes the platform types (`dotnet-types.ts`); the type resolver reads them.
 Sources and targets of slot relations:
 
 - has_state: from value_object 74, command 17, event 17, entity 13, query
-  7, aggregate 3, and from blocks that do work 4 (application_service,
-  domain_service, out_adapter and provider, 1 each); to value_object 57,
-  entity 3, primitives 75
+  7, aggregate 3, and from blocks that do work 2 (application_service and
+  domain_service, 1 each); to value_object 57, entity 3, primitives 73
 - has_collaborator: from application_service 22, domain_service 6, factory
   5; to domain_service 10, repository 9, publisher 5, factory 4, provider
   3, gateway 2
 - has_input: value_object 77, command 6, entity 4, event 4, domain_service
   3, aggregate 2, query 2, primitives 6
 - has_output: value_object 42, domain_service 7, aggregate 6, event 5,
-  entity 3, boolean 8
+  entity 3, boolean 8, datetime 2
 
-The 4 pieces of state of blocks that do work:
-`ClientLevelDiscounts._baseDiscount` (a `PercentageDiscount`), `Clock.Now`,
-`SystemClock.Now` and `ConfirmOfferHandler._offerExpirationTime`.
+The 2 pieces of state of blocks that do work:
+`ClientLevelDiscounts._baseDiscount` (a `PercentageDiscount`) and
+`ConfirmOfferHandler._offerExpirationTime`.
 
 ## Defects found
 
@@ -334,9 +333,9 @@ The defects of the scan of 2026-12-09, and what became of each.
    dictionaries, `Offer._items` and `BasePrices._prices`: the model has no
    word for key-value pairs.
 5. **has_state did not filter by block kind.** Fixed by S4, which gave state
-   to data blocks only; the rule since (Q28) lets the target decide. So
-   `Clock.Now` (a provider) and `SystemClock.Now` (an out adapter) are state
-   again, by the rule and no longer by the defect.
+   to data blocks only; the rule since (Q28) lets the target decide. A
+   property of a block that does work is state by that rule, so `Clock.Now`
+   is a method in the example: a behavior the handlers invoke.
 
 ## Annotations in the example and who reads them
 
@@ -435,9 +434,8 @@ enums, interfaces and delegates, and has the properties `Name` and
 - A block of any kind has state (R5.9, Q10, Q28): what it holds that is
   typed by a data block or a primitive. State and collaborators are read
   from one set of members; the type of a member decides which it is. In the
-  example, `Clock.Now` is state of the provider, and
-  `ConfirmOfferHandler._offerExpirationTime`, a private `TimeSpan`, is state
-  of the handler.
+  example, `ConfirmOfferHandler._offerExpirationTime`, a private `TimeSpan`,
+  is state of the handler.
 - A state member is a field, a property or a captured primary-constructor
   parameter, of any visibility (R5.1). A static member counts exactly like
   an instance one (Q17): a well-known instance of the block itself is
@@ -668,8 +666,9 @@ dictionary fields are the only members the scan reports as left out.
 
 - **Computed properties of blocks that do work count as state.** The code
   model cannot tell a property with storage from one that computes its
-  value, so `Clock.Now` and `SystemClock.Now` are state. Whether they should
-  be is not decided.
+  value, so a computed property such as `DateTime Now { get; }` on a provider
+  is state. Whether it should be is not decided. The example avoids it:
+  `Clock.Now()` is a method.
 - **Builder diagnostics reach the server log only.** The warning, info and
   debug diagnostics of a scan, the new warning of `ApplyOnNamespace` on a
   nested type among them, are written to the service log through `ScanLog`.

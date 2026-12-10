@@ -36,7 +36,7 @@ public class ConfirmOfferHandler(
             if (!offer.Equals(currentOffer))
                 throw new DomainError();
             var priceChangesPolicy = await priceChangesPolicies.ChooseFor(clientId);
-            var now = clock.Now;
+            var now = clock.Now();
             order.ConfirmPrices(offer, priceChangesPolicy, now + _offerExpirationTime);
             await orders.Save(order);
             var offerConfirmed = CreateEventFrom(orderId, offer);

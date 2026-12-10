@@ -17,7 +17,7 @@ public class PlaceOrderHandler(
     {
             var orderId = CreateDomainModelFrom(command);
             var order = await orders.GetBy(orderId);
-            var now = clock.Now;
+            var now = clock.Now();
             order.Place(now);
             await orders.Save(order);
             var orderPlaced = await CreateEventFrom(order, now);

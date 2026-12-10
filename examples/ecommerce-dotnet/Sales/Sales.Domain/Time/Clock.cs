@@ -5,5 +5,5 @@ namespace MyCompany.ECommerce.Sales.Time;
 [Provider]
 public interface Clock
 {
-    DateTime Now { get; }
+    DateTime Now();
 }

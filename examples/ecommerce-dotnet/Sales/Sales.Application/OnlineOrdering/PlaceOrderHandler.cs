@@ -39,7 +39,7 @@ public class PlaceOrderHandler(
             };
             await repository.Save(order);
             await repository.Save(orderHeader);
-            var orderPlaced = CreateEventFrom(clientId, order, clock.Now);
+            var orderPlaced = CreateEventFrom(clientId, order, clock.Now());
             eventsOutbox.Add(orderPlaced);
             return orderPlaced;
         }
