@@ -18,7 +18,9 @@ import {
  * set out in a square, the room between them the same, but in the order
  * that tangles the edges least — fewest of them through a card that is
  * neither of their ends, fewest crossing each other, and then the shortest.
- * It is how the diagram is placed; the placing by kinds alone
+ * It is how the diagram is placed as elements are put on it, where cards
+ * stand already; asked for, or with nothing standing, it is placed by its
+ * lines (layout-by-lines.ts). The placing by kinds alone
  * (layout-exploration.ts) is kept behind a dev tools flag (`placeByKinds`).
  *
  * It is a search, not a formula. It starts with what is joined set side by
@@ -247,7 +249,7 @@ function joinsOf(graph: ExplorationGraph) {
  * out already. What is joined to nothing comes last. Among equals, the
  * order of their kinds (exploration-order.ts).
  */
-function sideBySide(
+export function sideBySide(
   kids: readonly DrawnElement[],
   joins: (one: string, other: string) => number,
 ): DrawnElement[] {
@@ -319,8 +321,8 @@ export interface SearchLimit {
   ms: number;
   tries: number;
 }
-/** For a placing the reader asked for: worth a moment's wait. */
-export const THOROUGH: SearchLimit = { ms: 1200, tries: 20000 };
+/** The search's own: worth a moment's wait. */
+const THOROUGH: SearchLimit = { ms: 1200, tries: 20000 };
 /** For a placing the diagram does itself, as elements are put on it: not to be waited for. */
 export const QUICK: SearchLimit = { ms: 300, tries: 20000 };
 
