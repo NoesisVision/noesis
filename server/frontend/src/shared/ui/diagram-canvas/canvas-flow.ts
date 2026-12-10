@@ -1,5 +1,5 @@
 import type { FitViewOptions, ReactFlowProps } from '@xyflow/react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { createStore } from '#/shared/store.ts';
 import { FIT } from './fit.ts';
 
@@ -50,12 +50,40 @@ export function useCanvasZoom(
     (_: unknown, viewport: { zoom: number }) => level.set(viewport.zoom),
     [level],
   );
+  /*
+   * While the reader drags the canvas, what it draws is a layer of its own
+   * on the GPU, slid and scaled as it is rather than painted anew on every
+   * frame: from far off, where thousands of cards and lines are in sight,
+   * painting them is what each frame of a move spent. Once it stops the
+   * layer goes, and the canvas is painted sharp at the scale it came to.
+   * Set on the one element, never through a class round the canvas, which
+   * would have every card inside styled anew. Not while the wheel turns:
+   * the zoom then crosses into other details, and the whole layer would be
+   * painted anew at each, slower than the page alone. Nor a move with no
+   * event, the canvas fitting or centring itself.
+   */
+  const moving = useRef<HTMLElement | null>(null);
+  const onMoveStart = useCallback((event: Event | null) => {
+    const target = event?.target;
+    if (event?.type === 'wheel' || !(target instanceof Element)) return;
+    moving.current =
+      target
+        .closest('.react-flow')
+        ?.querySelector<HTMLElement>('.react-flow__viewport') ?? null;
+    moving.current?.style.setProperty('will-change', 'transform');
+  }, []);
+  const onMoveEnd = useCallback(() => {
+    moving.current?.style.removeProperty('will-change');
+    moving.current = null;
+  }, []);
   // The same object while nothing it holds changes, so a view that memoises
   // what it draws round the canvas is not drawn again on every move.
   return useMemo(
     () => ({
       readZoom,
       onMove,
+      onMoveStart,
+      onMoveEnd,
       /** The scale the canvas is at, to read a part of. */
       level,
       controls: {
@@ -66,6 +94,6 @@ export function useCanvasZoom(
         onFit: () => void flow?.fitView(fit),
       },
     }),
-    [readZoom, onMove, level, flow, fit],
+    [readZoom, onMove, onMoveStart, onMoveEnd, level, flow, fit],
   );
 }

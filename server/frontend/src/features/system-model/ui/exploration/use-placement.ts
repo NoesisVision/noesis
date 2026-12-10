@@ -17,6 +17,7 @@ import { useDevToolsContext } from '#/shared/dev-tools/dev-tools-context.tsx';
 import { FIT } from '#/shared/ui/diagram-canvas/fit.ts';
 import { type FloatingEdge } from '#/shared/ui/diagram-canvas/floating-edge.tsx';
 import { type ExplorationGraph } from '../../system-model-exploration.ts';
+import { type BundleEdge } from './bundle-edge.tsx';
 import { type ExplorationNode } from './element-node.tsx';
 import {
   absoluteOf,
@@ -192,7 +193,7 @@ export function usePlacement(
   const [moves, setMoves] = useState(0);
   const [flow, setFlow] = useState<ReactFlowInstance<
     ExplorationNode,
-    FloatingEdge
+    FloatingEdge | BundleEdge
   > | null>(null);
   // Cards glide to a new placing only just after it lands, never while one
   // is dragged — what a frame holds would trail behind it.
@@ -395,8 +396,21 @@ export function usePlacement(
     refusing: readonly CanvasRect[];
     size: { width: number; height: number };
   } | null>(null);
+  /*
+   * What moves with a frame dragged live — it and all it holds, each a node
+   * of its own — is lifted onto layers of its own on the GPU until let go
+   * of, so each step only slides them: a module that holds most of the
+   * diagram was otherwise painted anew, whole, at every step. Set on the
+   * nodes themselves, never through a class round them, which would have
+   * every card on the canvas styled anew.
+   */
+  const lifted = useRef<HTMLElement[]>([]);
+  const lower = () => {
+    for (const each of lifted.current) each.style.removeProperty('will-change');
+    lifted.current = [];
+  };
   const onNodeDragStart = useCallback<OnNodeDrag<ExplorationNode>>(
-    (_, node) => {
+    (event, node) => {
       // Taken again mid-glide, the cards stay where they are.
       stopDropGlide();
       const shown = latest.current.nodes;
@@ -407,6 +421,18 @@ export function usePlacement(
       setDragging(true);
       const ids = new Set([node.id, ...descendantsOf(shown, node.id)]);
       const live = !outlineDragForBigGroups || ids.size <= LIVE_DRAG;
+      lower();
+      const layer =
+        event.target instanceof Element
+          ? event.target.closest('.react-flow__nodes')
+          : null;
+      if (live && ids.size > 1 && layer !== null) {
+        lifted.current = [
+          ...layer.querySelectorAll<HTMLElement>('.react-flow__node'),
+        ].filter((each) => ids.has(each.dataset.id ?? ''));
+        for (const each of lifted.current)
+          each.style.setProperty('will-change', 'transform');
+      }
       const along = alongWith(shown, node.id, latest.current.inHand).map(
         (each) => ({
           id: each.id,
@@ -481,6 +507,7 @@ export function usePlacement(
     (_, node) => {
       const now = holding.current;
       holding.current = null;
+      lower();
       setHeld(null);
       setDragging(false);
       setRaised(null);

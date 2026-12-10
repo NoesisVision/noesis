@@ -254,6 +254,8 @@ export function ArchitectureDiagram({
                 zoom.readZoom(instance);
               }}
               onMove={zoom.onMove}
+              onMoveStart={zoom.onMoveStart}
+              onMoveEnd={zoom.onMoveEnd}
             >
               {selection}
               {/* The dot grid the Mermaid diagrams are drawn on, moving with the cards. */}

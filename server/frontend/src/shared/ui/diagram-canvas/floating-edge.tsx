@@ -69,6 +69,36 @@ function sideOf(card: InternalNode, point: Point): Position {
   return Position.Top;
 }
 
+/** Where a floating line meets each card, and on which of its sides. */
+export function floatingEndsOf(from: InternalNode, to: InternalNode) {
+  const start = borderTowards(from, to);
+  const end = borderTowards(to, from);
+  return {
+    sourceX: start.x,
+    sourceY: start.y,
+    sourcePosition: sideOf(from, start),
+    targetX: end.x,
+    targetY: end.y,
+    targetPosition: sideOf(to, end),
+  };
+}
+
+/** The line between two cards, floating, and the middle of it, where its word goes. */
+function floatingPathOf(
+  from: InternalNode,
+  to: InternalNode,
+  data: FloatingEdge['data'],
+): [path: string, labelX: number, labelY: number] {
+  const ends = floatingEndsOf(from, to);
+  const [path, labelX, labelY] = data?.straight
+    ? getStraightPath(ends)
+    : data?.orthogonal
+      ? // Turning close to the cards, so two side by side get no stubs.
+        getSmoothStepPath({ ...ends, borderRadius: 6, offset: 8 })
+      : getBezierPath(ends);
+  return [path, labelX, labelY];
+}
+
 export function FloatingEdgeView({
   data,
   source,
@@ -85,22 +115,7 @@ export function FloatingEdgeView({
   const from = useInternalNode(source);
   const to = useInternalNode(target);
   if (from === undefined || to === undefined) return null;
-  const start = borderTowards(from, to);
-  const end = borderTowards(to, from);
-  const ends = {
-    sourceX: start.x,
-    sourceY: start.y,
-    sourcePosition: sideOf(from, start),
-    targetX: end.x,
-    targetY: end.y,
-    targetPosition: sideOf(to, end),
-  };
-  const [path, labelX, labelY] = data?.straight
-    ? getStraightPath(ends)
-    : data?.orthogonal
-      ? // Turning close to the cards, so two side by side get no stubs.
-        getSmoothStepPath({ ...ends, borderRadius: 6, offset: 8 })
-      : getBezierPath(ends);
+  const [path, labelX, labelY] = floatingPathOf(from, to, data);
   return (
     <BaseEdge
       id={id}

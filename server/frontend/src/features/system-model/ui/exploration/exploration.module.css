@@ -212,7 +212,7 @@
  * from its corner, its icon with it, as every name is from further off,
  * where the size it is drawn at is the detail's own.
  */
-.exploration .container[data-kind='module'] {
+.exploration .container[data-kind='module'] .containerLabel {
   --label-scale: var(--module-name-scale);
 }
 
@@ -481,6 +481,96 @@
 }
 
 /*
+ * All the relations between two modules (bundle-edge.tsx): a ring at the
+ * port where it leaves each frame, and between them a faint dotted curve,
+ * one pixel wide; in hand, solid, in the accent. As large on the screen at
+ * any zoom (--zoom, written on the edge layers alone as the canvas moves,
+ * so nothing else is styled again: exploration-view.tsx).
+ */
+.bundle :global(.react-flow__edge-path) {
+  stroke: var(--noesis-diagram-bundle);
+  stroke-width: calc(1.25px / var(--zoom, 1));
+  stroke-dasharray: calc(3px / var(--zoom, 1)) calc(4px / var(--zoom, 1));
+  stroke-linecap: round;
+}
+
+.bundlePort {
+  fill: var(--noesis-diagram-canvas);
+  stroke: var(--noesis-diagram-bundle-port);
+  stroke-width: calc(1.5px / var(--zoom, 1));
+  r: calc(4px / var(--zoom, 1));
+}
+
+.bundle.highlighted :global(.react-flow__edge-path) {
+  stroke: var(--noesis-diagram-highlight);
+  stroke-width: calc(1.6px / var(--zoom, 1));
+  stroke-dasharray: none;
+}
+
+.bundle.highlighted .bundlePort {
+  fill: var(--noesis-diagram-highlight);
+  stroke: var(--noesis-diagram-highlight);
+}
+
+.bundle.faded {
+  opacity: var(--noesis-diagram-edge-dimmed);
+}
+
+.bundlePill {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 9px;
+  border: 1px solid var(--noesis-diagram-edge-label-border);
+  border-radius: 999px;
+  background: var(--noesis-diagram-edge-label);
+  box-shadow: var(--noesis-diagram-card-shadow);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  cursor: pointer;
+  z-index: 3500;
+  pointer-events: all;
+  transform-origin: 0 0;
+
+  &:hover {
+    border-color: var(--noesis-diagram-related);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--noesis-diagram-selection);
+    outline-offset: 2px;
+  }
+}
+
+.bundleCount {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--relation-word);
+
+  &::before {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--relation-color);
+    content: '';
+  }
+}
+
+/* In hand, or carrying a relation of what is: edged in the accent. */
+.bundlePill[data-highlight='highlighted'] {
+  border-color: var(--noesis-diagram-selection);
+  background: var(--noesis-diagram-edge-highlight-label);
+}
+
+.bundlePill[data-highlight='faded'] {
+  opacity: var(--noesis-diagram-edge-dimmed);
+}
+
+/*
  * With something in hand, the cards and frames with nothing to do with it
  * step back as their edges do, so what is left reads on its own. A frame's
  * cards are their own nodes: one that matters stays clear in a frame that
@@ -518,6 +608,14 @@
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
+  /*
+   * What they hold — thousands of icons, buttons and signature parts on a
+   * large diagram — is then neither styled nor laid out: crossing into a
+   * detail restyles only them, not all inside. Each keeps the size it had
+   * when it was last drawn, so nothing round it moves.
+   */
+  content-visibility: hidden;
+  contain-intrinsic-size: auto none;
 }
 
 /*
@@ -543,12 +641,25 @@
  * of its zooms, where it is a little bolder than close up, and still a
  * line at the bottom of them.
  */
-.exploration[data-detail='blocks'] {
+.exploration[data-detail='blocks'] :global(.react-flow__edge) {
   --edge-weight: 3;
 }
 
-.exploration[data-detail='modules'] {
+.exploration[data-detail='modules'] :global(.react-flow__edge) {
   --edge-weight: 6;
+}
+
+/*
+ * From furthest off a module's hairline would thin out to nothing: it is
+ * drawn darker and wider — between about 1.2 and 3 pixels on the screen
+ * across that detail's zooms — inside its edge, so what the frame holds
+ * keeps its place. One width for the detail, not one for each zoom: a
+ * value read from the zoom on every frame would style every card again
+ * as the reader zooms.
+ */
+.exploration[data-detail='modules'] .container[data-kind='module'] {
+  border-color: transparent;
+  box-shadow: inset 0 0 0 12px var(--noesis-diagram-module-border-far);
 }
 
 /*
@@ -565,32 +676,43 @@
  * read in the middle of its zooms, so nothing is sized anew while the
  * reader only comes closer or goes further.
  */
-.exploration[data-detail] {
+/*
+ * Set on the names that read them, never on the card or the page round
+ * them: a value set there is taken by every icon, button and signature
+ * part inside, each styled anew as the zoom crosses into a detail. The
+ * card's own sizes (--name-width, --frame-width, --frame-height), which no
+ * zoom changes, come down from it.
+ */
+.exploration[data-detail] :is(.containerLabel, .nameLine) {
   --label-height: 26;
   --card-label-height: 19;
   /* What a frame's top holds of its name, in from its edge: a module's is taller. */
   --top-room: 54;
 }
 
-.exploration[data-detail] .container[data-kind='module'] {
+.exploration[data-detail] .container[data-kind='module'] .containerLabel {
   --top-room: calc(var(--module-top) - 6);
 }
 
-.exploration[data-detail='blocks'] {
+.exploration[data-detail='blocks'] :is(.containerLabel, .nameLine) {
   --label-most: var(--far-name-scale);
 }
 
-.exploration[data-detail='modules'] {
+.exploration[data-detail='modules'] :is(.containerLabel, .nameLine) {
   --label-most: 6;
 }
 
 /* While the blocks are still read, a module's name is half as large again as theirs. */
-.exploration[data-detail='blocks'] .container[data-kind='module'] {
+.exploration[data-detail='blocks']
+  .container[data-kind='module']
+  .containerLabel {
   --label-most: calc(var(--far-name-scale) * var(--module-name-scale));
 }
 
 /* Stepped back, a name keeps the size it had while it was still read. */
-.exploration[data-detail='modules'] [data-stepped-back-from] {
+.exploration[data-detail='modules']
+  [data-stepped-back-from]
+  :is(.containerLabel, .nameLine) {
   --label-most: var(--far-name-scale);
 }
 
@@ -599,18 +721,18 @@
  * holds, no wider than the frame.
  */
 .exploration[data-detail] .container {
-  /* About what the name takes at its own size: its icon and letters, and its padding. */
-  --label-width: calc(var(--name-width) + 16);
-  --label-scale: max(
-    1,
-    min(
-      var(--label-most),
-      calc(var(--top-room) / var(--label-height)),
-      calc((var(--frame-width) - 12) / var(--label-width))
-    )
-  );
-
   & .containerLabel {
+    /* About what the name takes at its own size: its icon and letters, and its padding. */
+    --label-width: calc(var(--name-width) + 16);
+    --label-scale: max(
+      1,
+      min(
+        var(--label-most),
+        calc(var(--top-room) / var(--label-height)),
+        calc((var(--frame-width) - 12) / var(--label-width))
+      )
+    );
+
     max-width: calc((100% - 12px) / var(--label-scale));
     transform: scale(var(--label-scale));
     transform-origin: top left;
@@ -646,15 +768,6 @@
   .container[data-kind='module'][data-hollow-from] {
   background: none;
 
-  --label-scale: max(
-    1,
-    min(
-      var(--label-most),
-      calc((var(--frame-width) - 24) / var(--label-width)),
-      calc((var(--frame-height) - 24) / var(--label-height))
-    )
-  );
-
   & .frameTop {
     align-items: center;
     justify-content: center;
@@ -663,6 +776,15 @@
 
   /* Its name about the frame's middle. */
   & .containerLabel {
+    --label-scale: max(
+      1,
+      min(
+        var(--label-most),
+        calc((var(--frame-width) - 24) / var(--label-width)),
+        calc((var(--frame-height) - 24) / var(--label-height))
+      )
+    );
+
     align-items: center;
     align-self: center;
     margin: 0;
@@ -678,12 +800,12 @@
  */
 .exploration[data-detail='modules']
   .container[data-kind='module']:not([data-nested]):not([data-hollow-from]) {
-  --label-scale: max(
-    1,
-    min(var(--label-most), calc(var(--frame-width) / var(--label-width)))
-  );
-
   & .containerLabel {
+    --label-scale: max(
+      1,
+      min(var(--label-most), calc(var(--frame-width) / var(--label-width)))
+    );
+
     position: absolute;
     bottom: 100%;
     left: 0;
@@ -700,15 +822,6 @@
  * the card holds, with the room its controls and its signature left.
  */
 .exploration[data-detail] .holder {
-  --label-scale: max(
-    1,
-    min(
-      var(--label-most),
-      calc((var(--frame-width) - 40) / var(--name-width)),
-      calc((var(--frame-height) - 16) / var(--card-label-height))
-    )
-  );
-
   & .card {
     justify-content: center;
     padding-inline-end: var(--mantine-spacing-xs);
@@ -720,6 +833,15 @@
 
   /* Its name's line as wide as the card once grown, icon and name in its middle. */
   & .nameLine {
+    --label-scale: max(
+      1,
+      min(
+        var(--label-most),
+        calc((var(--frame-width) - 40) / var(--name-width)),
+        calc((var(--frame-height) - 16) / var(--card-label-height))
+      )
+    );
+
     justify-content: center;
     width: calc(100% / var(--label-scale));
     text-align: center;
@@ -760,7 +882,8 @@
   .exploration[data-detail] [data-part='badges'] {
     transition:
       opacity 250ms ease,
-      visibility 0s 250ms;
+      visibility 0s 250ms,
+      content-visibility 0s 250ms allow-discrete;
   }
 }
 
