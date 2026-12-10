@@ -34,12 +34,16 @@ export type TitleCase<S extends string> = string extends S
 /** A run of anything that is not a break, which is what a word is here. */
 const WORD = /[^ _]+/gu;
 
+/** The words of the model that are read letter by letter, each as it is written out. */
+const ACRONYMS: ReadonlyMap<string, string> = new Map([['dto', 'DTO']]);
+
 /**
  * A word of the model — a pattern, a rule's kind, a kind of element — as a
- * label: `value_object` is `Value Object`, `state change` is `State Change`.
+ * label: `value_object` is `Value Object`, `state change` is `State Change`,
+ * and `dto` is `DTO`.
  */
 export const modelWordOf = (word: string): string =>
-  titleCase(word.replaceAll('_', ' '));
+  ACRONYMS.get(word) ?? titleCase(word.replaceAll('_', ' '));
 
 export function titleCase<S extends string>(text: S): TitleCase<S> {
   // No compiler reads a regular expression, so the type above is the promise

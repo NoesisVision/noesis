@@ -158,7 +158,7 @@ public class InterfaceTests(ParsedFixture parsed)
         var nonGeneric = Assert.Single(parsed.Main.ImplementsMembersOf("M:" + Type + "#System.Collections.IEnumerable.GetEnumerator()"));
         Assert.Equal("M:System.Collections.IEnumerable#GetEnumerator()", nonGeneric.To.Value);
         Assert.Equal(TypeKind.Interface, parsed.Main.Stub("T:System.IDisposable").TypeKind);
-        Assert.Equal("A:System.Runtime@10.0.0.0", parsed.Main.Stub("T:System.IDisposable").Artifact!.Value.Value);
+        Assert.Equal("A:System.Runtime@11.0.0.0", parsed.Main.Stub("T:System.IDisposable").Artifact!.Value.Value);
         Assert.Equal(StubKind.Method, parsed.Main.Stub("M:System.IDisposable#Dispose()").Kind);
         Assert.Null(parsed.Main.Stub("M:System.IDisposable#Dispose()").TypeKind);
         Assert.Contains(parsed.Main.ExtendsOf("T:System.Collections.Generic.IEnumerable`1"), canonical => canonical == "System.Collections.IEnumerable");

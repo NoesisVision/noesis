@@ -10,7 +10,7 @@ The Noesis service scans a C# repository with `noesis-parse-csharp`, a
 .NET global tool it runs from the PATH: the tool loads the solution with
 Roslyn and writes the code model the service builds the system model from.
 The domain code carries the `NoesisVision.Annotations` attributes the
-scanner reads (`[DddAggregate]`, `[DddValueObject]`, …). You install the
+scanner reads (`[Aggregate]`, `[ValueObject]`, …). You install the
 tool, add the package, write `{ "language": "csharp" }` as the `parser` of
 `.noesis/settings.json` and prove it with a scan.
 
@@ -113,29 +113,39 @@ The Noesis repository is `https://github.com/NoesisVision/noesis`.
 
 ## Attributes
 
-From the `NoesisVision.Annotations` package. On a type:
+From the `NoesisVision.Annotations` package, all in the namespace
+`NoesisVision.Annotations.Logical` unless said otherwise. On a class, a
+struct, an interface or an enum:
 
-| Attribute                     | Namespace                             | Building block       |
-| ----------------------------- | ------------------------------------- | -------------------- |
-| `[DddAggregate]`              | `NoesisVision.Annotations.Domain.DDD` | aggregate            |
-| `[DddEntity]`                 | `NoesisVision.Annotations.Domain.DDD` | entity               |
-| `[DddValueObject]`            | `NoesisVision.Annotations.Domain.DDD` | value object         |
-| `[DddDomainService]`          | `NoesisVision.Annotations.Domain.DDD` | domain service       |
-| `[DddApplicationService]`     | `NoesisVision.Annotations.Domain.DDD` | application service  |
-| `[DddRepository]`             | `NoesisVision.Annotations.Domain.DDD` | repository           |
-| `[DddFactory]`                | `NoesisVision.Annotations.Domain.DDD` | factory              |
-| `[DddDomainEvent]`            | `NoesisVision.Annotations.Domain.DDD` | event                |
-| `[ExternalSystemIntegration]` | `NoesisVision.Annotations.Domain`     | external integration |
-| `[Command]`                   | `NoesisVision.Annotations.Domain`     | command              |
-| `[Query]`                     | `NoesisVision.Annotations.Domain`     | query                |
-| `[Event]`                     | `NoesisVision.Annotations.Domain`     | event                |
-| `[ReadModel]`                 | `NoesisVision.Annotations.Domain`     | value object         |
+| Attribute              | Building block      |
+| ---------------------- | ------------------- |
+| `[Aggregate]`          | aggregate           |
+| `[Entity]`             | entity              |
+| `[ValueObject]`        | value object        |
+| `[DomainService]`      | domain service      |
+| `[ApplicationService]` | application service |
+| `[Repository]`         | repository          |
+| `[Factory]`            | factory             |
+| `[Gateway]`            | gateway             |
+| `[Provider]`           | provider            |
+| `[Publisher]`          | publisher           |
+| `[InAdapter]`          | in adapter          |
+| `[OutAdapter]`         | out adapter         |
+| `[TechnicalService]`   | technical service   |
+| `[Command]`            | command             |
+| `[Query]`              | query               |
+| `[Event]`              | event               |
 
-On a member: `[DomainBehavior]` and `[EntryPoint]` (`NoesisVision.Annotations.Domain`)
-mark behaviors (a behavior has no type, so `[EntryPoint]`'s `TriggeredBy` is
-not read), `[Scenario]` a scenario. `[ShortDescription("…")]`
-(`NoesisVision.Annotations`) describes an element,
-and `[Actor]` (`NoesisVision.Annotations.People`) on a method, or on a type
-for all its behaviors, names who calls it: each name becomes an actor of the
-model, joined to no behavior. Which manual process the actor performs, and
+Each takes an optional name. `[Behavior]` on a method marks a behavior, with
+an optional name; a public method of a block is a behavior without it.
+`[Definition("…")]` describes a block or a behavior. `[Layer("…")]` puts a
+block in a layer, from its type, from its namespace
+(`ApplyOnNamespace = true`) or from its project (`[assembly: Layer("…")]`).
+`[IsNotSourceOfTruth]` on a type, a property or a field marks state as a
+copy. `[ExcludeFromScan]` (`NoesisVision.Annotations`) leaves out the type,
+member, parameter, namespace or project it is on. `[assembly: Library]` and
+`[assembly: DeployableUnit]`
+(`NoesisVision.Annotations.Infrastructure`) make a project a library or a
+deployable unit. The scanner reads no actor, rule or scenario from the
+code: who performs a manual process, and
 which behaviors that process invokes, a design document says.

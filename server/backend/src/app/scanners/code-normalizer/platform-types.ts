@@ -1,6 +1,7 @@
 import type { PrimitiveKind, PlatformType } from '../code-parsers/code-model';
 import {
   DOTNET_COLLECTIONS,
+  DOTNET_DEFERRED,
   DOTNET_DICTIONARIES,
   DOTNET_NOTHING,
   DOTNET_OPTIONAL,
@@ -9,6 +10,7 @@ import {
 } from './dotnet-types';
 import {
   JVM_COLLECTIONS,
+  JVM_DEFERRED,
   JVM_DICTIONARIES,
   JVM_FUTURES,
   JVM_NOTHING,
@@ -61,7 +63,7 @@ export const DOTNET_PLATFORM_TYPES = platformTypesOf({
   primitives: DOTNET_PRIMITIVES,
   collections: DOTNET_COLLECTIONS,
   dictionaries: DOTNET_DICTIONARIES,
-  transparent: DOTNET_TASKS,
+  transparent: new Set([...DOTNET_TASKS, ...DOTNET_DEFERRED]),
   optional: DOTNET_OPTIONAL,
   nothing: DOTNET_NOTHING,
 });
@@ -70,7 +72,7 @@ export const JVM_PLATFORM_TYPES = platformTypesOf({
   primitives: JVM_PRIMITIVES,
   collections: JVM_COLLECTIONS,
   dictionaries: JVM_DICTIONARIES,
-  transparent: JVM_FUTURES,
+  transparent: new Set([...JVM_FUTURES, ...JVM_DEFERRED]),
   optional: JVM_OPTIONAL,
   nothing: JVM_NOTHING,
 });

@@ -98,6 +98,7 @@ const BUILDING_BLOCK_READING_ORDER = [
   'command',
   'query',
   'event',
+  'dto',
 ] as const satisfies readonly BuildingBlockKind[];
 
 /** Submodules above the blocks they hold; rules and scenarios last of all. */

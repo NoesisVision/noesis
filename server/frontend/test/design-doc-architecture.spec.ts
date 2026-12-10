@@ -25,6 +25,7 @@ import {
   blockIdAt,
   moduleOf,
 } from '../src/shared/model/element-id';
+import { shapeOf } from '../src/shared/ui/diagram-shapes';
 import { qdocArchitectureFixture } from './fixtures/design-doc-architecture.fixture';
 
 const agent = <const T>(value: T) => ({ value, author: 'agent' as const });
@@ -449,6 +450,41 @@ describe('a behavior whose building block the design leaves out', () => {
   });
 });
 
+describe('a data transfer object', () => {
+  const outline = architectureOf({
+    ...clean,
+    buildingBlocks: {
+      added: [
+        ...clean.buildingBlocks.added,
+        block('sales.orders.OrderSummary', 'dto'),
+      ],
+    },
+  });
+
+  it('is placed in the domain core, after the messages', () => {
+    expect(
+      outline.hexagons[0]?.domainCore.map(({ name, pattern }) => [
+        name,
+        pattern,
+      ]),
+    ).toEqual([
+      ['Order', 'aggregate'],
+      ['OrderLine', 'value_object'],
+      ['OrderSummary', 'dto'],
+    ]);
+  });
+
+  it('counts among the types a contract should use', () => {
+    expect(
+      outline.checks.find(({ id }) => id === 'type-in-no-contract')?.elementIds,
+    ).toEqual([blockIdAt('sales.orders.OrderSummary')]);
+  });
+
+  it('is drawn bevelled, as the other values the domain passes around', () => {
+    expect(shapeOf('building_block', 'dto')).toBe('bevel');
+  });
+});
+
 describe('the qdoc design', () => {
   const outline = architectureOf(qdocArchitectureFixture);
   const check = (id: string) => outline.checks.find((c) => c.id === id);
@@ -478,7 +514,7 @@ describe('the qdoc design', () => {
   it('counts the messages among the types a contract should use', () => {
     expect(check('type-in-no-contract')?.text).not.toContain('CreateQDoc');
     expect(checkOf(clean, 'type-in-no-contract')?.text).toBe(
-      'Every aggregate, entity, value object and message is used by a property, an input or an output.',
+      'Every aggregate, entity, value object, DTO and message is used by a property, an input or an output.',
     );
   });
 

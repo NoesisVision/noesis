@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Products;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
@@ -12,6 +13,7 @@ public partial class Order
 
     public static Order RestoreFrom(Data data) => new(data);
 
+    [ValueObject]
     public interface Data : IEquatable<Data>
     {
         OrderId Id { get; }

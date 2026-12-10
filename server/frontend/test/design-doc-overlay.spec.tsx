@@ -108,6 +108,57 @@ describe('A design laid over the model', () => {
     expect(overlaid.relations).toHaveLength(model.relations.length - 1);
   });
 
+  it('keeps whether a state it modifies is the source of truth, and makes one it adds its own', () => {
+    const state = model.relations.find(
+      (relation) => relation.kind === 'has_state',
+    );
+    if (state?.kind !== 'has_state') throw new Error('No state in the model');
+    const { from, name } = state;
+    const copied: SystemModel = {
+      ...model,
+      relations: model.relations.map((relation) =>
+        relation === state ? { ...state, sourceOfTruth: false } : relation,
+      ),
+    };
+    const { model: overlaid } = overlayOf(
+      copied,
+      designOf({
+        relations: {
+          modified: [
+            { kind: 'has_state', from, name, cardinality: { value: '*' } },
+          ],
+          added: [
+            {
+              kind: 'has_state',
+              from,
+              name: 'addedByTheDesign',
+              to: { value: 'primitive|string' },
+              cardinality: { value: '1' },
+            },
+          ],
+        } as never,
+      }),
+    );
+    const stateNamed = (wanted: string) =>
+      overlaid.relations.find(
+        (relation) =>
+          relation.kind === 'has_state' &&
+          relation.from === from &&
+          relation.name === wanted,
+      );
+
+    expect(stateNamed(name)).toEqual({
+      ...state,
+      cardinality: '*',
+      sourceOfTruth: false,
+    });
+    expect(stateNamed('addedByTheDesign')).toMatchObject({
+      to: 'primitive|string',
+      sourceOfTruth: true,
+    });
+    expect(SystemModel.safeParse(overlaid).success).toBe(true);
+  });
+
   it('keeps a removed element on its parent, as its id says', () => {
     const exposes = model.relations.find(
       (relation) => relation.kind === 'exposes' && relation.from === DISCOUNT,

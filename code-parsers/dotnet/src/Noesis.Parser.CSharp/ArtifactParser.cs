@@ -42,7 +42,7 @@ internal sealed class ArtifactParser(Generator generator, string repositoryRoot,
 
         var context = new ParseContext(compilation, repositoryRoot, sourceAssemblyNames);
         var artifact = ArtifactOf(project, compilation, context);
-        var declarations = new DeclarationWalker(context);
+        var declarations = new DeclarationWalker(context, cancellationToken);
         declarations.Walk(artifact.Id);
         var (bodyEdges, bodyDiagnostics) = WalkBodies(compilation, context, cancellationToken);
         var stubs = context.Stubs.Build();
@@ -71,9 +71,10 @@ internal sealed class ArtifactParser(Generator generator, string repositoryRoot,
         {
             var edges = new List<Edge>();
             var diagnostics = new List<Diagnostic>();
-            var model = compilation.GetSemanticModel(tree);
+            var model = context.SemanticModelOf(tree);
             foreach (var root in BodyRoots.Of(tree, model, entryPoint, cancellationToken))
                 BodyWalker.Walk(context, root, edges, diagnostics);
+            context.ReleaseSemanticModelOf(tree);
             edgesPerTree.Add(edges);
             diagnosticsPerTree.Add(diagnostics);
         });

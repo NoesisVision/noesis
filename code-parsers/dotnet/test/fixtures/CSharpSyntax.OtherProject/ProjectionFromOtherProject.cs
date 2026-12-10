@@ -13,3 +13,13 @@ public static class StepFromOtherProject
 {
     public static void Forward() => new BlockFromOtherProject().Target();
 }
+
+[ValueObject]
+public record UnionCaseFromOtherProject(int Value);
+
+/// <summary>A union a block of CSharpSyntax holds as state.</summary>
+[ValueObject]
+public readonly union UnionFromOtherProject(UnionCaseFromOtherProject, string)
+{
+    public bool IsText() => this is string;
+}

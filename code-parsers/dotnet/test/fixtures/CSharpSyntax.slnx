@@ -1,4 +1,8 @@
 <Solution>
+  <Project Path="CSharpSyntax.LibraryWithoutBlocks/CSharpSyntax.LibraryWithoutBlocks.csproj" />
   <Project Path="CSharpSyntax.OtherProject/CSharpSyntax.OtherProject.csproj" />
+  <Project Path="CSharpSyntax.TransitiveLibrary/CSharpSyntax.TransitiveLibrary.csproj" />
+  <Project Path="CSharpSyntax.UnitWithoutModules/CSharpSyntax.UnitWithoutModules.csproj" />
+  <Project Path="CSharpSyntax.UnreferencedExecutable/CSharpSyntax.UnreferencedExecutable.csproj" />
   <Project Path="CSharpSyntax/CSharpSyntax.csproj" />
 </Solution>

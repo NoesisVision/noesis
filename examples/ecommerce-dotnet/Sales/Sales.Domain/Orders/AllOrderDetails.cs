@@ -5,6 +5,7 @@ using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
+[ValueObject]
 [IsNotSourceOfTruth]
 public record AllOrderDetails(
     OrderId Id,

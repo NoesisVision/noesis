@@ -70,8 +70,15 @@ For a new one:
   imperative; a `query` is a request to read it; an `event` records
   something meaningful that happened, is named in the past tense and
   carries the minimum its subscribers need.
+- `dto`: a data transfer object. It carries data between processes or
+  layers (the nested data of a command, a query or an event, the result a
+  handler gives back) and has no behavior of its own. A concept of the
+  domain with value semantics is a `value_object`, not a `dto`.
 - `domain_service`: a stateless operation that fits no entity or value
-  object. Takes and returns domain concepts; owns no state.
+  object. Takes and returns domain concepts; owns no state of the domain.
+  A scan may still show state on a service, as on any block that does
+  work: what it holds that is data, such as configuration or a clock
+  value. That is what the code holds, not a fault to correct.
 - `application_service`: orchestrates use cases — calls aggregates, domain
   services and repositories, handles transactions, security and
   integration, and leaves domain rules to the domain.

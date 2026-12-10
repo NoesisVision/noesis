@@ -64,6 +64,7 @@ describe('The order of relations', () => {
       to: 'primitive|string',
       name,
       cardinality: '1',
+      sourceOfTruth: true,
     });
 
     expect<unknown>(sorted([state('total'), state('note')])).toEqual([

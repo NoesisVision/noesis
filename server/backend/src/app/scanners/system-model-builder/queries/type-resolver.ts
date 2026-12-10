@@ -30,10 +30,18 @@ export function optionalOf(cardinality: Cardinality): Cardinality {
 
 export type BuildingBlockOf = (type: DeclarationNode) => BuildingBlockId | null;
 
+/**
+ * What a type that is no element itself is looked through for the one it
+ * names: any generic type, or only the collections and wrappers of the
+ * platform.
+ */
+export type LookThrough = 'anyGeneric' | 'platformTypes';
+
 export class TypeResolver {
   private readonly index: CodeIndex;
   private readonly diagnostics: Diagnostics;
   private readonly blockOf: BuildingBlockOf;
+  private readonly nestedReported = new WeakSet<TypeRef>();
 
   constructor(
     index: CodeIndex,
@@ -45,25 +53,30 @@ export class TypeResolver {
     this.blockOf = blockOf;
   }
 
+  /** `subject` names the slot in the report of a type with no word in the model; null asks for no such report. */
   resolve(
     ref: TypeRef,
     at: DeclarationNode,
-    subject: string,
+    subject: string | null,
+    lookThrough: LookThrough = 'anyGeneric',
   ): ResolvedType | null {
     const resolving: Resolving = {
       from: at,
       visiting: new Set(),
       reason: null,
+      lookThrough,
     };
     const resolved = this.resolveIn(ref, resolving);
-    if (resolved === null && !this.standsForNoValue(ref)) {
+    if (resolved === null && subject !== null && !this.standsForNoValue(ref)) {
       this.diagnostics.debug(
         `${at.id}: ${subject} ${resolving.reason ?? 'has no word in the system model'}; left out`,
         at,
       );
     }
     if (resolved === null) return null;
-    if (resolved.collections > 1) {
+    // Once for a reference, however many slots are read off it.
+    if (resolved.collections > 1 && !this.nestedReported.has(ref)) {
+      this.nestedReported.add(ref);
       this.diagnostics.info(
         `${at.id}: a collection of collections is read as one collection of ${resolved.ref}`,
         at,
@@ -119,7 +132,9 @@ export class TypeResolver {
     }
     const block = this.buildingBlockOf(resolving.from, ref.type);
     if (block !== null) return single(block, ref.nullable);
-    return this.lookThrough(ref, resolving);
+    return resolving.lookThrough === 'anyGeneric'
+      ? this.lookThrough(ref, resolving)
+      : null;
   }
 
   private buildingBlockOf(
@@ -177,6 +192,7 @@ export class TypeResolver {
 interface Resolving {
   readonly from: DeclarationNode;
   readonly visiting: Set<string>;
+  readonly lookThrough: LookThrough;
   reason: string | null;
 }
 

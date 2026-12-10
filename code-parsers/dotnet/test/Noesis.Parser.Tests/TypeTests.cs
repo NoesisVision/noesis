@@ -88,6 +88,58 @@ public class TypeTests(ParsedFixture parsed)
     }
 
     [Fact]
+    public void APrimaryConstructorParameterReadByAMemberBodyIsCaptured()
+    {
+        const string Ints = "int,int,int,int,int,int,int,int,int,int,int,int,int";
+        Assert.Equal(
+            ["capturedByMethod", "capturedByExpressionBodiedProperty", "capturedByAccessor", "capturedByIndexer", "capturedByLambdaInMethod", "capturedByAssignment", "capturedAndInitializesField"],
+            CapturedParametersOf(Types + $"PrimaryConstructorCapture#.ctor({Ints})"));
+        Assert.Equal(["primaryConstructorParameter"], CapturedParametersOf(Types + "ClassWithPrimaryConstructor#.ctor(int)"));
+        Assert.Equal(
+            ["capturedByLocalFunction", "capturedByEventAccessor", "capturedByFinalizer"],
+            CapturedParametersOf(Types + "PrimaryConstructorCaptureInOtherBodies#.ctor(int,int,int,int,int,int,int)"));
+        Assert.Equal(["captured"], CapturedParametersOf(Types + "GenericPrimaryConstructorCapture`1#.ctor(!0,!0)"));
+    }
+
+    [Fact]
+    public void ANamedArgumentOrAShadowingNameCapturesNothing()
+    {
+        var constructor = parsed.Main.Method(Types + "PrimaryConstructorCaptureInOtherBodies#.ctor(int,int,int,int,int,int,int)");
+        foreach (var name in new[] { "namedArgumentOnly", "shadowedByLocal", "shadowedByMethodParameter", "shadowedByLambdaParameter" })
+            Assert.Null(constructor.Parameter(name).Bag("csharp.captured"));
+    }
+
+    [Fact]
+    public void AParameterThatOnlyInitializesOrGoesToTheBaseIsNotCaptured()
+    {
+        const string Ints = "int,int,int,int,int,int,int,int,int,int,int,int,int";
+        var constructor = parsed.Main.Method(Types + $"PrimaryConstructorCapture#.ctor({Ints})");
+        foreach (var name in new[] { "initializesFieldOnly", "initializesPropertyOnly", "passedToBaseOnly", "usedByLambdaInInitializerOnly", "namedByNameofOnly", "neverUsed" })
+            Assert.Null(constructor.Parameter(name).Bag("csharp.captured"));
+        Assert.Empty(CapturedParametersOf(Types + "PrimaryConstructorCaptureBase#.ctor(int)"));
+        Assert.Empty(CapturedParametersOf(Types + "PrimaryConstructorParameterHiddenByMember#.ctor(int)"));
+    }
+
+    [Fact]
+    public void CaptureIsReadAcrossPartsAndInStructsButNeverInRecords()
+    {
+        Assert.Equal(["capturedInOtherPart"], CapturedParametersOf(Types + "PartialPrimaryConstructorCapture#.ctor(int,int)"));
+        Assert.Equal(["captured"], CapturedParametersOf(Types + "StructPrimaryConstructorCapture#.ctor(int,int)"));
+        Assert.Empty(CapturedParametersOf(Types + "RecordPrimaryConstructorCapture#.ctor(int)"));
+        Assert.Empty(CapturedParametersOf(Types + "RecordStructPrimaryConstructorCapture#.ctor(int)"));
+    }
+
+    [Fact]
+    public void OnlyPrimaryConstructorParametersAreEverCaptured()
+    {
+        var flagged = parsed.Main.Nodes.OfType<MethodNode>().Where(method => method.Signature.Parameters.Any(parameter => parameter.Bag("csharp.captured") is not null));
+        Assert.All(flagged, method => Assert.Equal(true, method.Bag("csharp.primaryConstructor")));
+    }
+
+    private string[] CapturedParametersOf(string constructor) =>
+        parsed.Main.Method(constructor).Signature.Parameters.Where(parameter => Equals(parameter.Bag("csharp.captured"), true)).Select(parameter => parameter.Name).ToArray();
+
+    [Fact]
     public void FileLocalTypesAreFileVisibleAndHashedInTheirId()
     {
         var fileLocal = parsed.Main.Nodes.OfType<TypeNode>().Single(type => type.Name == "FileLocalClass");

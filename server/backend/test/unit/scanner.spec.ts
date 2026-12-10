@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'bun:test';
+import { DeployableUnitId, LayerId, LibraryId } from '#backend/app/element-id';
 import type {
   Language,
   ParseManifest,
 } from '#backend/app/scanners/code-parsers/code-model';
-import type { CodeParser } from '#backend/app/scanners/code-parsers/code-parser';
+import type {
+  CodeParser,
+  ParsedCode,
+} from '#backend/app/scanners/code-parsers/code-parser';
 import type { ScanLog, ScanSummary } from '#backend/app/scanners/scan-log';
 import { Scanner } from '#backend/app/scanners/scanner';
 import { NamespaceConfig } from '#backend/app/scanners/system-model-builder/shared/namespace-config';
-import { SystemModelBuilder } from '#backend/app/scanners/system-model-builder/system-model-builder';
+import {
+  type SystemModelBuildResult,
+  SystemModelBuilder,
+} from '#backend/app/scanners/system-model-builder/system-model-builder';
 import { SystemModel } from '#backend/app/system-model/system-model';
 import { SystemModelId } from '#backend/app/system-model/system-model-id';
 import { fixedClock } from '../support/fixed-clock';
@@ -33,6 +40,30 @@ const parserOf = (language: Language): CodeParser => ({
   parse: () => Promise.resolve({ manifest: manifestIn(language), files: [] }),
 });
 
+const SALES = { path: 'src/Sales', startLine: null, endLine: null };
+const element = <Id extends string>(id: Id, name: string) => ({
+  id,
+  name,
+  definition: null,
+  source: SALES,
+});
+
+/** A builder that finds one layer, one library and one deployable unit, whatever it is given. */
+class FindingBuilder extends SystemModelBuilder {
+  override build(parsed: ParsedCode): SystemModelBuildResult {
+    const { model, diagnostics } = super.build(parsed);
+    return {
+      diagnostics,
+      model: {
+        ...model,
+        layers: [element(LayerId.of('Domain'), 'Domain')],
+        libraries: [element(LibraryId.of('Sales kit'), 'Sales kit')],
+        deployableUnits: [element(DeployableUnitId.of('Shop'), 'Shop')],
+      },
+    };
+  }
+}
+
 const recordingLog = () => {
   const summaries: ScanSummary[] = [];
   const log: ScanLog = {
@@ -42,10 +73,16 @@ const recordingLog = () => {
   return { log, summaries };
 };
 
-const scannerWith = (parser: CodeParser, log: ScanLog = recordingLog().log) =>
+const CONFIG = { namespaces: NamespaceConfig.of({}) };
+
+const scannerWith = (
+  parser: CodeParser,
+  log: ScanLog = recordingLog().log,
+  builder: SystemModelBuilder = new SystemModelBuilder(CONFIG),
+) =>
   new Scanner({
     parser,
-    builder: new SystemModelBuilder({ namespaces: NamespaceConfig.of({}) }),
+    builder,
     repository: { name: 'shop', headCommit: () => Promise.resolve('7ba8217') },
     clock: fixedClock(NOW),
     log,
@@ -64,6 +101,25 @@ describe('Scanner', () => {
       buildingBlocks: [],
       behaviors: [],
     });
+  });
+
+  it('hands on the layers, libraries and deployable units the builder made, and writes no deployment container', async () => {
+    const scanner = scannerWith(
+      parserOf('csharp'),
+      recordingLog().log,
+      new FindingBuilder(CONFIG),
+    );
+
+    const model = SystemModel.parse(await scanner.scan());
+
+    expect<unknown>(model.layers).toEqual([element('layer|Domain', 'Domain')]);
+    expect<unknown>(model.libraries).toEqual([
+      element('library|Sales kit', 'Sales kit'),
+    ]);
+    expect<unknown>(model.deployableUnits).toEqual([
+      element('deployable_unit|Shop', 'Shop'),
+    ]);
+    expect<unknown>(model.deploymentContainers).toEqual([]);
   });
 
   it('reports what it scanned to the log', async () => {

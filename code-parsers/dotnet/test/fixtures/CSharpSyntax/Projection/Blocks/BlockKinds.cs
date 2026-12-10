@@ -11,7 +11,7 @@ public class AggregateBlock
 {
     private readonly List<EntityBlock> _entities = new();
     public const int ConstantIsNoProperty = 1;
-    public static int StaticIsNoProperty;
+    public static int StaticIsProperty;
     public event Action? EventIsNoProperty;
 
     /// <summary>A collection, backed by a field of the same name.</summary>
@@ -29,7 +29,7 @@ public class AggregateBlock
 
     public int this[int index] => index;
 
-    internal int InternalIsNoProperty { get; set; }
+    internal int InternalIsProperty { get; set; }
 
     [Repository]
     public interface Repository
@@ -124,3 +124,16 @@ public class ImplementsBlocksAndOthers : AbstractBlock, ExternalIntegrationBlock
 
 /// <summary>Not annotated: no block, so members typed with it have no word.</summary>
 public interface UnannotatedInterface;
+
+/// <summary>An interface can be a value object and an event.</summary>
+[ValueObject]
+public interface ValueObjectInterfaceBlock
+{
+    int Value { get; }
+}
+
+[Event]
+public interface EventInterfaceBlock
+{
+    ValueObjectBlock Id { get; }
+}

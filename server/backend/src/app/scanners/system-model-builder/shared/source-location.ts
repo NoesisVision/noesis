@@ -21,6 +21,20 @@ export function toSourceLocation(span: SourceSpan): SourceLocation {
   return { path: span.file, startLine, endLine };
 }
 
+const UNKNOWN_PATH = '';
+const REPOSITORY_ROOT = '.';
+
+/** The directory of an artifact: '.' when it is the repository root, as a path above a file there is; unknown without one. */
+export function artifactLocation(rootDirectory: string | null): SourceLocation {
+  const path =
+    rootDirectory === null
+      ? UNKNOWN_PATH
+      : rootDirectory === ''
+        ? REPOSITORY_ROOT
+        : rootDirectory;
+  return { path, startLine: null, endLine: null };
+}
+
 export function byLocationThenName(
   a: DeclarationNode,
   b: DeclarationNode,

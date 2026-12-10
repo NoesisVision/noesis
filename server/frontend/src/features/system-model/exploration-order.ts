@@ -11,7 +11,8 @@ const REST = 'rest';
 /**
  * What goes before what, by an element's group — `module`, or a building
  * block's type (`groupOf`): the modules first, then the services and the
- * factories that do the work, then all else, and the value objects last.
+ * factories that do the work, then all else, and the value objects and the
+ * data transfer objects last.
  */
 export const PLACING_ORDER = [
   'module',
@@ -20,6 +21,7 @@ export const PLACING_ORDER = [
   'factory',
   REST,
   'value_object',
+  'dto',
 ] as const;
 
 const RANK = new Map<string, number>(

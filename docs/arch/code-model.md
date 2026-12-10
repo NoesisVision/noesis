@@ -23,6 +23,12 @@ flowchart LR
     M -. lists, in dependency order .-> A2
 ```
 
+The manifest's order is the **scan order** of the artifacts: an artifact comes
+after every artifact it depends on, and the order does not change from run to
+run. The .NET parser lists the project with the fewest transitive project
+references first, then by project name, then by the project file's path
+relative to the repository root.
+
 The output is temporary. The parser writes to
 `.noesis/tmp/parser/` under the repository root unless `--out` says
 otherwise; the server points `--out` at a fresh `.noesis/tmp/<uuid>/`, which
@@ -81,10 +87,12 @@ only one: the service knows no parser version.
   new schema is a major release, and its README's compatibility table says
   which schema each release writes.
 - The **service** reads one schema version, `CODE_MODEL_SCHEMA_VERSION` in
-  `code-model.ts`. Any change to the shape of the model bumps it: the
-  schemas are strict, so even an added field is one an older service
-  refuses. A unit test keeps the three declarations equal while the parsers
-  live in this repository.
+  `code-model.ts`. Any change to the shape of what a parser writes bumps
+  it: the schemas are strict, so even an added field is one an older
+  service refuses. A derived fact that no parser writes does not (section
+  6): the service adds it after it has read the files, so every file a
+  parser writes is still read. A unit test keeps the three declarations
+  equal while the parsers live in this repository.
 - A **scan** reads the manifest's `schemaVersion` and `generator` first,
   before the rest of it, and refuses a schema the service does not read,
   naming both sides and the side to update:
@@ -340,64 +348,123 @@ target is a constructed type.
 | `ACCESSES`          | Method/Property/Field → Property/Field | id      | A read, write or read-write of a member                                                                       |
 | `USES_TYPE`         | Method/Property/Field → Type           | TypeRef | A cast, a type test, or a creation that has no constructor                                                    |
 
-One more edge kind is **derived**, not parsed. No parser writes it yet; the
-code normalizer, the stage between a parser and the system model builder
-(`server/backend/src/app/scanners/code-normalizer/`), adds it after the
+Two more edge kinds are **derived**, not parsed. No parser writes them yet;
+the code normalizer, the stage between a parser and the system model builder
+(`server/backend/src/app/scanners/code-normalizer/`), adds them after the
 parse:
 
-| Edge            | From → to             | Target | Meaning                                                                                                           |
-| --------------- | --------------------- | ------ | ----------------------------------------------------------------------------------------------------------------- |
-| `EXPOSES_STATE` | Type → Property/Field | id     | The type exposes the state the member holds; `through` is the method that reads it, or null when it is read as is |
+| Edge            | From → to                    | Target | Meaning                                                                                                                                                              |
+| --------------- | ---------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EXPOSES_STATE` | Type → Property/Field        | id     | The member the type holds is read through a method: `through` is that method (null is allowed and says nothing)                                                      |
+| `HOLDS`         | Type → Property/Field/Method | id     | The type keeps a value in the member. `parameter` is null for a property or field; for a method it is the non-empty name of the constructor parameter the type keeps |
 
-What counts as exposed state differs by language: a public property or
-field in C#; in Java also a record component and a field behind a getter.
-The normalizer knows those idioms; the edge says the result in one form, so
-a consumer asks no language. A type may have several edges to one member,
-one per method the state is read through.
+Which method reads a member differs by language: none in C#, where a
+property is the member itself; in Java the accessor of a record component
+and the getter of a field. The normalizer knows those idioms; the edge says
+the result in one form, so a consumer asks no language: the method is one
+with the member, and no behavior. The edge keeps its name, but marks the
+method a member is read through whatever the member turns out to be, state
+or collaborator. A type may have several edges to one member, one per
+method it is read through.
 
-The edge is part of the schema, but adding it did not bump `schemaVersion`:
-every file a schema 1 parser writes is still read. The first parser release
-that writes the edge itself bumps the version, since an older service
-refuses the kind. The normalizer never writes an edge that is already
-there.
+What a type holds differs by language too, and visibility plays no part in
+it: both its state and its collaborators are read from what it holds. In Java it is every field. In C# it is every field, every property, and
+every parameter of a primary constructor the parser marks `csharp.captured`
+(the `HOLDS` edge then points at the constructor method and names the
+parameter). A C# property and what it exposes are held once, through the
+property: a field or captured parameter of its type whose name is the
+property's up to convention (`_orders` and `Orders`), and a field of its
+type and staticness that it reads off its own object or type, get no edge.
+The system model builder reads `has_collaborator` from these edges.
+
+The two edges are part of the schema, but adding them did not bump
+`schemaVersion`: every file a schema 1 parser writes is still read. The
+first parser release that writes one of them itself bumps the version,
+since an older service refuses the kind. The normalizer never writes an
+edge that is already there, and the golden models of the parsers hold
+neither kind.
 
 The manifest holds the second derived fact, `platformTypes`: what the
 platform types and the primitive keywords of the language are. Each entry
 has a `type` (a type id such as `T:System.Guid`, or the `name` of a
 `primitive` reference such as `int`) and a `kind`: `primitive` with the
 `name` of the value kind, `collection`, `dictionary`, `wrapper` with
-`optional`, or `nothing`. The list is sorted by `type` and holds each `type`
-once. It is optional in the schema for the same reason the edge did not
+`optional`, or `nothing`. A wrapper stands for its first type argument:
+the task and future types (`Task<T>`, `CompletableFuture<T>`), the optional
+types (`Nullable<T>`, `Optional<T>`), and the types that give one value
+when asked (`System.Lazy<T>`, `System.Func<T>`,
+`java.util.function.Supplier<T>`). The list is sorted by `type` and holds each `type`
+once. It is optional in the schema for the same reason the edges did not
 bump the version: no parser writes it yet. An entry the manifest already
 has wins over the normalizer's.
 
 Each model file holds the third derived fact, `metadata`: what the Noesis
-annotations say of its nodes. Every language has its own annotation library
-(`NoesisVision.Annotations`, `vision.noesis.annotations`) with its own type
-names and argument names. The metadata reader, the stage after the
+annotations say of its artifact and its nodes. Every language has its own
+annotation library (`NoesisVision.Annotations`, `vision.noesis.annotations`)
+with its own type names and argument names. The metadata reader, the stage after the
 normalizer (`server/backend/src/app/scanners/metadata-reader/`), reads the
-`annotations` of every node by the vocabulary of the manifest's language
-and writes what they say in one form. The annotations themselves stay on
-the nodes.
+`annotations` of the artifact and of every node by the vocabulary of the
+manifest's language and writes what they say in one form. The annotations
+themselves stay where they are.
 
-The list has one entry per node that has anything to say, in node order.
-An entry is a bag: each piece of information is a field of its own, and a
-new piece is a new field.
+The list has one entry for the artifact, first, and one per node, in node
+order; the artifact or a node that has nothing to say has none. An entry is
+a bag: each piece of information is a field of its own, and a new piece is
+a new field. The list is one bag too: the artifact's entry has the same
+shape as a node's, and `roles` holds node roles and artifact roles in one
+union (`NodeRole`, `ArtifactRole`), so the schema does not say which entry
+may carry which role. The reader keeps them apart, and so does `CodeIndex`.
 
-| Field        | Holds                                                                 |
-| ------------ | --------------------------------------------------------------------- |
-| `node`       | The id of the node the entry is about; the node is in the same file   |
-| `roles`      | What the node is: a building block, a behavior                        |
-| `definition` | The definition an annotation gives the node, Markdown; null when none |
+| Field                | Holds                                                                                                           |
+| -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `node`               | The id of the artifact or node the entry is about; it is in the same file                                       |
+| `roles`              | What it is: a building block, a behavior, a library, a deployable unit                                          |
+| `definition`         | The definition an annotation gives the node, Markdown; null when none                                           |
+| `excluded`           | Optional. `self`: the scan leaves the node or artifact out; `namespace`: it leaves out the type's namespace     |
+| `excludedParameters` | Optional, on a method. The names of the parameters the scan leaves out; absent when none                        |
+| `excludedReturn`     | Optional, on a method. `true` when the scan leaves out what it returns; absent otherwise                        |
+| `layer`              | Optional. The layer's `name` and `scope`: `self` for the type or artifact, `namespace` for the type's namespace |
+| `sourceOfTruth`      | Optional. `false` when the data is a copy; absent otherwise                                                     |
 
-| Role            | On       | Carries                                            | How many per node                             |
-| --------------- | -------- | -------------------------------------------------- | --------------------------------------------- |
-| `buildingBlock` | A type   | `blockKind`; `name`, null when the code gives none | One per such annotation, in declaration order |
-| `behavior`      | A method | `name`, null when the code gives none              | At most one                                   |
+| Role             | On                        | Carries                                            | How many per node                             |
+| ---------------- | ------------------------- | -------------------------------------------------- | --------------------------------------------- |
+| `buildingBlock`  | A type                    | `blockKind`; `name`, null when the code gives none | One per such annotation, in declaration order |
+| `behavior`       | A method, a delegate type | `name`, null when the code gives none              | At most one                                   |
+| `library`        | The artifact              | `name`, null when the code gives none              | At most one                                   |
+| `deployableUnit` | The artifact              | `name`, null when the code gives none              | At most one                                   |
 
-The roles of one node come in the order of the table. A `name` or a
+The roles of one entry come in the order of the table. A `name` or a
 `definition` is the string itself, not the literal the code spelled: the
 reader has undone the quotes and escapes.
+
+| Mark                 | Read on                                             | C# annotation                                                       |
+| -------------------- | --------------------------------------------------- | ------------------------------------------------------------------- |
+| `excluded`           | A type, a method, a property, a field, the artifact | `[ExcludeFromScan]`; on a type also `ApplyOnNamespace = true`       |
+| `excludedParameters` | The parameters of a method                          | `[ExcludeFromScan]` on a parameter                                  |
+| `excludedReturn`     | The return of a method                              | `[return: ExcludeFromScan]`                                         |
+| `layer`              | A type, the artifact                                | `[Layer("…")]`, `ApplyOnNamespace = true`; `[assembly: Layer("…")]` |
+| `sourceOfTruth`      | A type, a property, a field                         | `[IsNotSourceOfTruth]`                                              |
+
+A mark says only what the annotation says of the element it is on. The
+scope `namespace` is written on the type that carries the annotation, and
+on no other type of that namespace: reaching the others is the builder's
+rule. Only a type can speak for its namespace: a flag set to the raw
+literal `true` (`ApplyOnNamespace = true`) gives the scope `namespace` on a
+type, nested or not, and is ignored on a member, a parameter and the
+artifact, whose scope is always `self`. What the scope means on a nested
+type is the builder's rule too: it ignores the annotation there. A namespace node is never excluded by an annotation of
+its own. An excluded artifact is the whole project left out. A C#
+positional property of a record is written as a parameter of the primary
+constructor, and an `[ExcludeFromScan]` written there stays on the
+parameter: the reader marks the property (`csharp.positional`) excluded
+through that parameter. `[IsNotSourceOfTruth]` is read where it is, on the
+type, the property or the field; one aimed at the backing field of an
+auto-property (`[field: IsNotSourceOfTruth]`) is not read. A layer whose
+name is empty or blank is no layer; of several layer annotations on one
+type or artifact, the first that names a layer is taken. The five fields
+are optional so that a list written without them is still a valid list;
+the Java library has none of these annotations, so a Java file never has
+them.
 
 The definition is no role and belongs to no role. Today a separate
 annotation gives it (`Definition`); when an annotation that gives a
@@ -514,7 +581,17 @@ annotation edge.
 only one language has goes into `languageSpecific`, a flat,
 language-prefixed bag of scalars on the artifact, node, parameter, type
 parameter or usage site: `csharp.partial`, `csharp.refKind`,
-`java.throws`, `ts.isAmbient`. Unknown keys are allowed and ignored.
+`java.throws`, `ts.isAmbient`. Unknown keys are allowed and ignored. A
+C# 15 union is a type node with `csharp.union` in its bag: a `union`
+declaration is a `struct` with the flag, and a class the `[Union]` attribute
+marks keeps the kind `class` with the flag. It has nothing to do with the
+`union` kind of a type reference. Readers
+may depend on `csharp.captured`: on a parameter of a C# primary constructor
+(the method node with `csharp.primaryConstructor`) it says the compiler
+keeps the parameter as state of the type, because a member body uses it. The
+key is absent on every other parameter. The code normalizer reads it for the
+`HOLDS` edge; the metadata reader reads `csharp.positional`, the mark of a
+record property written as a primary-constructor parameter.
 
 **Locations.** A `SourceSpan` is a file path relative to the repository root
 and one-based start and end line and column. A node may have several

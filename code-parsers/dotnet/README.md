@@ -1,6 +1,6 @@
 # Noesis .NET parser
 
-A .NET 10 tool, `noesis-parse-csharp`, that reads a C# solution with Roslyn and
+A tool targeting .NET 10 (`net10.0`), `noesis-parse-csharp`, that reads a C# solution with Roslyn and
 writes the common **code model**: one JSON file per project with every
 namespace, type and member, the edges between them (containment, inheritance,
 overrides, interface member mapping, invocations, member accesses, body-level
@@ -63,8 +63,14 @@ dotnet run --project src/Noesis.Parser.Cli -- <path> --out <dir> --repository-ro
 dotnet pack src/Noesis.Parser.Cli                             # the `dotnet tool` package
 ```
 
-The fixture solution must be restored once (`dotnet build test/fixtures`);
-the tests parse it with `--no-restore`.
+Building and running the parser takes the .NET 10 SDK or later. Its tests
+need the .NET 11 SDK, because the fixture solution targets `net11.0` and
+C# 15. A repository the parser scans needs the SDK of its own target
+framework installed, whatever the parser was built with.
+
+The tests parse the fixture solution with `--no-restore`; building the test
+project restores it first (`dotnet restore test/fixtures` by hand does the
+same).
 
 ## Command line
 
@@ -85,8 +91,11 @@ noesis-parse-csharp <path>...                  directory, solution or project(s)
 Exit code 0 when at least one project produced a model, 2 when none could be
 loaded, 1 for invalid arguments. The output is `code-model/csharp/manifest.json`
 plus one `<assembly>.code-model.json` per project under `--out`; the manifest
-lists the files in dependency order and file paths inside the model are
-relative to `--repository-root`.
+lists the files in scan order, which is a dependency order and the same on
+every run and machine: the project with the fewest transitive project
+references first, then by project name, then by the project file's path
+relative to `--repository-root`. File paths inside the model are relative to
+`--repository-root` too.
 
 With `--cache` the parser keys every project by its inputs (sources,
 options, references, the keys of referenced projects, the parser build
@@ -122,13 +131,32 @@ choice:
   the hoisted member's `typeParameters` and are `!!n`, the member's own follow.
   Calls through the block member or through Roslyn's synthesised
   implementation method both target the hoisted id.
-- **Delegate invocations** (`d()`, `d.Invoke()`) and user-defined operator
-  calls produce no `INVOKES` yet; the
+- **Delegate invocations** (`d()`, `d.Invoke()`), user-defined operator
+  calls and the implicit conversion of a case value to a union (which runs
+  the union's constructor for that case) produce no `INVOKES` yet; the
   delegate value itself is still an `ACCESSES`.
 - **`IMPLEMENTS_MEMBER`** follows Roslyn's `FindImplementationForInterfaceMember`:
   when a base class member fills the slot, `from` is that base member even if
   a derived class overrides it. `IMPLEMENTS` includes the `IEquatable<T>` the
   compiler adds to records.
+- **Primary constructors** are constructor nodes with
+  `csharp.primaryConstructor`. A parameter the compiler captures into the
+  type's state (the body of an instance method, accessor, expression-bodied
+  member or finalizer uses it) carries `csharp.captured: true` in its own
+  bag; one that only initializes a field or property, only goes to the base
+  constructor, is only named by `nameof` or as a named argument, or is never
+  used has no such key. A parameter that is captured and also initializes a
+  member is marked: the compiler keeps both the member and the captured
+  copy. A record's positional parameter is a property and is never captured.
+- **Unions** (C# 15): a `union` declaration is a `struct` type node, as
+  Roslyn's symbol reads it: it implements
+  `System.Runtime.CompilerServices.IUnion`, and the compiler's constructor
+  per case type, its parameterless constructor and its `Value` property are
+  `generated` members. A class, struct or record the `[Union]` attribute
+  marks keeps its own kind and its declared members. Both carry
+  `csharp.union` in the bag (Roslyn's `ITypeSymbol.IsUnion`). The case types
+  are ordinary types, contained by whatever declares them. The parser needs
+  Roslyn 5.12 or later for the `union` keyword.
 - **Readonly structs** carry `csharp.isReadonlyStruct` in the bag; `sealed`
   on an interface member is `final`.
 - Function pointer references spell their convention as Roslyn does:

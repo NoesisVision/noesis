@@ -17,6 +17,14 @@ public sealed class ParsedFixture : IAsyncLifetime
 
     public CodeModelFile Other => Result.Model("CSharpSyntax.OtherProject");
 
+    public CodeModelFile LibraryWithoutBlocks => Result.Model("CSharpSyntax.LibraryWithoutBlocks");
+
+    public CodeModelFile TransitiveLibrary => Result.Model("CSharpSyntax.TransitiveLibrary");
+
+    public CodeModelFile UnitWithoutModules => Result.Model("CSharpSyntax.UnitWithoutModules");
+
+    public CodeModelFile UnreferencedExecutable => Result.Model("CSharpSyntax.UnreferencedExecutable");
+
     public async ValueTask InitializeAsync()
     {
         var request = new ParseRequest

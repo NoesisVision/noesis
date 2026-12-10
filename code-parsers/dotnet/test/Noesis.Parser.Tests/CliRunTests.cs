@@ -27,7 +27,7 @@ public class CliRunTests
             var manifest = CodeModelJson.Deserialize<ParseManifest>(await File.ReadAllTextAsync(Path.Combine(output, "code-model", "csharp", "manifest.json"), TestContext.Current.CancellationToken));
             Assert.Equal("noesis", manifest.Repository.Name);
             Assert.Equal("r1", manifest.Repository.Revision);
-            Assert.Equal(2, manifest.Artifacts.Count);
+            Assert.Equal(6, manifest.Artifacts.Count);
         }
         finally
         {

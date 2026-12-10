@@ -478,6 +478,12 @@ export const Edge = z.discriminatedUnion('kind', [
     to: NodeId,
     through: NodeId.nullable(),
   }),
+  z.strictObject({
+    kind: z.literal('HOLDS'),
+    from: NodeId,
+    to: NodeId,
+    parameter: z.string().min(1).nullable(),
+  }),
 ]);
 export type Edge = z.infer<typeof Edge>;
 
@@ -531,10 +537,11 @@ export const BuildingBlockRoleKind = z.enum([
   'command',
   'event',
   'query',
+  'dto',
 ]);
 export type BuildingBlockRoleKind = z.infer<typeof BuildingBlockRoleKind>;
 
-export const Role = z.discriminatedUnion('kind', [
+export const NodeRole = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('buildingBlock'),
     blockKind: BuildingBlockRoleKind,
@@ -545,12 +552,35 @@ export const Role = z.discriminatedUnion('kind', [
     name: z.string().nullable(),
   }),
 ]);
+export type NodeRole = z.infer<typeof NodeRole>;
+
+export const ArtifactRole = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('library'),
+    name: z.string().nullable(),
+  }),
+  z.strictObject({
+    kind: z.literal('deployableUnit'),
+    name: z.string().nullable(),
+  }),
+]);
+export type ArtifactRole = z.infer<typeof ArtifactRole>;
+
+export const Role = z.discriminatedUnion('kind', [NodeRole, ArtifactRole]);
 export type Role = z.infer<typeof Role>;
+
+export const MetadataScope = z.enum(['self', 'namespace']);
+export type MetadataScope = z.infer<typeof MetadataScope>;
 
 export const Metadata = z.strictObject({
   node: NodeId,
   roles: z.array(Role),
   definition: z.string().nullable(),
+  excluded: MetadataScope.optional(),
+  excludedParameters: z.array(z.string()).optional(),
+  excludedReturn: z.boolean().optional(),
+  layer: z.strictObject({ name: z.string(), scope: MetadataScope }).optional(),
+  sourceOfTruth: z.boolean().optional(),
 });
 export type Metadata = z.infer<typeof Metadata>;
 

@@ -6,9 +6,10 @@ import type {
   MethodNode,
   NamespaceNode,
   NodeId,
+  Parameter,
   ParseManifest,
+  NodeRole,
   PropertyNode,
-  Role,
   SourceSpan,
   PlatformType,
   TypeNode,
@@ -20,10 +21,28 @@ export interface Invocation {
   readonly site: SourceSpan;
 }
 
-export interface ExposedState {
-  readonly declaredBy: PropertyNode | FieldNode;
-  readonly readBy: MethodNode | null;
+export type Holding =
+  | { readonly declaredBy: PropertyNode | FieldNode; readonly parameter: null }
+  | { readonly declaredBy: MethodNode; readonly parameter: Parameter };
+
+export interface CodeArtifact {
+  readonly id: NodeId;
+  readonly name: string;
+  readonly rootDirectory: string | null;
+  readonly library: { readonly name: string | null } | null;
+  readonly deployableUnit: { readonly name: string | null } | null;
+  readonly layer: string | null;
+  readonly excluded: boolean;
 }
+
+export type Layer = NonNullable<Metadata['layer']>;
+
+/** Why a node is left out of the scan: what carries the mark that reaches it. */
+export type ExclusionCause =
+  | { readonly kind: 'own' }
+  | { readonly kind: 'enclosing'; readonly type: TypeNode }
+  | { readonly kind: 'namespace'; readonly marker: NodeId }
+  | { readonly kind: 'artifact' };
 
 export interface Enclosing {
   readonly types: readonly TypeNode[];
@@ -42,13 +61,16 @@ class IndexedArtifact {
     NodeId,
     { to: NodeId; site: SourceSpan }[]
   >();
-  readonly exposedStateOf = new Map<
+  readonly memberReaders = new Set<NodeId>();
+  readonly holdingsOf = new Map<
     NodeId,
-    { to: NodeId; through: NodeId | null }[]
+    { to: NodeId; parameter: string | null }[]
   >();
-  readonly stateReaders = new Set<NodeId>();
   readonly metadataOf = new Map<NodeId, Metadata>();
+  readonly excludedNamespaces: ReadonlyMap<NodeId, NodeId>;
+  readonly globalNamespaceExcluders: readonly NodeId[];
   readonly sourceDependencies: readonly NodeId[];
+  readonly summary: CodeArtifact;
   lookupOrder: readonly IndexedArtifact[] = [this];
 
   constructor(file: CodeModelFile) {
@@ -76,11 +98,13 @@ class IndexedArtifact {
           });
           break;
         case 'EXPOSES_STATE':
-          push(this.exposedStateOf, edge.from, {
+          if (edge.through !== null) this.memberReaders.add(edge.through);
+          break;
+        case 'HOLDS':
+          push(this.holdingsOf, edge.from, {
             to: edge.to,
-            through: edge.through,
+            parameter: edge.parameter,
           });
-          if (edge.through !== null) this.stateReaders.add(edge.through);
           break;
         default:
           break;
@@ -89,10 +113,93 @@ class IndexedArtifact {
     for (const metadata of file.metadata ?? []) {
       this.metadataOf.set(metadata.node, metadata);
     }
+    const namespaces = namespacesExcludedIn(this);
+    this.excludedNamespaces = namespaces.excluded;
+    this.globalNamespaceExcluders = namespaces.globalExcluders;
     this.sourceDependencies = file.artifact.dependencies
       .filter((dependency) => dependency.kind === 'source')
       .map((dependency) => dependency.id);
+    this.summary = summaryOf(file, this.metadataOf.get(this.id));
   }
+
+  /** The type whose mark excludes the namespace: its own, else that of a namespace above it. */
+  namespaceExcluderOf(namespace: NodeId): NodeId | null {
+    for (const [excluded, marker] of this.excludedNamespaces) {
+      if (namespace === excluded || namespace.startsWith(`${excluded}.`)) {
+        return marker;
+      }
+    }
+    return null;
+  }
+
+  excludes(node: NodeId): boolean {
+    const excluded = this.metadataOf.get(node)?.excluded;
+    return (
+      excluded !== undefined &&
+      !this.globalNamespaceExcluders.includes(node) &&
+      !(excluded === 'namespace' && this.isNested(node))
+    );
+  }
+
+  /** Whether the node is declared inside a type. */
+  isNested(node: NodeId): boolean {
+    const parent = this.parentOf.get(node);
+    return parent !== undefined && this.nodes.get(parent)?.kind === 'type';
+  }
+
+  /** The nested types whose mark names their namespace, which a nested type cannot exclude. */
+  nestedNamespaceExcluders(): NodeId[] {
+    return [...this.metadataOf]
+      .filter(
+        ([node, { excluded }]) =>
+          excluded === 'namespace' && this.isNested(node),
+      )
+      .map(([node]) => node);
+  }
+}
+
+/**
+ * The namespaces a type of the artifact excludes, each with the first type
+ * that does. A mark for the global namespace reaches nothing, as a layer
+ * named for it does not, and neither does one on a nested type, which
+ * cannot speak for a namespace: the types of both are kept apart.
+ */
+function namespacesExcludedIn(artifact: IndexedArtifact): {
+  excluded: Map<NodeId, NodeId>;
+  globalExcluders: NodeId[];
+} {
+  const excluded = new Map<NodeId, NodeId>();
+  const globalExcluders: NodeId[] = [];
+  for (const [node, metadata] of artifact.metadataOf) {
+    if (metadata.excluded !== 'namespace') continue;
+    const parent = artifact.parentOf.get(node);
+    if (parent === undefined) continue;
+    const parentKind = artifact.nodes.get(parent)?.kind;
+    if (parentKind !== 'namespace') continue;
+    if (namespaceName(parent) === null) globalExcluders.push(node);
+    else if (!excluded.has(parent)) excluded.set(parent, node);
+  }
+  return { excluded, globalExcluders };
+}
+
+function summaryOf(
+  { artifact }: CodeModelFile,
+  metadata: Metadata | undefined,
+): CodeArtifact {
+  const named = (kind: 'library' | 'deployableUnit') => {
+    const role = metadata?.roles.find((candidate) => candidate.kind === kind);
+    return role === undefined ? null : { name: role.name };
+  };
+  const excluded = metadata?.excluded !== undefined;
+  return {
+    id: artifact.id,
+    name: artifact.name,
+    rootDirectory: artifact.rootDirectory,
+    library: excluded ? null : named('library'),
+    deployableUnit: excluded ? null : named('deployableUnit'),
+    layer: excluded ? null : (metadata?.layer?.name ?? null),
+    excluded,
+  };
 }
 
 const NO_ROLES: readonly never[] = [];
@@ -104,22 +211,30 @@ function push<K, V>(map: Map<K, V[]>, key: K, value: V): void {
 }
 
 export class CodeIndex {
-  private readonly artifacts: readonly IndexedArtifact[];
+  private readonly indexedArtifacts: readonly IndexedArtifact[];
   private readonly artifactByNode = new Map<DeclarationNode, IndexedArtifact>();
+  private readonly indexedBySummary = new Map<CodeArtifact, IndexedArtifact>();
+  private readonly summaries: readonly CodeArtifact[];
   private readonly platformTypes = new Map<string, PlatformType>();
+  private readonly exclusions = new Map<
+    DeclarationNode,
+    ExclusionCause | null
+  >();
 
   constructor(manifest: ParseManifest, files: readonly CodeModelFile[]) {
     const byId = new Map(
       files.map((file) => [file.artifact.id, new IndexedArtifact(file)]),
     );
-    this.artifacts = manifest.artifacts.flatMap(({ id }) => {
+    this.indexedArtifacts = manifest.artifacts.flatMap(({ id }) => {
       const artifact = byId.get(id);
       return artifact === undefined ? [] : [artifact];
     });
     for (const platformType of manifest.platformTypes ?? []) {
       this.platformTypes.set(platformType.type, platformType);
     }
-    for (const artifact of this.artifacts) {
+    this.summaries = this.indexedArtifacts.map(({ summary }) => summary);
+    for (const artifact of this.indexedArtifacts) {
+      this.indexedBySummary.set(artifact.summary, artifact);
       artifact.lookupOrder = lookupOrderOf(artifact, byId);
       for (const node of artifact.file.nodes) {
         if (this.artifactByNode.has(node)) {
@@ -145,13 +260,13 @@ export class CodeIndex {
   }
 
   parentOf(node: DeclarationNode): DeclarationNode | null {
-    const artifact = this.artifactOf(node);
+    const artifact = this.indexedArtifactOf(node);
     const parent = artifact.parentOf.get(node.id);
     return parent === undefined ? null : (artifact.nodes.get(parent) ?? null);
   }
 
   membersOf(type: TypeNode): DeclarationNode[] {
-    const artifact = this.artifactOf(type);
+    const artifact = this.indexedArtifactOf(type);
     return (artifact.childrenOf.get(type.id) ?? []).flatMap((id) => {
       const member = artifact.nodes.get(id);
       return member === undefined ? [] : [member];
@@ -159,11 +274,11 @@ export class CodeIndex {
   }
 
   supertypesOf(type: TypeNode): readonly TypeRef[] {
-    return this.artifactOf(type).supertypesOf.get(type.id) ?? [];
+    return this.indexedArtifactOf(type).supertypesOf.get(type.id) ?? [];
   }
 
   resolve(id: NodeId, from: DeclarationNode): DeclarationNode | null {
-    for (const artifact of this.artifactOf(from).lookupOrder) {
+    for (const artifact of this.indexedArtifactOf(from).lookupOrder) {
       const node = artifact.nodes.get(id);
       if (node !== undefined) return node;
     }
@@ -171,7 +286,9 @@ export class CodeIndex {
   }
 
   overriddenMembersOf(method: MethodNode): MethodNode[] {
-    const ids = this.artifactOf(method).overriddenMembersOf.get(method.id);
+    const ids = this.indexedArtifactOf(method).overriddenMembersOf.get(
+      method.id,
+    );
     return (ids ?? []).flatMap((id) => {
       const member = this.resolve(id, method);
       return member?.kind === 'method' ? [member] : [];
@@ -179,7 +296,7 @@ export class CodeIndex {
   }
 
   invocationsOf(method: MethodNode): Invocation[] {
-    const calls = this.artifactOf(method).invocationsOf.get(method.id);
+    const calls = this.indexedArtifactOf(method).invocationsOf.get(method.id);
     return (calls ?? []).map(({ to, site }) => {
       const target = this.resolve(to, method);
       return { target: target?.kind === 'method' ? target : null, site };
@@ -190,46 +307,131 @@ export class CodeIndex {
     return this.platformTypes.get(type) ?? null;
   }
 
-  exposedStateOf(type: TypeNode): ExposedState[] {
-    const artifact = this.artifactOf(type);
-    return (artifact.exposedStateOf.get(type.id) ?? []).flatMap(
-      ({ to, through }) => {
-        const declaredBy = artifact.nodes.get(to);
-        if (declaredBy?.kind !== 'property' && declaredBy?.kind !== 'field') {
-          return [];
-        }
-        const reader = through === null ? null : artifact.nodes.get(through);
-        return [
-          { declaredBy, readBy: reader?.kind === 'method' ? reader : null },
-        ];
+  holdingsOf(type: TypeNode): Holding[] {
+    const artifact = this.indexedArtifactOf(type);
+    return (artifact.holdingsOf.get(type.id) ?? []).flatMap(
+      ({ to, parameter }) => {
+        const holding = holdingOf(artifact.nodes.get(to), parameter);
+        return holding === null ? [] : [holding];
       },
     );
   }
 
-  isStateReader(method: MethodNode): boolean {
-    return this.artifactOf(method).stateReaders.has(method.id);
+  /** Whether a member the type holds is read through the method, which is then one with the member. */
+  isMemberReader(method: MethodNode): boolean {
+    return this.indexedArtifactOf(method).memberReaders.has(method.id);
   }
 
-  rolesOf<K extends Role['kind']>(
+  /** Whether the type is declared inside another type. */
+  isNested(type: TypeNode): boolean {
+    return this.indexedArtifactOf(type).isNested(type.id);
+  }
+
+  /** The roles the node declares; none for an excluded node, which declares nothing. */
+  rolesOf<K extends NodeRole['kind']>(
     node: DeclarationNode,
     kind: K,
-  ): readonly Extract<Role, { kind: K }>[] {
-    const metadata = this.artifactOf(node).metadataOf.get(node.id);
+  ): readonly Extract<NodeRole, { kind: K }>[] {
+    return this.isExcluded(node) ? NO_ROLES : this.markedRolesOf(node, kind);
+  }
+
+  /** The roles the code marks the node with, excluded or not. */
+  markedRolesOf<K extends NodeRole['kind']>(
+    node: DeclarationNode,
+    kind: K,
+  ): readonly Extract<NodeRole, { kind: K }>[] {
+    const metadata = this.indexedArtifactOf(node).metadataOf.get(node.id);
     if (metadata === undefined) return NO_ROLES;
     return metadata.roles.filter(
-      (role): role is Extract<Role, { kind: K }> => role.kind === kind,
+      (role): role is Extract<NodeRole, { kind: K }> => role.kind === kind,
     );
   }
 
   definitionOf(node: DeclarationNode): string | null {
-    return this.artifactOf(node).metadataOf.get(node.id)?.definition ?? null;
+    return this.declaredBy(node)?.definition ?? null;
+  }
+
+  isExcluded(node: DeclarationNode): boolean {
+    return this.exclusionCauseOf(node) !== null;
+  }
+
+  exclusionCauseOf(node: DeclarationNode): ExclusionCause | null {
+    const known = this.exclusions.get(node);
+    if (known !== undefined) return known;
+    const cause = this.computeExclusionCause(node);
+    this.exclusions.set(node, cause);
+    return cause;
+  }
+
+  /** The types whose mark names the global namespace, which no exclusion reaches. */
+  globalNamespaceExcluders(): TypeNode[] {
+    return this.indexedArtifacts.flatMap((artifact) =>
+      artifact.globalNamespaceExcluders.flatMap((id) => {
+        const node = artifact.nodes.get(id);
+        return node?.kind === 'type' ? [node] : [];
+      }),
+    );
+  }
+
+  /** The nested types whose mark names their namespace, which a nested type cannot exclude; none that another mark excludes. */
+  nestedNamespaceExcluders(): TypeNode[] {
+    return this.indexedArtifacts.flatMap((artifact) =>
+      artifact.nestedNamespaceExcluders().flatMap((id) => {
+        const node = artifact.nodes.get(id);
+        return node?.kind === 'type' && !this.isExcluded(node) ? [node] : [];
+      }),
+    );
+  }
+
+  layerOf(node: DeclarationNode): Layer | null {
+    return this.declaredBy(node)?.layer ?? null;
+  }
+
+  isSourceOfTruth(node: DeclarationNode): boolean {
+    return this.declaredBy(node)?.sourceOfTruth ?? true;
   }
 
   artifactIdOf(node: DeclarationNode): NodeId {
-    return this.artifactOf(node).id;
+    return this.indexedArtifactOf(node).id;
   }
 
-  private artifactOf(node: DeclarationNode): IndexedArtifact {
+  isParameterExcluded(node: MethodNode, parameter: string): boolean {
+    const metadata = this.indexedArtifactOf(node).metadataOf.get(node.id);
+    return metadata?.excludedParameters?.includes(parameter) ?? false;
+  }
+
+  isReturnExcluded(node: MethodNode): boolean {
+    const metadata = this.indexedArtifactOf(node).metadataOf.get(node.id);
+    return metadata?.excludedReturn ?? false;
+  }
+
+  artifacts(): readonly CodeArtifact[] {
+    return this.summaries;
+  }
+
+  typesOf(artifact: CodeArtifact): TypeNode[] {
+    return this.indexedOf(artifact).file.nodes.filter(
+      (node): node is TypeNode => node.kind === 'type',
+    );
+  }
+
+  artifactOf(node: DeclarationNode): CodeArtifact {
+    return this.indexedArtifactOf(node).summary;
+  }
+
+  withSourceDependenciesOf(artifact: CodeArtifact): readonly CodeArtifact[] {
+    return this.indexedOf(artifact).lookupOrder.map(({ summary }) => summary);
+  }
+
+  private indexedOf(artifact: CodeArtifact): IndexedArtifact {
+    const indexed = this.indexedBySummary.get(artifact);
+    if (indexed === undefined) {
+      throw new Error(`The artifact ${artifact.id} is not of this scan.`);
+    }
+    return indexed;
+  }
+
+  private indexedArtifactOf(node: DeclarationNode): IndexedArtifact {
     const artifact = this.artifactByNode.get(node);
     if (artifact === undefined) {
       throw new Error(`The node ${node.id} is not of this scan.`);
@@ -237,16 +439,50 @@ export class CodeIndex {
     return artifact;
   }
 
+  /** What the node declares; nothing for an excluded node. */
+  private declaredBy(node: DeclarationNode): Metadata | undefined {
+    if (this.isExcluded(node)) return undefined;
+    return this.indexedArtifactOf(node).metadataOf.get(node.id);
+  }
+
+  private computeExclusionCause(node: DeclarationNode): ExclusionCause | null {
+    const artifact = this.indexedArtifactOf(node);
+    if (artifact.summary.excluded) return { kind: 'artifact' };
+    if (node.kind === 'namespace') {
+      const marker = artifact.namespaceExcluderOf(node.id);
+      return marker === null ? null : { kind: 'namespace', marker };
+    }
+    if (artifact.excludes(node.id)) return { kind: 'own' };
+    const parent = this.parentOf(node);
+    const through = parent === null ? null : this.exclusionCauseOf(parent);
+    if (parent?.kind !== 'type' || through === null) return through;
+    return { kind: 'enclosing', type: parent };
+  }
+
   private nodesOfKind<K extends DeclarationNode['kind']>(
     kind: K,
   ): Extract<DeclarationNode, { kind: K }>[] {
-    return this.artifacts.flatMap((artifact) =>
+    return this.indexedArtifacts.flatMap((artifact) =>
       artifact.file.nodes.filter(
         (node): node is Extract<DeclarationNode, { kind: K }> =>
           node.kind === kind,
       ),
     );
   }
+}
+
+function holdingOf(
+  declaredBy: DeclarationNode | undefined,
+  parameter: string | null,
+): Holding | null {
+  if (declaredBy?.kind === 'property' || declaredBy?.kind === 'field') {
+    return parameter === null ? { declaredBy, parameter } : null;
+  }
+  if (declaredBy?.kind !== 'method') return null;
+  const held = declaredBy.signature.parameters.find(
+    ({ name }) => name === parameter,
+  );
+  return held === undefined ? null : { declaredBy, parameter: held };
 }
 
 function lookupOrderOf(

@@ -367,6 +367,23 @@ describe('A named slot', () => {
     ).toBe(false);
   });
 
+  it('says whether its state is the source of truth, and is one when a saved model does not say', () => {
+    expect(Relation.parse(state({}))).toMatchObject({ sourceOfTruth: true });
+    expect(Relation.parse(state({ sourceOfTruth: false }))).toMatchObject({
+      sourceOfTruth: false,
+    });
+    expect(isRelation(state({ sourceOfTruth: 'no' }))).toBe(false);
+    // A whole model saved before the field was there.
+    expect(SystemModel.parse(withRelation(state({}))).relations).toMatchObject([
+      { kind: 'has_state', sourceOfTruth: true },
+    ]);
+    expect(
+      isRelation(
+        state({ kind: 'has_collaborator', to: ORDER, sourceOfTruth: true }),
+      ),
+    ).toBe(false);
+  });
+
   it("is named 'result' when it is what a behavior gives back", () => {
     const output = {
       kind: 'has_output',

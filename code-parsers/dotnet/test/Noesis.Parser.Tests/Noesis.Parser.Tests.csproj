@@ -17,6 +17,11 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!-- The tests parse the fixture solution without restoring it (dotnet restore hangs inside the test host), and no solution of the parser lists its projects. -->
+  <Target Name="RestoreFixtureSolution" BeforeTargets="Build">
+    <Exec Command="dotnet restore &quot;$(MSBuildProjectDirectory)/../fixtures/CSharpSyntax.slnx&quot; --verbosity quiet" />
+  </Target>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit.v3" Version="3.2.2" />

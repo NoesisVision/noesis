@@ -121,15 +121,35 @@ internal sealed partial class SolutionLoader(ParseRequest request, ParseLog log)
 
     private IReadOnlyList<Project> SelectProjects(Solution solution)
     {
-        var byFile = solution.Projects
+        var selected = solution.Projects
             .Where(project => project.Language == LanguageNames.CSharp && project.FilePath is not null)
             .Where(project => IsRequested(project.FilePath!))
             .GroupBy(project => project.FilePath!, StringComparer.OrdinalIgnoreCase)
             .Select(group => PickTargetFramework(group.ToList()))
             .Where(project => Matches(ProjectName(project)))
-            .ToDictionary(project => project.Id);
-        var order = solution.GetProjectDependencyGraph().GetTopologicallySortedProjects();
-        return order.Where(byFile.ContainsKey).Select(id => byFile[id]).ToArray();
+            .ToDictionary(project => project.FilePath!, StringComparer.OrdinalIgnoreCase);
+        var all = ProjectFilesOf(solution);
+        var order = ScanOrder.Of(all.Where(project => selected.ContainsKey(project.File)), all);
+        return order.Select(project => selected[project.File]).ToArray();
+    }
+
+    /// <summary>One entry per project file: the references of a multi-targeted project are those of all its target frameworks together.</summary>
+    private IReadOnlyList<ScannedProject> ProjectFilesOf(Solution solution)
+    {
+        var graph = solution.GetProjectDependencyGraph();
+        return solution.Projects
+            .Where(project => project.FilePath is not null)
+            .GroupBy(project => project.FilePath!, StringComparer.OrdinalIgnoreCase)
+            .Select(variants => new ScannedProject(
+                variants.Key,
+                ProjectName(variants.First()),
+                Path.GetRelativePath(Path.GetFullPath(request.RepositoryRoot), Path.GetFullPath(variants.Key)).Replace('\\', '/'),
+                variants
+                    .SelectMany(variant => graph.GetProjectsThatThisProjectDirectlyDependsOn(variant.Id))
+                    .Select(id => solution.GetProject(id)?.FilePath)
+                    .OfType<string>()
+                    .ToArray()))
+            .ToArray();
     }
 
     /// <summary>A project named on the command line, or any project when a directory or solution was given; never a project pulled in only by a reference.</summary>

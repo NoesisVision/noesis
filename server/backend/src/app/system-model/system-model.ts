@@ -109,11 +109,33 @@ export const BuildingBlockKind = z
     'command',
     'event',
     'query',
+    'dto',
   ])
   .describe(
-    "What a building block is. The domain's values: 'aggregate', 'entity', 'value_object', and the messages 'command', 'event', 'query'. The parts that do the work: 'domain_service', 'application_service', 'repository', 'factory', the outgoing ports 'gateway' (reaches a module or an external system), 'provider' (supplies data or capabilities to the domain) and 'publisher' (publishes events to other parts or external consumers), 'in_adapter' (drives the system from outside), 'out_adapter' (the system drives something outside through it), 'technical_service'.",
+    "What a building block is. The domain's values: 'aggregate', 'entity', 'value_object', and the messages 'command', 'event', 'query'. A 'dto' is a data transfer object: it carries data between processes or layers and has no behaviour of its own. The parts that do the work: 'domain_service', 'application_service', 'repository', 'factory', the outgoing ports 'gateway' (reaches a module or an external system), 'provider' (supplies data or capabilities to the domain) and 'publisher' (publishes events to other parts or external consumers), 'in_adapter' (drives the system from outside), 'out_adapter' (the system drives something outside through it), 'technical_service'.",
   );
 export type BuildingBlockKind = z.infer<typeof BuildingBlockKind>;
+
+/** What a building block of each kind is there for: to be data, or to do work. A block of either purpose holds both: data it holds is its state, a worker it holds is its collaborator. */
+export const BUILDING_BLOCK_PURPOSES = {
+  aggregate: 'data',
+  entity: 'data',
+  value_object: 'data',
+  command: 'data',
+  event: 'data',
+  query: 'data',
+  dto: 'data',
+  domain_service: 'work',
+  application_service: 'work',
+  repository: 'work',
+  factory: 'work',
+  gateway: 'work',
+  provider: 'work',
+  publisher: 'work',
+  in_adapter: 'work',
+  out_adapter: 'work',
+  technical_service: 'work',
+} as const satisfies Record<BuildingBlockKind, 'data' | 'work'>;
 
 export const ScannedBuildingBlock = ScannedElement.extend({
   id: BuildingBlockId,
@@ -195,7 +217,7 @@ export const ScannedDeployableUnit = ScannedElement.extend({
   id: DeployableUnitId,
   name: ArtifactName,
 }).describe(
-  "Something built and shipped as one piece: an executable artifact of the build (a service, a runnable JAR, an executable assembly), named as the build names it; its 'unit_contains_module' relations name the modules in it.",
+  "Something built and shipped as one piece: a build artifact marked as a deployable unit by its annotation, executable or not. Named by the annotation, else as the build names the artifact. Its 'unit_contains_module' relations name the modules of the blocks in it and in every artifact it depends on, with their parent modules; it may hold none.",
 );
 export type ScannedDeployableUnit = z.infer<typeof ScannedDeployableUnit>;
 
@@ -203,12 +225,12 @@ export const ScannedLibrary = ScannedElement.extend({
   id: LibraryId,
   name: ArtifactName,
 }).describe(
-  "A reusable package of building blocks: an artifact of the build that is no executable, named as the build names it; its 'library_contains_block' relations name the blocks in it.",
+  "A reusable package of building blocks: a build artifact marked as a library by its annotation, executable or not. Named by the annotation, else as the build names the artifact. Its 'library_contains_block' relations name the blocks declared in it, at least one.",
 );
 export type ScannedLibrary = z.infer<typeof ScannedLibrary>;
 
 export const ScannedLayer = ScannedElement.extend({ id: LayerId }).describe(
-  "A horizontal slice of the code (domain, application, infrastructure, …): named by a layer annotation on a package or namespace, found on the first package by path that names it; its 'layer_contains_block' relations name the blocks in it.",
+  "A horizontal slice of the code (domain, application, infrastructure, …): named by a layer annotation on a type, on a type for its namespace or on a build artifact, one layer per name, found at the first annotation that names it; its 'layer_contains_block' relations name the blocks in it, each block in at most one layer, and a layer with no block is not written.",
 );
 export type ScannedLayer = z.infer<typeof ScannedLayer>;
 
@@ -321,8 +343,14 @@ export const HasStateRelation = NamedSlotRelation.extend({
   kind: z.literal('has_state'),
   from: BuildingBlockId,
   to: TypeId,
+  sourceOfTruth: z
+    .boolean()
+    .default(true)
+    .describe(
+      'Whether the block owns this data: `false` when the code marks the member, or the whole block, as a copy of data another place is the source of truth for.',
+    ),
 }).describe(
-  "A building block's piece of state: a field or property named `name`, typed by `to` (a primitive, or a block whose kind is a value of the domain), holding `cardinality` values.",
+  "A piece of state of a building block, whatever its kind: data it holds in a member of its own, a field, a property or a constructor parameter it keeps, of any visibility, static or not, named `name`, typed by `to` (a primitive, or a data block: an aggregate, an entity, a value object, a DTO, a command, an event or a query), holding `cardinality` values. One relation per member: a property and the field or parameter it exposes are one member, named after the property. A member typed by a block that does the work is a collaborator ('has_collaborator') instead.",
 );
 
 export const HasCollaboratorRelation = NamedSlotRelation.extend({
@@ -330,7 +358,7 @@ export const HasCollaboratorRelation = NamedSlotRelation.extend({
   from: BuildingBlockId,
   to: BuildingBlockId,
 }).describe(
-  'A building block works with another it holds, named `name` and holding `cardinality` of it: a repository, a service, an integration or an adapter, by the kind of `to`. A value of the domain it holds is its state (`has_state`) instead.',
+  "A building block, whatever its kind, works with a block that does the work (a repository, a service, an integration or an adapter, by the kind of `to`), which it holds in a member of its own: a field, a property or a constructor parameter it keeps, of any visibility, static or not, holding `cardinality` of it. One relation per member: `name` is the member's name (the parameter's for a kept parameter) and is unique in the block, so the same `to` may repeat under different names. A property and the field or parameter it exposes are one member, named after the property. What the member is typed by decides between the two: a data block (an aggregate, an entity, a value object, a DTO, a command, an event or a query) or a primitive it holds the same way is its state ('has_state') instead.",
 );
 
 export const ExposesRelation = ScannedRelation.extend({

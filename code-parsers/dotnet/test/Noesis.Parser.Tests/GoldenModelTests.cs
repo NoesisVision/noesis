@@ -20,6 +20,18 @@ public class GoldenModelTests(ParsedFixture parsed)
     [Fact]
     public void OtherProjectModelMatchesTheGoldenFile() => AssertGolden("CSharpSyntax.OtherProject.code-model.json", CodeModelJson.Serialize(parsed.Other));
 
+    [Fact]
+    public void LibraryWithoutBlocksModelMatchesTheGoldenFile() => AssertGolden("CSharpSyntax.LibraryWithoutBlocks.code-model.json", CodeModelJson.Serialize(parsed.LibraryWithoutBlocks));
+
+    [Fact]
+    public void TransitiveLibraryModelMatchesTheGoldenFile() => AssertGolden("CSharpSyntax.TransitiveLibrary.code-model.json", CodeModelJson.Serialize(parsed.TransitiveLibrary));
+
+    [Fact]
+    public void UnitWithoutModulesModelMatchesTheGoldenFile() => AssertGolden("CSharpSyntax.UnitWithoutModules.code-model.json", CodeModelJson.Serialize(parsed.UnitWithoutModules));
+
+    [Fact]
+    public void UnreferencedExecutableModelMatchesTheGoldenFile() => AssertGolden("CSharpSyntax.UnreferencedExecutable.code-model.json", CodeModelJson.Serialize(parsed.UnreferencedExecutable));
+
     private static void AssertGolden(string file, string actual)
     {
         var path = Path.Combine(RepositoryPaths.GoldenDirectory, file);

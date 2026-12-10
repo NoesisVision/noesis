@@ -12,14 +12,22 @@ import type { BuildingBlocks } from './building-block';
 import { definitionOf } from './definition';
 import { ElementIndex, type Elements } from './elements';
 
-export type Behaviors = Elements<BehaviorId, ScannedBehavior, MethodNode>;
+export type Behaviors = Elements<BehaviorId, ScannedBehavior, MethodNode> & {
+  readonly chosen: readonly ChosenOverload[];
+};
+
+/** The overload that stands for a behavior: its signature is the behavior's. */
+interface ChosenOverload {
+  readonly id: BehaviorId;
+  readonly method: MethodNode;
+}
 
 interface Found {
   readonly id: BehaviorId;
   readonly block: BuildingBlockId;
   readonly name: ElementName;
   readonly chosen: MethodNode;
-  readonly overloads: readonly MethodNode[];
+  readonly declarations: readonly MethodNode[];
 }
 
 export function behaviorsOf(
@@ -36,9 +44,10 @@ export function behaviorsOf(
     if (block === null) reportMarked(type, context);
     else found.push(...find(type, block, index, context));
   }
-  return index.withRecords(
-    found.map((behavior) => recordOf(behavior, context)),
-  );
+  return {
+    ...index.withRecords(found.map((behavior) => recordOf(behavior, context))),
+    chosen: found.map(({ id, chosen }) => ({ id, method: chosen })),
+  };
 }
 
 function find(
@@ -60,12 +69,12 @@ function find(
     const chosen = chosenOverloadOf(overloads);
     const id = BehaviorId.within(block, name);
     if (!index.add(id, overloads)) continue;
-    found.push({ id, block, name, chosen, overloads });
+    found.push({ id, block, name, chosen, declarations: overloads });
   }
   return found;
 }
 
-export function chosenOverloadOf(overloads: readonly MethodNode[]): MethodNode {
+function chosenOverloadOf(overloads: readonly MethodNode[]): MethodNode {
   return overloads.reduce((best, candidate) =>
     candidate.signature.parameters.length > best.signature.parameters.length
       ? candidate
@@ -74,44 +83,54 @@ export function chosenOverloadOf(overloads: readonly MethodNode[]): MethodNode {
 }
 
 function recordOf(
-  { id, name, chosen, overloads }: Found,
+  { id, name, chosen, declarations }: Found,
   context: BuildContext,
 ): ScannedBehavior {
   return {
     id,
     name,
-    definition: definitionOf(overloads, context),
+    definition: definitionOf(declarations, context),
     source: locationOrUnknown(chosen),
   };
 }
 
 function isCandidate(method: MethodNode, context: BuildContext): boolean {
-  if (method.methodKind !== 'method' || method.origin === 'generated') {
+  if (
+    method.methodKind !== 'method' ||
+    method.origin === 'generated' ||
+    context.code.isExcluded(method)
+  ) {
     return false;
   }
   if (markOf(method, context) !== null) return true;
   return (
     method.visibility === 'public' &&
-    !context.code.isStateReader(method) &&
+    !context.code.isMemberReader(method) &&
     !context.profile.technicalMember(method, context.code)
   );
 }
 
 function nameOf(method: MethodNode, context: BuildContext): ElementName {
-  for (const member of withOverridden(context.code, method)) {
-    const override = markOf(member, context)?.name ?? null;
+  for (const declaration of withOverridden(context.code, method)) {
+    const override = markOf(declaration, context)?.name ?? null;
     if (override === null) continue;
     const parsed = ElementName.safeParse(override);
     if (parsed.success) return parsed.data;
     context.diagnostics.info(
-      `${member.id}: the behavior name "${override}" is no element name; the code's name is used`,
-      member,
+      `${declaration.id}: the behavior name "${override}" is no element name; the code's name is used`,
+      declaration,
     );
   }
   return ElementName.parse(method.name);
 }
 
 function reportMarked(type: TypeNode, context: BuildContext): void {
+  if (context.code.rolesOf(type, 'behavior').length > 0) {
+    context.diagnostics.info(
+      `${type.id} is marked a behavior but is no building block; dropped`,
+      type,
+    );
+  }
   for (const method of methodsOf(type, context)) {
     if (markOf(method, context) === null) continue;
     context.diagnostics.info(
@@ -127,6 +146,6 @@ function methodsOf(type: TypeNode, context: BuildContext): MethodNode[] {
     .filter((member): member is MethodNode => member.kind === 'method');
 }
 
-function markOf(method: MethodNode, context: BuildContext) {
-  return context.code.rolesOf(method, 'behavior')[0] ?? null;
+function markOf(node: MethodNode, context: BuildContext) {
+  return context.code.rolesOf(node, 'behavior')[0] ?? null;
 }

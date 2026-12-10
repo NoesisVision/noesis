@@ -168,6 +168,13 @@ function relationOf(
   const was = (base ?? {}) as Partial<Record<string, unknown>>;
   switch (designed.kind) {
     case 'has_state':
+      // A design holds no `sourceOfTruth`: a state it changes keeps the model's, one it adds is its own.
+      return {
+        ...designed,
+        to: valueOf(designed.to) ?? was.to,
+        cardinality: valueOf(designed.cardinality) ?? was.cardinality,
+        sourceOfTruth: was.sourceOfTruth ?? true,
+      } as Relation;
     case 'has_output':
       return {
         ...designed,

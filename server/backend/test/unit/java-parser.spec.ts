@@ -5,7 +5,13 @@ import { JavaParser } from '#backend/adapters/out/scanners/code-parsers/java-par
 import { SystemModel } from '#backend/app/system-model/system-model';
 import { SystemModelId } from '#backend/app/system-model/system-model-id';
 import { fixedClock } from '../support/fixed-clock';
-import { inputOf, invokesOf, outputOf, stateOf } from '../support/relations';
+import {
+  collaboratorsOf,
+  inputOf,
+  invokesOf,
+  outputOf,
+  stateOf,
+} from '../support/relations';
 import { settingsScanner } from '../support/test-scanner';
 import { NOW, type TestNoesis, testNoesis } from './test-noesis';
 
@@ -107,11 +113,17 @@ describe('A Java repository scanned through its Maven plugin', () => {
         endLine: 76,
       },
     });
-    // A class's private fields are no properties unless a getter exposes
-    // them (R5.8), and Order has none; a record's components are (R5.7),
-    // the UUID a primitive, OrderId a block.
+    // A class's fields are its state whatever their visibility, with or
+    // without a getter (R5.1), and Order's are all private; so are a
+    // record's components (R5.7), the UUID a primitive, OrderId a block.
     expect<unknown>(stateOf(model, 'building_block|shop.orders.Order')).toEqual(
-      [],
+      [
+        ['discount', 'building_block|shop.orders.Money', '1'],
+        ['id', 'building_block|shop.orders.OrderId', '1'],
+        ['lines', 'building_block|shop.orders.OrderLine', '*'],
+        ['status', 'building_block|shop.orders.OrderStatus', '1'],
+        ['placedOn', 'primitive|datetime', '1'],
+      ],
     );
     expect<unknown>(
       stateOf(model, 'building_block|shop.orders.PlaceOrder'),
@@ -122,7 +134,8 @@ describe('A Java repository scanned through its Maven plugin', () => {
     expect<unknown>(
       stateOf(model, 'building_block|shop.orders.OrderId'),
     ).toEqual([['value', 'primitive|uuid', '1']]);
-    // A public field is a property too, and so is a private one behind the
+    // A private field without a getter is state like the public one, and
+    // the private one behind a getter is one with its
     // fluent getter product() (R5.8), which is then no behavior; a record's
     // accessors are not behaviors.
     expect<unknown>(
@@ -130,7 +143,22 @@ describe('A Java repository scanned through its Maven plugin', () => {
     ).toEqual([
       ['unitPrice', 'building_block|shop.orders.Money', '1'],
       ['product', 'building_block|shop.products.ProductId', '1'],
+      ['quantity', 'primitive|integer', '1'],
     ]);
+    // The private fields that hold a block that does the work are
+    // collaborators; the data blocks hold none.
+    expect<unknown>(
+      collaboratorsOf(model, 'building_block|shop.orders.PlaceOrderHandler'),
+    ).toEqual([
+      ['pricing', 'building_block|shop.pricing.PricingService', '1'],
+      ['repository', 'building_block|shop.orders.Order Repository', '1'],
+    ]);
+    expect<unknown>(
+      collaboratorsOf(model, 'building_block|shop.pricing.PricingService'),
+    ).toEqual([['prices', 'building_block|shop.pricing.PriceRepository', '1']]);
+    expect<unknown>(
+      model.relations.filter(({ kind }) => kind === 'has_collaborator'),
+    ).toHaveLength(3);
     expect<unknown>(ids(model.behaviors)).not.toContain(
       'behavior|shop.orders.Money.amount',
     );

@@ -12,6 +12,7 @@ describe('patternLabelOf', () => {
     expect(patternLabelOf('application_service')).toBe('Application Service');
     expect(patternLabelOf('aggregate')).toBe('Aggregate');
     expect(patternLabelOf('value_object')).toBe('Value Object');
+    expect(patternLabelOf('dto')).toBe('DTO');
     expect(patternLabelOf(null)).toBeNull();
   });
 
@@ -100,6 +101,7 @@ describe('compareSiblings', () => {
       'command',
       'query',
       'event',
+      'dto',
     ]);
   });
 });

@@ -4,7 +4,9 @@ import { checkCodeModelSchema } from '#backend/app/scanners/code-parsers/check-c
 import {
   CODE_MODEL_SCHEMA_VERSION,
   CodeModelFile,
+  Edge,
   type Language,
+  Metadata,
   ParseManifest,
   ParseManifestHeader,
 } from '#backend/app/scanners/code-parsers/code-model';
@@ -19,7 +21,14 @@ const GOLDENS: Record<
   '.NET': {
     language: 'csharp',
     directory: join(parsers, 'dotnet/test/Noesis.Parser.Tests/golden'),
-    artifacts: ['A:CSharpSyntax.OtherProject', 'A:CSharpSyntax'],
+    artifacts: [
+      'A:CSharpSyntax.LibraryWithoutBlocks',
+      'A:CSharpSyntax.TransitiveLibrary',
+      'A:CSharpSyntax.UnitWithoutModules',
+      'A:CSharpSyntax.UnreferencedExecutable',
+      'A:CSharpSyntax.OtherProject',
+      'A:CSharpSyntax',
+    ],
   },
   'Java (source engine)': {
     language: 'java',
@@ -60,6 +69,24 @@ describe.each(Object.entries(GOLDENS))(
       }
     });
 
+    // What a type exposes and holds is derived by the server, never parsed.
+    test('holds no EXPOSES_STATE and no HOLDS edge', async () => {
+      const manifest = ParseManifest.parse(
+        await readJson(join(golden.directory, 'manifest.json')),
+      );
+      for (const artifact of manifest.artifacts) {
+        const file = artifact.file.slice(artifact.file.lastIndexOf('/') + 1);
+        const model = CodeModelFile.parse(
+          await readJson(join(golden.directory, file)),
+        );
+        expect(
+          model.edges.filter(
+            ({ kind }) => kind === 'EXPOSES_STATE' || kind === 'HOLDS',
+          ),
+        ).toEqual([]);
+      }
+    });
+
     test('refuses a field the schema does not know', async () => {
       const manifest = ParseManifest.parse(
         await readJson(join(golden.directory, 'manifest.json')),
@@ -73,6 +100,69 @@ describe.each(Object.entries(GOLDENS))(
     });
   },
 );
+
+describe('the HOLDS edge of the code model schema', () => {
+  const holds = {
+    kind: 'HOLDS',
+    from: 'T:Sales.Handler',
+    to: 'M:Sales.Handler#.ctor(Sales.Orders)',
+  };
+
+  test('names the parameter held, or none for a member, never an empty name', () => {
+    expect(Edge.safeParse({ ...holds, parameter: 'orders' }).success).toBe(
+      true,
+    );
+    expect(Edge.safeParse({ ...holds, parameter: null }).success).toBe(true);
+    expect(Edge.safeParse({ ...holds, parameter: '' }).success).toBe(false);
+    expect(Edge.safeParse(holds).success).toBe(false);
+  });
+});
+
+describe('the metadata of the code model schema', () => {
+  const known = { node: 'T:Sales.Order', roles: [], definition: null };
+
+  test('takes an entry without the fields a parser may not know yet', () => {
+    expect(Metadata.safeParse(known).success).toBe(true);
+  });
+
+  test('takes an entry with every field, and the roles of a node and of an artifact in one list', () => {
+    expect(
+      Metadata.safeParse({
+        ...known,
+        roles: [
+          { kind: 'buildingBlock', blockKind: 'aggregate', name: null },
+          { kind: 'behavior', name: 'Place' },
+          { kind: 'library', name: null },
+          { kind: 'deployableUnit', name: 'Shop' },
+        ],
+        excluded: 'namespace',
+        excludedParameters: ['quantity'],
+        excludedReturn: true,
+        layer: { name: 'Domain', scope: 'self' },
+        sourceOfTruth: false,
+      }).success,
+    ).toBe(true);
+  });
+
+  test('refuses a scope, a layer or a role it does not know', () => {
+    expect(Metadata.safeParse({ ...known, excluded: 'assembly' }).success).toBe(
+      false,
+    );
+    expect(
+      Metadata.safeParse({ ...known, layer: { name: 'Domain' } }).success,
+    ).toBe(false);
+    expect(
+      Metadata.safeParse({ ...known, roles: [{ kind: 'module', name: null }] })
+        .success,
+    ).toBe(false);
+    expect(
+      Metadata.safeParse({
+        ...known,
+        roles: [{ kind: 'library', name: null, blockKind: 'aggregate' }],
+      }).success,
+    ).toBe(false);
+  });
+});
 
 describe('the code model schema version', () => {
   const header = (

@@ -2,22 +2,52 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { readdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { CSharpParser } from '#backend/adapters/out/scanners/code-parsers/csharp-parser';
+import { normalizeCode } from '#backend/app/scanners/code-normalizer/code-normalizer';
+import {
+  CodeModelFile,
+  ParseManifest,
+} from '#backend/app/scanners/code-parsers/code-model';
+import { readMetadata } from '#backend/app/scanners/metadata-reader/metadata-reader';
 import type { Scanner } from '#backend/app/scanners/scanner';
+import type { BuildDiagnostic } from '#backend/app/scanners/system-model-builder/shared/diagnostics';
 import { NamespaceConfig } from '#backend/app/scanners/system-model-builder/shared/namespace-config';
+import { byCodeUnit } from '#backend/app/scanners/system-model-builder/shared/ordering';
+import { SystemModelBuilder } from '#backend/app/scanners/system-model-builder/system-model-builder';
 import { SystemModel } from '#backend/app/system-model/system-model';
 import { SystemModelId } from '#backend/app/system-model/system-model-id';
 import {
+  COLLABORATORS_OF,
+  COLLABORATORS_OUT_OF_REACH,
+  DELEGATES,
+  EXCLUSIONS,
   INVOKES,
+  IN_NEITHER_LIBRARY_NOR_UNIT,
+  LAYERS,
+  LAYERS_NOT_WRITTEN,
+  LAYER_OF,
+  LAYER_WARNINGS,
+  LIBRARIES,
   MODULES,
+  SOURCE_OF_TRUTH_FALSE,
+  STATE,
+  STATE_WITHOUT_A_WORD,
+  UNIONS,
+  UNITS,
   UNREACHED,
   behavior as invocation,
 } from '../support/csharp-fixture-expectations';
 import { fixedClock } from '../support/fixed-clock';
 import {
+  blocksOfLibrary,
+  blocksUnder,
+  collaboratorsOf,
+  copiedStateOf,
   extendsOf,
   inputOf,
   invokedTargetsOf,
   invokesOf,
+  layersHolding,
+  modulesOfUnit,
   outputOf,
   stateOf,
 } from '../support/relations';
@@ -50,7 +80,8 @@ const FAKE_TOOL = join(
   'support',
   'fake-parse-csharp.ts',
 );
-const SOURCES = 'code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection';
+const FIXTURE_SOURCES = 'code-parsers/dotnet/test/fixtures';
+const SOURCES = `${FIXTURE_SOURCES}/CSharpSyntax/Projection`;
 
 let t: TestNoesis;
 let scanner: Scanner;
@@ -59,6 +90,21 @@ let scanner: Scanner;
 const FIXTURE_NAMESPACES = NamespaceConfig.of(
   await Bun.file(join(FIXTURE, '.noesis', 'settings.json')).json(),
 );
+
+/** What the builder reports of the golden code model, which a scan only logs. */
+async function buildDiagnosticsOfGolden(): Promise<readonly BuildDiagnostic[]> {
+  const manifest = ParseManifest.parse(
+    await Bun.file(join(GOLDEN, 'manifest.json')).json(),
+  );
+  const files = await Promise.all(
+    manifest.artifacts.map(async ({ file }) =>
+      CodeModelFile.parse(await Bun.file(join(GOLDEN, basename(file))).json()),
+    ),
+  );
+  return new SystemModelBuilder({ namespaces: FIXTURE_NAMESPACES }).build(
+    readMetadata(normalizeCode({ manifest, files })),
+  ).diagnostics;
+}
 
 /** A scanner whose parser runs the fake tool with `flags` of its own. */
 const scannerWith = (
@@ -151,6 +197,7 @@ describe('Scanning through the C# parser', () => {
       [block('EntityBlock'), 'entity'],
       [block('EnumBlock'), 'value_object'],
       [block('EventBlock'), 'event'],
+      [block('EventInterfaceBlock'), 'event'],
       [block('ExternalIntegrationBlock'), 'gateway'],
       [block('FactoryBlock'), 'factory'],
       [block('GenericRepositoryBlock'), 'repository'],
@@ -161,6 +208,7 @@ describe('Scanning through the C# parser', () => {
       [block('RecordStructBlock'), 'value_object'],
       [block('StructBlock'), 'value_object'],
       [block('ValueObjectBlock'), 'value_object'],
+      [block('ValueObjectInterfaceBlock'), 'value_object'],
     ]);
     expect<unknown>(ids(model.buildingBlocks)).toContain(
       'building_block|OtherProject.Projection.BlockFromOtherProject',
@@ -180,13 +228,16 @@ describe('Scanning through the C# parser', () => {
         endLine: 47,
       },
     });
-    // Public instance members only; the dictionary and the unannotated
-    // interface have no word in the model.
+    // Members of any visibility, the static one too; `_entities` is one
+    // with `Entities`, and the dictionary and the unannotated interface have
+    // no word in the model.
     expect<unknown>(stateOf(model, block('AggregateBlock'))).toEqual([
       ['Entities', block('EntityBlock'), '*'],
       ['Enum', block('EnumBlock'), '1'],
       ['OptionalValueObject', block('ValueObjectBlock'), '0..1'],
       ['OptionalPrimitive', 'primitive|datetime', '0..1'],
+      ['InternalIsProperty', 'primitive|integer', '1'],
+      ['StaticIsProperty', 'primitive|integer', '1'],
     ]);
     // Positional record properties are properties too.
     expect<unknown>(stateOf(model, block('CommandBlock'))).toEqual([
@@ -194,6 +245,13 @@ describe('Scanning through the C# parser', () => {
       ['Note', 'primitive|string', '0..1'],
     ]);
     expect<unknown>(stateOf(model, block('EnumBlock'))).toEqual([]);
+    // An interface is a value object or an event with the state it declares.
+    expect<unknown>(stateOf(model, block('ValueObjectInterfaceBlock'))).toEqual(
+      [['Value', 'primitive|integer', '1']],
+    );
+    expect<unknown>(stateOf(model, block('EventInterfaceBlock'))).toEqual([
+      ['Id', block('ValueObjectBlock'), '1'],
+    ]);
     // Direct supertypes that are blocks only (R4.4).
     expect<unknown>(
       extendsOf(model, block('ImplementsBlocksAndOthers')),
@@ -306,6 +364,318 @@ describe('Scanning through the C# parser', () => {
     }
   });
 
+  it('builds C# unions as blocks with their state, behaviors and invocations', async () => {
+    const model = SystemModel.parse(await scanner.scan());
+
+    expect<unknown>(blocksUnder(model, 'Projection.Unions')).toEqual(
+      UNIONS.blocks,
+    );
+    for (const [id, state] of Object.entries(UNIONS.state))
+      expect<unknown>(stateOf(model, id)).toEqual(state);
+    expect<unknown>(
+      Object.fromEntries(
+        model.behaviors
+          .filter((b) => b.id.startsWith('behavior|Projection.Unions.'))
+          .map((b) => [
+            b.id,
+            {
+              input: inputOf(model, b.id),
+              output: outputOf(model, b.id),
+              invokes: invokesOf(model, b.id),
+            },
+          ]),
+      ),
+    ).toEqual(UNIONS.behaviors);
+  });
+
+  it('leaves out what ExcludeFromScan marks: types, namespaces and members, while calls pass through an excluded method', async () => {
+    const model = SystemModel.parse(await scanner.scan());
+
+    expect<unknown>(blocksUnder(model, 'Projection.Exclusions')).toEqual(
+      EXCLUSIONS.blocks,
+    );
+    expect<unknown>(
+      ids(model.modules).filter((id) =>
+        `${id}.`.startsWith('module|Projection.Exclusions.'),
+      ),
+    ).toEqual(EXCLUSIONS.modules);
+    expect<unknown>(
+      ids(model.behaviors).filter((id) =>
+        id.startsWith('behavior|Projection.Exclusions.'),
+      ),
+    ).toEqual(EXCLUSIONS.behaviors);
+    for (const [id, { inputs, output }] of Object.entries(
+      EXCLUSIONS.signatures,
+    )) {
+      expect<unknown>([
+        id,
+        model.relations
+          .filter((r) => r.kind === 'has_input' && r.from === id)
+          .map((r) => (r.kind === 'has_input' ? [r.name, r.position] : [])),
+      ]).toEqual([id, inputs]);
+      expect<unknown>([id, outputOf(model, id)]).toEqual([id, output]);
+    }
+    expect<unknown>(stateOf(model, EXCLUSIONS.record)).toEqual(
+      EXCLUSIONS.stateOfRecord,
+    );
+    expect<unknown>(stateOf(model, EXCLUSIONS.holder)).toEqual(
+      EXCLUSIONS.stateOfHolder,
+    );
+    expect<unknown>(invokedTargetsOf(model, EXCLUSIONS.caller)).toEqual(
+      EXCLUSIONS.invokesOfCaller,
+    );
+    expect<unknown>(inputOf(model, EXCLUSIONS.caller)).toEqual(
+      EXCLUSIONS.inputOfCaller,
+    );
+    expect<unknown>(extendsOf(model, EXCLUSIONS.derived)).toEqual(
+      EXCLUSIONS.extendsOfDerived,
+    );
+    const ends = new Set<string>(
+      model.relations.flatMap(({ from, to }) => [from, to]),
+    );
+    for (const dropped of [
+      ...EXCLUSIONS.blocksToDrop,
+      ...EXCLUSIONS.behaviorsToDrop,
+    ])
+      expect<unknown>(ends.has(dropped)).toBe(false);
+  });
+
+  it('says of each marked block an exclusion drops what excludes it, and nothing else of an exclusion', async () => {
+    const diagnostics = await buildDiagnosticsOfGolden();
+
+    expect<unknown>(
+      diagnostics
+        .filter(
+          ({ level, message }) =>
+            level === 'info' && /from the scan|exclusion/.test(message),
+        )
+        .map(({ level, message }) => [level, message]),
+    ).toEqual(EXCLUSIONS.diagnostics.map((message) => ['info', message]));
+    // The excluded delegate declares nothing, so nothing is said of it.
+    expect<unknown>(
+      diagnostics.filter(({ message }) =>
+        message.includes('ExcludedDelegateBlock'),
+      ),
+    ).toEqual([]);
+  });
+
+  it('warns of ApplyOnNamespace on a nested type, which it ignores, and of nothing else in the fixture', async () => {
+    const diagnostics = await buildDiagnosticsOfGolden();
+
+    expect<unknown>(
+      diagnostics
+        .filter(({ level }) => level === 'warning')
+        .map(({ message, source }) => [message, source?.path]),
+    ).toEqual([
+      ...EXCLUSIONS.warnings.map((message) => [
+        message,
+        `${FIXTURE_SOURCES}/CSharpSyntax/Projection/Exclusions/ExcludeFromScan.cs`,
+      ]),
+      ...LAYER_WARNINGS.map((message) => [
+        message,
+        `${FIXTURE_SOURCES}/CSharpSyntax/Projection/Layers/Layers.cs`,
+      ]),
+    ]);
+  });
+
+  it('reports the type that names a second layer for a namespace, and no other layer annotation (S3)', async () => {
+    const diagnostics = await buildDiagnosticsOfGolden();
+
+    expect<unknown>(
+      diagnostics.filter(({ message }) => message.includes('the layer')),
+    ).toEqual([
+      {
+        level: 'info',
+        message:
+          'T:CSharpSyntax.Projection.Layers.ConflictingNamespaceLayers.BSecondDeclaresNamespaceLayer names the layer "Second namespace layer" for the namespace CSharpSyntax.Projection.Layers.ConflictingNamespaceLayers, which has the layer "First namespace layer" of T:CSharpSyntax.Projection.Layers.ConflictingNamespaceLayers.AFirstDeclaresNamespaceLayer, which came first; ignored',
+        source: expect.objectContaining({
+          path: `${FIXTURE_SOURCES}/CSharpSyntax/Projection/Layers/Layers.cs`,
+        }),
+      },
+    ]);
+  });
+
+  it('puts a block in the layer its type, else its namespace, else its assembly names, and writes the layers that hold a block (S3)', async () => {
+    const model = SystemModel.parse(await scanner.scan());
+
+    for (const [id, layer] of Object.entries(LAYER_OF))
+      expect<unknown>([id, layersHolding(model, id)]).toEqual([
+        id,
+        layer === null ? [] : [`layer|${layer}`],
+      ]);
+    // No other block is in a layer.
+    expect<unknown>(
+      model.relations
+        .filter(({ kind }) => kind === 'layer_contains_block')
+        .map(({ to }) => to)
+        .sort(byCodeUnit),
+    ).toEqual(
+      Object.keys(LAYER_OF)
+        .filter((id) => LAYER_OF[id] !== null)
+        .sort(byCodeUnit),
+    );
+
+    expect<unknown>(
+      model.layers.map((layer) => [layer.id, layer.name, layer.source.path]),
+    ).toEqual(
+      LAYERS.map(([name, path]) => [
+        `layer|${name}`,
+        name,
+        `${FIXTURE_SOURCES}/${path}`,
+      ]),
+    );
+    // A type's annotation gives its lines, an assembly's the project directory alone.
+    expect<unknown>(
+      model.layers.find((layer) => layer.name === 'Assembly')?.source,
+    ).toEqual({
+      path: `${FIXTURE_SOURCES}/CSharpSyntax.OtherProject`,
+      startLine: null,
+      endLine: null,
+    });
+    expect<unknown>(
+      model.layers.find((layer) => layer.name === 'Nested own')?.source,
+    ).toEqual({
+      path: `${FIXTURE_SOURCES}/CSharpSyntax/Projection/Layers/Layers.cs`,
+      startLine: 19,
+      endLine: 21,
+    });
+
+    const written = model.layers.map((layer) => layer.name);
+    for (const name of LAYERS_NOT_WRITTEN)
+      expect<unknown>(written).not.toContain(name);
+  });
+
+  it('gives a block of any kind the state it holds: its members of any visibility typed by a primitive or a data block, and says which state is a copy', async () => {
+    const model = SystemModel.parse(await scanner.scan());
+
+    for (const [id, state] of Object.entries(STATE))
+      expect<unknown>([id, stateOf(model, id)]).toEqual([id, state]);
+    for (const id of Object.keys(STATE))
+      expect<unknown>([id, copiedStateOf(model, id)]).toEqual([
+        id,
+        SOURCE_OF_TRUTH_FALSE[id] ?? [],
+      ]);
+    expect<unknown>(
+      (await buildDiagnosticsOfGolden())
+        .filter(({ message }) => message.includes('.Projection.State.'))
+        .map(({ level, message }) => [level, message]),
+    ).toEqual(STATE_WITHOUT_A_WORD.map((message) => ['debug', message]));
+  });
+
+  it('gives a block the collaborators it holds: the non-data blocks in its fields, properties and captured primary-constructor parameters', async () => {
+    const model = SystemModel.parse(await scanner.scan());
+
+    for (const [id, collaborators] of Object.entries(COLLABORATORS_OF))
+      expect<unknown>([id, collaboratorsOf(model, id)]).toEqual([
+        id,
+        [...collaborators].sort(([a], [b]) => a.localeCompare(b)),
+      ]);
+    // And no other in the whole fixture.
+    const held = model.relations.filter(
+      ({ kind }) => kind === 'has_collaborator',
+    );
+    expect<unknown>([...new Set(held.map(({ from }) => from))]).toEqual(
+      Object.keys(COLLABORATORS_OF)
+        .filter((id) => COLLABORATORS_OF[id]!.length > 0)
+        .sort(byCodeUnit),
+    );
+    expect<unknown>(held).toHaveLength(35);
+    expect<unknown>(
+      (await buildDiagnosticsOfGolden())
+        .filter(({ message }) => message.endsWith('no collaborator'))
+        .map(({ level, message }) => [level, message]),
+    ).toEqual(COLLABORATORS_OUT_OF_REACH.map((message) => ['debug', message]));
+  });
+
+  it('drops every delegate: none is a block or has a behavior, whatever annotation it carries, and each marked one is reported', async () => {
+    const model = SystemModel.parse(await scanner.scan());
+
+    expect<unknown>(blocksUnder(model, 'Projection.Delegates')).toEqual(
+      DELEGATES.blocks,
+    );
+    expect<unknown>(
+      ids(model.behaviors).filter((id) =>
+        id.startsWith('behavior|Projection.Delegates.'),
+      ),
+    ).toEqual(DELEGATES.behaviors);
+    const [caller] = DELEGATES.behaviors;
+    expect<unknown>(inputOf(model, caller)).toEqual(DELEGATES.inputOfCaller);
+    expect<unknown>(invokesOf(model, caller)).toEqual([]);
+    const known = new Set<string>([
+      ...ids(model.buildingBlocks),
+      ...ids(model.behaviors),
+      ...model.relations.flatMap(({ from, to }) => [from, to]),
+    ]);
+    for (const dropped of DELEGATES.dropped)
+      expect<unknown>([dropped, known.has(dropped)]).toEqual([dropped, false]);
+    expect<unknown>(
+      (await buildDiagnosticsOfGolden())
+        .filter(({ message }) =>
+          /is a delegate|is marked a behavior but is no/.test(message),
+        )
+        .map(({ level, message }) => [level, message])
+        .sort(([, a], [, b]) => byCodeUnit(a!, b!)),
+    ).toEqual(DELEGATES.diagnostics.map((message) => ['info', message]));
+  });
+
+  it('writes a library and a deployable unit only where an assembly attribute says so, with the blocks and the modules in them (S7)', async () => {
+    const model = SystemModel.parse(await scanner.scan());
+    const directory = (path: string) => ({
+      path: `${FIXTURE_SOURCES}/${path}`,
+      startLine: null,
+      endLine: null,
+    });
+
+    // The library that declares no block is not written.
+    expect<unknown>(model.libraries).toEqual(
+      LIBRARIES.map(({ name, sourcePath }) => ({
+        id: `library|${name}`,
+        name,
+        definition: null,
+        source: directory(sourcePath),
+      })),
+    );
+    for (const { name, blocks } of LIBRARIES)
+      expect<unknown>([
+        name,
+        blocksOfLibrary(model, `library|${name}`),
+      ]).toEqual([name, [...blocks].sort(byCodeUnit)]);
+
+    // The unit without modules is written.
+    expect<unknown>(model.deployableUnits).toEqual(
+      UNITS.map(({ name, sourcePath }) => ({
+        id: `deployable_unit|${name}`,
+        name,
+        definition: null,
+        source: directory(sourcePath),
+      })),
+    );
+    for (const { name, modules } of UNITS) {
+      const built = modulesOfUnit(model, `deployable_unit|${name}`);
+      expect<unknown>([name, built]).toEqual([
+        name,
+        [...modules].sort(byCodeUnit),
+      ]);
+    }
+
+    expect<unknown>(ids(model.buildingBlocks)).toContain(
+      IN_NEITHER_LIBRARY_NOR_UNIT.block,
+    );
+    expect<unknown>(ids(model.modules)).toContain(
+      IN_NEITHER_LIBRARY_NOR_UNIT.module,
+    );
+    const contained = model.relations
+      .filter(
+        ({ kind }) =>
+          kind === 'library_contains_block' || kind === 'unit_contains_module',
+      )
+      .map(({ to }) => to);
+    expect<unknown>(contained).not.toContain(IN_NEITHER_LIBRARY_NOR_UNIT.block);
+    expect<unknown>(contained).not.toContain(
+      IN_NEITHER_LIBRARY_NOR_UNIT.module,
+    );
+  });
+
   it('maps every namespace to itself without namespace settings', async () => {
     const model = await scannerWith(
       ['--golden', GOLDEN],
@@ -316,11 +686,36 @@ describe('Scanning through the C# parser', () => {
       'module|CSharpSyntax',
       'module|CSharpSyntax.OtherProject',
       'module|CSharpSyntax.OtherProject.Projection',
+      'module|CSharpSyntax.OtherProject.Projection.Layers',
+      'module|CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer',
       'module|CSharpSyntax.Projection',
       'module|CSharpSyntax.Projection.Behaviors',
       'module|CSharpSyntax.Projection.Blocks',
+      'module|CSharpSyntax.Projection.Collaborators',
+      'module|CSharpSyntax.Projection.Delegates',
       'module|CSharpSyntax.Projection.ExcludedNamespace',
+      'module|CSharpSyntax.Projection.Exclusions',
+      'module|CSharpSyntax.Projection.Exclusions.ExcludedByNamespace',
+      'module|CSharpSyntax.Projection.Exclusions.ExcludedByNamespaceButSibling',
+      'module|CSharpSyntax.Projection.Exclusions.NamespaceExclusionOnNestedType',
       'module|CSharpSyntax.Projection.Invocations',
+      'module|CSharpSyntax.Projection.Layers',
+      'module|CSharpSyntax.Projection.Layers.ConflictingNamespaceLayers',
+      'module|CSharpSyntax.Projection.Layers.NamespaceLayerFromMainProject',
+      'module|CSharpSyntax.Projection.Layers.NamespaceLayerFromMainProject.SubNamespace',
+      'module|CSharpSyntax.Projection.Layers.NamespaceLayerFromOtherProject',
+      'module|CSharpSyntax.Projection.Layers.NamespaceLayerFromOtherProject.SubNamespace',
+      'module|CSharpSyntax.Projection.Layers.NamespaceLayerOfExcludedType',
+      'module|CSharpSyntax.Projection.Layers.NamespaceLayerOnNestedType',
+      'module|CSharpSyntax.Projection.Layers.SameNamespaceLayerTwice',
+      'module|CSharpSyntax.Projection.Layers.WithNamespaceLayer',
+      'module|CSharpSyntax.Projection.Layers.WithNamespaceLayer.SubNamespace',
+      'module|CSharpSyntax.Projection.Layers.WithNamespaceLayer.WithNearerNamespaceLayer',
+      'module|CSharpSyntax.Projection.Layers.WithNamespaceLayerButSibling',
+      'module|CSharpSyntax.Projection.State',
+      'module|CSharpSyntax.Projection.Unions',
+      'module|CSharpSyntax.TransitiveLibrary',
+      'module|CSharpSyntax.UnreferencedExecutable',
     ]);
   });
 

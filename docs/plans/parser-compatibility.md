@@ -47,10 +47,20 @@ parser's release train) build on this and are out of scope here.
   moves to a new schema bumps its major version and says so in its README's
   compatibility table.
 - The **service** reads one schema version, `CODE_MODEL_SCHEMA_VERSION` in
-  `code-model.ts`. Any change to the shape of the code model bumps it: the
-  file schemas are `strictObject`, so even an added field is a change an
-  older service refuses. Reading two versions at once is a later design
-  (section 6 of `code-model-as-the-only-contract.md` is where it would go).
+  `code-model.ts`. Any change to the shape of what a parser writes bumps
+  it: the file schemas are `strictObject`, so even an added field is a
+  change an older service refuses. Reading two versions at once is a later
+  design (section 6 of `code-model-as-the-only-contract.md` is where it
+  would go).
+- A **derived fact that no parser writes** is the one change of shape that
+  does not bump the version. The service's own stages add it after the
+  files are read: the code normalizer writes the `EXPOSES_STATE` and
+  `HOLDS` edges and the manifest's `platformTypes`, the metadata reader
+  each file's `metadata`. The schema allows them (the two edge kinds, two
+  optional fields), every file a parser writes still parses, and the
+  parsers' golden models hold none of them. The first parser release that
+  writes one of them itself bumps the version, since an older service
+  refuses it.
 - A **scan** compares the two before anything else and names both sides,
   with the parser's own name and version from the manifest, so the message
   says what to update without the service knowing any parser version.

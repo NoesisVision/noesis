@@ -78,6 +78,42 @@ describe('the generated JSON Schema contracts', () => {
     expect(Object.keys(properties)).not.toContain('status');
   });
 
+  it('says whether a state is the source of truth in a system model only, optional and true unless said', () => {
+    type Variant = {
+      properties: Record<string, { const?: string; default?: unknown }>;
+      required: string[];
+    };
+    const stateIn = (variants: Variant[]) =>
+      variants.find(({ properties }) => properties.kind?.const === 'has_state');
+    const scanned = stateIn(
+      (
+        schemaOf('system-model') as {
+          properties: { relations: { items: { oneOf: Variant[] } } };
+        }
+      ).properties.relations.items.oneOf,
+    );
+    const { relations } = (
+      schemaOf('design-document') as {
+        properties: {
+          relations: {
+            properties: Record<string, { items: { oneOf: Variant[] } }>;
+          };
+        };
+      }
+    ).properties;
+
+    expect(scanned?.properties.sourceOfTruth).toMatchObject({
+      type: 'boolean',
+      default: true,
+    });
+    expect(scanned?.required).not.toContain('sourceOfTruth');
+    for (const change of ['added', 'modified', 'removed']) {
+      const designed = stateIn(relations.properties[change]!.items.oneOf);
+      expect(designed).toBeDefined();
+      expect(Object.keys(designed!.properties)).not.toContain('sourceOfTruth');
+    }
+  });
+
   it('keeps the descriptions an agent reads', () => {
     const { properties } = schemaOf('change') as {
       properties: { name: { description?: string } };

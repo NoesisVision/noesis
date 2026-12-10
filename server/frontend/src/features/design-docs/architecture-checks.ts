@@ -108,7 +108,7 @@ function typeInNoContract({ hexagons, unplaced }: Placed): ArchitectureCheck {
     return pass(
       'type-in-no-contract',
       title,
-      'Every aggregate, entity, value object and message is used by a property, an input or an output.',
+      'Every aggregate, entity, value object, DTO and message is used by a property, an input or an output.',
       types.map(({ id }) => id),
     );
   return {

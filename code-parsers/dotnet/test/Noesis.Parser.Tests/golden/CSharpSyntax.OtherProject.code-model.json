@@ -10,16 +10,71 @@
     "name": "CSharpSyntax.OtherProject",
     "version": "1.0.0.0",
     "rootDirectory": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject",
-    "target": "net10.0",
+    "target": "net11.0",
     "executable": false,
     "dependencies": [
       {
-        "id": "A:Microsoft.CSharp@10.0.0.0",
+        "id": "A:CSharpSyntax.LibraryWithoutBlocks",
+        "kind": "source",
+        "package": null
+      },
+      {
+        "id": "A:CSharpSyntax.TransitiveLibrary",
+        "kind": "source",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.CSharp@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:Microsoft.VisualBasic.Core@15.0.0.0",
+        "id": "A:Microsoft.Extensions.Caching.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Configuration.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.DependencyInjection.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Diagnostics.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.FileProviders.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Hosting.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Logging.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Options@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Primitives@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.VisualBasic.Core@16.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -29,60 +84,60 @@
         "package": null
       },
       {
-        "id": "A:Microsoft.Win32.Primitives@10.0.0.0",
+        "id": "A:Microsoft.Win32.Primitives@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:Microsoft.Win32.Registry@10.0.0.0",
+        "id": "A:Microsoft.Win32.Registry@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:NoesisVision.Annotations@0.2.1.0",
+        "id": "A:NoesisVision.Annotations@0.2.2.0",
         "kind": "library",
         "package": {
           "id": "NoesisVision.Annotations",
-          "version": "0.2.1"
+          "version": "0.2.2"
         }
       },
       {
-        "id": "A:System.AppContext@10.0.0.0",
+        "id": "A:System.AppContext@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Buffers@10.0.0.0",
+        "id": "A:System.Buffers@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Collections.Concurrent@10.0.0.0",
+        "id": "A:System.Collections.Concurrent@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Collections.Immutable@10.0.0.0",
+        "id": "A:System.Collections.Immutable@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Collections.NonGeneric@10.0.0.0",
+        "id": "A:System.Collections.NonGeneric@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Collections.Specialized@10.0.0.0",
+        "id": "A:System.Collections.Specialized@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Collections@10.0.0.0",
+        "id": "A:System.Collections@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.ComponentModel.Annotations@10.0.0.0",
+        "id": "A:System.ComponentModel.Annotations@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -92,22 +147,22 @@
         "package": null
       },
       {
-        "id": "A:System.ComponentModel.EventBasedAsync@10.0.0.0",
+        "id": "A:System.ComponentModel.EventBasedAsync@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.ComponentModel.Primitives@10.0.0.0",
+        "id": "A:System.ComponentModel.Primitives@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.ComponentModel.TypeConverter@10.0.0.0",
+        "id": "A:System.ComponentModel.TypeConverter@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.ComponentModel@10.0.0.0",
+        "id": "A:System.ComponentModel@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -117,7 +172,7 @@
         "package": null
       },
       {
-        "id": "A:System.Console@10.0.0.0",
+        "id": "A:System.Console@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -127,12 +182,12 @@
         "package": null
       },
       {
-        "id": "A:System.Data.Common@10.0.0.0",
+        "id": "A:System.Data.Common@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Data.DataSetExtensions@10.0.0.0",
+        "id": "A:System.Data.DataSetExtensions@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -142,57 +197,57 @@
         "package": null
       },
       {
-        "id": "A:System.Diagnostics.Contracts@10.0.0.0",
+        "id": "A:System.Diagnostics.Contracts@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Diagnostics.Debug@10.0.0.0",
+        "id": "A:System.Diagnostics.Debug@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Diagnostics.DiagnosticSource@10.0.0.0",
+        "id": "A:System.Diagnostics.DiagnosticSource@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Diagnostics.FileVersionInfo@10.0.0.0",
+        "id": "A:System.Diagnostics.FileVersionInfo@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Diagnostics.Process@10.0.0.0",
+        "id": "A:System.Diagnostics.Process@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Diagnostics.StackTrace@10.0.0.0",
+        "id": "A:System.Diagnostics.StackTrace@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Diagnostics.TextWriterTraceListener@10.0.0.0",
+        "id": "A:System.Diagnostics.TextWriterTraceListener@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Diagnostics.Tools@10.0.0.0",
+        "id": "A:System.Diagnostics.Tools@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Diagnostics.TraceSource@10.0.0.0",
+        "id": "A:System.Diagnostics.TraceSource@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Diagnostics.Tracing@10.0.0.0",
+        "id": "A:System.Diagnostics.Tracing@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Drawing.Primitives@10.0.0.0",
+        "id": "A:System.Drawing.Primitives@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -202,37 +257,37 @@
         "package": null
       },
       {
-        "id": "A:System.Dynamic.Runtime@10.0.0.0",
+        "id": "A:System.Dynamic.Runtime@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Formats.Asn1@10.0.0.0",
+        "id": "A:System.Formats.Asn1@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Formats.Tar@10.0.0.0",
+        "id": "A:System.Formats.Tar@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Globalization.Calendars@10.0.0.0",
+        "id": "A:System.Globalization.Calendars@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Globalization.Extensions@10.0.0.0",
+        "id": "A:System.Globalization.Extensions@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Globalization@10.0.0.0",
+        "id": "A:System.Globalization@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.IO.Compression.Brotli@10.0.0.0",
+        "id": "A:System.IO.Compression.Brotli@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -242,197 +297,197 @@
         "package": null
       },
       {
-        "id": "A:System.IO.Compression.ZipFile@10.0.0.0",
+        "id": "A:System.IO.Compression.ZipFile@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.IO.Compression@10.0.0.0",
+        "id": "A:System.IO.Compression@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.IO.FileSystem.AccessControl@10.0.0.0",
+        "id": "A:System.IO.FileSystem.AccessControl@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.IO.FileSystem.DriveInfo@10.0.0.0",
+        "id": "A:System.IO.FileSystem.DriveInfo@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.IO.FileSystem.Primitives@10.0.0.0",
+        "id": "A:System.IO.FileSystem.Primitives@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.IO.FileSystem.Watcher@10.0.0.0",
+        "id": "A:System.IO.FileSystem.Watcher@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.IO.FileSystem@10.0.0.0",
+        "id": "A:System.IO.FileSystem@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.IO.IsolatedStorage@10.0.0.0",
+        "id": "A:System.IO.IsolatedStorage@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.IO.MemoryMappedFiles@10.0.0.0",
+        "id": "A:System.IO.MemoryMappedFiles@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.IO.Pipelines@10.0.0.0",
+        "id": "A:System.IO.Pipelines@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.IO.Pipes.AccessControl@10.0.0.0",
+        "id": "A:System.IO.Pipes.AccessControl@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.IO.Pipes@10.0.0.0",
+        "id": "A:System.IO.Pipes@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.IO.UnmanagedMemoryStream@10.0.0.0",
+        "id": "A:System.IO.UnmanagedMemoryStream@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.IO@10.0.0.0",
+        "id": "A:System.IO@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Linq.AsyncEnumerable@10.0.0.0",
+        "id": "A:System.Linq.AsyncEnumerable@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Linq.Expressions@10.0.0.0",
+        "id": "A:System.Linq.Expressions@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Linq.Parallel@10.0.0.0",
+        "id": "A:System.Linq.Parallel@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Linq.Queryable@10.0.0.0",
+        "id": "A:System.Linq.Queryable@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Linq@10.0.0.0",
+        "id": "A:System.Linq@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Memory@10.0.0.0",
+        "id": "A:System.Memory@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Net.Http.Json@10.0.0.0",
+        "id": "A:System.Net.Http.Json@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Net.Http@10.0.0.0",
+        "id": "A:System.Net.Http@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Net.HttpListener@10.0.0.0",
+        "id": "A:System.Net.HttpListener@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Net.Mail@10.0.0.0",
+        "id": "A:System.Net.Mail@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Net.NameResolution@10.0.0.0",
+        "id": "A:System.Net.NameResolution@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Net.NetworkInformation@10.0.0.0",
+        "id": "A:System.Net.NetworkInformation@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Net.Ping@10.0.0.0",
+        "id": "A:System.Net.Ping@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Net.Primitives@10.0.0.0",
+        "id": "A:System.Net.Primitives@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Net.Quic@10.0.0.0",
+        "id": "A:System.Net.Quic@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Net.Requests@10.0.0.0",
+        "id": "A:System.Net.Requests@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Net.Security@10.0.0.0",
+        "id": "A:System.Net.Security@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Net.ServerSentEvents@10.0.0.0",
+        "id": "A:System.Net.ServerSentEvents@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Net.ServicePoint@10.0.0.0",
+        "id": "A:System.Net.ServicePoint@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Net.Sockets@10.0.0.0",
+        "id": "A:System.Net.Sockets@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Net.WebClient@10.0.0.0",
+        "id": "A:System.Net.WebClient@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Net.WebHeaderCollection@10.0.0.0",
+        "id": "A:System.Net.WebHeaderCollection@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Net.WebProxy@10.0.0.0",
+        "id": "A:System.Net.WebProxy@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Net.WebSockets.Client@10.0.0.0",
+        "id": "A:System.Net.WebSockets.Client@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Net.WebSockets@10.0.0.0",
+        "id": "A:System.Net.WebSockets@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -442,7 +497,7 @@
         "package": null
       },
       {
-        "id": "A:System.Numerics.Vectors@10.0.0.0",
+        "id": "A:System.Numerics.Vectors@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -452,117 +507,117 @@
         "package": null
       },
       {
-        "id": "A:System.ObjectModel@10.0.0.0",
+        "id": "A:System.ObjectModel@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Reflection.DispatchProxy@10.0.0.0",
+        "id": "A:System.Reflection.DispatchProxy@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Reflection.Emit.ILGeneration@10.0.0.0",
+        "id": "A:System.Reflection.Emit.ILGeneration@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Reflection.Emit.Lightweight@10.0.0.0",
+        "id": "A:System.Reflection.Emit.Lightweight@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Reflection.Emit@10.0.0.0",
+        "id": "A:System.Reflection.Emit@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Reflection.Extensions@10.0.0.0",
+        "id": "A:System.Reflection.Extensions@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Reflection.Metadata@10.0.0.0",
+        "id": "A:System.Reflection.Metadata@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Reflection.Primitives@10.0.0.0",
+        "id": "A:System.Reflection.Primitives@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Reflection.TypeExtensions@10.0.0.0",
+        "id": "A:System.Reflection.TypeExtensions@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Reflection@10.0.0.0",
+        "id": "A:System.Reflection@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Resources.Reader@10.0.0.0",
+        "id": "A:System.Resources.Reader@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Resources.ResourceManager@10.0.0.0",
+        "id": "A:System.Resources.ResourceManager@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Resources.Writer@10.0.0.0",
+        "id": "A:System.Resources.Writer@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Runtime.CompilerServices.Unsafe@10.0.0.0",
+        "id": "A:System.Runtime.CompilerServices.Unsafe@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Runtime.CompilerServices.VisualC@10.0.0.0",
+        "id": "A:System.Runtime.CompilerServices.VisualC@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Runtime.Extensions@10.0.0.0",
+        "id": "A:System.Runtime.Extensions@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Runtime.Handles@10.0.0.0",
+        "id": "A:System.Runtime.Handles@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Runtime.InteropServices.JavaScript@10.0.0.0",
+        "id": "A:System.Runtime.InteropServices.JavaScript@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Runtime.InteropServices.RuntimeInformation@10.0.0.0",
+        "id": "A:System.Runtime.InteropServices.RuntimeInformation@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Runtime.InteropServices@10.0.0.0",
+        "id": "A:System.Runtime.InteropServices@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Runtime.Intrinsics@10.0.0.0",
+        "id": "A:System.Runtime.Intrinsics@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Runtime.Loader@10.0.0.0",
+        "id": "A:System.Runtime.Loader@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Runtime.Numerics@10.0.0.0",
+        "id": "A:System.Runtime.Numerics@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -572,17 +627,17 @@
         "package": null
       },
       {
-        "id": "A:System.Runtime.Serialization.Json@10.0.0.0",
+        "id": "A:System.Runtime.Serialization.Json@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Runtime.Serialization.Primitives@10.0.0.0",
+        "id": "A:System.Runtime.Serialization.Primitives@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Runtime.Serialization.Xml@10.0.0.0",
+        "id": "A:System.Runtime.Serialization.Xml@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -592,72 +647,72 @@
         "package": null
       },
       {
-        "id": "A:System.Runtime@10.0.0.0",
+        "id": "A:System.Runtime@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Security.AccessControl@10.0.0.0",
+        "id": "A:System.Security.AccessControl@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Security.Claims@10.0.0.0",
+        "id": "A:System.Security.Claims@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Security.Cryptography.Algorithms@10.0.0.0",
+        "id": "A:System.Security.Cryptography.Algorithms@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Security.Cryptography.Cng@10.0.0.0",
+        "id": "A:System.Security.Cryptography.Cng@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Security.Cryptography.Csp@10.0.0.0",
+        "id": "A:System.Security.Cryptography.Csp@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Security.Cryptography.Encoding@10.0.0.0",
+        "id": "A:System.Security.Cryptography.Encoding@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Security.Cryptography.OpenSsl@10.0.0.0",
+        "id": "A:System.Security.Cryptography.OpenSsl@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Security.Cryptography.Primitives@10.0.0.0",
+        "id": "A:System.Security.Cryptography.Primitives@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Security.Cryptography.X509Certificates@10.0.0.0",
+        "id": "A:System.Security.Cryptography.X509Certificates@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Security.Cryptography@10.0.0.0",
+        "id": "A:System.Security.Cryptography@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Security.Principal.Windows@10.0.0.0",
+        "id": "A:System.Security.Principal.Windows@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Security.Principal@10.0.0.0",
+        "id": "A:System.Security.Principal@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Security.SecureString@10.0.0.0",
+        "id": "A:System.Security.SecureString@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -677,92 +732,92 @@
         "package": null
       },
       {
-        "id": "A:System.Text.Encoding.CodePages@10.0.0.0",
+        "id": "A:System.Text.Encoding.CodePages@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Text.Encoding.Extensions@10.0.0.0",
+        "id": "A:System.Text.Encoding.Extensions@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Text.Encoding@10.0.0.0",
+        "id": "A:System.Text.Encoding@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Text.Encodings.Web@10.0.0.0",
+        "id": "A:System.Text.Encodings.Web@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Text.Json@10.0.0.0",
+        "id": "A:System.Text.Json@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Text.RegularExpressions@10.0.0.0",
+        "id": "A:System.Text.RegularExpressions@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Threading.AccessControl@10.0.0.0",
+        "id": "A:System.Threading.AccessControl@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Threading.Channels@10.0.0.0",
+        "id": "A:System.Threading.Channels@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Threading.Overlapped@10.0.0.0",
+        "id": "A:System.Threading.Overlapped@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Threading.Tasks.Dataflow@10.0.0.0",
+        "id": "A:System.Threading.Tasks.Dataflow@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Threading.Tasks.Extensions@10.0.0.0",
+        "id": "A:System.Threading.Tasks.Extensions@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Threading.Tasks.Parallel@10.0.0.0",
+        "id": "A:System.Threading.Tasks.Parallel@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Threading.Tasks@10.0.0.0",
+        "id": "A:System.Threading.Tasks@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Threading.Thread@10.0.0.0",
+        "id": "A:System.Threading.Thread@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Threading.ThreadPool@10.0.0.0",
+        "id": "A:System.Threading.ThreadPool@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Threading.Timer@10.0.0.0",
+        "id": "A:System.Threading.Timer@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Threading@10.0.0.0",
+        "id": "A:System.Threading@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Transactions.Local@10.0.0.0",
+        "id": "A:System.Transactions.Local@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -772,12 +827,12 @@
         "package": null
       },
       {
-        "id": "A:System.ValueTuple@10.0.0.0",
+        "id": "A:System.ValueTuple@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Web.HttpUtility@10.0.0.0",
+        "id": "A:System.Web.HttpUtility@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -797,7 +852,7 @@
         "package": null
       },
       {
-        "id": "A:System.Xml.ReaderWriter@10.0.0.0",
+        "id": "A:System.Xml.ReaderWriter@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -807,27 +862,27 @@
         "package": null
       },
       {
-        "id": "A:System.Xml.XDocument@10.0.0.0",
+        "id": "A:System.Xml.XDocument@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Xml.XPath.XDocument@10.0.0.0",
+        "id": "A:System.Xml.XPath.XDocument@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Xml.XPath@10.0.0.0",
+        "id": "A:System.Xml.XPath@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Xml.XmlDocument@10.0.0.0",
+        "id": "A:System.Xml.XmlDocument@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
-        "id": "A:System.Xml.XmlSerializer@10.0.0.0",
+        "id": "A:System.Xml.XmlSerializer@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -861,6 +916,44 @@
       {
         "type": {
           "kind": "named",
+          "type": "T:NoesisVision.Annotations.Logical.LayerAttribute",
+          "typeArguments": [],
+          "unbound": false,
+          "nullable": false
+        },
+        "arguments": [
+          {
+            "name": "name",
+            "positional": true,
+            "value": {
+              "kind": "literal",
+              "text": "\"Assembly\""
+            }
+          }
+        ]
+      },
+      {
+        "type": {
+          "kind": "named",
+          "type": "T:NoesisVision.Annotations.Logical.LibraryAttribute",
+          "typeArguments": [],
+          "unbound": false,
+          "nullable": false
+        },
+        "arguments": [
+          {
+            "name": "name",
+            "positional": true,
+            "value": {
+              "kind": "literal",
+              "text": "null"
+            }
+          }
+        ]
+      },
+      {
+        "type": {
+          "kind": "named",
           "type": "T:System.Runtime.CompilerServices.InternalsVisibleToAttribute",
           "typeArguments": [],
           "unbound": false,
@@ -891,7 +984,7 @@
             "positional": true,
             "value": {
               "kind": "literal",
-              "text": "\".NETCoreApp,Version=v10.0\""
+              "text": "\".NETCoreApp,Version=v11.0\""
             }
           },
           {
@@ -899,7 +992,7 @@
             "positional": false,
             "value": {
               "kind": "literal",
-              "text": "\".NET 10.0\""
+              "text": "\".NET 11.0\""
             }
           }
         ]
@@ -1251,7 +1344,9 @@
             "optional": false,
             "defaultValue": null,
             "annotations": [],
-            "languageSpecific": {}
+            "languageSpecific": {
+              "csharp.captured": true
+            }
           }
         ],
         "returnType": {
@@ -1828,6 +1923,126 @@
     },
     {
       "kind": "method",
+      "methodKind": "constructor",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.OtherProject.Projection.Layers.BlockUnderAssemblyLayer#.ctor()",
+      "name": ".ctor",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "constructor",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.OtherProject.Projection.Layers.DirectBeatsAssemblyLayer#.ctor()",
+      "name": ".ctor",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "constructor",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer.DeclaresNamespaceLayerInOtherProject#.ctor()",
+      "name": ".ctor",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "constructor",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer.DirectBeatsNamespaceAndAssemblyLayer#.ctor()",
+      "name": ".ctor",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "constructor",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer.NamespaceBeatsAssemblyLayer#.ctor()",
+      "name": ".ctor",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
       "methodKind": "method",
       "visibility": "public",
       "modifiers": [
@@ -1854,6 +2069,617 @@
           "startColumn": 5,
           "endLine": 14,
           "endColumn": 74
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "constructor",
+      "visibility": "protected",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [
+          {
+            "name": "original",
+            "type": {
+              "kind": "named",
+              "type": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject",
+              "typeArguments": [],
+              "unbound": false,
+              "nullable": false
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          }
+        ],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#.ctor(CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject)",
+      "name": ".ctor",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "constructor",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [
+          {
+            "name": "Value",
+            "type": {
+              "kind": "primitive",
+              "name": "int",
+              "nullable": false
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          }
+        ],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#.ctor(int)",
+      "name": ".ctor",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/ProjectionFromOtherProject.cs",
+          "startLine": 18,
+          "startColumn": 40,
+          "endLine": 18,
+          "endColumn": 51
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {
+        "csharp.primaryConstructor": true
+      }
+    },
+    {
+      "kind": "method",
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": [
+        "virtual"
+      ],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "named",
+          "type": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject",
+          "typeArguments": [],
+          "unbound": false,
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#<Clone>$()",
+      "name": "<Clone>$",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [
+          {
+            "name": "Value",
+            "type": {
+              "kind": "primitive",
+              "name": "int",
+              "nullable": false
+            },
+            "passing": "ref",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {
+              "csharp.refKind": "out",
+              "csharp.scoped": true
+            }
+          }
+        ],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#Deconstruct(int)",
+      "name": "Deconstruct",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": [
+        "virtual"
+      ],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [
+          {
+            "name": "other",
+            "type": {
+              "kind": "named",
+              "type": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject",
+              "typeArguments": [],
+              "unbound": false,
+              "nullable": true
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          }
+        ],
+        "returnType": {
+          "kind": "primitive",
+          "name": "bool",
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#Equals(CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject)",
+      "name": "Equals",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": [
+        "virtual"
+      ],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [
+          {
+            "name": "obj",
+            "type": {
+              "kind": "primitive",
+              "name": "object",
+              "nullable": true
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          }
+        ],
+        "returnType": {
+          "kind": "primitive",
+          "name": "bool",
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#Equals(object)",
+      "name": "Equals",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": [
+        "virtual"
+      ],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "primitive",
+          "name": "int",
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#GetHashCode()",
+      "name": "GetHashCode",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "method",
+      "visibility": "protected",
+      "modifiers": [
+        "virtual"
+      ],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [
+          {
+            "name": "builder",
+            "type": {
+              "kind": "named",
+              "type": "T:System.Text.StringBuilder",
+              "typeArguments": [],
+              "unbound": false,
+              "nullable": false
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          }
+        ],
+        "returnType": {
+          "kind": "primitive",
+          "name": "bool",
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#PrintMembers(System.Text.StringBuilder)",
+      "name": "PrintMembers",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": [
+        "virtual"
+      ],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "primitive",
+          "name": "string",
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#ToString()",
+      "name": "ToString",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "operator",
+      "visibility": "public",
+      "modifiers": [
+        "static"
+      ],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [
+          {
+            "name": "left",
+            "type": {
+              "kind": "named",
+              "type": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject",
+              "typeArguments": [],
+              "unbound": false,
+              "nullable": true
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          },
+          {
+            "name": "right",
+            "type": {
+              "kind": "named",
+              "type": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject",
+              "typeArguments": [],
+              "unbound": false,
+              "nullable": true
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          }
+        ],
+        "returnType": {
+          "kind": "primitive",
+          "name": "bool",
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#op_Equality(CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject,CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject)",
+      "name": "op_Equality",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "operator",
+      "visibility": "public",
+      "modifiers": [
+        "static"
+      ],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [
+          {
+            "name": "left",
+            "type": {
+              "kind": "named",
+              "type": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject",
+              "typeArguments": [],
+              "unbound": false,
+              "nullable": true
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          },
+          {
+            "name": "right",
+            "type": {
+              "kind": "named",
+              "type": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject",
+              "typeArguments": [],
+              "unbound": false,
+              "nullable": true
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          }
+        ],
+        "returnType": {
+          "kind": "primitive",
+          "name": "bool",
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#op_Inequality(CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject,CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject)",
+      "name": "op_Inequality",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "constructor",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject#.ctor()",
+      "name": ".ctor",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "constructor",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [
+          {
+            "name": "value",
+            "type": {
+              "kind": "named",
+              "type": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject",
+              "typeArguments": [],
+              "unbound": false,
+              "nullable": false
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          }
+        ],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject#.ctor(CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject)",
+      "name": ".ctor",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "constructor",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [
+          {
+            "name": "value",
+            "type": {
+              "kind": "primitive",
+              "name": "string",
+              "nullable": false
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          }
+        ],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject#.ctor(string)",
+      "name": ".ctor",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "primitive",
+          "name": "bool",
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject#IsText()",
+      "name": "IsText",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/ProjectionFromOtherProject.cs",
+          "startLine": 24,
+          "startColumn": 5,
+          "endLine": 24,
+          "endColumn": 44
         }
       ],
       "annotations": [],
@@ -2582,6 +3408,126 @@
       },
       "extensionReceiver": null,
       "bodiless": false,
+      "id": "M:CSharpSyntax.Projection.Exclusions.ExcludedByNamespace.OtherProjectBlockInNamespaceExcludedByMainProjectIsKept#.ctor()",
+      "name": ".ctor",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "constructor",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.Projection.Layers.NamespaceLayerFromMainProject.OtherProjectBlockOutsideMainProjectsNamespaceLayer#.ctor()",
+      "name": ".ctor",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "constructor",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.Projection.Layers.NamespaceLayerFromMainProject.SubNamespace.OtherProjectBlockInSubNamespaceOutsideMainProjectsNamespaceLayer#.ctor()",
+      "name": ".ctor",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "constructor",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.Projection.Layers.NamespaceLayerFromOtherProject.DeclaresNamespaceLayerForOtherProjectOnly#.ctor()",
+      "name": ".ctor",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "constructor",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.Projection.Layers.NamespaceLayerFromOtherProject.OtherProjectBlockUnderItsNamespaceLayer#.ctor()",
+      "name": ".ctor",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "constructor",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
       "id": "M:CSharpSyntax.SharedNamespace.ClassInSharedNamespaceFromOtherProject#.ctor()",
       "name": ".ctor",
       "origin": "generated",
@@ -2597,6 +3543,27 @@
       "origin": "declared",
       "locations": [
         {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/AssemblyAnnotations.cs",
+          "startLine": 1,
+          "startColumn": 1,
+          "endLine": 5,
+          "endColumn": 1
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/ExclusionsInOtherProject.cs",
+          "startLine": 1,
+          "startColumn": 1,
+          "endLine": 9,
+          "endColumn": 1
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 1,
+          "startColumn": 1,
+          "endLine": 51,
+          "endColumn": 1
+        },
+        {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/NestedNamespaceInOtherProject.cs",
           "startLine": 1,
           "startColumn": 1,
@@ -2607,7 +3574,7 @@
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/ProjectionFromOtherProject.cs",
           "startLine": 1,
           "startColumn": 1,
-          "endLine": 16,
+          "endLine": 26,
           "endColumn": 1
         },
         {
@@ -2625,24 +3592,24 @@
           "endColumn": 1
         },
         {
-          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/obj/Debug/net10.0/.NETCoreApp,Version=v10.0.AssemblyAttributes.cs",
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/obj/Debug/net11.0/.NETCoreApp,Version=v11.0.AssemblyAttributes.cs",
           "startLine": 2,
           "startColumn": 1,
           "endLine": 5,
           "endColumn": 1
         },
         {
-          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/obj/Debug/net10.0/CSharpSyntax.OtherProject.AssemblyInfo.cs",
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/obj/Debug/net11.0/CSharpSyntax.OtherProject.AssemblyInfo.cs",
           "startLine": 10,
           "startColumn": 1,
           "endLine": 23,
           "endColumn": 1
         },
         {
-          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/obj/Debug/net10.0/CSharpSyntax.OtherProject.GlobalUsings.g.cs",
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/obj/Debug/net11.0/CSharpSyntax.OtherProject.GlobalUsings.g.cs",
           "startLine": 2,
           "startColumn": 1,
-          "endLine": 9,
+          "endLine": 10,
           "endColumn": 1
         }
       ],
@@ -2656,6 +3623,48 @@
       "name": "CSharpSyntax",
       "origin": "declared",
       "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/ExclusionsInOtherProject.cs",
+          "startLine": 5,
+          "startColumn": 11,
+          "endLine": 5,
+          "endColumn": 23
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 4,
+          "startColumn": 11,
+          "endLine": 4,
+          "endColumn": 23
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 15,
+          "startColumn": 11,
+          "endLine": 15,
+          "endColumn": 23
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 30,
+          "startColumn": 11,
+          "endLine": 30,
+          "endColumn": 23
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 36,
+          "startColumn": 11,
+          "endLine": 36,
+          "endColumn": 23
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 42,
+          "startColumn": 11,
+          "endLine": 42,
+          "endColumn": 23
+        },
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/NestedNamespaceInOtherProject.cs",
           "startLine": 1,
@@ -2695,6 +3704,20 @@
       "name": "OtherProject",
       "origin": "declared",
       "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 4,
+          "startColumn": 24,
+          "endLine": 4,
+          "endColumn": 36
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 15,
+          "startColumn": 24,
+          "endLine": 15,
+          "endColumn": 36
+        },
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/NestedNamespaceInOtherProject.cs",
           "startLine": 1,
@@ -2746,11 +3769,236 @@
       "origin": "declared",
       "locations": [
         {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 4,
+          "startColumn": 37,
+          "endLine": 4,
+          "endColumn": 47
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 15,
+          "startColumn": 37,
+          "endLine": 15,
+          "endColumn": 47
+        },
+        {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/ProjectionFromOtherProject.cs",
           "startLine": 4,
           "startColumn": 37,
           "endLine": 4,
           "endColumn": 47
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "namespace",
+      "id": "N:CSharpSyntax.OtherProject.Projection.Layers",
+      "name": "Layers",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 4,
+          "startColumn": 48,
+          "endLine": 4,
+          "endColumn": 54
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 15,
+          "startColumn": 48,
+          "endLine": 15,
+          "endColumn": 54
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "namespace",
+      "id": "N:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer",
+      "name": "WithNamespaceLayer",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 15,
+          "startColumn": 55,
+          "endLine": 15,
+          "endColumn": 73
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "namespace",
+      "id": "N:CSharpSyntax.Projection",
+      "name": "Projection",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/ExclusionsInOtherProject.cs",
+          "startLine": 5,
+          "startColumn": 24,
+          "endLine": 5,
+          "endColumn": 34
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 30,
+          "startColumn": 24,
+          "endLine": 30,
+          "endColumn": 34
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 36,
+          "startColumn": 24,
+          "endLine": 36,
+          "endColumn": 34
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 42,
+          "startColumn": 24,
+          "endLine": 42,
+          "endColumn": 34
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "namespace",
+      "id": "N:CSharpSyntax.Projection.Exclusions",
+      "name": "Exclusions",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/ExclusionsInOtherProject.cs",
+          "startLine": 5,
+          "startColumn": 35,
+          "endLine": 5,
+          "endColumn": 45
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "namespace",
+      "id": "N:CSharpSyntax.Projection.Exclusions.ExcludedByNamespace",
+      "name": "ExcludedByNamespace",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/ExclusionsInOtherProject.cs",
+          "startLine": 5,
+          "startColumn": 46,
+          "endLine": 5,
+          "endColumn": 65
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "namespace",
+      "id": "N:CSharpSyntax.Projection.Layers",
+      "name": "Layers",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 30,
+          "startColumn": 35,
+          "endLine": 30,
+          "endColumn": 41
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 36,
+          "startColumn": 35,
+          "endLine": 36,
+          "endColumn": 41
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 42,
+          "startColumn": 35,
+          "endLine": 42,
+          "endColumn": 41
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "namespace",
+      "id": "N:CSharpSyntax.Projection.Layers.NamespaceLayerFromMainProject",
+      "name": "NamespaceLayerFromMainProject",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 30,
+          "startColumn": 42,
+          "endLine": 30,
+          "endColumn": 71
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 36,
+          "startColumn": 42,
+          "endLine": 36,
+          "endColumn": 71
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "namespace",
+      "id": "N:CSharpSyntax.Projection.Layers.NamespaceLayerFromMainProject.SubNamespace",
+      "name": "SubNamespace",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 36,
+          "startColumn": 72,
+          "endLine": 36,
+          "endColumn": 84
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "namespace",
+      "id": "N:CSharpSyntax.Projection.Layers.NamespaceLayerFromOtherProject",
+      "name": "NamespaceLayerFromOtherProject",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 42,
+          "startColumn": 42,
+          "endLine": 42,
+          "endColumn": 72
         }
       ],
       "annotations": [],
@@ -2874,6 +4122,92 @@
       "annotations": [],
       "documentation": null,
       "languageSpecific": {}
+    },
+    {
+      "kind": "property",
+      "visibility": "protected",
+      "modifiers": [
+        "virtual"
+      ],
+      "type": {
+        "kind": "named",
+        "type": "T:System.Type",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      },
+      "returnPassing": "value",
+      "parameters": [],
+      "extensionReceiver": null,
+      "accessors": [
+        "get"
+      ],
+      "id": "P:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject.EqualityContract",
+      "name": "EqualityContract",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "property",
+      "visibility": "public",
+      "modifiers": [],
+      "type": {
+        "kind": "primitive",
+        "name": "int",
+        "nullable": false
+      },
+      "returnPassing": "value",
+      "parameters": [],
+      "extensionReceiver": null,
+      "accessors": [
+        "get",
+        "init"
+      ],
+      "id": "P:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject.Value",
+      "name": "Value",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/ProjectionFromOtherProject.cs",
+          "startLine": 18,
+          "startColumn": 41,
+          "endLine": 18,
+          "endColumn": 50
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {
+        "csharp.positional": true
+      }
+    },
+    {
+      "kind": "property",
+      "visibility": "public",
+      "modifiers": [],
+      "type": {
+        "kind": "primitive",
+        "name": "object",
+        "nullable": true
+      },
+      "returnPassing": "value",
+      "parameters": [],
+      "extensionReceiver": null,
+      "accessors": [
+        "get"
+      ],
+      "id": "P:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject.Value",
+      "name": "Value",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {
+        "csharp.readonlyMember": true
+      }
     },
     {
       "kind": "property",
@@ -3441,6 +4775,296 @@
       "kind": "type",
       "typeKind": "class",
       "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "underlyingType": null,
+      "delegateSignature": null,
+      "aliasOf": null,
+      "id": "T:CSharpSyntax.OtherProject.Projection.Layers.BlockUnderAssemblyLayer",
+      "name": "BlockUnderAssemblyLayer",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 6,
+          "startColumn": 5,
+          "endLine": 7,
+          "endColumn": 42
+        }
+      ],
+      "annotations": [
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "null"
+              }
+            }
+          ]
+        }
+      ],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "type",
+      "typeKind": "class",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "underlyingType": null,
+      "delegateSignature": null,
+      "aliasOf": null,
+      "id": "T:CSharpSyntax.OtherProject.Projection.Layers.DirectBeatsAssemblyLayer",
+      "name": "DirectBeatsAssemblyLayer",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 10,
+          "startColumn": 5,
+          "endLine": 12,
+          "endColumn": 43
+        }
+      ],
+      "annotations": [
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:NoesisVision.Annotations.Logical.LayerAttribute",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "\"Direct\""
+              }
+            }
+          ]
+        },
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "null"
+              }
+            }
+          ]
+        }
+      ],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "type",
+      "typeKind": "class",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "underlyingType": null,
+      "delegateSignature": null,
+      "aliasOf": null,
+      "id": "T:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer.DeclaresNamespaceLayerInOtherProject",
+      "name": "DeclaresNamespaceLayerInOtherProject",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 17,
+          "startColumn": 5,
+          "endLine": 19,
+          "endColumn": 55
+        }
+      ],
+      "annotations": [
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:NoesisVision.Annotations.Logical.LayerAttribute",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "\"Namespace in other project\""
+              }
+            },
+            {
+              "name": "ApplyOnNamespace",
+              "positional": false,
+              "value": {
+                "kind": "literal",
+                "text": "true"
+              }
+            }
+          ]
+        },
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "null"
+              }
+            }
+          ]
+        }
+      ],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "type",
+      "typeKind": "class",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "underlyingType": null,
+      "delegateSignature": null,
+      "aliasOf": null,
+      "id": "T:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer.DirectBeatsNamespaceAndAssemblyLayer",
+      "name": "DirectBeatsNamespaceAndAssemblyLayer",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 24,
+          "startColumn": 5,
+          "endLine": 26,
+          "endColumn": 55
+        }
+      ],
+      "annotations": [
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:NoesisVision.Annotations.Logical.LayerAttribute",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "\"Direct\""
+              }
+            }
+          ]
+        },
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "null"
+              }
+            }
+          ]
+        }
+      ],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "type",
+      "typeKind": "class",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "underlyingType": null,
+      "delegateSignature": null,
+      "aliasOf": null,
+      "id": "T:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer.NamespaceBeatsAssemblyLayer",
+      "name": "NamespaceBeatsAssemblyLayer",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 21,
+          "startColumn": 5,
+          "endLine": 22,
+          "endColumn": 46
+        }
+      ],
+      "annotations": [
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "null"
+              }
+            }
+          ]
+        }
+      ],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "type",
+      "typeKind": "class",
+      "visibility": "public",
       "modifiers": [
         "static"
       ],
@@ -3463,6 +5087,103 @@
       "annotations": [],
       "documentation": null,
       "languageSpecific": {}
+    },
+    {
+      "kind": "type",
+      "typeKind": "class",
+      "visibility": "public",
+      "modifiers": [
+        "record"
+      ],
+      "typeParameters": [],
+      "underlyingType": null,
+      "delegateSignature": null,
+      "aliasOf": null,
+      "id": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject",
+      "name": "UnionCaseFromOtherProject",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/ProjectionFromOtherProject.cs",
+          "startLine": 17,
+          "startColumn": 1,
+          "endLine": 18,
+          "endColumn": 52
+        }
+      ],
+      "annotations": [
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:NoesisVision.Annotations.Logical.ValueObjectAttribute",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "null"
+              }
+            }
+          ]
+        }
+      ],
+      "documentation": null,
+      "languageSpecific": {
+        "csharp.primaryConstructor": true
+      }
+    },
+    {
+      "kind": "type",
+      "typeKind": "struct",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "underlyingType": null,
+      "delegateSignature": null,
+      "aliasOf": null,
+      "id": "T:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject",
+      "name": "UnionFromOtherProject",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/ProjectionFromOtherProject.cs",
+          "startLine": 21,
+          "startColumn": 1,
+          "endLine": 25,
+          "endColumn": 2
+        }
+      ],
+      "annotations": [
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:NoesisVision.Annotations.Logical.ValueObjectAttribute",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "null"
+              }
+            }
+          ]
+        }
+      ],
+      "documentation": "A union a block of CSharpSyntax holds as state.",
+      "languageSpecific": {
+        "csharp.isReadonlyStruct": true,
+        "csharp.union": true
+      }
     },
     {
       "kind": "type",
@@ -3604,6 +5325,258 @@
       "underlyingType": null,
       "delegateSignature": null,
       "aliasOf": null,
+      "id": "T:CSharpSyntax.Projection.Exclusions.ExcludedByNamespace.OtherProjectBlockInNamespaceExcludedByMainProjectIsKept",
+      "name": "OtherProjectBlockInNamespaceExcludedByMainProjectIsKept",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/ExclusionsInOtherProject.cs",
+          "startLine": 7,
+          "startColumn": 1,
+          "endLine": 8,
+          "endColumn": 70
+        }
+      ],
+      "annotations": [
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "null"
+              }
+            }
+          ]
+        }
+      ],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "type",
+      "typeKind": "class",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "underlyingType": null,
+      "delegateSignature": null,
+      "aliasOf": null,
+      "id": "T:CSharpSyntax.Projection.Layers.NamespaceLayerFromMainProject.OtherProjectBlockOutsideMainProjectsNamespaceLayer",
+      "name": "OtherProjectBlockOutsideMainProjectsNamespaceLayer",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 32,
+          "startColumn": 5,
+          "endLine": 33,
+          "endColumn": 69
+        }
+      ],
+      "annotations": [
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "null"
+              }
+            }
+          ]
+        }
+      ],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "type",
+      "typeKind": "class",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "underlyingType": null,
+      "delegateSignature": null,
+      "aliasOf": null,
+      "id": "T:CSharpSyntax.Projection.Layers.NamespaceLayerFromMainProject.SubNamespace.OtherProjectBlockInSubNamespaceOutsideMainProjectsNamespaceLayer",
+      "name": "OtherProjectBlockInSubNamespaceOutsideMainProjectsNamespaceLayer",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 38,
+          "startColumn": 5,
+          "endLine": 39,
+          "endColumn": 83
+        }
+      ],
+      "annotations": [
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "null"
+              }
+            }
+          ]
+        }
+      ],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "type",
+      "typeKind": "class",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "underlyingType": null,
+      "delegateSignature": null,
+      "aliasOf": null,
+      "id": "T:CSharpSyntax.Projection.Layers.NamespaceLayerFromOtherProject.DeclaresNamespaceLayerForOtherProjectOnly",
+      "name": "DeclaresNamespaceLayerForOtherProjectOnly",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 44,
+          "startColumn": 5,
+          "endLine": 46,
+          "endColumn": 60
+        }
+      ],
+      "annotations": [
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:NoesisVision.Annotations.Logical.LayerAttribute",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "\"Namespace of other project\""
+              }
+            },
+            {
+              "name": "ApplyOnNamespace",
+              "positional": false,
+              "value": {
+                "kind": "literal",
+                "text": "true"
+              }
+            }
+          ]
+        },
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "null"
+              }
+            }
+          ]
+        }
+      ],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "type",
+      "typeKind": "class",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "underlyingType": null,
+      "delegateSignature": null,
+      "aliasOf": null,
+      "id": "T:CSharpSyntax.Projection.Layers.NamespaceLayerFromOtherProject.OtherProjectBlockUnderItsNamespaceLayer",
+      "name": "OtherProjectBlockUnderItsNamespaceLayer",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/LayersInOtherProject.cs",
+          "startLine": 48,
+          "startColumn": 5,
+          "endLine": 49,
+          "endColumn": 58
+        }
+      ],
+      "annotations": [
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "null"
+              }
+            }
+          ]
+        }
+      ],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "type",
+      "typeKind": "class",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "underlyingType": null,
+      "delegateSignature": null,
+      "aliasOf": null,
       "id": "T:CSharpSyntax.SharedNamespace.ClassInSharedNamespaceFromOtherProject",
       "name": "ClassInSharedNamespaceFromOtherProject",
       "origin": "declared",
@@ -3653,6 +5626,11 @@
     {
       "kind": "CONTAINS",
       "to": "N:CSharpSyntax.OtherProject",
+      "from": "N:CSharpSyntax"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "N:CSharpSyntax.Projection",
       "from": "N:CSharpSyntax"
     },
     {
@@ -3752,6 +5730,11 @@
     },
     {
       "kind": "CONTAINS",
+      "to": "N:CSharpSyntax.OtherProject.Projection.Layers",
+      "from": "N:CSharpSyntax.OtherProject.Projection"
+    },
+    {
+      "kind": "CONTAINS",
       "to": "T:CSharpSyntax.OtherProject.Projection.BlockFromOtherProject",
       "from": "N:CSharpSyntax.OtherProject.Projection"
     },
@@ -3759,6 +5742,101 @@
       "kind": "CONTAINS",
       "to": "T:CSharpSyntax.OtherProject.Projection.StepFromOtherProject",
       "from": "N:CSharpSyntax.OtherProject.Projection"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject",
+      "from": "N:CSharpSyntax.OtherProject.Projection"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "T:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject",
+      "from": "N:CSharpSyntax.OtherProject.Projection"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "N:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer",
+      "from": "N:CSharpSyntax.OtherProject.Projection.Layers"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "T:CSharpSyntax.OtherProject.Projection.Layers.BlockUnderAssemblyLayer",
+      "from": "N:CSharpSyntax.OtherProject.Projection.Layers"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "T:CSharpSyntax.OtherProject.Projection.Layers.DirectBeatsAssemblyLayer",
+      "from": "N:CSharpSyntax.OtherProject.Projection.Layers"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "T:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer.DeclaresNamespaceLayerInOtherProject",
+      "from": "N:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "T:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer.DirectBeatsNamespaceAndAssemblyLayer",
+      "from": "N:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "T:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer.NamespaceBeatsAssemblyLayer",
+      "from": "N:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "N:CSharpSyntax.Projection.Exclusions",
+      "from": "N:CSharpSyntax.Projection"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "N:CSharpSyntax.Projection.Layers",
+      "from": "N:CSharpSyntax.Projection"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "N:CSharpSyntax.Projection.Exclusions.ExcludedByNamespace",
+      "from": "N:CSharpSyntax.Projection.Exclusions"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "T:CSharpSyntax.Projection.Exclusions.ExcludedByNamespace.OtherProjectBlockInNamespaceExcludedByMainProjectIsKept",
+      "from": "N:CSharpSyntax.Projection.Exclusions.ExcludedByNamespace"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "N:CSharpSyntax.Projection.Layers.NamespaceLayerFromMainProject",
+      "from": "N:CSharpSyntax.Projection.Layers"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "N:CSharpSyntax.Projection.Layers.NamespaceLayerFromOtherProject",
+      "from": "N:CSharpSyntax.Projection.Layers"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "N:CSharpSyntax.Projection.Layers.NamespaceLayerFromMainProject.SubNamespace",
+      "from": "N:CSharpSyntax.Projection.Layers.NamespaceLayerFromMainProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "T:CSharpSyntax.Projection.Layers.NamespaceLayerFromMainProject.OtherProjectBlockOutsideMainProjectsNamespaceLayer",
+      "from": "N:CSharpSyntax.Projection.Layers.NamespaceLayerFromMainProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "T:CSharpSyntax.Projection.Layers.NamespaceLayerFromMainProject.SubNamespace.OtherProjectBlockInSubNamespaceOutsideMainProjectsNamespaceLayer",
+      "from": "N:CSharpSyntax.Projection.Layers.NamespaceLayerFromMainProject.SubNamespace"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "T:CSharpSyntax.Projection.Layers.NamespaceLayerFromOtherProject.DeclaresNamespaceLayerForOtherProjectOnly",
+      "from": "N:CSharpSyntax.Projection.Layers.NamespaceLayerFromOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "T:CSharpSyntax.Projection.Layers.NamespaceLayerFromOtherProject.OtherProjectBlockUnderItsNamespaceLayer",
+      "from": "N:CSharpSyntax.Projection.Layers.NamespaceLayerFromOtherProject"
     },
     {
       "kind": "CONTAINS",
@@ -3887,8 +5965,123 @@
     },
     {
       "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.OtherProject.Projection.Layers.BlockUnderAssemblyLayer#.ctor()",
+      "from": "T:CSharpSyntax.OtherProject.Projection.Layers.BlockUnderAssemblyLayer"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.OtherProject.Projection.Layers.DirectBeatsAssemblyLayer#.ctor()",
+      "from": "T:CSharpSyntax.OtherProject.Projection.Layers.DirectBeatsAssemblyLayer"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer.DeclaresNamespaceLayerInOtherProject#.ctor()",
+      "from": "T:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer.DeclaresNamespaceLayerInOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer.DirectBeatsNamespaceAndAssemblyLayer#.ctor()",
+      "from": "T:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer.DirectBeatsNamespaceAndAssemblyLayer"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer.NamespaceBeatsAssemblyLayer#.ctor()",
+      "from": "T:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer.NamespaceBeatsAssemblyLayer"
+    },
+    {
+      "kind": "CONTAINS",
       "to": "M:CSharpSyntax.OtherProject.Projection.StepFromOtherProject#Forward()",
       "from": "T:CSharpSyntax.OtherProject.Projection.StepFromOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#.ctor(CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject)",
+      "from": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#.ctor(int)",
+      "from": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#<Clone>$()",
+      "from": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#Deconstruct(int)",
+      "from": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#Equals(CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject)",
+      "from": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#Equals(object)",
+      "from": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#GetHashCode()",
+      "from": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#PrintMembers(System.Text.StringBuilder)",
+      "from": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#ToString()",
+      "from": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#op_Equality(CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject,CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject)",
+      "from": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#op_Inequality(CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject,CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject)",
+      "from": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "P:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject.EqualityContract",
+      "from": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "P:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject.Value",
+      "from": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject#.ctor()",
+      "from": "T:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject#.ctor(CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject)",
+      "from": "T:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject#.ctor(string)",
+      "from": "T:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject#IsText()",
+      "from": "T:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "P:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject.Value",
+      "from": "T:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject"
     },
     {
       "kind": "CONTAINS",
@@ -4017,6 +6210,31 @@
     },
     {
       "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.Projection.Exclusions.ExcludedByNamespace.OtherProjectBlockInNamespaceExcludedByMainProjectIsKept#.ctor()",
+      "from": "T:CSharpSyntax.Projection.Exclusions.ExcludedByNamespace.OtherProjectBlockInNamespaceExcludedByMainProjectIsKept"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.Projection.Layers.NamespaceLayerFromMainProject.OtherProjectBlockOutsideMainProjectsNamespaceLayer#.ctor()",
+      "from": "T:CSharpSyntax.Projection.Layers.NamespaceLayerFromMainProject.OtherProjectBlockOutsideMainProjectsNamespaceLayer"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.Projection.Layers.NamespaceLayerFromMainProject.SubNamespace.OtherProjectBlockInSubNamespaceOutsideMainProjectsNamespaceLayer#.ctor()",
+      "from": "T:CSharpSyntax.Projection.Layers.NamespaceLayerFromMainProject.SubNamespace.OtherProjectBlockInSubNamespaceOutsideMainProjectsNamespaceLayer"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.Projection.Layers.NamespaceLayerFromOtherProject.DeclaresNamespaceLayerForOtherProjectOnly#.ctor()",
+      "from": "T:CSharpSyntax.Projection.Layers.NamespaceLayerFromOtherProject.DeclaresNamespaceLayerForOtherProjectOnly"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.Projection.Layers.NamespaceLayerFromOtherProject.OtherProjectBlockUnderItsNamespaceLayer#.ctor()",
+      "from": "T:CSharpSyntax.Projection.Layers.NamespaceLayerFromOtherProject.OtherProjectBlockUnderItsNamespaceLayer"
+    },
+    {
+      "kind": "CONTAINS",
       "to": "M:CSharpSyntax.SharedNamespace.ClassInSharedNamespaceFromOtherProject#.ctor()",
       "from": "T:CSharpSyntax.SharedNamespace.ClassInSharedNamespaceFromOtherProject"
     },
@@ -4063,6 +6281,39 @@
         "nullable": false
       },
       "from": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute"
+    },
+    {
+      "kind": "EXTENDS",
+      "to": {
+        "kind": "named",
+        "type": "T:System.Attribute",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      },
+      "from": "T:NoesisVision.Annotations.Logical.LayerAttribute"
+    },
+    {
+      "kind": "EXTENDS",
+      "to": {
+        "kind": "named",
+        "type": "T:System.Attribute",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      },
+      "from": "T:NoesisVision.Annotations.Logical.LibraryAttribute"
+    },
+    {
+      "kind": "EXTENDS",
+      "to": {
+        "kind": "named",
+        "type": "T:System.Attribute",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      },
+      "from": "T:NoesisVision.Annotations.Logical.ValueObjectAttribute"
     },
     {
       "kind": "EXTENDS",
@@ -4204,6 +6455,36 @@
         "typeArguments": [
           {
             "kind": "named",
+            "type": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          }
+        ],
+        "unbound": false,
+        "nullable": false
+      },
+      "from": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject"
+    },
+    {
+      "kind": "IMPLEMENTS",
+      "to": {
+        "kind": "named",
+        "type": "T:System.Runtime.CompilerServices.IUnion",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      },
+      "from": "T:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject"
+    },
+    {
+      "kind": "IMPLEMENTS",
+      "to": {
+        "kind": "named",
+        "type": "T:System.IEquatable`1",
+        "typeArguments": [
+          {
+            "kind": "named",
             "type": "T:CSharpSyntax.OtherProject.RecordFromOtherProject",
             "typeArguments": [],
             "unbound": false,
@@ -4214,6 +6495,17 @@
         "nullable": false
       },
       "from": "T:CSharpSyntax.OtherProject.RecordFromOtherProject"
+    },
+    {
+      "kind": "IMPLEMENTS",
+      "to": {
+        "kind": "named",
+        "type": "T:NoesisVision.Annotations.NamespaceApplicable",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      },
+      "from": "T:NoesisVision.Annotations.Logical.LayerAttribute"
     },
     {
       "kind": "IMPLEMENTS",
@@ -4281,6 +6573,27 @@
         "typeArguments": [
           {
             "kind": "named",
+            "type": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          }
+        ],
+        "unbound": false,
+        "nullable": false
+      },
+      "declaredOn": "T:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject",
+      "from": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#Equals(CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject)"
+    },
+    {
+      "kind": "IMPLEMENTS_MEMBER",
+      "to": "M:System.IEquatable`1#Equals(!0)",
+      "interface": {
+        "kind": "named",
+        "type": "T:System.IEquatable`1",
+        "typeArguments": [
+          {
+            "kind": "named",
             "type": "T:CSharpSyntax.OtherProject.RecordFromOtherProject",
             "typeArguments": [],
             "unbound": false,
@@ -4305,6 +6618,19 @@
       },
       "declaredOn": "T:CSharpSyntax.OtherProject.ExceptionFromOtherProject",
       "from": "M:System.Exception#GetObjectData(System.Runtime.Serialization.SerializationInfo,System.Runtime.Serialization.StreamingContext)"
+    },
+    {
+      "kind": "IMPLEMENTS_MEMBER",
+      "to": "P:System.Runtime.CompilerServices.IUnion.Value",
+      "interface": {
+        "kind": "named",
+        "type": "T:System.Runtime.CompilerServices.IUnion",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      },
+      "declaredOn": "T:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject",
+      "from": "P:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject.Value"
     },
     {
       "kind": "INVOKES",
@@ -4347,6 +6673,21 @@
     {
       "kind": "OVERRIDES",
       "to": "M:System.Object#Equals(object)",
+      "from": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#Equals(object)"
+    },
+    {
+      "kind": "OVERRIDES",
+      "to": "M:System.Object#GetHashCode()",
+      "from": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#GetHashCode()"
+    },
+    {
+      "kind": "OVERRIDES",
+      "to": "M:System.Object#ToString()",
+      "from": "M:CSharpSyntax.OtherProject.Projection.UnionCaseFromOtherProject#ToString()"
+    },
+    {
+      "kind": "OVERRIDES",
+      "to": "M:System.Object#Equals(object)",
       "from": "M:CSharpSyntax.OtherProject.RecordFromOtherProject#Equals(object)"
     },
     {
@@ -4358,6 +6699,27 @@
       "kind": "OVERRIDES",
       "to": "M:System.Object#ToString()",
       "from": "M:CSharpSyntax.OtherProject.RecordFromOtherProject#ToString()"
+    },
+    {
+      "kind": "USES_TYPE",
+      "to": {
+        "kind": "primitive",
+        "name": "string",
+        "nullable": false
+      },
+      "role": "typeTest",
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/ProjectionFromOtherProject.cs",
+          "startLine": 24,
+          "startColumn": 29,
+          "endLine": 24,
+          "endColumn": 43
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "from": "M:CSharpSyntax.OtherProject.Projection.UnionFromOtherProject#IsText()"
     }
   ],
   "stubs": [
@@ -4366,315 +6728,357 @@
       "kind": "method",
       "name": "GetObjectData",
       "typeKind": null,
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "M:System.IDisposable#Dispose()",
       "kind": "method",
       "name": "Dispose",
       "typeKind": null,
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "M:System.IEquatable`1#Equals(!0)",
       "kind": "method",
       "name": "Equals",
       "typeKind": null,
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "M:System.Object#Equals(object)",
       "kind": "method",
       "name": "Equals",
       "typeKind": null,
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "M:System.Object#GetHashCode()",
       "kind": "method",
       "name": "GetHashCode",
       "typeKind": null,
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "M:System.Object#ToString()",
       "kind": "method",
       "name": "ToString",
       "typeKind": null,
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "M:System.Runtime.Serialization.ISerializable#GetObjectData(System.Runtime.Serialization.SerializationInfo,System.Runtime.Serialization.StreamingContext)",
       "kind": "method",
       "name": "GetObjectData",
       "typeKind": null,
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "N:NoesisVision",
       "kind": "namespace",
       "name": "NoesisVision",
       "typeKind": null,
-      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.2.0"
     },
     {
       "id": "N:NoesisVision.Annotations",
       "kind": "namespace",
       "name": "Annotations",
       "typeKind": null,
-      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.2.0"
     },
     {
       "id": "N:NoesisVision.Annotations.Logical",
       "kind": "namespace",
       "name": "Logical",
       "typeKind": null,
-      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.2.0"
     },
     {
       "id": "N:System",
       "kind": "namespace",
       "name": "System",
       "typeKind": null,
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "N:System.Reflection",
       "kind": "namespace",
       "name": "Reflection",
       "typeKind": null,
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "N:System.Runtime",
       "kind": "namespace",
       "name": "Runtime",
       "typeKind": null,
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "N:System.Runtime.CompilerServices",
       "kind": "namespace",
       "name": "CompilerServices",
       "typeKind": null,
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "N:System.Runtime.Serialization",
       "kind": "namespace",
       "name": "Serialization",
       "typeKind": null,
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "N:System.Runtime.Versioning",
       "kind": "namespace",
       "name": "Versioning",
       "typeKind": null,
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "N:System.Text",
       "kind": "namespace",
       "name": "Text",
       "typeKind": null,
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
+    },
+    {
+      "id": "P:System.Runtime.CompilerServices.IUnion.Value",
+      "kind": "property",
+      "name": "Value",
+      "typeKind": null,
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:NoesisVision.Annotations.Logical.DomainServiceAttribute",
       "kind": "type",
       "name": "DomainServiceAttribute",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.Annotations@0.2.1.0"
+      "artifact": "A:NoesisVision.Annotations@0.2.2.0"
+    },
+    {
+      "id": "T:NoesisVision.Annotations.Logical.LayerAttribute",
+      "kind": "type",
+      "name": "LayerAttribute",
+      "typeKind": "class",
+      "artifact": "A:NoesisVision.Annotations@0.2.2.0"
+    },
+    {
+      "id": "T:NoesisVision.Annotations.Logical.LibraryAttribute",
+      "kind": "type",
+      "name": "LibraryAttribute",
+      "typeKind": "class",
+      "artifact": "A:NoesisVision.Annotations@0.2.2.0"
+    },
+    {
+      "id": "T:NoesisVision.Annotations.Logical.ValueObjectAttribute",
+      "kind": "type",
+      "name": "ValueObjectAttribute",
+      "typeKind": "class",
+      "artifact": "A:NoesisVision.Annotations@0.2.2.0"
+    },
+    {
+      "id": "T:NoesisVision.Annotations.NamespaceApplicable",
+      "kind": "type",
+      "name": "NamespaceApplicable",
+      "typeKind": "interface",
+      "artifact": "A:NoesisVision.Annotations@0.2.2.0"
     },
     {
       "id": "T:System.AsyncCallback",
       "kind": "type",
       "name": "AsyncCallback",
       "typeKind": "delegate",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.Attribute",
       "kind": "type",
       "name": "Attribute",
       "typeKind": "class",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.AttributeTargets",
       "kind": "type",
       "name": "AttributeTargets",
       "typeKind": "enum",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.AttributeUsageAttribute",
       "kind": "type",
       "name": "AttributeUsageAttribute",
       "typeKind": "class",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.EventArgs",
       "kind": "type",
       "name": "EventArgs",
       "typeKind": "class",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.Exception",
       "kind": "type",
       "name": "Exception",
       "typeKind": "class",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.IAsyncResult",
       "kind": "type",
       "name": "IAsyncResult",
       "typeKind": "interface",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.IDisposable",
       "kind": "type",
       "name": "IDisposable",
       "typeKind": "interface",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.IEquatable`1",
       "kind": "type",
       "name": "IEquatable",
       "typeKind": "interface",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.Object",
       "kind": "type",
       "name": "Object",
       "typeKind": "class",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.Reflection.AssemblyCompanyAttribute",
       "kind": "type",
       "name": "AssemblyCompanyAttribute",
       "typeKind": "class",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.Reflection.AssemblyConfigurationAttribute",
       "kind": "type",
       "name": "AssemblyConfigurationAttribute",
       "typeKind": "class",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.Reflection.AssemblyFileVersionAttribute",
       "kind": "type",
       "name": "AssemblyFileVersionAttribute",
       "typeKind": "class",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.Reflection.AssemblyInformationalVersionAttribute",
       "kind": "type",
       "name": "AssemblyInformationalVersionAttribute",
       "typeKind": "class",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.Reflection.AssemblyProductAttribute",
       "kind": "type",
       "name": "AssemblyProductAttribute",
       "typeKind": "class",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.Reflection.AssemblyTitleAttribute",
       "kind": "type",
       "name": "AssemblyTitleAttribute",
       "typeKind": "class",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.Reflection.AssemblyVersionAttribute",
       "kind": "type",
       "name": "AssemblyVersionAttribute",
       "typeKind": "class",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.Reflection.ICustomAttributeProvider",
       "kind": "type",
       "name": "ICustomAttributeProvider",
       "typeKind": "interface",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.Reflection.IReflect",
       "kind": "type",
       "name": "IReflect",
       "typeKind": "interface",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.Reflection.MemberInfo",
       "kind": "type",
       "name": "MemberInfo",
       "typeKind": "class",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
+    },
+    {
+      "id": "T:System.Runtime.CompilerServices.IUnion",
+      "kind": "type",
+      "name": "IUnion",
+      "typeKind": "interface",
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.Runtime.CompilerServices.InternalsVisibleToAttribute",
       "kind": "type",
       "name": "InternalsVisibleToAttribute",
       "typeKind": "class",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.Runtime.Serialization.ISerializable",
       "kind": "type",
       "name": "ISerializable",
       "typeKind": "interface",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.Runtime.Serialization.SerializationInfo",
       "kind": "type",
       "name": "SerializationInfo",
       "typeKind": "class",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.Runtime.Serialization.StreamingContext",
       "kind": "type",
       "name": "StreamingContext",
       "typeKind": "struct",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.Runtime.Versioning.TargetFrameworkAttribute",
       "kind": "type",
       "name": "TargetFrameworkAttribute",
       "typeKind": "class",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.Text.StringBuilder",
       "kind": "type",
       "name": "StringBuilder",
       "typeKind": "class",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
       "id": "T:System.Type",
       "kind": "type",
       "name": "Type",
       "typeKind": "class",
-      "artifact": "A:System.Runtime@10.0.0.0"
+      "artifact": "A:System.Runtime@11.0.0.0"
     }
   ],
   "diagnostics": []

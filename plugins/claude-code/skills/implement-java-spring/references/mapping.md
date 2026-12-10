@@ -85,6 +85,7 @@ the annotation:
 | `command`                          | `public record`                                                    | `@Command`                                  |
 | `query`                            | `public record`                                                    | `@Query`                                    |
 | `event`                            | `public record`                                                    | `@Event`                                    |
+| `dto`                              | `public record`, data only                                         | none: the annotation library has no DTO     |
 | `domain_service`                   | `public final class`, or a `@FunctionalInterface` for one decision | `@DomainService`                            |
 | `application_service`              | `public class` with constructor-injected collaborators             | `@ApplicationService`                       |
 | `repository`                       | `public interface`                                                 | `@Repository`                               |

@@ -5,5 +5,5 @@ namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 [Event]
 public readonly record struct OrderPlaced(
     Guid OrderId,
-    Guid ClientId,
+    [property: IsNotSourceOfTruth] Guid ClientId,
     DateTime PlacedOn) : OrderEvent;

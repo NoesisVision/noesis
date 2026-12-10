@@ -66,6 +66,14 @@ function relation(found: Relation): DesignedRelation | null {
     case 'has_collaborator':
       return null;
     case 'has_state':
+      // A design holds no `sourceOfTruth`: only a scan reads it from the code.
+      return {
+        kind: found.kind,
+        from: found.from,
+        name: found.name,
+        to: field(found.to),
+        cardinality: field(found.cardinality),
+      };
     case 'has_output':
       return {
         ...found,

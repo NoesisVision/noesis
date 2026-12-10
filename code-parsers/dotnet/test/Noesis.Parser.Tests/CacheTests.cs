@@ -21,6 +21,13 @@ public sealed class CacheTests : IAsyncLifetime
 
     private static readonly NodeId Main = new("A:CSharpSyntax");
     private static readonly NodeId Other = new("A:CSharpSyntax.OtherProject");
+    private static readonly NodeId Library = new("A:CSharpSyntax.LibraryWithoutBlocks");
+    private static readonly NodeId TransitiveLibrary = new("A:CSharpSyntax.TransitiveLibrary");
+    private static readonly NodeId UnitWithoutModules = new("A:CSharpSyntax.UnitWithoutModules");
+    private static readonly NodeId UnreferencedExecutable = new("A:CSharpSyntax.UnreferencedExecutable");
+    private static readonly NodeId[] Everything = [Library, TransitiveLibrary, UnitWithoutModules, UnreferencedExecutable, Other, Main];
+    private static readonly NodeId[] EverythingButMain = [Library, TransitiveLibrary, UnitWithoutModules, UnreferencedExecutable, Other];
+    private static readonly NodeId[] EverythingButOtherAndMain = [Library, TransitiveLibrary, UnitWithoutModules, UnreferencedExecutable];
 
     /// <summary>The copy keeps `obj/` (the restore output, which names only global package folders) so no restore runs inside the test host, where `dotnet restore` hangs.</summary>
     public ValueTask InitializeAsync()
@@ -43,24 +50,24 @@ public sealed class CacheTests : IAsyncLifetime
         Assert.Equal(ParseExitCode.Success, first.ExitCode);
 
         var second = await Parse();
-        Assert.Equal([Other, Main], second.CachedArtifacts);
+        Assert.Equal(Everything, second.CachedArtifacts);
         foreach (var (artifact, model) in second.Manifest.Artifacts.Zip(second.Models))
             Assert.Equal(CodeModelJson.Serialize(first.Model(model.Artifact.Name)), await File.ReadAllTextAsync(Path.Combine(second.OutputDirectory, artifact.File), TestContext.Current.CancellationToken));
 
         // A change in the referenced project reparses it and its dependent.
         var otherOriginal = await File.ReadAllTextAsync(OtherFile, TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(OtherFile, otherOriginal + "\n// cache test: other edited\n", TestContext.Current.CancellationToken);
-        Assert.Empty((await Parse()).CachedArtifacts);
+        Assert.Equal(EverythingButOtherAndMain, (await Parse()).CachedArtifacts);
 
         // A change in the dependent alone reparses the dependent alone.
         var mainOriginal = await File.ReadAllTextAsync(MainFile, TestContext.Current.CancellationToken);
         await Edit(1);
-        Assert.Equal([Other], (await Parse()).CachedArtifacts);
+        Assert.Equal(EverythingButMain, (await Parse()).CachedArtifacts);
 
         // Reverting hits the entry of the step before, still in the ring; the hit counts as a use. The ring now
         // holds three versions of the dependent: original, over the edited reference, edit 1.
         await File.WriteAllTextAsync(MainFile, mainOriginal, TestContext.Current.CancellationToken);
-        Assert.Equal([Other, Main], (await Parse()).CachedArtifacts);
+        Assert.Equal(Everything, (await Parse()).CachedArtifacts);
         Assert.Equal(3, Entries(MainCacheDirectory).Count);
 
         // Two more versions evict the two least recently used; the just-hit entry survives because the hit refreshed it.
@@ -70,7 +77,7 @@ public sealed class CacheTests : IAsyncLifetime
         await Parse();
         Assert.Equal(3, Entries(MainCacheDirectory).Count);
         await File.WriteAllTextAsync(MainFile, mainOriginal, TestContext.Current.CancellationToken);
-        Assert.Equal([Other, Main], (await Parse()).CachedArtifacts);
+        Assert.Equal(Everything, (await Parse()).CachedArtifacts);
 
         // Three versions after its last use, it is gone.
         await Edit(4);
@@ -81,7 +88,7 @@ public sealed class CacheTests : IAsyncLifetime
         await Parse();
         Assert.Equal(3, Entries(MainCacheDirectory).Count);
         await File.WriteAllTextAsync(MainFile, mainOriginal, TestContext.Current.CancellationToken);
-        Assert.Equal([Other], (await Parse()).CachedArtifacts);
+        Assert.Equal(EverythingButMain, (await Parse()).CachedArtifacts);
 
         // A full parse sweeps the directory of a project that is no longer there; a filtered parse sweeps nothing.
         var stale = Path.Combine(Cache, "Gone.Project");
@@ -111,7 +118,7 @@ public sealed class CacheTests : IAsyncLifetime
         var text = await keys.CanonicalTextOf(main, TestContext.Current.CancellationToken);
         Assert.Contains($"project-ref CSharpSyntax.OtherProject {otherKey}", text);
         Assert.Contains("document CSharpSyntax/Program.cs ", text);
-        Assert.Contains("source-assemblies CSharpSyntax;CSharpSyntax.OtherProject", text);
+        Assert.Contains("source-assemblies CSharpSyntax;CSharpSyntax.LibraryWithoutBlocks;CSharpSyntax.OtherProject;CSharpSyntax.TransitiveLibrary;CSharpSyntax.UnitWithoutModules;CSharpSyntax.UnreferencedExecutable", text);
         Assert.Contains("configuration Debug", text);
 
         var release = new CacheKeys(request with { Configuration = "Release" }, names, solution.ProblemsOf);

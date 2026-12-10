@@ -31,4 +31,8 @@ export const NOESIS_JAVA: Vocabulary = {
     name: null,
   },
   definition: null,
+  artifacts: { library: null, deployableUnit: null },
+  exclusion: null,
+  layer: null,
+  notSourceOfTruth: null,
 };

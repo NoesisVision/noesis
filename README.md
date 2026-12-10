@@ -76,9 +76,10 @@ The `setup-dotnet-scanner` skill:
 - installs `noesis-parse-csharp`, a .NET global tool the service runs from
   the `PATH`. It is not on nuget.org yet, so the skill packs it from a
   checkout of this repository (`code-parsers/dotnet`) and installs it from
-  there. It needs a .NET 10 SDK; your projects may target older frameworks.
+  there. The parser targets .NET 10, so it needs the .NET 10 SDK or later; a
+  scanned repository also needs the SDK of its own target framework.
 - adds the `NoesisVision.Annotations` package from nuget.org to the projects
-  that hold domain code (`[DddAggregate]`, `[DddValueObject]`, …);
+  that hold domain code (`[Aggregate]`, `[ValueObject]`, …);
 - writes `{ "language": "csharp" }` as the `parser` of `.noesis/settings.json`.
 
 `~/.dotnet/tools` must be on the `PATH` Claude Code starts with; restart

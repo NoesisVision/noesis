@@ -2,6 +2,7 @@ import type { Vocabulary } from './vocabulary';
 
 const ANNOTATIONS = 'T:NoesisVision.Annotations';
 const LOGICAL = `${ANNOTATIONS}.Logical`;
+const INFRASTRUCTURE = `${ANNOTATIONS}.Infrastructure`;
 
 export const NOESIS_DOTNET: Vocabulary = {
   buildingBlocks: {
@@ -22,6 +23,7 @@ export const NOESIS_DOTNET: Vocabulary = {
       [`${LOGICAL}.CommandAttribute`]: 'command',
       [`${LOGICAL}.QueryAttribute`]: 'query',
       [`${LOGICAL}.EventAttribute`]: 'event',
+      [`${LOGICAL}.DtoAttribute`]: 'dto',
     },
     name: 'name',
   },
@@ -33,4 +35,21 @@ export const NOESIS_DOTNET: Vocabulary = {
     type: `${LOGICAL}.DefinitionAttribute`,
     argument: 'markdownText',
   },
+  artifacts: {
+    library: { type: `${LOGICAL}.LibraryAttribute`, argument: 'name' },
+    deployableUnit: {
+      type: `${INFRASTRUCTURE}.DeployableUnitAttribute`,
+      argument: 'name',
+    },
+  },
+  exclusion: {
+    type: `${ANNOTATIONS}.ExcludeFromScanAttribute`,
+    applyOnNamespace: 'ApplyOnNamespace',
+  },
+  layer: {
+    type: `${LOGICAL}.LayerAttribute`,
+    name: 'name',
+    applyOnNamespace: 'ApplyOnNamespace',
+  },
+  notSourceOfTruth: `${LOGICAL}.IsNotSourceOfTruthAttribute`,
 };

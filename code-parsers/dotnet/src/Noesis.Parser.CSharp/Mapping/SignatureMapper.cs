@@ -7,9 +7,10 @@ namespace Noesis.Parser.CSharp.Mapping;
 /// <summary>Parameters, type parameters and signatures of methods, delegates, indexers and function pointers.</summary>
 internal sealed class SignatureMapper(ParseContext context)
 {
-    public Signature SignatureOf(IMethodSymbol method, RefContext refContext) =>
+    /// <summary>`captured` names the parameters of a primary constructor that carry `csharp.captured`.</summary>
+    public Signature SignatureOf(IMethodSymbol method, RefContext refContext, IReadOnlySet<IParameterSymbol>? captured = null) =>
         new(
-            ParametersOf(method.Parameters, refContext),
+            method.Parameters.Select(parameter => ParameterOf(parameter, refContext, captured?.Contains(parameter) ?? false)).ToArray(),
             context.Types.Of(method.ReturnType, refContext),
             method.ReturnsByRef || method.ReturnsByRefReadonly ? Passing.Ref : Passing.Value,
             refContext.ForId ? [] : context.Annotations.Of(method.GetReturnTypeAttributes()));
@@ -17,9 +18,10 @@ internal sealed class SignatureMapper(ParseContext context)
     public IReadOnlyList<Parameter> ParametersOf(IEnumerable<IParameterSymbol> parameters, RefContext refContext) =>
         parameters.Select(parameter => ParameterOf(parameter, refContext)).ToArray();
 
-    public Parameter ParameterOf(IParameterSymbol parameter, RefContext refContext)
+    public Parameter ParameterOf(IParameterSymbol parameter, RefContext refContext, bool captured = false)
     {
         var bag = new Dictionary<string, object>();
+        if (captured) bag["csharp.captured"] = true;
         switch (parameter.RefKind)
         {
             case RefKind.Out: bag["csharp.refKind"] = "out"; break;

@@ -4,11 +4,12 @@ import type {
   MethodNode,
   TypeRef,
 } from '../code-parsers/code-model';
-import { sameType, type StateIdiom } from './state-idiom';
+import type { SameType } from './member-fold';
+import type { ReaderIdiom } from './reader-idiom';
 
 const BOOLEAN_BOX = 'T:java.lang.Boolean';
 
-export function recordComponents(): StateIdiom {
+export function recordAccessors(): ReaderIdiom {
   return (_type, members) =>
     members.flatMap((member) => {
       if (!isRecordComponent(member) || member.kind !== 'field') return [];
@@ -18,12 +19,12 @@ export function recordComponents(): StateIdiom {
           m.name === member.name &&
           m.signature.parameters.length === 0,
       );
-      return [{ member, reader: accessor ?? null }];
+      return accessor === undefined ? [] : [{ member, reader: accessor }];
     });
 }
 
-export function beanGetters(): StateIdiom {
-  return fieldsExposedBy((field) => {
+export function beanGetters(sameType: SameType): ReaderIdiom {
+  return fieldsReadBy(sameType, (field) => {
     const capitalised =
       field.name.charAt(0).toUpperCase() + field.name.slice(1);
     const names = [`get${capitalised}`];
@@ -32,11 +33,19 @@ export function beanGetters(): StateIdiom {
   });
 }
 
-export function fluentGetters(): StateIdiom {
-  return fieldsExposedBy((field) => [field.name]);
+export function fluentGetters(sameType: SameType): ReaderIdiom {
+  return fieldsReadBy(sameType, (field) => [field.name]);
 }
 
-function fieldsExposedBy(namesOf: (field: FieldNode) => string[]): StateIdiom {
+/**
+ * The fields of any visibility that a public getter of one of the names
+ * returns: a getter of the field's staticness, whose return type is the
+ * field's by `sameType`.
+ */
+function fieldsReadBy(
+  sameType: SameType,
+  namesOf: (field: FieldNode) => string[],
+): ReaderIdiom {
   return (_type, members) => {
     const methods = new Map<string, MethodNode>();
     for (const member of members) {
@@ -44,7 +53,6 @@ function fieldsExposedBy(namesOf: (field: FieldNode) => string[]): StateIdiom {
         member.kind === 'method' &&
         member.methodKind === 'method' &&
         member.visibility === 'public' &&
-        !member.modifiers.includes('static') &&
         member.signature.parameters.length === 0
       ) {
         methods.set(member.name, member);
@@ -55,8 +63,6 @@ function fieldsExposedBy(namesOf: (field: FieldNode) => string[]): StateIdiom {
         member.kind !== 'field' ||
         member.fieldKind !== 'field' ||
         member.origin === 'generated' ||
-        member.visibility === 'public' ||
-        member.modifiers.includes('static') ||
         member.constantValue !== null
       ) {
         return [];
@@ -66,11 +72,16 @@ function fieldsExposedBy(namesOf: (field: FieldNode) => string[]): StateIdiom {
         .find(
           (method) =>
             method !== undefined &&
+            isStatic(method) === isStatic(member) &&
             sameType(method.signature.returnType, member.type),
         );
       return getter === undefined ? [] : [{ member, reader: getter }];
     });
   };
+}
+
+function isStatic(member: FieldNode | MethodNode): boolean {
+  return member.modifiers.includes('static');
 }
 
 function isRecordComponent(node: DeclarationNode): boolean {

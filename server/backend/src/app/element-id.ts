@@ -190,9 +190,10 @@ export const DeploymentContainerId = Object.assign(
 export type DeploymentContainerId = z.infer<typeof deploymentContainerIdSchema>;
 
 /*
- * A deployable unit or a library is a build artifact, named as the build
- * names it: `MyCompany.Sales.Api` is one name, so its dots are part of it.
- * It holds nothing by its path, so its id is its kind and that one name.
+ * A deployable unit or a library is a build artifact, named as its
+ * annotation names it, else as the build does: `MyCompany.Sales.Api` is one
+ * name, so its dots are part of it. It holds nothing by its path, so its id
+ * is its kind and that one name.
  */
 const ARTIFACT_NAME = String.raw`[^|\s](?:[^|]*[^|\s])?`;
 
@@ -200,7 +201,7 @@ export const ArtifactName = z
   .string()
   .regex(new RegExp(`^${ARTIFACT_NAME}$`))
   .describe(
-    "The name of a deployable unit or a library, as its build names it, e.g. 'MyCompany.Sales.Api' or 'shop-domain': never empty, never padded with whitespace, never containing '|'; dots are part of the name.",
+    "The name of a deployable unit or a library: the name its annotation gives, else the one its build gives, e.g. 'MyCompany.Sales.Api' or 'shop-domain': never empty, never padded with whitespace, never containing '|'; dots are part of the name.",
   );
 export type ArtifactName = z.infer<typeof ArtifactName>;
 

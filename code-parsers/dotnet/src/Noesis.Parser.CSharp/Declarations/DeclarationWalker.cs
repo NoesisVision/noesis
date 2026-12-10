@@ -14,7 +14,7 @@ namespace Noesis.Parser.CSharp.Declarations;
 /// Walks the assembly's symbol tree into nodes and structural edges: namespaces, types, members, CONTAINS, EXTENDS,
 /// IMPLEMENTS, OVERRIDES and IMPLEMENTS_MEMBER. Bodies are the body walker's job.
 /// </summary>
-internal sealed class DeclarationWalker(ParseContext context)
+internal sealed class DeclarationWalker(ParseContext context, CancellationToken cancellationToken)
 {
     private readonly List<DeclarationNode> _nodes = [];
     private readonly List<Edge> _edges = [];
@@ -134,7 +134,7 @@ internal sealed class DeclarationWalker(ParseContext context)
             Visibility = VisibilityOf(method.DeclaredAccessibility),
             Modifiers = MethodModifiers(method, syntaxModifiers),
             TypeParameters = MethodTypeParameters(method, refContext),
-            Signature = context.Signatures.SignatureOf(method, refContext),
+            Signature = SignatureOf(method, refContext),
             ExtensionReceiver = receiver is null ? null : context.Types.Of(receiver, refContext),
             Bodiless = method.IsAbstract || method.IsExtern || method.IsPartialDefinition && method.PartialImplementationPart is null,
         });
@@ -252,9 +252,9 @@ internal sealed class DeclarationWalker(ParseContext context)
         return !context.Extensions.IsImplementation(method);
     }
 
-    /// <summary>Of the synthesised record properties only `EqualityContract` is callable surface.</summary>
+    /// <summary>Of the synthesised properties only a record's `EqualityContract` and a union's `Value` are callable surface.</summary>
     private static bool ShouldEmit(IPropertySymbol property) =>
-        !property.IsImplicitlyDeclared || property.Name == "EqualityContract";
+        !property.IsImplicitlyDeclared || property.Name == "EqualityContract" || property is { Name: "Value", ContainingType.IsUnion: true };
 
     /// <summary>Backing fields, `value__` and other compiler storage are never nodes.</summary>
     private static bool ShouldEmit(IFieldSymbol field) =>
@@ -270,6 +270,7 @@ internal sealed class DeclarationWalker(ParseContext context)
         if (type.IsRefLikeType) bag["csharp.isRefStruct"] = true;
         if (type.IsReadOnly && type.TypeKind == RoslynTypeKind.Struct) bag["csharp.isReadonlyStruct"] = true;
         if (type.IsFileLocal) bag["csharp.isFileLocal"] = true;
+        if (type.IsUnion) bag["csharp.union"] = true;
         if (type.InstanceConstructors.Any(IsPrimaryConstructor)) bag["csharp.primaryConstructor"] = true;
         if (type.TypeKind == RoslynTypeKind.Delegate && type.DelegateInvokeMethod is { ReturnsByRefReadonly: true }) bag["csharp.readonlyRef"] = true;
         return bag;
@@ -391,6 +392,12 @@ internal sealed class DeclarationWalker(ParseContext context)
         typeParameters.AddRange(context.Signatures.TypeParametersOf(method.TypeParameters, refContext));
         return typeParameters;
     }
+
+    /// <summary>A primary constructor's captured parameters are state of the type, held without a member.</summary>
+    private Signature SignatureOf(IMethodSymbol method, RefContext refContext) =>
+        IsPrimaryConstructor(method)
+            ? context.Signatures.SignatureOf(method, refContext, CapturedParameters.Of(method, context, cancellationToken))
+            : context.Signatures.SignatureOf(method, refContext);
 
     private static IReadOnlyList<Accessor> AccessorsOf(IPropertySymbol property)
     {

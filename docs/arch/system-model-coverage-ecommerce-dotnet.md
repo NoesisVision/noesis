@@ -1,42 +1,68 @@
 # System model coverage: C# scanner and the ecommerce-dotnet example
 
-Status as of 2026-12-09, `main` at `9ba86491`. `examples/ecommerce-dotnet`
-is as in the working tree (`NoesisVision.Annotations` 0.2.1): the
-Sales.Adapters project now has the root namespace `MyCompany.ECommerce.Sales`,
-so each adapter is in the namespace of the port it implements.
+Status as of 2026-12-10, on top of `8eecd35c`. `examples/ecommerce-dotnet`
+is as in the commit that brings this text (`NoesisVision.Annotations`
+0.2.2). The scanner tasks S1 to S9 and the example tasks E1 to E3 and E5
+are done; E4 is withdrawn (see [Tasks](#tasks)).
 
 This document lists every concept of the system model (elements, relations
 and their properties). For each one it states whether the C# scanner builds
 it and whether the `examples/ecommerce-dotnet` code contains it. Then it
-gives the target rules, the tasks that remain and the decisions taken.
+gives the rules the scanner applies, the tasks, the decisions taken and the
+points still open.
 
 ## Method
 
 The findings come from reading the code and from running the real pipeline
 on the example:
 
-1. `CSharpParser` ran the C# parser (`code-parsers/dotnet`, Roslyn 5.0.0)
-   from this checkout (`dotnet run --project src/Noesis.Parser.Cli`) on
-   `examples/ecommerce-dotnet`, which holds `MyCommerce.slnx`.
-2. `normalizeCode` added the `EXPOSES_STATE` edges and the platform types.
+1. The C# parser (`code-parsers/dotnet`, Roslyn 5.12.0), built from this
+   checkout (`dotnet build src/Noesis.Parser.Cli -c Release`), parsed
+   `examples/ecommerce-dotnet`, which holds `MyCommerce.slnx`, into a
+   temporary directory. It reported no diagnostic for any of the five
+   projects.
+2. `normalizeCode` added the `HOLDS` edges (200) and the platform types. It
+   writes no `EXPOSES_STATE` edge for C#.
 3. `readMetadata` turned the Noesis attributes into metadata, with the
-   `NoesisVision.Annotations` 0.2.1 vocabulary.
+   `NoesisVision.Annotations` 0.2.2 vocabulary.
 4. `SystemModelBuilder` built the system model, with the namespace settings
    in the example's `.noesis/settings.json`: the `MyCompany.ECommerce`
    namespace prefix is skipped and `*.TechnicalStuff.*` is excluded.
 5. `SystemModel.parse` validated the result.
 
 These are the stages of `Scanner.scan()`
-(`server/backend/src/app/scanners/scanner.ts`). To reproduce, install
-`noesis-parse-csharp` from this checkout (see `examples/README.md`), run
-`bun run dev:ecommerce-dotnet` and press Scan.
+(`server/backend/src/app/scanners/scanner.ts`). To reproduce in the app,
+install `noesis-parse-csharp` from this checkout (see `examples/README.md`),
+run `bun run dev:ecommerce-dotnet` and press Scan.
 
-Result: 20 modules, 97 building blocks, 87 behaviors, 0 actors and 545
-relations. The builder reported 29 debug diagnostics and no info
-diagnostics.
+The parser lists the projects in this scan order: TechnicalStuff,
+Sales.Domain, Sales.Application, Sales.Adapters, Startup.
+
+Result, beside the scan of 2026-12-09 at `9ba86491`, before the tasks:
+
+| Count                  | Before (`9ba86491`) | Now |
+| ---------------------- | ------------------- | --- |
+| Modules                | 20                  | 20  |
+| Building blocks        | 97                  | 110 |
+| Behaviors              | 87                  | 88  |
+| Layers                 | 0                   | 3   |
+| Libraries              | 0                   | 0   |
+| Deployable units       | 0                   | 1   |
+| Actors                 | 0                   | 0   |
+| Relations              | 545                 | 801 |
+| Parser compiler errors | 57                  | 0   |
+| Warning diagnostics    | 0                   | 0   |
+| Info diagnostics       | 0                   | 0   |
+| Debug diagnostics      | 29                  | 3   |
+
+The three debug diagnostics of the builder:
+
+- `A:TechnicalStuff: library with no building block; not written`
+- `F:MyCompany.ECommerce.Sales.Pricing.Offer._items: its type is a collection of key-value pairs (T:System.Collections.Immutable.ImmutableDictionary`2), which the system model cannot express; left out`
+- `F:MyCompany.ECommerce.Sales.Pricing.PriceLists.BasePrices._prices: its type is a collection of key-value pairs (T:System.Collections.Immutable.ImmutableDictionary`2), which the system model cannot express; left out`
 
 `dotnet build Startup/Startup.csproj` builds the whole example with no error
-and no warning. The parser alone reports compiler errors (defect 1).
+and no warning.
 
 Sources read:
 
@@ -45,25 +71,26 @@ Sources read:
 - Pipeline: `server/backend/src/app/scanners/scanner.ts`,
   `code-normalizer/`, `metadata-reader/` (`noesis-dotnet-vocabulary.ts`),
   `system-model-builder/`
-- Design: `docs/arch/system-model-builder.md`
-- Annotation package: `NoesisVision.Annotations` 0.2.1, including the
+- Design: `docs/arch/system-model-builder.md`, with the rules in
+  `docs/plans/code-model-to-system-model.md`
+- Annotation package: `NoesisVision.Annotations` 0.2.2, including the
   `AttributeUsage` of each attribute
 
 ## Elements
 
-| Element              | C# scanner                                                                                                                                                                                                                                               | In example code                                                                                                                                                          | Scan result                             |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
-| module               | Yes. Built from the namespace of each building block, and every parent namespace, after the namespace settings are applied. A namespace with no block makes no module.                                                                                   | Yes                                                                                                                                                                      | 20                                      |
-| building_block       | Yes. A class, struct, interface or enum with a building-block attribute from `NoesisVision.Annotations.Logical`. If a type has two, the first wins (info diagnostic).                                                                                    | Yes, 100 annotated types                                                                                                                                                 | 97 (see defect 1)                       |
-| behavior             | Yes. Public methods of a block that are not state readers or technical members (`Equals`, `ToString`, …), and any method of a block marked `[Behavior]`. Overloads with the same behavior name are merged; the first overload with most parameters wins. | Yes, 10 `[Behavior("…")]` on handler methods                                                                                                                             | 87, of which 6 are wrong (defects 1, 3) |
-| actor                | No. The builder always returns `[]`. `NoesisVision.Annotations` 0.2.1 has no actor attribute.                                                                                                                                                            | No                                                                                                                                                                       | 0                                       |
-| rule                 | No. The builder always returns `[]`. The schema expects `Rule:` in feature files.                                                                                                                                                                        | No `.feature` files                                                                                                                                                      | 0                                       |
-| scenario             | No. The builder always returns `[]`.                                                                                                                                                                                                                     | No                                                                                                                                                                       | 0                                       |
-| manual_process       | No. The builder always returns `[]`.                                                                                                                                                                                                                     | No. The annotation package has no process attribute.                                                                                                                     | 0                                       |
-| deployable_unit      | No. `scanner.ts` always sets `[]`. The parser outputs `artifact.executable` and the artifact's attributes, but no stage reads them. Target rule: [Libraries and deployable units](#libraries-and-deployable-units).                                      | Yes. `Startup` is the only executable project (`executable=true`) and has `[assembly: DeployableUnit("Main Monolith")]`.                                                 | 0                                       |
-| library              | No. `scanner.ts` always sets `[]`. Target rule: [Libraries and deployable units](#libraries-and-deployable-units).                                                                                                                                       | Yes. 4 class-library projects: Sales.Domain, Sales.Application, Sales.Adapters, TechnicalStuff. Only TechnicalStuff has `[assembly: Library]`.                           | 0                                       |
-| layer                | No. `scanner.ts` always sets `[]`. Target rule: [Layers](#layers).                                                                                                                                                                                       | Yes. `[assembly: Layer("Domain")]`, `[assembly: Layer("Application")]` and `[assembly: Layer("Adapters")]` on the three Sales projects. No type has a `Layer` attribute. | 0                                       |
-| deployment_container | No. `scanner.ts` always sets `[]`.                                                                                                                                                                                                                       | No infrastructure-as-code files                                                                                                                                          | 0                                       |
+| Element              | C# scanner                                                                                                                                                                                                                                                                                                                                                                                                                  | In example code                                                                                                                                                                                                        | Scan result         |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| module               | Yes. Built from the namespace of each building block, and every parent namespace, after the namespace settings are applied. A namespace with no block makes no module.                                                                                                                                                                                                                                                      | Yes                                                                                                                                                                                                                    | 20                  |
+| building_block       | Yes. A class, struct, interface or enum with a building-block attribute from `NoesisVision.Annotations.Logical`, unless `[ExcludeFromScan]` reaches it. A delegate is never a block (see [Delegates](#delegates)). A C# 15 `union` declaration reaches the builder as a struct, a `[Union]` class as a class; the builder does not read the `csharp.union` flag. If a type has two block attributes, the first wins (info). | Yes, 108 annotated types                                                                                                                                                                                               | 110                 |
+| behavior             | Yes. Public methods of a block that are not readers of a member or technical members (`Equals`, `ToString`, …), and any method of a block marked `[Behavior]`; not an excluded method. Overloads with the same behavior name are merged; the first overload with most parameters wins.                                                                                                                                      | Yes, 10 `[Behavior("…")]` on handler methods                                                                                                                                                                           | 88                  |
+| actor                | No. The builder always returns `[]`. `NoesisVision.Annotations` 0.2.2 has no actor attribute.                                                                                                                                                                                                                                                                                                                               | No                                                                                                                                                                                                                     | 0                   |
+| rule                 | No. The builder always returns `[]`. The schema expects `Rule:` in feature files.                                                                                                                                                                                                                                                                                                                                           | No `.feature` files                                                                                                                                                                                                    | 0                   |
+| scenario             | No. The builder always returns `[]`.                                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                                                                                                                                     | 0                   |
+| manual_process       | No. The builder always returns `[]`.                                                                                                                                                                                                                                                                                                                                                                                        | No. The annotation package has no process attribute.                                                                                                                                                                   | 0                   |
+| deployable_unit      | Yes. A project with `[assembly: DeployableUnit]`, see [Libraries and deployable units](#libraries-and-deployable-units).                                                                                                                                                                                                                                                                                                    | Yes. `Startup` is the only executable project (`executable=true`) and has `[assembly: DeployableUnit("Main Monolith")]`.                                                                                               | 1 (`Main Monolith`) |
+| library              | Yes. A project with `[assembly: Library]` that declares a block, see [Libraries and deployable units](#libraries-and-deployable-units).                                                                                                                                                                                                                                                                                     | 4 class-library projects: Sales.Domain, Sales.Application, Sales.Adapters, TechnicalStuff. Only TechnicalStuff has `[assembly: Library]`, and the namespace settings exclude all its namespaces, so it holds no block. | 0                   |
+| layer                | Yes, see [Layers](#layers).                                                                                                                                                                                                                                                                                                                                                                                                 | Yes. `[assembly: Layer("Domain")]`, `[assembly: Layer("Application")]` and `[assembly: Layer("Adapters")]` on the three Sales projects, and a direct `[Layer("Application")]` on `AllOrderDetails` in Sales.Domain.    | 3                   |
+| deployment_container | No. `scanner.ts` always sets `[]`.                                                                                                                                                                                                                                                                                                                                                                                          | No infrastructure-as-code files                                                                                                                                                                                        | 0                   |
 
 Startup has no building block, so it makes no module. The adapters share
 the modules of their ports, for example `module|Sales.Clients` holds
@@ -82,125 +109,167 @@ the modules of their ports, for example `module|Sales.Clients` holds
   does this for all 10 handler behaviors, for example
   `OnlineOrdering.PlaceOrderHandler.Place online order`. A name that is not
   a valid element name gives way to the method name (info diagnostic).
-- Because named behaviors merge by their behavior name, the three `Handle`
-  overloads of `OrderPlacedHandler` give three behaviors: `Handle`,
-  `Fulfill online order` and `Fulfill wholesale order`.
+- Named behaviors merge by their behavior name, so the two annotated
+  `Handle` overloads of `OrderPlacedHandler` give two behaviors:
+  `Fulfill online order` and `Fulfill wholesale order`. The third overload,
+  `Handle(Message)`, carries `[ExcludeFromScan]` and is no behavior.
 - A nested type's name joins the outer and inner type names with a space,
-  for example `Order Factory`, `Order Item` and `Order Repository`. The case
-  records of the two unions are an exception (defect 1).
-- Five pairs of blocks share a name in different modules: `PlaceOrderHandler`,
-  `PlaceOrder`, `OrderPlaced`, `OrderDetailsFinder` and
-  `SqlOrderDetailsFinder`, each once in `Sales.OnlineOrdering` and once in
-  `Sales.WholesaleOrdering`. Their ids differ.
+  for example `Order Factory`, `Order Item`, `Order Repository`, the union
+  `Order PriceAgreement` and its case record `Order FinalAgreement`.
+- Six pairs of blocks share a name in different modules: `PlaceOrderHandler`,
+  `PlaceOrder`, `OrderPlaced`, `OrderDetailsFinder`,
+  `SqlOrderDetailsFinder` and `QuoteDto`, each once in
+  `Sales.OnlineOrdering` and once in `Sales.WholesaleOrdering`. Their ids
+  differ.
+- A layer is named by its annotation. A library or a deployable unit is
+  named by its annotation, else by the assembly name. The unit of the
+  example is `deployable_unit|Main Monolith`.
 
 ### definition
 
-The element property `description` is now `definition`. Rules and scenarios
-keep a Gherkin `description` and have no `definition`.
+Elements have a `definition`; rules and scenarios have a Gherkin
+`description` and no `definition`.
 
 - Building blocks and behaviors take it from `[Definition(markdownText)]`
   or, if they have none, from an XML doc comment. A behavior takes the first
   one found on its merged overloads.
-- Modules always get `null`.
+- Modules, layers, libraries and deployable units always get `null`.
 - In the example only `Order` has `[Definition]`. No file has `///`
   comments.
 
 ### source (path, startLine, endLine)
 
-- Set for every scanned element; all have `endLine`.
+- Set for every scanned element. Every module, block and behavior has an
+  `endLine`.
 - A partial class takes the location of its first part. `Order` points to
   `Order.Data.cs`, not `Order.cs`.
 - A module takes the location of the first namespace declaration that maps
   to it. `module|Sales` points to `Sales/Sales.Domain/Clients/ClientId.cs`.
 - A behavior takes the location of its chosen overload.
+- A layer points at the first annotation that names it and takes effect, in
+  scan order. An assembly annotation gives the project directory with no
+  lines. The three layers of the example come from assembly annotations
+  alone: `layer|Domain` points to `Sales/Sales.Domain`, `layer|Application`
+  to `Sales/Sales.Application` and `layer|Adapters` to
+  `Sales/Sales.Adapters`. A direct annotation naming the same layer in a
+  project scanned earlier would be its source instead (Q4).
+- A library or a deployable unit points at its project directory, with no
+  lines. The unit of the example points to `Startup`.
 
 ### building_block.type
 
 All attributes are in `NoesisVision.Annotations.Logical`.
 
-| Kind                | C# attribute         | In example                                                                                                        |
-| ------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| aggregate           | `Aggregate`          | Yes, 1 (`Order`)                                                                                                  |
-| entity              | `Entity`             | Yes, 3 (`OrderHeader`, `OrderNote`, `Order Item`)                                                                 |
-| value_object        | `ValueObject`        | Yes, 30, including the enums `ClientStatus`, `Currency`, `AmountUnit`, `SalesChannel`; 3 more are lost (defect 1) |
-| domain_service      | `DomainService`      | Yes, 12                                                                                                           |
-| repository          | `Repository`         | Yes, 6                                                                                                            |
-| factory             | `Factory`            | Yes, 3                                                                                                            |
-| gateway             | `Gateway`            | Yes, 4 (`ExchangeRateProvider`, `PaymentsModule`, `ProductsDeliveryModule`, `RiskManagementIntegration`)          |
-| provider            | `Provider`           | Yes, 1 (`Clock`)                                                                                                  |
-| publisher           | `Publisher`          | Yes, 1 (`OrderEventsOutbox`)                                                                                      |
-| application_service | `ApplicationService` | Yes, 9 (all handler classes in Sales.Application)                                                                 |
-| command             | `Command`            | Yes, 7                                                                                                            |
-| query               | `Query`              | Yes, 2 (`GetOffer`, `GetQuickQuote`)                                                                              |
-| event               | `Event`              | Yes, 6                                                                                                            |
-| out_adapter         | `OutAdapter`         | Yes, 12 (every class in Sales.Adapters)                                                                           |
-| in_adapter          | `InAdapter`          | No                                                                                                                |
-| technical_service   | `TechnicalService`   | No                                                                                                                |
+| Kind                | C# attribute         | In example                                                                                                                                                                                        |
+| ------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| aggregate           | `Aggregate`          | Yes, 1 (`Order`)                                                                                                                                                                                  |
+| entity              | `Entity`             | Yes, 3 (`OrderHeader`, `OrderNote`, `Order Item`)                                                                                                                                                 |
+| value_object        | `ValueObject`        | Yes, 42, including the enums `ClientStatus`, `Currency`, `AmountUnit`, `SalesChannel`, the 3 unions, their 7 case records, the 8 read models and DTOs of E1 and E2 and the interface `Order Data` |
+| domain_service      | `DomainService`      | Yes, 12                                                                                                                                                                                           |
+| repository          | `Repository`         | Yes, 6                                                                                                                                                                                            |
+| factory             | `Factory`            | Yes, 3 (`Order Factory`, `PriceChangesPolicies`, `OfferModifiers`)                                                                                                                                |
+| gateway             | `Gateway`            | Yes, 4 (`ExchangeRateProvider`, `PaymentsModule`, `ProductsDeliveryModule`, `RiskManagementIntegration`)                                                                                          |
+| provider            | `Provider`           | Yes, 1 (`Clock`)                                                                                                                                                                                  |
+| publisher           | `Publisher`          | Yes, 1 (`OrderEventsOutbox`)                                                                                                                                                                      |
+| application_service | `ApplicationService` | Yes, 9 (all handler classes in Sales.Application)                                                                                                                                                 |
+| command             | `Command`            | Yes, 7                                                                                                                                                                                            |
+| query               | `Query`              | Yes, 2 (`GetOffer`, `GetQuickQuote`)                                                                                                                                                              |
+| event               | `Event`              | Yes, 7, the interface `OrderEvent` among them                                                                                                                                                     |
+| out_adapter         | `OutAdapter`         | Yes, 12 (every class in Sales.Adapters)                                                                                                                                                           |
+| in_adapter          | `InAdapter`          | No                                                                                                                                                                                                |
+| technical_service   | `TechnicalService`   | No                                                                                                                                                                                                |
+| dto                 | `Dto`                | No                                                                                                                                                                                                |
+
+A `dto` is a data transfer object: it carries data between processes or
+layers and has no behaviour of its own. The .NET vocabulary reads it from
+`NoesisVision.Annotations.Logical.DtoAttribute` (classes, structs and
+interfaces). The attribute is in the annotations repository but not in the
+package 0.2.2 as published on nuget.org, so no code that takes the package
+from there can carry it yet: the example has none, and the kind is covered
+by the builder's unit tests over a hand-made code model only (see
+[Open points](#open-points)). The Java annotation library has no such
+annotation, so the Java vocabulary is unchanged and a Java scan builds no
+`dto`.
 
 `IsNotSourceOfTruth` is no building block kind: it marks state (see
-[State and IsNotSourceOfTruth](#state-and-isnotsourceoftruth)). In the example it is on the two
-types `AllOrderDetails` and `OnlineOrdering.OrderDetails`, which have no
-building-block attribute, so they are not blocks (see defect 4 and task E1).
+[State and IsNotSourceOfTruth](#state-and-isnotsourceoftruth)). In the
+example it is on the two value objects `AllOrderDetails` and
+`OnlineOrdering.OrderDetails`, and on the property
+`WholesaleOrdering.OrderPlaced.ClientId`.
 
 ### Other element properties
 
-`rule.kind`, `scenario.steps` and the `ArtifactName` of deployable units and
-libraries have no scanner support, because those elements are not scanned.
+`rule.kind` and `scenario.steps` have no scanner support, because those
+elements are not scanned. The `ArtifactName` of a deployable unit or a
+library comes from the annotation, else from the assembly name.
 
 ## Relations
 
-| Relation                  | C# scanner                                                                                                                                                                                                                                      | In example code                                         | Scan result |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------- |
-| module_contains_module    | Yes                                                                                                                                                                                                                                             | Yes                                                     | 19          |
-| module_contains_block     | Yes                                                                                                                                                                                                                                             | Yes                                                     | 97          |
-| extends                   | Yes. `EXTENDS` and `IMPLEMENTS` edges where both ends are blocks.                                                                                                                                                                               | Yes, including the 12 adapters implementing their ports | 23          |
-| has_state                 | Yes. In C#: public properties and public fields, from the `EXPOSES_STATE` edges; not generated, static, constant, event, indexer or enum members, and one per name. Target rule: [State and IsNotSourceOfTruth](#state-and-isnotsourceoftruth). | Yes                                                     | 92          |
-| exposes                   | Yes                                                                                                                                                                                                                                             | Yes                                                     | 87          |
-| has_input                 | Yes, from the chosen overload.                                                                                                                                                                                                                  | Yes                                                     | 93          |
-| has_output                | Yes, from the chosen overload. `Task<T>` is unwrapped; `void` and `Task` give no output.                                                                                                                                                        | Yes                                                     | 61          |
-| behavior_invokes_behavior | Yes. Follows calls through methods that are not behaviors, but not through constructors.                                                                                                                                                        | Yes                                                     | 73          |
-| has_collaborator          | No builder. Target rule: [has_collaborator](#has_collaborator).                                                                                                                                                                                 | Yes (see below)                                         | 0           |
-| unit_contains_module      | No. Target rule: [Libraries and deployable units](#libraries-and-deployable-units).                                                                                                                                                             | Yes (Startup references all projects)                   | 0           |
-| library_contains_block    | No. Target rule: [Libraries and deployable units](#libraries-and-deployable-units).                                                                                                                                                             | Yes (through the projects)                              | 0           |
-| layer_contains_block      | No. Target rule: [Layers](#layers).                                                                                                                                                                                                             | Yes (through the assembly attributes)                   | 0           |
-| process_invokes_behavior  | No                                                                                                                                                                                                                                              | No                                                      | 0           |
-| behavior_governs_rule     | No                                                                                                                                                                                                                                              | No                                                      | 0           |
-| process_governs_rule      | No                                                                                                                                                                                                                                              | No                                                      | 0           |
-| illustrates               | No                                                                                                                                                                                                                                              | No                                                      | 0           |
-| performs                  | No                                                                                                                                                                                                                                              | No                                                      | 0           |
-| container_contains_unit   | No                                                                                                                                                                                                                                              | No                                                      | 0           |
+| Relation                  | C# scanner                                                                                                                                                                                                                                                                                                                                                                | In example code                                                                                    | Scan result |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------- |
+| module_contains_module    | Yes                                                                                                                                                                                                                                                                                                                                                                       | Yes                                                                                                | 19          |
+| module_contains_block     | Yes                                                                                                                                                                                                                                                                                                                                                                       | Yes                                                                                                | 110         |
+| extends                   | Yes. `EXTENDS` and `IMPLEMENTS` edges where both ends are blocks.                                                                                                                                                                                                                                                                                                         | Yes, including the 12 adapters implementing their ports and the 6 events implementing `OrderEvent` | 29          |
+| has_state                 | Yes, from blocks of any kind, from the `HOLDS` edges: what a block holds that is typed by a data block or a primitive, in a field, a property or a captured primary-constructor parameter of any visibility, static or not; not generated, constant, event, indexer or enum members, and one per name. See [State and IsNotSourceOfTruth](#state-and-isnotsourceoftruth). | Yes                                                                                                | 135         |
+| has_collaborator          | Yes, from the same `HOLDS` edges: what a block holds that is typed by a block that does work. See [has_collaborator](#has_collaborator).                                                                                                                                                                                                                                  | Yes (see below)                                                                                    | 33          |
+| exposes                   | Yes                                                                                                                                                                                                                                                                                                                                                                       | Yes                                                                                                | 88          |
+| has_input                 | Yes, from the chosen overload.                                                                                                                                                                                                                                                                                                                                            | Yes                                                                                                | 104         |
+| has_output                | Yes, from the chosen overload. `Task<T>` is unwrapped; `void` and `Task` give no output.                                                                                                                                                                                                                                                                                  | Yes                                                                                                | 71          |
+| behavior_invokes_behavior | Yes. Follows calls through methods that are not behaviors, excluded ones too, but not through constructors. A delegate call gives none.                                                                                                                                                                                                                                   | Yes                                                                                                | 82          |
+| unit_contains_module      | Yes. See [Libraries and deployable units](#libraries-and-deployable-units).                                                                                                                                                                                                                                                                                               | Yes (Startup references all projects)                                                              | 20          |
+| library_contains_block    | Yes. See [Libraries and deployable units](#libraries-and-deployable-units).                                                                                                                                                                                                                                                                                               | No. The one library holds no block.                                                                | 0           |
+| layer_contains_block      | Yes. See [Layers](#layers).                                                                                                                                                                                                                                                                                                                                               | Yes                                                                                                | 110         |
+| process_invokes_behavior  | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
+| behavior_governs_rule     | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
+| process_governs_rule      | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
+| illustrates               | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
+| performs                  | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
+| container_contains_unit   | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
 
-Collaborators in the example:
+Collaborators in the scan, 33 relations from 14 blocks:
 
-- `CalculatePrices(PriceListRepository, OfferModifiers, ExchangeRateProvider)`
-- `OfferModifiers(DiscountsRepository)`
-- `PriceChangesPolicies(AllowAnyPriceChanges, AllowPriceChangesIfTotalPriceIsLower, ClientRepository)`
-- `Order.Factory(RiskManagementIntegration)`
-- 8 of the 9 handlers, for example
-  `AddToOrderHandler(Order.Repository, OrderEventsOutbox)`.
+- `CalculatePrices`: `exchangeRates` (`ExchangeRateProvider`),
+  `offerModifiers` (`OfferModifiers`), `priceLists` (`PriceListRepository`)
+- `OfferModifiers`: `discountsRepository` (`DiscountsRepository`)
+- `PriceChangesPolicies`: `clients` (`ClientRepository`), `allowAny`
+  (`AllowAnyPriceChanges`), `allowIfTotalPriceIsLower`
+  (`AllowPriceChangesIfTotalPriceIsLower`)
+- `IndividualSalesConditions`: `clientLevelDiscounts`
+  (`ClientLevelDiscounts`), `productLevelDiscounts`
+  (`ProductLevelDiscounts`)
+- `Order Factory`: `riskManagement` (`RiskManagementIntegration`)
+- `SpecialOffer`: `_fallbackModifier` (`OfferModifier`), a private field
+- 8 of the 9 handlers, 22 relations, for example `AddToOrderHandler`:
+  `orders` (`Order Repository`), `eventsOutbox` (`OrderEventsOutbox`).
+  `CreateOrderHandler` holds its factory in the field `_orderFactory`.
   `OrderPlacedHandler` has none.
-- `SpecialOffer._fallbackModifier` (a private field typed `OfferModifier`)
 
 The adapters have no collaborators: all their members throw
 `NotImplementedException`.
 
-Most of these are primary-constructor parameters. The parser writes a
-primary constructor as a constructor method with
-`languageSpecific: { "csharp.primaryConstructor": true }`, and does not
-write its captured parameters as members. Private fields are in the code
-model, but has_state reads only public members and no builder reads the
-rest.
+Most of these are captured primary-constructor parameters. The parser
+writes a primary constructor as a constructor method with
+`languageSpecific: { "csharp.primaryConstructor": true }` and marks each
+parameter the compiler captures with `csharp.captured`. The code normalizer
+writes a `HOLDS` edge for each of them, and for each field and property.
 
 ## Relation properties
 
-| Property    | Relations                        | Supported values                                  | In the example scan         |
-| ----------- | -------------------------------- | ------------------------------------------------- | --------------------------- |
-| name        | has_state, has_input, has_output | has_output is always `result`                     | Yes                         |
-| cardinality | has_state                        | `1`, `0..1`, `*`                                  | `1` ×85, `0..1` ×2, `*` ×5  |
-| cardinality | has_input                        | `1`, `0..1` (nullable or optional parameter), `*` | `1` ×82, `*` ×11; no `0..1` |
-| cardinality | has_output                       | `1`, `0..1`, `*`                                  | `1` ×61 only                |
-| position    | has_input                        | from 1                                            | Yes                         |
-| order       | behavior_invokes_behavior        | from 1                                            | Yes                         |
+| Property      | Relations                                          | Supported values                                  | In the example scan          |
+| ------------- | -------------------------------------------------- | ------------------------------------------------- | ---------------------------- |
+| name          | has_state, has_collaborator, has_input, has_output | has_output is always `result`                     | Yes                          |
+| cardinality   | has_state                                          | `1`, `0..1`, `*`                                  | `1` ×118, `0..1` ×3, `*` ×14 |
+| cardinality   | has_collaborator                                   | `1`, `0..1`, `*`                                  | `1` ×33 only                 |
+| cardinality   | has_input                                          | `1`, `0..1` (nullable or optional parameter), `*` | `1` ×92, `0..1` ×1, `*` ×11  |
+| cardinality   | has_output                                         | `1`, `0..1`, `*`                                  | `1` ×71 only                 |
+| sourceOfTruth | has_state                                          | `true` (default), `false`                         | `true` ×127, `false` ×8      |
+| position      | has_input                                          | from 1                                            | Yes                          |
+| order         | behavior_invokes_behavior                          | from 1                                            | Yes                          |
+
+The 8 pieces of state with `sourceOfTruth: false` are the 7 of
+`AllOrderDetails` (the type carries the mark) and
+`WholesaleOrdering.OrderPlaced.ClientId` (the property carries it).
+`OnlineOrdering.OrderDetails` carries the mark too and has no member yet.
 
 Slot types (`TypeId`): a building block or a primitive. The code normalizer
 writes the platform types (`dotnet-types.ts`); the type resolver reads them.
@@ -214,255 +283,422 @@ writes the platform types (`dotnet-types.ts`); the type resolver reads them.
 | datetime  | Yes                                                                             |
 | uuid      | Yes                                                                             |
 | date      | No. No `DateOnly` or NodaTime dates in the code.                                |
-| duration  | No. The only `TimeSpan` is a private field of `ConfirmOfferHandler`, not state. |
+| duration  | Yes, since Q28: the private `TimeSpan` field of `ConfirmOfferHandler` is state. |
 
-Targets of slot relations:
+Sources and targets of slot relations:
 
-- has_state: value_object 36, entity 1, primitives 55
-- has_input: value_object 71, command 6, domain_service 3, aggregate 2,
-  event 2, query 2, entity 1, primitives 6
-- has_output: value_object 33, domain_service 7, aggregate 6, event 5,
-  entity 3, boolean 7
+- has_state: from value_object 74, command 17, event 17, entity 13, query
+  7, aggregate 3, and from blocks that do work 4 (application_service,
+  domain_service, out_adapter and provider, 1 each); to value_object 57,
+  entity 3, primitives 75
+- has_collaborator: from application_service 22, domain_service 6, factory
+  5; to domain_service 10, repository 9, publisher 5, factory 4, provider
+  3, gateway 2
+- has_input: value_object 77, command 6, entity 4, event 4, domain_service
+  3, aggregate 2, query 2, primitives 6
+- has_output: value_object 42, domain_service 7, aggregate 6, event 5,
+  entity 3, boolean 8
+
+The 4 pieces of state of blocks that do work:
+`ClientLevelDiscounts._baseDiscount` (a `PercentageDiscount`), `Clock.Now`,
+`SystemClock.Now` and `ConfirmOfferHandler._offerExpirationTime`.
 
 ## Defects found
 
-1. **The parser does not support C# 15 `union`.** The example has 3
-   unions: `Order.PriceAgreement`, `Order.PriceConfirmation` and
-   `Pricing.Discounts.Discount`. The .NET 11 SDK compiles them, but the
-   parser's Roslyn 5.0.0 does not know the `union` keyword: it reads the two
-   unions nested in `Order` as methods of `Order`, and it drops `Discount`.
-   The parser reports 57 compiler errors in Sales.Domain and 11 calls it
-   cannot bind. Effects:
-   - The three `[ValueObject]` unions are not building blocks.
-   - `Order` gets 5 wrong behaviors: `PriceAgreement`, `PriceConfirmation`,
-     `CanChangePrice`, `IsValidOn`, `AgreementFor`.
-   - The 5 case records (`NoAgreement`, `TemporaryAgreement`,
-     `FinalAgreement`, `TemporaryConfirmation`, `FinalConfirmation`) are
-     nested in `Order`, but they are scanned as `Sales.Orders.FinalAgreement`
-     and so on, not as `Order FinalAgreement`.
-   - The state `Order Item.PriceAgreement`,
-     `OrderItemDetails.PriceAgreement` and `ProductDiscount.Discount` is
-     lost, and so is the input `confirmation` of `Order Item.ConfirmPrice`.
-   - `Discount.ApplyOn` is not a behavior.
-   - Calls through the unions are not bound, so invocations from
-     `Order.Add`, `Order.ConfirmPrices`, `Order.Place`, `Order Item`,
-     `Order Factory`, `ClientLevelDiscounts.ApplyOn` and
-     `ProductLevelDiscounts.ApplyOn` are lost.
-2. **A delegate with a building-block attribute is dropped with no
-   diagnostic,** because only class, struct, interface and enum are
-   accepted. Of the block attributes, only `InAdapter` can be put on a
-   delegate. The example has no such delegate.
-3. **`[ExcludeFromScan]` is not read.** No stage reads
-   `NoesisVision.Annotations.ExcludeFromScanAttribute`. In the example,
-   `OrderPlacedHandler.Handle(Message)` carries it, but it is a public method
-   of a block, so it becomes the behavior
-   `Fulfillment.OrderPlacedHandler.Handle`, with two invocations of the
-   other two behaviors of the handler.
-4. **Slots whose type is not a block are lost.** has_state, has_input and
-   has_output skip them (debug diagnostics only, 29 in this scan). In the
-   example:
-   - 12 are caused by defect 1.
-   - 6 are typed by `AllOrderDetails` or `OnlineOrdering.OrderDetails`,
-     which are not blocks: the results of both `OrderDetailsFinder.GetBy`
-     and both `SqlOrderDetailsFinder.GetBy`, and the input `orderDetails` of
-     `ProductsDeliveryModule.AddDeliveryRequestFor` and of its adapter.
-   - 7 are DTOs with no attribute: `PlaceOrder.Quotes`, `ConfirmOffer.Quotes`
-     and `OfferConfirmed.Quotes` (`ImmutableArray<QuoteDto>`),
-     `PriceCart.CartItems` (`ImmutableArray<CartItemDto>`), and the results
-     of the `Price cart`, `Calculate offer` and `Calculate quick quote`
-     behaviors (`CartPriced`, `OfferCalculated`, `QuickQuoteCalculated`).
-   - 2 are typed by the interface `OrderEvent`, which has no attribute: the
-     input of `OrderEventsOutbox.Add` and of `SqlOrderEventsOutbox.Add`.
-   - `OrderPlacedHandler.Handle(Message)`: `Message` is in the excluded
-     TechnicalStuff project.
-   - `Order.RestoreFrom(Order.Data)`: `Order.Data` has no attribute.
-5. **has_state does not filter by block kind.** A public property typed by
-   a repository or a service would become state, not a collaborator. All
-   has_state targets in this example are entities, value objects or
-   primitives, but two sources are not data: `Clock.Now` (a provider) and
-   `SystemClock.Now` (an out adapter) each give a has_state `Now` of type
-   `datetime`.
+The defects of the scan of 2026-12-09, and what became of each.
 
-## Annotations in the example that no stage reads
+1. **The parser did not support C# 15 `union`.** Fixed by S1. The parser's
+   Roslyn 5.0.0 did not know the `union` keyword: it reported 57 compiler
+   errors in Sales.Domain, read the two unions nested in `Order` as methods
+   and dropped `Discount`. With Roslyn 5.12.0 the three unions
+   (`Order PriceAgreement`, `Order PriceConfirmation`,
+   `Pricing.Discounts.Discount`) are value objects, their 7 case records
+   are named after `Order` where they are nested in it, `Order` has its own
+   behaviors only (`Add`, `ConfirmPrices`, `Place`, `RestoreFrom`), the
+   unions have theirs (`CanChangePrice`, `IsValidOn`, `AgreementFor`,
+   `ApplyOn`), and the slots typed by a union are back: the state
+   `Order Item.PriceAgreement`, `OrderItemDetails.PriceAgreement` and
+   `ProductDiscount.Discount`, and the input `confirmation` of
+   `Order Item.ConfirmPrice`.
+2. **A delegate with a building-block attribute was dropped with no
+   diagnostic.** Fixed: it is still dropped, now with an info diagnostic
+   (see [Delegates](#delegates)). The example has no such delegate.
+3. **`[ExcludeFromScan]` was not read.** Fixed by S2.
+   `OrderPlacedHandler.Handle(Message)` is no behavior now.
+4. **Slots whose type is not a block are lost.** By design; none is left
+   after S1, S8 and E1 to E3. `Order.Data` is a value object, so
+   `Order.RestoreFrom(Order.Data)` has its input and `Order._data` is state;
+   `OrderEvent` is an event, so `OrderEventsOutbox.Add` and
+   `SqlOrderEventsOutbox.Add` have theirs. Both are interfaces, which the
+   package allows since 0.2.2. What the scan still reports are two private
+   dictionaries, `Offer._items` and `BasePrices._prices`: the model has no
+   word for key-value pairs.
+5. **has_state did not filter by block kind.** Fixed by S4, which gave state
+   to data blocks only; the rule since (Q28) lets the target decide. So
+   `Clock.Now` (a provider) and `SystemClock.Now` (an out adapter) are state
+   again, by the rule and no longer by the defect.
 
-| Annotation                                    | Where                                                                                      | System model concept                            |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| `[assembly: Layer("…")]`                      | `SalesDeepModelLayerInfo.cs`, `SalesProcessModelLayerInfo.cs`, `SalesAdaptersLayerInfo.cs` | layer, layer_contains_block (task S3)           |
-| `[assembly: Library]`                         | `TechnicalStuffLibraryInfo.cs`                                                             | library, library_contains_block (task S7)       |
-| `[assembly: DeployableUnit("Main Monolith")]` | `Startup/StartupInfo.cs`                                                                   | deployable_unit, unit_contains_module (task S7) |
-| `[IsNotSourceOfTruth]`                        | `AllOrderDetails`, `OnlineOrdering.OrderDetails`                                           | `sourceOfTruth` of has_state (task S4)          |
-| `[ConnectsTo("…")]`                           | 11 of the 12 adapters (`SalesDB`, `Payments`, `Forex`, …)                                  | None                                            |
-| `[Tag(Tag.CoreConcept)]`                      | `Order`                                                                                    | None                                            |
-| `[ExcludeFromScan]`                           | `OrderPlacedHandler.Handle(Message)`                                                       | None; it should drop the method (defect 3, S2)  |
+## Annotations in the example and who reads them
 
-## Target rules
+| Annotation                                    | Where                                                                                      | System model concept                         |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| `[assembly: Layer("…")]`                      | `SalesDeepModelLayerInfo.cs`, `SalesProcessModelLayerInfo.cs`, `SalesAdaptersLayerInfo.cs` | layer, layer_contains_block                  |
+| `[assembly: Library]`                         | `TechnicalStuffLibraryInfo.cs`                                                             | library; not written here, it holds no block |
+| `[assembly: DeployableUnit("Main Monolith")]` | `Startup/StartupInfo.cs`                                                                   | deployable_unit, unit_contains_module        |
+| `[IsNotSourceOfTruth]`                        | `AllOrderDetails`, `OnlineOrdering.OrderDetails`, `WholesaleOrdering.OrderPlaced.ClientId` | `sourceOfTruth` of has_state                 |
+| `[ExcludeFromScan]`                           | `OrderPlacedHandler.Handle(Message)`                                                       | The method is no behavior                    |
+| `[ConnectsTo("…")]`                           | 11 of the 12 adapters (`SalesDB`, `Payments`, `Forex`, …)                                  | None; no stage reads it                      |
+| `[Tag(Tag.CoreConcept)]`                      | `Order`                                                                                    | None; no stage reads it                      |
 
-These rules are decided but not implemented yet. The decisions behind them
-are listed in [Decisions](#decisions).
+## Rules
 
-### Data blocks and non-data blocks
+These rules are implemented. `docs/plans/code-model-to-system-model.md`
+states them in full, with their diagnostics; the rule numbers below are its
+numbers. The decisions behind them are listed in [Decisions](#decisions).
 
-Several rules below split the building block kinds in two:
+### Data blocks and blocks that do work
+
+One rule below splits the building block kinds in two (R5.9): what a block
+holds is its state when it is a data block or a primitive, its collaborator
+when it is a block that does work. The split says nothing of the holder: a
+block of either purpose has both. The split
+is `BUILDING_BLOCK_PURPOSES`, a map beside `BuildingBlockKind` in
+`system-model.ts` that has to name every kind; the builders ask it through
+`BlockKinds`.
 
 - **Data blocks** hold data: `aggregate`, `entity`, `value_object`,
-  `command`, `event`, `query`.
-- **Non-data blocks** do work: `domain_service`, `application_service`,
+  `command`, `event`, `query`, `dto`.
+- **Blocks that do work**: `domain_service`, `application_service`,
   `repository`, `factory`, `gateway`, `provider`, `publisher`,
   `in_adapter`, `out_adapter`, `technical_service`.
 
 ### Layers
 
-A layer is attached to building blocks, not to modules. Each building block
-is in at most one layer, found in this order of priority:
+A layer is attached to building blocks, not to modules (R13). Each building
+block is in at most one layer, found in this order of priority:
 
 1. **Direct.** A `[Layer("…")]` (without `ApplyOnNamespace`) on the block's
    own type or, if it has none, on the nearest enclosing type that has one
-   (Q3).
-2. **Namespace.** A `[Layer("…", ApplyOnNamespace = true)]` on any type in
-   the block's namespace or in a parent namespace; the nearest namespace up
-   the tree wins (Q1). C# cannot put an attribute on a namespace, so this
-   flag is how the package marks one.
+   (Q3). A base type gives none.
+2. **Namespace.** A `[Layer("…", ApplyOnNamespace = true)]` on a top-level
+   type names the layer of that type's namespace and of the namespaces below
+   it; the nearest namespace up the tree wins (Q1). On a nested type the
+   annotation is ignored whole, with a warning diagnostic (Q20): it names a
+   layer neither for a namespace nor for the nested type. It reaches the blocks of the
+   project that declares the type only: each of two projects may name its
+   own layer for a namespace both declare. The type that carries the
+   annotation declares the namespace layer, not a direct one. C# cannot put
+   an attribute on a namespace, so this flag is how the package marks one.
 3. **Assembly.** A `[assembly: Layer("…")]` in the project that holds the
    block.
 
-The first level that applies wins. If two annotations with different names
-apply at the same level (two types of one namespace, or two parts of a
-partial type), the first in scan order wins, with an info diagnostic (Q2).
+The first level that has a layer wins: direct, else namespace, else
+assembly. Conflicts and invalid names:
+
+- Two types that name different layers for one namespace in one project:
+  the first in scan order wins and the other is ignored, with an info
+  diagnostic (Q2). The same layer named twice is no conflict.
+- Of several `Layer` attributes on one type or one assembly, the first that
+  names a layer is taken.
+- A name that is empty, blank or no element name (padded, or with `.` or
+  `|`) counts as absent, with an info diagnostic for one that is no element
+  name; the next level is then looked at.
+- A namespace layer named by a type in the global namespace reaches no
+  block and is ignored, with an info diagnostic.
+- An excluded type or project names no layer.
 
 A layer is identified by its name: one `layer` element per name, whatever
-the number of projects or namespaces that name it. Its source is the first
-annotation that names it, in scan order (Q4). Each block in a layer gets a
-`layer_contains_block` relation from the layer. A block that no level
-reaches is in no layer.
+the number of projects or namespaces that name it (Q4). A layer that
+reaches no block is not written. Its source is the first annotation that
+names it and takes effect, in scan order: projects as the manifest lists
+them, in each the assembly annotation before the types. An annotation takes
+effect when its name is valid, it is not a namespace layer of the global
+namespace, and it does not lose a namespace conflict; it
+need not reach a block itself. An assembly annotation is sourced at the
+project directory, with no lines: the `rootDirectory` the parser wrote, `.`
+for the repository root, and the unknown path `''` when the parser gave
+none. Nothing is guessed from the files of the blocks.
 
-`LayerAttribute` 0.2.1 is valid on assemblies, modules, classes, structs,
+Each block in a layer gets a `layer_contains_block` relation from the
+layer. A block that no level reaches is in no layer.
+
+In the example every block is in a layer: Domain 61, Application 37,
+Adapters 12. Every one of them takes the assembly layer of its project: the
+example has no direct and no namespace layer.
+
+`LayerAttribute` 0.2.2 is valid on assemblies, modules, classes, structs,
 enums, interfaces and delegates, and has the properties `Name` and
 `ApplyOnNamespace`.
 
 ### State and IsNotSourceOfTruth
 
-- Only a data block has state. A non-data block has no has_state relation
-  (Q10). In the example, `Clock.Now` and `SystemClock.Now` are no longer
-  state.
-- A state member is still a public property or public field, as now. Its
-  type must resolve to a primitive or a data block. A member typed by a
-  non-data block is a collaborator instead (see below).
-- `HasStateRelation` gets the property `sourceOfTruth: boolean`, `true` by
-  default (Q5). It is `false` when the property or field carries
-  `[IsNotSourceOfTruth]`, and for every has_state of a block whose type
-  carries it (Q6).
+- A block of any kind has state (R5.9, Q10, Q28): what it holds that is
+  typed by a data block or a primitive. State and collaborators are read
+  from one set of members; the type of a member decides which it is. In the
+  example, `Clock.Now` is state of the provider, and
+  `ConfirmOfferHandler._offerExpirationTime`, a private `TimeSpan`, is state
+  of the handler.
+- A state member is a field, a property or a captured primary-constructor
+  parameter, of any visibility (R5.1). A static member counts exactly like
+  an instance one (Q17): a well-known instance of the block itself is
+  state. A constant and an enum member do not count, nor a generated or an
+  excluded member, nor a member of a base type.
+- A property and what it exposes are one piece of state, named after the
+  property, by the fold described under [has_collaborator](#has_collaborator)
+  (Q19).
+- Its type must resolve to a primitive or a data block, through the
+  platform's collection and wrapper types only (Q18). A member typed by a
+  block that does work is a collaborator instead, without a diagnostic. A
+  member whose type resolves to nothing makes no relation; a data block is
+  told so at debug level, a block that does work is not.
+- `HasStateRelation` has the property `sourceOfTruth: boolean`, `true` by
+  default (R5.10, Q5), so a model saved without it still parses. It is
+  `false` when the property or field carries `[IsNotSourceOfTruth]`, and
+  for every has_state of a block whose type carries it (Q6), whatever the
+  kind of the block. The mark is
+  never inherited from a base type. `[field: IsNotSourceOfTruth]` on an
+  auto-property is not read.
+- A design document does not carry `sourceOfTruth` (R5.11). The frontend
+  overlay of a design keeps the model's value on a state the design
+  modifies and sets `true` on a state it adds.
 - `IsNotSourceOfTruth` is no building block kind and makes no element.
-  `IsNotSourceOfTruthAttribute` 0.2.1 is valid on classes, structs,
+  `IsNotSourceOfTruthAttribute` 0.2.2 is valid on classes, structs,
   properties and fields.
 
 ### has_collaborator
 
-A collaborator is a non-data block that a building block holds (Q7, Q8):
+A collaborator is a block that does work that a building block holds (R15;
+Q7, Q8). Any block has collaborators, a data block too. What a block holds
+is read once, for collaborators and for state alike.
 
-- The member can be a field, a property or a primary-constructor parameter,
-  of any visibility.
-- Its type must resolve, through collections and wrappers as for state, to
-  a non-data block. A member typed by a data block or a primitive is no
-  collaborator; if it is not public, it is not state either, so it makes
-  no relation (for example `ClientLevelDiscounts._baseDiscount` and
-  `Order._data`).
+- The member can be a field, a property or a captured primary-constructor
+  parameter, of any visibility, static or not. The property of an interface
+  and an abstract property count. Members of a base type do not.
+- Its type must resolve to a block that does work, through the platform's
+  collection and wrapper types only (`List<T>`, `Lazy<T>`, `Func<T>`, …;
+  Q18). A generic type of the code that names a block does not hold one:
+  `ILogger<Handler>` does not make a handler its own collaborator. State
+  resolves the same way; only inputs and outputs keep the wider look
+  through any generic type with one resolving argument.
+- A member typed by a data block or a primitive is no collaborator: it is
+  state (for example `ConfirmOfferHandler._offerExpirationTime`, a private
+  `TimeSpan`). A member typed by no block makes no relation.
 - A primary-constructor parameter counts only when the compiler captures
   it. A parameter that only initializes a field or a property counts once,
-  through that member (Q9). A property and its backing field count once,
-  through the property.
-- One relation per member: `name` is the member name, `cardinality` comes
-  from the type, as for has_state.
-
-In the example this gives, among others: `CalculatePrices` →
-`PriceListRepository`, `OfferModifiers`, `ExchangeRateProvider`;
-`OfferModifiers` → `DiscountsRepository`; `PriceChangesPolicies` →
-`AllowAnyPriceChanges`, `AllowPriceChangesIfTotalPriceIsLower`,
-`ClientRepository`; `Order Factory` → `RiskManagementIntegration`;
-`SpecialOffer` → `OfferModifier` (through `_fallbackModifier`); and the
-collaborators of 8 of the 9 handlers.
+  through that member (Q9). A captured parameter that also initializes a
+  field gives two members: the compiler keeps both.
+- A property and what it exposes are one relation, named after the property
+  (Q19): a field and a property of the same type whose names are equal up
+  to convention (`_orders`, `Orders`), whatever their staticness; a field
+  that a property of the same type and the same staticness reads off its
+  own object or type; a captured parameter and a property of the same type
+  and the same name up to convention. Two types are the same when they
+  differ only in nullability and in which collection or wrapper of the
+  platform holds the type, and hold as many of it: `List<Line> _lines` and
+  `IReadOnlyList<Line> Lines` are one member, while `List<Line> _lines` and
+  `Line Last` stay two. Only a property that can back a
+  value folds: not a generated one, one with a custom event (`add` and
+  `remove`) or an indexer.
+- One relation per member name; of two members of one name the first in
+  the code is kept. `name` is the member name, the parameter's for a
+  captured parameter; `cardinality` comes from the type, as for has_state.
+- An excluded field, property or captured parameter is no collaborator and
+  no state. A
+  field folded into an excluded property disappears with it.
+- A block that does work and holds another one inside a type the model has
+  no word for (a dictionary, a generic type of the code) gets a debug
+  diagnostic and no collaborator. A type that names only the holder itself
+  is not reported. A data block gets the debug diagnostic of a member whose
+  type has no word instead.
+- Known limit: the code model cannot tell a property that has storage of
+  its own. A property that only reads a field of its type in its
+  initializer therefore folds that field, although the type keeps two
+  values (see [Open points](#open-points)).
 
 ### Delegates
 
-A delegate can be a building block, for the kinds the package allows on a
-delegate (Q11). In 0.2.1 that is only `InAdapter`. The compiler enforces the
-attribute's targets, so the builder only needs to accept the `delegate`
-type kind. A delegate block exposes one behavior, named after the delegate,
-or after the `name` of a `[Behavior]` on it. Its inputs and output are the
-delegate's parameters and return type (Q14).
+A delegate is never a building block and never has a behavior, whatever
+annotation it carries (R4.1).
+
+- A delegate with a building-block attribute is dropped, with an info
+  diagnostic: `<type> is a delegate, which is no building block; dropped`.
+  The package allows `InAdapter` on a delegate, so the compiler accepts
+  it.
+- `[Behavior]` on a delegate is dropped too, with the line of a behavior
+  on something that is no block:
+  `<type> is marked a behavior but is no building block; dropped`. A
+  delegate with both attributes gets both lines.
+- An excluded delegate declares nothing, so nothing is said of it.
+- A parameter, a return, a property or a field typed by a delegate is
+  typed by no block: no input, no output, no state, no collaborator.
+- A `[Layer]` on a delegate reaches no block, so it writes no layer.
+- A call of a delegate value is no call of a behavior: the parser writes
+  no `INVOKES` edge for it.
+
+The parser still parses delegates, with their `delegateSignature`: the code
+model is unchanged.
 
 ### Libraries and deployable units
 
+Both come from assembly annotations, through one shared step
+(`artifactElementsOf`, R14).
+
 - A project with `[assembly: Library]` is a library (Q12). Its
   `library_contains_block` relations name the blocks declared in that
-  project. A library that holds no block is not written. In the example,
-  TechnicalStuff is the only project with the attribute, and the namespace
-  settings exclude all its namespaces, so the scan writes no library.
+  project. A library that holds no block is not written, with a debug
+  diagnostic. In the example, TechnicalStuff is the only project with the
+  attribute, and the namespace settings exclude all its namespaces, so the
+  scan writes no library.
 - A project with `[assembly: DeployableUnit]` is a deployable unit (Q12).
   In the example that is Startup.
 - A project without the attribute is neither, whether it is executable or
-  not. The schema descriptions of `ScannedLibrary` ("an artifact of the
-  build that is no executable") and `ScannedDeployableUnit` must say this.
+  not. Of two annotations of one kind on one project the first wins.
 - A library or unit is named by the attribute's `Name` when given, else by
-  the assembly name (Q15). Startup's unit is `Main Monolith`.
+  the assembly name (Q15). A `Name` that is no artifact name (empty,
+  padded, or with `|`) falls back to the assembly name, with an info
+  diagnostic. Startup's unit is `Main Monolith`.
+- Two projects that give one library id or one unit id: the first in scan
+  order keeps it and the later is dropped, with an info diagnostic.
 - A deployable unit contains the modules of the blocks in its own project
-  and in every project it references, transitively. A unit is written even
-  when it contains no module (Q16). In the example, Startup references every
-  project, so its unit contains all 20 modules.
+  and in every project of its transitive dependency closure, with the
+  ancestors of those modules. A unit is written even when it contains no
+  module (Q16). In the example, Startup references every project, so its
+  unit contains all 20 modules.
+- The source of a library or a unit is the project directory, with null
+  lines, by the same rule as the source of an assembly layer.
 
 ### ExcludeFromScan
 
-`[ExcludeFromScan]` drops the element it is on: a type (and so any block it
-would make, with its behaviors and relations) or a member (a behavior, a
-state member or a collaborator). With `ApplyOnNamespace = true` it drops
-every type of the namespace. The attribute is valid on every target.
+`[ExcludeFromScan]` drops the element it is on (R3.6 to R3.12). The
+attribute is valid on every target.
+
+- On a type it drops the type with all it declares: no block, no behavior,
+  no state, no collaborator, no relation. A block nested in an excluded
+  type is dropped too. Exclusion is not inherited from a base type.
+- On a method, property or field it drops that member: no behavior, no
+  state, no collaborator.
+- With `ApplyOnNamespace = true` it drops every type of the namespace and
+  of the namespaces below it, in the project that declares the marker only
+  (Q20). The flag counts only on a top-level type; on a nested type the
+  annotation is ignored whole, with a warning diagnostic: it excludes
+  neither a namespace nor the nested type. A marker in the global namespace
+  is ignored, with an info diagnostic.
+- `[assembly: ExcludeFromScan]` excludes the whole project (Q21): no block
+  of it, and no library, deployable unit or layer from its annotations. The
+  dependency walk of a unit still passes through it. One info diagnostic
+  names an excluded project and the number of blocks it marks.
+- An excluded element declares nothing (Q22): no role, no layer, no
+  definition, no copy mark. `CodeIndex` applies this in one place
+  (`rolesOf`, `layerOf`, `definitionOf`, `isSourceOfTruth`), so no builder
+  asks. `markedRolesOf` is the raw question, and `exclusionCauseOf` says
+  what excludes a node.
+- Calls pass through an excluded method to the behaviors its body reaches
+  (Q23). An excluded method that implements a behavior of an interface
+  still stands for it: the calls in its body surface on the interface
+  behavior.
+- On a parameter of a behavior it drops that `has_input`; the other inputs
+  keep their positions. `[return: ExcludeFromScan]` drops the `has_output`.
+  A positional record property is excluded
+  through its primary-constructor parameter.
+- A dropped block is reported at info, with what excludes it: its own
+  mark, the type it is in, or the type that excludes its namespace.
 
 ## Tasks
 
 ### Scanner
 
-| Id  | Task                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Fixes                |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| S1  | Move the parser to a Roslyn version that knows `union` (the one in the .NET 11 SDK). Check the code model of a union and of its case records, and add a union to the C# scanner fixture.                                                                                                                                                                                                                                                                                                                       | Defect 1             |
-| S2  | `ExcludeFromScan` as in [ExcludeFromScan](#excludefromscan): add it to the vocabulary and the `Metadata` shape, and drop the marked types, members and namespaces before the element builders run.                                                                                                                                                                                                                                                                                                             | Defect 3             |
-| S3  | Layers as in [Layers](#layers). The metadata reader reads `Layer` on types and on the artifact (it now reads only nodes). A new builder writes `layers` and `layer_contains_block`; `scanner.ts` stops setting `layers: []`. Update the `ScannedLayer` description in the schema.                                                                                                                                                                                                                              | Layer gap            |
-| S4  | State as in [State and IsNotSourceOfTruth](#state-and-isnotsourceoftruth): `stateRelationsOf` skips non-data sources and non-data targets; add `sourceOfTruth` to `HasStateRelation` with a default of `true`, so saved models still parse; read `IsNotSourceOfTruth` on types, properties and fields. Update the `HasStateRelation` description.                                                                                                                                                              | Defect 5             |
-| S5  | has_collaborator as in [has_collaborator](#has_collaborator). The builder must stay language-neutral, so the C# facts reach it in a neutral form: the code normalizer (or the parser) writes an edge from the type to each member that can hold a collaborator, with captured primary-constructor parameters as such members. Only the parser knows which parameters are captured, so it must write that fact. Then add a `collaboratorRelationsOf` builder. Update the `HasCollaboratorRelation` description. | Collaborator gap     |
-| S6  | Delegates as in [Delegates](#delegates): accept the `delegate` type kind in `buildingBlocksOf`, and give it its one behavior (Q14).                                                                                                                                                                                                                                                                                                                                                                            | Defect 2             |
-| S7  | Libraries and deployable units as in [Libraries and deployable units](#libraries-and-deployable-units). `scanner.ts` stops setting `libraries: []` and `deployableUnits: []`. Update the schema descriptions.                                                                                                                                                                                                                                                                                                  | Library and unit gap |
-| S8  | `NoesisVision.Annotations`: allow `[Event]` on interfaces (Q13), and release the package.                                                                                                                                                                                                                                                                                                                                                                                                                      | Needed by E3         |
-| S9  | Bring `docs/arch/system-model-builder.md` and `docs/plans/code-model-to-system-model.md` in line with S2 to S7.                                                                                                                                                                                                                                                                                                                                                                                                | —                    |
+| Id  | Task                                                                                                                                                                                              | Fixes                | Status                                                                                                                                          |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | Move the parser to a Roslyn version that knows `union`. Check the code model of a union and of its case records, and add a union to the C# scanner fixture.                                       | Defect 1             | Done. Roslyn 5.12.0; a union carries `csharp.union`.                                                                                            |
+| S2  | `ExcludeFromScan` as in [ExcludeFromScan](#excludefromscan).                                                                                                                                      | Defect 3             | Done                                                                                                                                            |
+| S3  | Layers as in [Layers](#layers): `layers` and `layer_contains_block`.                                                                                                                              | Layer gap            | Done                                                                                                                                            |
+| S4  | State as in [State and IsNotSourceOfTruth](#state-and-isnotsourceoftruth): first from data blocks only, now from any block (Q28), and `sourceOfTruth` on `HasStateRelation`.                      | Defect 5             | Done                                                                                                                                            |
+| S5  | has_collaborator as in [has_collaborator](#has_collaborator): the parser marks captured primary-constructor parameters, the code normalizer writes `HOLDS` edges, `memberRelationsOf` reads them. | Collaborator gap     | Done                                                                                                                                            |
+| S6  | Delegates as in [Delegates](#delegates): a delegate with a block attribute is dropped with a diagnostic.                                                                                          | Defect 2             | Done. First built as a block with one behavior; dropped since (Q11).                                                                            |
+| S7  | Libraries and deployable units as in [Libraries and deployable units](#libraries-and-deployable-units).                                                                                           | Library and unit gap | Done                                                                                                                                            |
+| S8  | `NoesisVision.Annotations`: allow `[Event]` and `[ValueObject]` on interfaces (Q13), and release the package.                                                                                     | Needed by E2, E3     | Done: 0.2.2 is on nuget.org, with `Event` and `ValueObject` allowed on interfaces. It has no `Dto` attribute (see [Open points](#open-points)). |
+| S9  | Bring `docs/arch/system-model-builder.md` and `docs/plans/code-model-to-system-model.md` in line with S2 to S7.                                                                                   | —                    | Done, with `docs/arch/code-model.md` and `docs/plans/parser-compatibility.md`.                                                                  |
 
 ### Example
 
-| Id  | Task                                                                                                                                                           | Fixes             |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| E1  | Add `[ValueObject]` to `AllOrderDetails` and `OnlineOrdering.OrderDetails`, keeping their `[IsNotSourceOfTruth]`. Their state then has `sourceOfTruth: false`. | Defect 4, 6 slots |
-| E2  | Add `[ValueObject]` to `QuoteDto`, `CartItemDto`, `CartPriced`, `OfferCalculated`, `QuickQuoteCalculated` and `Order.Data` (Q13).                              | Defect 4, 8 slots |
-| E3  | Add `[Event]` to the interface `OrderEvent`, after S8 (Q13).                                                                                                   | Defect 4, 2 slots |
-| E4  | Add a direct `[Layer]` and a `[Layer(…, ApplyOnNamespace = true)]` somewhere in the example, so the scan shows all three levels of the layer rule.             | Test of S3        |
-| E5  | Add `[IsNotSourceOfTruth]` to one property or field of a data block, so the scan shows the member form next to the type form of E1.                            | Test of S4        |
+| Id  | Task                                                                                                                                                           | Fixes             | Status                                                                                                                                                                |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E1  | Add `[ValueObject]` to `AllOrderDetails` and `OnlineOrdering.OrderDetails`, keeping their `[IsNotSourceOfTruth]`. Their state then has `sourceOfTruth: false`. | Defect 4, 6 slots | Done                                                                                                                                                                  |
+| E2  | Add `[ValueObject]` to `QuoteDto`, `CartItemDto`, `CartPriced`, `OfferCalculated`, `QuickQuoteCalculated` and `Order.Data` (Q13).                              | Defect 4, 8 slots | Done, `Order.Data` with 0.2.2 (S8).                                                                                                                                   |
+| E3  | Add `[Event]` to the interface `OrderEvent`, after S8 (Q13).                                                                                                   | Defect 4, 2 slots | Done with 0.2.2 (S8).                                                                                                                                                 |
+| E4  | Add a direct `[Layer]` and a `[Layer(…, ApplyOnNamespace = true)]` somewhere in the example, so the scan shows all three levels of the layer rule.             | Test of S3        | Withdrawn. The direct `[Layer("Application")]` on `AllOrderDetails` is removed too: the example shows the assembly level alone, and the fixture covers the other two. |
+| E5  | Add `[IsNotSourceOfTruth]` to one property or field of a data block, so the scan shows the member form next to the type form of E1.                            | Test of S4        | Done: `[property: IsNotSourceOfTruth]` on `WholesaleOrdering.OrderPlaced.ClientId`.                                                                                   |
 
-After S1 and E1 to E3, the only lost slot left is
-`OrderPlacedHandler.Handle(Message)`: `Message` is in the excluded
-TechnicalStuff project, and the method carries `[ExcludeFromScan]`, so S2
-drops it anyway.
+With S8, E2 and E3 no input or output of the example is lost; two private
+dictionary fields are the only members the scan reports as left out.
 
 ## Decisions
 
-| Question | Decision                                                                                                                                                                                                    |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Q1       | A namespace layer reaches sub-namespaces; the nearest namespace with one wins.                                                                                                                              |
-| Q2       | Two layers at the same level: the first in scan order wins, with an info diagnostic.                                                                                                                        |
-| Q3       | A nested type takes the direct layer of its outer type, before the namespace layer.                                                                                                                         |
-| Q4       | A layer is identified by its name across projects; its source is the first annotation in scan order.                                                                                                        |
-| Q5       | has_state gets `sourceOfTruth: boolean`, `true` by default.                                                                                                                                                 |
-| Q6       | `IsNotSourceOfTruth` on a type marks every has_state of that type.                                                                                                                                          |
-| Q7, Q8   | Collaborators are the non-data blocks held, whatever the member form (field, property, primary-constructor parameter) and visibility. All non-data kinds count, adapters and application services included. |
-| Q9       | A primary-constructor parameter counts only when captured; one that initializes a member counts through the member.                                                                                         |
-| Q10      | A target that is a non-data block makes a collaborator, not state; a non-data block has no state at all.                                                                                                    |
-| Q11      | A delegate can be a block, for the kinds the package allows on a delegate (`InAdapter` today).                                                                                                              |
-| Q12      | A library or deployable unit only where `[assembly: Library]` or `[assembly: DeployableUnit]` says so. A library with no block is not written.                                                              |
-| Q13      | `AllOrderDetails`, `OnlineOrdering.OrderDetails`, the DTOs and `Order.Data` become `[ValueObject]`; `OrderEvent` becomes `[Event]` once the package allows it on interfaces.                                |
-| Q14      | A delegate block exposes one behavior, named after the delegate or its `[Behavior]` name, with the delegate's parameters and return type.                                                                   |
-| Q15      | A library or unit takes the attribute's `Name` when given, else the assembly name.                                                                                                                          |
-| Q16      | A unit contains the modules of its project and of every project it references, transitively; a unit with no module is still written.                                                                        |
+| Question | Decision                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q1       | A namespace layer reaches sub-namespaces, in the project that declares it only; the nearest namespace with one wins.                                                                                                                                                                                                                                                                                                            |
+| Q2       | Two types naming different layers for one namespace: the first in scan order wins, with an info diagnostic. Of several `Layer` attributes on one type or assembly the first that names a layer is taken.                                                                                                                                                                                                                        |
+| Q3       | A nested type takes the direct layer of its outer type, before the namespace layer.                                                                                                                                                                                                                                                                                                                                             |
+| Q4       | A layer is identified by its name across projects; its source is the first annotation that names it and takes effect, in scan order. A layer that reaches no block is not written.                                                                                                                                                                                                                                              |
+| Q5       | has_state gets `sourceOfTruth: boolean`, `true` by default.                                                                                                                                                                                                                                                                                                                                                                     |
+| Q6       | `IsNotSourceOfTruth` on a type marks every has_state of that type. It is never inherited, and `[field: …]` is not read.                                                                                                                                                                                                                                                                                                         |
+| Q7, Q8   | Collaborators are the blocks that do work a block holds, whatever the member form (field, property, primary-constructor parameter) and visibility. All such kinds count, adapters and application services included. Any block can hold them.                                                                                                                                                                                   |
+| Q9       | A primary-constructor parameter counts only when captured; one that initializes a member counts through the member. One that is captured and also initializes a field gives two collaborators.                                                                                                                                                                                                                                  |
+| Q10      | A target that is a block that does work makes a collaborator, not state. (First decided with "a block that does work has no state at all"; withdrawn by Q28.)                                                                                                                                                                                                                                                                   |
+| Q11      | A delegate is never a building block and has no behavior, whatever annotation it carries; one with a block attribute is dropped with an info diagnostic. (First decided the other way: a block for the kinds the package allows on a delegate.)                                                                                                                                                                                 |
+| Q12      | A library or deployable unit only where `[assembly: Library]` or `[assembly: DeployableUnit]` says so. A library with no block is not written.                                                                                                                                                                                                                                                                                  |
+| Q13      | `AllOrderDetails`, `OnlineOrdering.OrderDetails`, the DTOs and `Order.Data` become `[ValueObject]`; `OrderEvent` becomes `[Event]`. The two interfaces carry them since the package allows the attributes on interfaces (0.2.2). The application DTOs are to become `[Dto]` once the package has the attribute.                                                                                                                 |
+| Q14      | Withdrawn with Q11: a delegate has no behavior. `[Behavior]` on a delegate is reported as a behavior on something that is no block.                                                                                                                                                                                                                                                                                             |
+| Q15      | A library or unit takes the attribute's `Name` when given, else the assembly name. An invalid `Name` falls back to the assembly name. Of two projects with one id the later is dropped.                                                                                                                                                                                                                                         |
+| Q16      | A unit contains the modules of its project and of every project in its transitive dependency closure, with their ancestor modules; a unit with no module is still written.                                                                                                                                                                                                                                                      |
+| Q17      | A static member counts exactly like an instance one, for state and for collaborators. A constant and an enum member do not count.                                                                                                                                                                                                                                                                                               |
+| Q18      | A collaborator's type resolves only through the platform's collection and wrapper types, `System.Lazy<T>`, `System.Func<T>` and `java.util.function.Supplier<T>` among them. State resolves the same way (Q28); inputs and outputs keep the wider look-through.                                                                                                                                                                 |
+| Q19      | A property and what it exposes (a field or captured parameter of its type and folded name, a field of its type and staticness that it reads) are one member, named after the property, for state and for a collaborator; types are the same up to nullability and the collection or wrapper of the platform. Of two members of one name the first in the code is kept.                                                          |
+| Q20      | An exclusion or a layer for a namespace reaches sub-namespaces, in the declaring project only. `ApplyOnNamespace` counts only on a top-level type: on a nested type the exclusion or the layer is ignored whole, with a warning diagnostic. A marker in the global namespace is ignored, with an info diagnostic.                                                                                                               |
+| Q21      | `[assembly: ExcludeFromScan]` excludes the whole project: no block, library, unit or layer of it. A unit's dependency walk still passes through it.                                                                                                                                                                                                                                                                             |
+| Q22      | An excluded element declares nothing: no role, layer, definition or copy mark. The rule lives in `CodeIndex`.                                                                                                                                                                                                                                                                                                                   |
+| Q23      | Calls pass through excluded methods. The calls in an excluded method that implements an interface behavior surface on that behavior.                                                                                                                                                                                                                                                                                            |
+| Q24      | An excluded parameter drops its `has_input` and the other inputs keep their positions; `[return: ExcludeFromScan]` drops the `has_output`. A positional record property is excluded through its primary-constructor parameter.                                                                                                                                                                                                  |
+| Q25      | The source of a library, a unit or an assembly layer is the project directory with null lines: the repository root is `.`, and a project without a root directory gives the path `''`. Nothing is guessed.                                                                                                                                                                                                                      |
+| Q26      | A design document does not carry `sourceOfTruth`. The frontend overlay keeps it on a state a design modifies and sets `true` on a state it adds.                                                                                                                                                                                                                                                                                |
+| Q28      | One rule decides between has_state and has_collaborator. The holder is any block; the members are what it holds (fields, properties, captured primary-constructor parameters, of any visibility, static or not); the target decides: a data block or a primitive is state, a block that does work a collaborator. `sourceOfTruth` stays on has_state. In Java every field is a member once, and a getter is one with its field. |
+| Q27      | The `EXPOSES_STATE` and `HOLDS` edges are derived by the code normalizer. `HOLDS` gives the members of both relations; `EXPOSES_STATE` says only which method reads a member. No parser writes them and no golden model holds them, so adding them did not bump the code model schema version.                                                                                                                                  |
+
+## Open points
+
+- **Computed properties of blocks that do work count as state.** The code
+  model cannot tell a property with storage from one that computes its
+  value, so `Clock.Now` and `SystemClock.Now` are state. Whether they should
+  be is not decided.
+- **Builder diagnostics reach the server log only.** The warning, info and
+  debug diagnostics of a scan, the new warning of `ApplyOnNamespace` on a
+  nested type among them, are written to the service log through `ScanLog`.
+  They are not in the answer of a scan and not in the UI. Whether they
+  should be is not decided.
+- **Stored scans and fixtures predate the rules.** The committed designs in
+  `examples/discounts-java` model state on blocks that do work, which the
+  rule of Q28 produces again. The fixture
+  `server/frontend/test/fixtures/discounts-java.system-model.json` and the
+  stored example scans were written before it and before the collaborator
+  and layer rules: they hold only the state of public members and of
+  fields behind getters, and the stored scan of `examples/ecommerce-dotnet`
+  (`2026-12-07_17-44_4a47049c.json`, 72 blocks) has no layer, unit or
+  collaborator. No script regenerates them.
+- **A property with storage of its own.** The parser does not say whether a
+  property has its own storage, so the fold of a field into the property
+  that reads it also fires for a property that only reads the field in its
+  initializer. It needs a new fact from the parser.
+- **No real-parser fixture for `[assembly: ExcludeFromScan]`.** The rule is
+  covered by the builder's unit tests over a hand-made code model only; no
+  project of the C# fixture solution carries the attribute.
+- **No `[Dto]` in the published package.** `NoesisVision.Annotations` 0.2.2
+  on nuget.org allows `[Event]` and `[ValueObject]` on interfaces and has no
+  `DtoAttribute`; the attribute exists in the annotations repository only.
+  Until a release carries it, no fixture type and no example type can be
+  marked `[Dto]`, and the `dto` kind has no real-parser test. Once a
+  release ships it, the fixture gets a `[Dto]` type and the example types
+  that carry data between the application layer and its callers, which stay
+  `[ValueObject]` until then, become `[Dto]`: both `QuoteDto`,
+  `CartItemDto`, `CartPriced`, `OfferCalculated`, `QuickQuoteCalculated` and
+  `OnlineOrdering.OrderDetails`, all in Sales.Application. `AllOrderDetails`
+  and `Order.Data` are in Sales.Domain and stay value objects.

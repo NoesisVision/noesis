@@ -8,6 +8,10 @@ public class ManifestAndArtifactTests(ParsedFixture parsed)
 {
     private const string Main = "A:CSharpSyntax";
     private const string Other = "A:CSharpSyntax.OtherProject";
+    private const string Library = "A:CSharpSyntax.LibraryWithoutBlocks";
+    private const string TransitiveLibrary = "A:CSharpSyntax.TransitiveLibrary";
+    private const string UnitWithoutModules = "A:CSharpSyntax.UnitWithoutModules";
+    private const string UnreferencedExecutable = "A:CSharpSyntax.UnreferencedExecutable";
 
     [Fact]
     public void ParseSucceedsAndWritesEveryFileTheManifestLists()
@@ -35,9 +39,10 @@ public class ManifestAndArtifactTests(ParsedFixture parsed)
     public void ManifestListsArtifactsInDependencyOrder()
     {
         var artifacts = parsed.Result.Manifest.Artifacts;
-        Assert.Equal([Other, Main], artifacts.Select(artifact => artifact.Id.Value));
-        Assert.Equal("code-model/csharp/CSharpSyntax.OtherProject.code-model.json", artifacts[0].File);
-        Assert.Equal("code-model/csharp/CSharpSyntax.code-model.json", artifacts[1].File);
+        Assert.Equal([Library, TransitiveLibrary, UnitWithoutModules, UnreferencedExecutable, Other, Main], artifacts.Select(artifact => artifact.Id.Value));
+        Assert.Equal("code-model/csharp/CSharpSyntax.LibraryWithoutBlocks.code-model.json", artifacts[0].File);
+        Assert.Equal("code-model/csharp/CSharpSyntax.OtherProject.code-model.json", artifacts[4].File);
+        Assert.Equal("code-model/csharp/CSharpSyntax.code-model.json", artifacts[5].File);
     }
 
     [Fact]
@@ -59,7 +64,7 @@ public class ManifestAndArtifactTests(ParsedFixture parsed)
         Assert.Equal("CSharpSyntax", artifact.Name);
         Assert.Equal("1.0.0.0", artifact.Version);
         Assert.Equal("code-parsers/dotnet/test/fixtures/CSharpSyntax", artifact.RootDirectory);
-        Assert.Equal("net10.0", artifact.Target);
+        Assert.Equal("net11.0", artifact.Target);
         Assert.True(artifact.Executable);
         Assert.Equal("CSharpSyntax", artifact.LanguageSpecific["csharp.projectName"]);
         Assert.Equal("code-parsers/dotnet/test/fixtures/CSharpSyntax/CSharpSyntax.csproj", artifact.LanguageSpecific["csharp.projectFile"]);
@@ -96,18 +101,65 @@ public class ManifestAndArtifactTests(ParsedFixture parsed)
         var annotations = Assert.Single(dependencies, dependency => dependency.Id.Value.StartsWith("A:JetBrains.Annotations@", StringComparison.Ordinal));
         Assert.Equal(new PackageReference("JetBrains.Annotations", "2025.2.4"), annotations.Package);
 
-        var runtime = Assert.Single(dependencies, dependency => dependency.Id.Value == "A:System.Runtime@10.0.0.0");
+        var runtime = Assert.Single(dependencies, dependency => dependency.Id.Value == "A:System.Runtime@11.0.0.0");
         Assert.Equal(ArtifactKind.Platform, runtime.Kind);
         Assert.Null(runtime.Package);
         Assert.Equal(dependencies.OrderBy(dependency => dependency.Id).Select(dependency => dependency.Id), dependencies.Select(dependency => dependency.Id));
     }
 
     [Fact]
-    public void OtherArtifactDependsOnTheAnnotationsLibraryAndThePlatformOnly()
+    public void OtherArtifactDependsOnItsProjectReferenceTheAnnotationsLibraryAndThePlatformOnly()
     {
         var dependencies = parsed.Other.Artifact.Dependencies;
-        var annotations = Assert.Single(dependencies, dependency => dependency.Kind != ArtifactKind.Platform);
-        Assert.Equal(ArtifactKind.Library, annotations.Kind);
-        Assert.Equal(new PackageReference("NoesisVision.Annotations", "0.2.1"), annotations.Package);
+        Assert.Equal([Library, TransitiveLibrary], SourceDependenciesOf(parsed.Other));
+        var annotations = Assert.Single(dependencies, dependency => dependency.Kind == ArtifactKind.Library);
+        Assert.Equal(new PackageReference("NoesisVision.Annotations", "0.2.2"), annotations.Package);
+    }
+
+    /// <summary>MSBuild flattens a project reference into its dependents, unless it is private: a reader that wants every project a unit reaches walks the dependencies transitively.</summary>
+    [Fact]
+    public void SourceDependenciesAreTheProjectReferencesMSBuildResolved()
+    {
+        Assert.Equal([Library, Other], SourceDependenciesOf(parsed.Main));
+        Assert.DoesNotContain(parsed.Main.Artifact.Dependencies, dependency => dependency.Id.Value == TransitiveLibrary);
+        Assert.Empty(SourceDependenciesOf(parsed.TransitiveLibrary));
+        Assert.Empty(SourceDependenciesOf(parsed.LibraryWithoutBlocks));
+        Assert.Empty(SourceDependenciesOf(parsed.UnitWithoutModules));
+        Assert.Empty(SourceDependenciesOf(parsed.UnreferencedExecutable));
+        foreach (var model in parsed.Result.Models)
+            Assert.DoesNotContain(model.Artifact.Dependencies, dependency => dependency.Id.Value == UnreferencedExecutable);
+    }
+
+    [Fact]
+    public void AnExecutableWithoutAssemblyAnnotationsAndAUnitThatIsALibraryProjectAreToldApartByTheirFacts()
+    {
+        Assert.True(parsed.UnreferencedExecutable.Artifact.Executable);
+        Assert.DoesNotContain(parsed.UnreferencedExecutable.Artifact.Annotations, annotation => annotation.Type.Canonical.StartsWith("NoesisVision.", StringComparison.Ordinal));
+        Assert.False(parsed.UnitWithoutModules.Artifact.Executable);
+        var unit = Assert.Single(parsed.UnitWithoutModules.Artifact.Annotations, annotation => annotation.Type.Canonical == "NoesisVision.Annotations.Infrastructure.DeployableUnitAttribute");
+        Assert.Equal("\"Unit without modules\"", Assert.IsType<LiteralAnnotationValue>(Assert.Single(unit.Arguments).Value).Text);
+        var library = Assert.Single(parsed.TransitiveLibrary.Artifact.Annotations, annotation => annotation.Type.Canonical == "NoesisVision.Annotations.Logical.LibraryAttribute");
+        Assert.Equal("\"Named library\"", Assert.IsType<LiteralAnnotationValue>(Assert.Single(library.Arguments).Value).Text);
+        Assert.Equal("code-parsers/dotnet/test/fixtures/CSharpSyntax.TransitiveLibrary", parsed.TransitiveLibrary.Artifact.RootDirectory);
+    }
+
+    private static string[] SourceDependenciesOf(CodeModelFile model) =>
+        model.Artifact.Dependencies.Where(dependency => dependency.Kind == ArtifactKind.Source).Select(dependency => dependency.Id.Value).ToArray();
+
+    [Fact]
+    public void AssemblyLevelNoesisAnnotationsStayOnTheArtifact()
+    {
+        const string Logical = "NoesisVision.Annotations.Logical.";
+        var layer = Assert.Single(parsed.Other.Artifact.Annotations, annotation => annotation.Type.Canonical == Logical + "LayerAttribute");
+        Assert.Equal("\"Assembly\"", Assert.IsType<LiteralAnnotationValue>(Assert.Single(layer.Arguments).Value).Text);
+        var library = Assert.Single(parsed.Other.Artifact.Annotations, annotation => annotation.Type.Canonical == Logical + "LibraryAttribute");
+        Assert.Equal("null", Assert.IsType<LiteralAnnotationValue>(Assert.Single(library.Arguments).Value).Text);
+        var namedLibrary = Assert.Single(parsed.LibraryWithoutBlocks.Artifact.Annotations, annotation => annotation.Type.Canonical == Logical + "LibraryAttribute");
+        Assert.Equal("\"Named library without blocks\"", Assert.IsType<LiteralAnnotationValue>(Assert.Single(namedLibrary.Arguments).Value).Text);
+        var unit = Assert.Single(parsed.Main.Artifact.Annotations, annotation => annotation.Type.Canonical == "NoesisVision.Annotations.Infrastructure.DeployableUnitAttribute");
+        Assert.Equal("\"Fixture unit\"", Assert.IsType<LiteralAnnotationValue>(Assert.Single(unit.Arguments).Value).Text);
+        Assert.DoesNotContain(parsed.Main.Artifact.Annotations, annotation => annotation.Type.Canonical == Logical + "LayerAttribute");
+        Assert.True(parsed.Main.Artifact.Executable);
+        Assert.False(parsed.Other.Artifact.Executable);
     }
 }

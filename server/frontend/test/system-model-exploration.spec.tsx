@@ -731,7 +731,7 @@ describe('placing the exploration', () => {
       one('Money', 'value_object'),
     ];
 
-    it('names the order: modules, services, factories, the rest, value objects', () => {
+    it('names the order: modules, services, factories, the rest, value objects, data transfer objects', () => {
       expect([...PLACING_ORDER]).toEqual([
         'module',
         'domain_service',
@@ -739,6 +739,7 @@ describe('placing the exploration', () => {
         'factory',
         'rest',
         'value_object',
+        'dto',
       ]);
     });
 

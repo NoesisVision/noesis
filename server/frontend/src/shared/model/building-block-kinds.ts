@@ -24,6 +24,7 @@ const WHAT_IT_IS = {
   command: 'message',
   event: 'message',
   query: 'message',
+  dto: 'value',
 } as const satisfies Record<BuildingBlockKind, string>;
 
 /** Every building block kind, in the model's order. */
@@ -34,7 +35,7 @@ export const BUILDING_BLOCK_KINDS = Object.keys(
 const ofWhat = (...what: (typeof WHAT_IT_IS)[BuildingBlockKind][]) =>
   BUILDING_BLOCK_KINDS.filter((kind) => what.includes(WHAT_IT_IS[kind]));
 
-/** The values the domain passes around: a value object and the messages. */
+/** The values the domain passes around: a value object, a data transfer object and the messages. */
 export const PASSED_VALUES: readonly BuildingBlockKind[] = ofWhat(
   'value',
   'message',

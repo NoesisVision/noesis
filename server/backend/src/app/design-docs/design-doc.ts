@@ -73,7 +73,7 @@ export const DesignedRelation = z.discriminatedUnion('kind', [
   ModuleContainsModuleRelation,
   ModuleContainsBlockRelation,
   ExtendsRelation,
-  HasStateRelation.extend(designedSlot(TypeId)),
+  HasStateRelation.omit({ sourceOfTruth: true }).extend(designedSlot(TypeId)),
   ExposesRelation,
   HasInputRelation.extend({
     ...designedSlot(TypeId),

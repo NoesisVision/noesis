@@ -49,9 +49,6 @@ export class Scanner {
       name: this.repository.name,
       scanned_at: scannedAt,
       commit,
-      deployableUnits: [],
-      libraries: [],
-      layers: [],
       deploymentContainers: [],
       ...built.result.model,
     };

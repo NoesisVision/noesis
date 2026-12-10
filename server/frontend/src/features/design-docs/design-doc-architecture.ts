@@ -55,6 +55,7 @@ const DOMAIN_CORE = [
   'command',
   'query',
   'event',
+  'dto',
 ] as const satisfies readonly BuildingBlockKind[];
 const APPLICATION_SERVICE = 'application_service' satisfies BuildingBlockKind;
 

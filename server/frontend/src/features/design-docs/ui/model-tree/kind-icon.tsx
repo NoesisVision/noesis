@@ -37,6 +37,7 @@ import {
   IconStatusChange,
   IconTool,
   IconTarget,
+  IconTransfer,
   IconUser,
   IconWorld,
 } from '@tabler/icons-react';
@@ -93,6 +94,7 @@ const PATTERN_ICONS = {
   command: IconCircleLetterC,
   event: IconCircleLetterE,
   query: IconCircleLetterQ,
+  dto: IconTransfer,
   validation: IconShield,
   state_change: IconStatusChange,
   post: IconChecks,

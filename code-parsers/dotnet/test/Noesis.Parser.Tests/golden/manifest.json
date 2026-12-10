@@ -12,6 +12,22 @@
   "root": "code-parsers/dotnet/test/fixtures/CSharpSyntax.slnx",
   "artifacts": [
     {
+      "id": "A:CSharpSyntax.LibraryWithoutBlocks",
+      "file": "code-model/csharp/CSharpSyntax.LibraryWithoutBlocks.code-model.json"
+    },
+    {
+      "id": "A:CSharpSyntax.TransitiveLibrary",
+      "file": "code-model/csharp/CSharpSyntax.TransitiveLibrary.code-model.json"
+    },
+    {
+      "id": "A:CSharpSyntax.UnitWithoutModules",
+      "file": "code-model/csharp/CSharpSyntax.UnitWithoutModules.code-model.json"
+    },
+    {
+      "id": "A:CSharpSyntax.UnreferencedExecutable",
+      "file": "code-model/csharp/CSharpSyntax.UnreferencedExecutable.code-model.json"
+    },
+    {
       "id": "A:CSharpSyntax.OtherProject",
       "file": "code-model/csharp/CSharpSyntax.OtherProject.code-model.json"
     },

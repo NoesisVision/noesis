@@ -16,15 +16,36 @@ import {
   ParseManifest,
 } from '#backend/app/scanners/code-parsers/code-model';
 import { readMetadata } from '#backend/app/scanners/metadata-reader/metadata-reader';
+import { byCodeUnit } from '#backend/app/scanners/system-model-builder/shared/ordering';
 import { SystemModelBuilder } from '#backend/app/scanners/system-model-builder/system-model-builder';
 import { SystemModel } from '#backend/app/system-model/system-model';
 import { NoesisDir } from '#backend/platform/files/noesis-dir';
 import {
+  COLLABORATORS_OF,
+  DELEGATES,
+  EXCLUSIONS,
   INVOKES,
+  LAYERS,
+  LAYER_OF,
+  LIBRARIES,
   MODULES,
+  SOURCE_OF_TRUTH_FALSE,
+  STATE,
+  UNIONS,
+  UNITS,
   UNREACHED,
 } from '../support/csharp-fixture-expectations';
-import { extendsOf, invokedTargetsOf } from '../support/relations';
+import {
+  blocksOfLibrary,
+  blocksUnder,
+  collaboratorsOf,
+  copiedStateOf,
+  extendsOf,
+  invokedTargetsOf,
+  layersHolding,
+  modulesOfUnit,
+  stateOf,
+} from '../support/relations';
 import { scannerOver } from '../support/test-scanner';
 
 const REPOSITORY = resolve(import.meta.dir, '../../../..');
@@ -133,9 +154,9 @@ describe('the fixture solution through the C# parser (e2e)', () => {
           cacheDir,
         ];
         const filled = await run(cached, FIXTURE);
-        expect<unknown>(filled.err).toContain('Cache: 0 of 2 model(s) reused');
+        expect<unknown>(filled.err).toContain('Cache: 0 of 6 model(s) reused');
         const reused = await run(cached, FIXTURE);
-        expect<unknown>(reused.err).toContain('Cache: 2 of 2 model(s) reused');
+        expect<unknown>(reused.err).toContain('Cache: 6 of 6 model(s) reused');
         for (const { file } of manifest.artifacts) {
           expect<unknown>(
             CodeModelFile.parse(await Bun.file(join(outDir, file)).json()),
@@ -168,6 +189,10 @@ describe('the fixture solution through the C# parser (e2e)', () => {
       // over the golden model checks the same expectations in full.
       expect<unknown>(model.name).toBe('fixtures');
       expect<unknown>(manifest.artifacts.map((a) => a.id)).toEqual([
+        'A:CSharpSyntax.LibraryWithoutBlocks',
+        'A:CSharpSyntax.TransitiveLibrary',
+        'A:CSharpSyntax.UnitWithoutModules',
+        'A:CSharpSyntax.UnreferencedExecutable',
         'A:CSharpSyntax.OtherProject',
         'A:CSharpSyntax',
       ]);
@@ -182,6 +207,13 @@ describe('the fixture solution through the C# parser (e2e)', () => {
         definition: 'An aggregate with a *short* description.',
         source: { path: 'CSharpSyntax/Projection/Blocks/BlockKinds.cs' },
       });
+      // Annotations 0.2.2 allows a value object and an event on an interface.
+      expect<unknown>(
+        block('building_block|Projection.Blocks.ValueObjectInterfaceBlock'),
+      ).toMatchObject({ type: 'value_object' });
+      expect<unknown>(
+        block('building_block|Projection.Blocks.EventInterfaceBlock'),
+      ).toMatchObject({ type: 'event' });
       expect<unknown>(
         extendsOf(
           model,
@@ -191,6 +223,82 @@ describe('the fixture solution through the C# parser (e2e)', () => {
         'building_block|Projection.Invocations.FirstContract',
         'building_block|Projection.Invocations.SecondContract',
       ]);
+
+      expect<unknown>(blocksUnder(model, 'Projection.Unions')).toEqual(
+        UNIONS.blocks,
+      );
+      for (const [id, expected] of Object.entries(UNIONS.behaviors))
+        expect<unknown>(invokedTargetsOf(model, id)).toEqual(expected.invokes);
+
+      expect<unknown>(blocksUnder(model, 'Projection.Exclusions')).toEqual(
+        EXCLUSIONS.blocks,
+      );
+      expect<unknown>(
+        model.modules
+          .map((m) => m.id)
+          .filter((id) => `${id}.`.startsWith('module|Projection.Exclusions.')),
+      ).toEqual(EXCLUSIONS.modules);
+      expect<unknown>(
+        model.behaviors
+          .map((b) => b.id)
+          .filter((id) => id.startsWith('behavior|Projection.Exclusions.')),
+      ).toEqual(EXCLUSIONS.behaviors);
+      for (const [id, state] of Object.entries(STATE)) {
+        expect<unknown>([id, stateOf(model, id)]).toEqual([id, state]);
+        expect<unknown>([id, copiedStateOf(model, id)]).toEqual([
+          id,
+          SOURCE_OF_TRUTH_FALSE[id] ?? [],
+        ]);
+      }
+      for (const [id, collaborators] of Object.entries(COLLABORATORS_OF))
+        expect<unknown>([id, collaboratorsOf(model, id)]).toEqual([
+          id,
+          [...collaborators].sort(([a], [b]) => a.localeCompare(b)),
+        ]);
+
+      // A delegate is no block and has no behavior, whatever it carries.
+      expect<unknown>(blocksUnder(model, 'Projection.Delegates')).toEqual(
+        DELEGATES.blocks,
+      );
+      expect<unknown>(
+        model.behaviors
+          .map((b) => b.id)
+          .filter((id) => id.startsWith('behavior|Projection.Delegates.')),
+      ).toEqual(DELEGATES.behaviors);
+
+      for (const [id, layer] of Object.entries(LAYER_OF))
+        expect<unknown>([id, layersHolding(model, id)]).toEqual([
+          id,
+          layer === null ? [] : [`layer|${layer}`],
+        ]);
+      expect<unknown>(
+        model.layers.map((layer) => [layer.name, layer.source.path]),
+      ).toEqual(LAYERS);
+
+      expect<unknown>(
+        model.libraries.map((library) => ({
+          name: library.name,
+          sourcePath: library.source.path,
+          blocks: blocksOfLibrary(model, library.id),
+        })),
+      ).toEqual(
+        LIBRARIES.map((library) => ({
+          ...library,
+          blocks: [...library.blocks].sort(byCodeUnit),
+        })),
+      );
+      expect<unknown>(
+        model.deployableUnits.map((unit) => ({
+          name: unit.name,
+          sourcePath: unit.source.path,
+          modules: modulesOfUnit(model, unit.id),
+        })),
+      ).toEqual(
+        UNITS.map((unit) => ({
+          ...unit,
+          modules: [...unit.modules].sort(byCodeUnit),
+        })),
+      );
 
       const invocations = model.behaviors.filter(
         (b) =>

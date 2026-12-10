@@ -4,4 +4,10 @@
     <RootNamespace>CSharpSyntax.OtherProject</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="../CSharpSyntax.LibraryWithoutBlocks/CSharpSyntax.LibraryWithoutBlocks.csproj" />
+    <!-- Private: the reference does not flow to CSharpSyntax, which reaches this library only through this project. -->
+    <ProjectReference Include="../CSharpSyntax.TransitiveLibrary/CSharpSyntax.TransitiveLibrary.csproj" PrivateAssets="all" />
+  </ItemGroup>
+
 </Project>

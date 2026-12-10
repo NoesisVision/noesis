@@ -151,6 +151,23 @@ describe('A design document', () => {
     expect(isValid(addingRefund({ properties: { added: [] } }))).toBe(false);
   });
 
+  it('says nothing of the source of truth of the state it designs: only a scan reads that from the code', () => {
+    const state = {
+      kind: 'has_state',
+      from: REFUND,
+      name: 'total',
+      to: { value: 'primitive|decimal' },
+      cardinality: { value: '1' },
+    };
+
+    expect(isValid(addingRefund({}, { added: [state] }))).toBe(true);
+    expect(
+      isValid(
+        addingRefund({}, { added: [{ ...state, sourceOfTruth: false }] }),
+      ),
+    ).toBe(false);
+  });
+
   it('reads back exactly as it was written, with the time it was marked implemented only the server writes', () => {
     const parsed = DesignDocument.parse(designDocFixture);
 
