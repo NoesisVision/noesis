@@ -28,7 +28,8 @@ import {
   withHandle,
 } from './exploration-nodes.ts';
 import { GLIDE_MS, LEAVING_MS, LIVE_DRAG } from './exploration-timing.ts';
-import { layoutByRelations, QUICK, THOROUGH } from './layout-by-relations.ts';
+import { layoutByLines } from './layout-by-lines.ts';
+import { layoutByRelations, QUICK } from './layout-by-relations.ts';
 import {
   inGraphOrder,
   layoutExploration,
@@ -531,8 +532,9 @@ export function usePlacement(
   useEffect(() => {
     const was = settled.current;
     if (was !== null && was.graph === graph && was.asked === asked) return;
-    // Asked for by the reader, a placing is worth a moment's search; one the
-    // diagram does itself, as elements are put on it, is not waited for.
+    // Asked for by the reader, the whole is placed anew, by its lines; one
+    // the diagram does itself, as elements are put on it, keeps to where
+    // the cards stood, and is not waited for.
     const askedFor = was !== null && was.asked !== asked;
     const done = (local: boolean, fit = false) => {
       settled.current = { graph, asked };
@@ -574,6 +576,7 @@ export function usePlacement(
     }
 
     try {
+      const stood = askedFor ? undefined : stoodIn(graph, latest.current.nodes);
       // Handed over in the graph's own order, as every other placing is, so
       // each card keeps its place in the page and glides to where it stands.
       land(
@@ -581,12 +584,9 @@ export function usePlacement(
           graph,
           (placeByKinds
             ? layoutExploration(graph)
-            : layoutByRelations(
-                graph,
-                null,
-                askedFor ? THOROUGH : QUICK,
-                stoodIn(graph, latest.current.nodes),
-              )
+            : stood === undefined
+              ? layoutByLines(graph)
+              : layoutByRelations(graph, null, QUICK, stood)
           ).elements,
         ),
       );
@@ -615,12 +615,7 @@ export function usePlacement(
         id,
         placeByKinds
           ? layoutWithin(drawn, id)
-          : layoutByRelations(
-              drawn,
-              id,
-              THOROUGH,
-              stoodIn(drawn, latest.current.nodes),
-            ).elements,
+          : layoutByLines(drawn, id).elements,
       );
       if (elements === null) setAsked((count) => count + 1);
       else land(elements);
