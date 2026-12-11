@@ -2,9 +2,11 @@ import { type CSSProperties } from 'react';
 import '@xyflow/react/dist/base.css';
 import { type FloatingEdge } from '#/shared/ui/diagram-canvas/floating-edge.tsx';
 import {
+  type Bundle,
   type DrawnRelation,
   RELATION_WORD,
 } from '../../system-model-exploration.ts';
+import { type BundleEdge } from './bundle-edge.tsx';
 import {
   EDGE_ARROW,
   EDGE_COLOR,
@@ -30,8 +32,15 @@ export function edgeOf(
     animated,
     highlight,
     zIndex,
+    worded,
   }: Pick<Required<FloatingEdge>['data'], 'orthogonal'> & {
     animated: boolean;
+    /**
+     * Whether its word is drawn on it: only close up. From further off the
+     * word is too small to read, and React Flow measures every word it is
+     * given, each edge made anew as the zoom crosses into another detail.
+     */
+    worded: boolean;
     /** Where the edge stands to the selection; nothing with none in hand. */
     highlight: 'highlighted' | 'faded' | undefined;
     /** How high it stands over its ends (edgeHeightOver). */
@@ -45,7 +54,7 @@ export function edgeOf(
     target: relation.target,
     data: { orthogonal },
     animated,
-    label: RELATION_WORD[relation.kind],
+    label: worded ? RELATION_WORD[relation.kind] : undefined,
     className:
       highlight === undefined
         ? classes.edge
@@ -79,6 +88,35 @@ export function edgeOf(
   };
 }
 
+/** A bundle as React Flow draws it: one line through a port at each end. */
+export function bundleEdgeOf(
+  bundle: Bundle,
+  {
+    highlight,
+    zIndex,
+    name,
+    onSelect,
+  }: {
+    highlight: 'highlighted' | 'faded' | undefined;
+    zIndex: number;
+    name: string;
+    onSelect: () => void;
+  },
+): BundleEdge {
+  return {
+    id: bundle.id,
+    type: 'bundle',
+    source: bundle.ends[0],
+    target: bundle.ends[1],
+    data: { counts: bundle.counts, name, highlight, onSelect },
+    className:
+      highlight === undefined
+        ? classes.bundle
+        : `${classes.bundle} ${classes[highlight]}`,
+    zIndex,
+  };
+}
+
 /**
  * How high an edge stands over its ends, so that it is drawn over every
  * card and frame on the canvas — over one it only passes, too, however
@@ -89,7 +127,7 @@ export function edgeOf(
  * It meets its own ends at their edge, so it covers nothing inside them.
  */
 export function edgeHeightOver(
-  relation: DrawnRelation,
+  relation: Pick<DrawnRelation, 'source' | 'target'>,
   depthOf: ReadonlyMap<string, number>,
   deepest: number,
 ): number {

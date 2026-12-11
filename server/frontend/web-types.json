@@ -187,6 +187,18 @@
           "description": "A module frame's edge. Stone 3 / stone 5 — never blue, the selection's colour — from `cssVariablesResolver` in `theme.ts`."
         },
         {
+          "name": "--noesis-diagram-module-border-far",
+          "description": "A module frame's edge from furthest off (below a quarter size), where modules alone are read. Stone 5 / stone 3, from `cssVariablesResolver` in `theme.ts`."
+        },
+        {
+          "name": "--noesis-diagram-bundle",
+          "description": "The line drawn for all the relations between two modules (a bundle). Gray 5 / dark 2, neutral, from `cssVariablesResolver` in `theme.ts`."
+        },
+        {
+          "name": "--noesis-diagram-bundle-port",
+          "description": "The ring at each end of a bundle, where it leaves a module's frame. Gray 6 / dark 1, from `cssVariablesResolver` in `theme.ts`."
+        },
+        {
           "name": "--noesis-diagram-slot-line",
           "description": "A slot's underline and hover wash — state, input and output alike, on a card, in the details and in its popup. Gray 4 / dark 3, from `cssVariablesResolver` in `theme.ts`."
         },

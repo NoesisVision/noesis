@@ -1,0 +1,234 @@
+/*
+ * A bundle's relations in the details dock, each a row drawn as the canvas
+ * draws it: a small card, the relation's arrow, the card it reaches. Every
+ * colour is a diagram token (theme.ts).
+ */
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * A group of rows: a card, an arrow, a card in each. Where they share a
+ * card it is drawn once, across them all, in the middle of their height,
+ * and a bar on that side of the arrows joins it to each.
+ */
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px minmax(0, 1fr);
+  align-items: center;
+  row-gap: 6px;
+
+  & + & {
+    margin-top: 4px;
+  }
+
+  /* Each card as wide as its column, so the rows line up. */
+  & > div {
+    display: flex;
+    min-width: 0;
+  }
+
+  & > div > .card {
+    flex: 1;
+  }
+}
+
+.shared {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  min-width: 0;
+
+  & > * {
+    flex: 1;
+  }
+}
+
+/*
+ * A row's place for its arrow, and its piece of the group's bar: on the
+ * shared card's side, from the row's line to the next row (half the gap
+ * between them over), so the pieces join into one straight bar from the
+ * first line to the last. Into a shared card the bar stands short of it,
+ * for the one arrowhead from it.
+ */
+.lane {
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+
+  &[data-bar='target'] {
+    padding-right: 10px;
+  }
+
+  &[data-at]::before {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 1.5px;
+    background: var(--relation-color, var(--noesis-diagram-card-border-hover));
+    content: '';
+  }
+
+  &[data-at='first']::before {
+    top: 50%;
+  }
+
+  &[data-at='last']::before {
+    bottom: 50%;
+  }
+
+  &[data-bar='source']::before {
+    left: 0;
+  }
+
+  &[data-bar='target']::before {
+    right: 10px;
+  }
+}
+
+/* The one arrowhead from the bar into the shared card, at its middle. */
+.into {
+  position: relative;
+  align-self: stretch;
+  pointer-events: none;
+
+  &::after {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    border-block: 4px solid transparent;
+    border-left: 9px solid
+      var(--relation-color, var(--noesis-diagram-card-border-hover));
+    transform: translateY(-50%);
+    content: '';
+  }
+
+  &::before {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    width: 3px;
+    height: 1.5px;
+    background: var(--relation-color, var(--noesis-diagram-card-border-hover));
+    transform: translateY(-50%);
+    content: '';
+  }
+}
+
+.group .card {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--noesis-diagram-card-border);
+  border-radius: 8px;
+  background: var(--noesis-diagram-card);
+  box-shadow: var(--noesis-diagram-card-shadow);
+
+  /* A behavior a pill, as on the canvas. */
+  &[data-kind='behavior'] {
+    border-style: dashed;
+    border-radius: 999px;
+    padding-inline: 10px;
+  }
+
+  &:hover {
+    border-color: var(--noesis-diagram-related);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--noesis-diagram-selection);
+    outline-offset: 2px;
+  }
+}
+
+.icon {
+  display: flex;
+  flex: none;
+  padding-top: 2px;
+}
+
+.names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name,
+.block {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.block {
+  color: var(--noesis-secondary-text);
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+
+.arrow {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: 10px;
+  padding-inline: 2px;
+
+  & svg {
+    width: 100%;
+    height: 10px;
+    overflow: visible;
+  }
+
+  & line {
+    stroke: var(--relation-color);
+    stroke-width: 1.5px;
+    stroke-dasharray: var(--relation-dash) var(--relation-gap);
+  }
+}
+
+/* React Flow's arrowhead (its MarkerSymbols): open, or filled. */
+.head {
+  fill: none;
+  stroke: var(--relation-color);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  &[data-closed] {
+    fill: var(--relation-color);
+  }
+}
+
+/* The word on a small pill above its line, so the line is the row's middle. */
+.word {
+  position: absolute;
+  bottom: calc(100% + 1px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border: 1px solid var(--noesis-diagram-edge-label-border);
+  border-radius: 8px;
+  background: var(--noesis-diagram-edge-label);
+  color: var(--relation-word);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  white-space: nowrap;
+}

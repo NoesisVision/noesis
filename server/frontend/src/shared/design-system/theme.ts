@@ -215,6 +215,8 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
       '--noesis-diagram-card-border-hover': gray[4],
       '--noesis-diagram-module': alpha(stone[2], 0.3),
       '--noesis-diagram-module-border': stone[3],
+      // From furthest off, where modules alone are read, their edge is darker.
+      '--noesis-diagram-module-border-far': stone[5],
       '--noesis-diagram-block': current.white,
       '--noesis-diagram-block-border': gray[4],
       // A slot on a card, in its details and its popup: one neutral ink,
@@ -232,6 +234,11 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
       // A relation's word sits on a small pill; the pill of the selection's
       // own in its tint. Each kind's own look is in RELATION_EDGES.
       ...edges.light,
+      // All the relations between two modules, as one neutral line: its
+      // pill says, in each kind's colour, how many of each it carries.
+      '--noesis-diagram-bundle': gray[5],
+      // The ring at each end of it, where it leaves a frame.
+      '--noesis-diagram-bundle-port': gray[6],
       '--noesis-diagram-edge-label': current.white,
       '--noesis-diagram-edge-label-border': gray[3],
       '--noesis-diagram-edge-highlight-label': brand[0],
@@ -284,6 +291,7 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
       '--noesis-diagram-card-border-hover': dark[3],
       '--noesis-diagram-module': alpha(dark[9], 0.3),
       '--noesis-diagram-module-border': stone[5],
+      '--noesis-diagram-module-border-far': stone[3],
       '--noesis-diagram-block': alpha(dark[9], 0.3),
       '--noesis-diagram-block-border': dark[2],
       '--noesis-diagram-slot-line': dark[3],
@@ -293,6 +301,8 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
       '--noesis-diagram-related': `rgb(from ${DIAGRAM_ACCENT_DARK} r g b / 0.7)`,
       '--noesis-diagram-highlight': DIAGRAM_ACCENT_DARK,
       ...edges.dark,
+      '--noesis-diagram-bundle': dark[2],
+      '--noesis-diagram-bundle-port': dark[1],
       '--noesis-diagram-edge-label': dark[7],
       '--noesis-diagram-edge-label-border': dark[4],
       '--noesis-diagram-edge-highlight-label': dark[6],
