@@ -3,6 +3,7 @@
     <Project Path="Sales/Sales.Adapters/Sales.Adapters.csproj" />
     <Project Path="Sales/Sales.Application/Sales.Application.csproj" />
     <Project Path="Sales/Sales.Domain/Sales.Domain.csproj" />
+    <Project Path="Sales/Sales.Specs/Sales.Specs.csproj" />
   </Folder>
   <Project Path="Startup/Startup.csproj" />
   <Project Path="TechnicalStuff/TechnicalStuff.csproj" />
