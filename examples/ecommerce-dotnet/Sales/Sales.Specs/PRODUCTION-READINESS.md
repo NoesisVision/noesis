@@ -12,7 +12,8 @@ document lists what has to be done before it can be one.
 | Part | Where | State |
 | --- | --- | --- |
 | Toolkit core: `Behavior`, `Rule`, `ManualProcess`, `Actor`, scenarios, `Driver` | `BddToolkit/` | Prototype, inside the specs project |
-| Behavior catalog generator | `../../BddToolkit.Generator/` | Prototype |
+| Behavior generator: behaviors as extension members of building blocks and module classes | `../../BddToolkit.Generator/` | Prototype |
+| Module classes the behaviors of application services hang on | `Sales.Application/*/<Module>Module.cs` | Hand-written, by naming convention |
 | Rules of an aggregate and of a handler | `Variants/V9_Rules.cs` | 6 tests pass |
 | A manual process at handler level and at API level | `Variants/V10_Process.cs` | 4 tests pass |
 | Test host on `WebApplicationFactory`, drivers, fakes | `Support/` | Specific to this example |
@@ -29,13 +30,29 @@ These change the public API, so they come before any packaging.
    ManualProcess", "Actor invokes Behavior" and "ManualProcess invokes
    Behavior". Confirm the direction of the first one and how each maps onto the
    knowledge graph schema.
-2. **One definition of "behavior".** The generator takes public methods of
-   types marked `[Aggregate]`, `[Entity]`, `[DomainService]`,
-   `[ApplicationService]` or `[Factory]`. The scanner has its own rule. Both
-   must use the same one, written down once.
-3. **Leaf names of handler behaviors.** The catalog names them after the
-   method (`PlaceOrderHandler.Handle`). The alternative is the text of the
-   `[Behavior("Place wholesale order")]` annotation. Choose one.
+2. **One definition of "behavior".** The generator takes public instance
+   methods, with at most three inputs and no `ref`/`out`/`params`, of types
+   marked `[Aggregate]`, `[Entity]`, `[DomainService]`,
+   `[ApplicationService]` or `[Factory]`, and skips methods and types marked
+   `[ExcludeFromScan]` (`OrderPlacedHandler.Handle(Message)`, the dispatch
+   method of a handler). The scanner has its own rule. Both must use the same
+   one, written down once, together with the naming rules of decision 3.
+3. **Names of behaviors.** Decided:
+   - A `[Behavior("Place wholesale order")]` annotation names the behavior, in
+     PascalCase: `PlaceWholesaleOrder`. `Behavior.Name`, which test output
+     shows, is the text of the annotation.
+   - The annotated behaviors of an application service belong to its module,
+     without the service in the path: `WholesaleOrderingModule.PlaceWholesaleOrder`,
+     shortened in a spec by a type alias to `Wholesale.PlaceWholesaleOrder`.
+   - The behaviors of other building blocks stay in their block, annotated or
+     not: `Order.Behaviors.ConfirmPrices`. `Order.ConfirmPrices` is the method
+     itself, and a type's own member always wins over an extension member.
+   - A method without an annotation is named after the method, with a rule for
+     overloads (`ConfirmPricesWithAgreementExpiresOn`, `ApplyOnOffer`).
+
+   Open: whether a method of an application service without an annotation
+   should be a behavior at all. Today it stays in its service,
+   `PlaceOrderHandler.Behaviors.Handle`; no such method exists in the example.
 4. **Lambda steps in driver-based scenarios.** A scenario that runs through a
    driver must not reach into the application, or it cannot run at API or UI
    level. Today nothing stops a lambda `Given` there. Decide whether the type
@@ -105,28 +122,74 @@ These change the public API, so they come before any packaging.
   with Kestrel). Offer a shared host with per-test isolation of state.
 - Behaviors that have no endpoint at a level: decide between skipping the
   scenario at that level and failing it.
+- The API driver maps each behavior to a request by hand
+  (`SalesTestHost.ApiDriver`). Decide whether the mapping can come from the
+  application's endpoints or from in-adapter annotations.
 
 ## Source generator
 
+How it works today. `[assembly: BehaviorCatalog]` in a specs project asks for
+it. For every type with behaviors the generator writes one extension class:
+
+- A building block gets a static extension property `Behaviors` that returns
+  the single `Catalog` of its behaviors: `Order.Behaviors.ConfirmPrices`.
+- A module class gets the behaviors of the module's application services as
+  its own static extension properties: `WholesaleOrderingModule.ConfirmOffer`.
+  Each is backed by a field, so that a behavior is one object; `ApiDriver`
+  keys its endpoints on it.
+- The extension classes are `internal`, hidden from IntelliSense, named after
+  the full name of the type, and generated into the root namespace of the
+  specs project, so every spec below it sees them without a `using`.
+- Only the first segment of a path goes through name lookup, and it is a type
+  the spec names anyway. So no `using`, DTO, namespace or member of the test
+  class can clash with a behavior, for example the behavior `ConfirmOffer`
+  and the command `ConfirmOffer` in one file. A `using static` of behavior
+  names would bring that clash back (`CS0229`), which is why there is none.
+- Diagnostics: `BDD001` two behaviors with one name on one type, `BDD002` an
+  application service without a module class (its behaviors then hang on the
+  service), `BDD003` a building block with a member named `Behaviors` of its
+  own, `BDD004` a module class that is not an empty static class.
+
+What is left:
+
+- The module class is found by a naming convention: `<Segment>Module` in the
+  namespace of the application service (`WholesaleOrderingModule`). It
+  cannot be named after the module: from code under
+  `MyCompany.ECommerce.Sales` that name binds to the namespace (`CS0234`),
+  and a class beside the namespace clashes with it (`CS0101`). Decide whether
+  the module class gets an annotation, and how the scanner treats it (today
+  it is an unannotated static class in production code, written for the
+  specs only).
+- Specs outside the root namespace of their project (`RootNamespace`) do not
+  see the behaviors. Document it, or let the project choose the namespace.
+- Diagnostics have no source location: the building blocks come from
+  metadata. Point at the `[assembly: BehaviorCatalog]` attribute, and report
+  `BDD004` on the module class when it is in the same solution.
 - Make it cache-friendly: reduce the referenced assemblies to an equatable
   model before generating. Today it regenerates on every change of the
-  compilation.
+  compilation, and writes one file per type (16 in this example).
 - Make the list of building block attributes and the input limit
   configurable, and share the definition with the scanner (decision 2).
 - Diagnostics: report what was skipped and why (more than three inputs,
   `ref`/`out`, inaccessible types, generic methods), instead of skipping in
   silence.
+- Analyzer release tracking for the `BDD` diagnostics; `RS2008` is turned off
+  in the generator project for now.
 - Building blocks that are `internal`: document the `InternalsVisibleTo`
   requirement or generate around it.
 - Generic building blocks and generic methods are skipped. Decide whether they
-  are needed.
+  are needed. A behavior the generator skips can still be written by hand
+  with `Bdd.Behavior(...)`; C# can not take a method group of an instance
+  method without a receiver (`CS0123`), nor infer the types of one
+  (`CS0411`), so there is no shorter form.
 - Overload names (`ConfirmPricesWithAgreementExpiresOn`, `ApplyOnOffer`) are
-  stable only while the overload set is. Decide whether a rename of a
-  parameter may break specs.
+  stable only while the overload set is. A `[Behavior]` annotation gives a
+  stable name; decide whether specs may depend on unannotated names at all.
 - Shorten rule declarations. A rule field spells out
   `Rule<Order, (Offer, PriceChangesPolicy), Nothing>`; the generator could
   emit type aliases or the rule's type.
-- Tests: snapshot tests of the generated code and a test that it compiles.
+- Tests: snapshot tests of the generated code and a test that it compiles,
+  including the clash cases above.
 - Package it as an analyzer in the toolkit's NuGet package.
 
 ## Analyzers
@@ -150,8 +213,14 @@ symbol at a fixed argument position and no data flow analysis is needed.
 
 - Find scenarios: test methods whose body is a chain that starts with
   `Bdd.Scenario()`.
-- Read rules, behaviors, processes and actors from their fields, and resolve a
-  behavior to the method of the building block it calls.
+- Read rules, processes and actors from their fields, and behaviors from the
+  generated extension properties (`Wholesale.ConfirmOffer`,
+  `Order.Behaviors.ConfirmPrices`), and resolve each behavior to the method
+  of the building block it calls. That method sits inside a lambda in
+  generated code, so the scanner has to run the generator or repeat its
+  naming rules. Simpler: the generator marks each property with the method it
+  calls (an attribute with the type and the method name), and the scanner
+  reads the attribute.
 - Produce the five relations of decision 1.
 - Read steps: the keyword is the method name, the name is the first argument.
 - Find the other behaviors a step uses: calls inside step lambdas, and
@@ -179,11 +248,14 @@ changes to the example:
 - `Sales.Domain/Pricing/Offer.cs`: `Equals` compared two new arrays by
   reference, so `ConfirmOfferHandler` refused every offer. It now compares the
   quotes. Found by the process scenario.
-- `Order.Factory` has no production implementation, so the application starts
-  only with the test fake.
-- `AllowPriceChangesIfTotalPriceIsLower` appears to fail on the first
-  confirmation of prices (an aggregate over no quotes). Not verified, not
-  covered by a spec.
+- `Sales.Application` has three module classes, `FulfillmentModule`,
+  `OnlineOrderingModule` and `WholesaleOrderingModule`: empty static classes
+  that the behaviors of the module's application services hang on in specs.
+- `AllowPriceChangesIfTotalPriceIsLower`, the policy for VIP clients, throws
+  `InvalidOperationException` instead of refusing: `Aggregate` without a seed
+  over no quotes. On the first confirmation `Order` passes no old quotes, and
+  later the policy keeps only old quotes equal to new ones, which is none when
+  a price changed. Found by reading the code; not covered by a spec.
 - `examples/README.md` still describes five projects and no tests, and the
   stored system models predate these changes.
 - File names `V9_Rules.cs` and `V10_Process.cs` are left from the syntax

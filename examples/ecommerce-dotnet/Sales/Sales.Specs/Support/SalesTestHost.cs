@@ -9,11 +9,12 @@ using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.ExchangeRates;
 using MyCompany.ECommerce.Sales.Integrations.RiskManagement;
 using MyCompany.ECommerce.Sales.Orders;
+using MyCompany.ECommerce.Sales.WholesaleOrdering;
 using MyCompany.ECommerce.Sales.Pricing.Discounts;
 using MyCompany.ECommerce.Sales.Pricing.PriceLists;
 using MyCompany.ECommerce.Sales.Time;
 using MyCompany.ECommerce.TechnicalStuff.Domain;
-using Wholesale = MyCompany.ECommerce.Sales.Specs.Sales.WholesaleOrdering;
+using Wholesale = MyCompany.ECommerce.Sales.WholesaleOrdering.WholesaleOrderingModule;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
@@ -57,12 +58,12 @@ public sealed class SalesTestHost : IDisposable
         _app.UseKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, 0));
         _app.StartServer();
         return new ApiDriver(_app.CreateClient())
-            .Map(Wholesale.CreateOrderHandler.Handle, command => Post("/wholesale/orders", command))
-            .Map(Wholesale.AddToOrderHandler.Handle, command => Post("/wholesale/orders/items", command))
-            .Map(Wholesale.GetOfferHandler.Handle, query => new HttpRequestMessage(HttpMethod.Get,
+            .Map(Wholesale.CreateWholesaleOrder, command => Post("/wholesale/orders", command))
+            .Map(Wholesale.AddProductToWholesaleOrder, command => Post("/wholesale/orders/items", command))
+            .Map(Wholesale.CalculateOffer, query => new HttpRequestMessage(HttpMethod.Get,
                 $"/wholesale/orders/{query.OrderId}/offer?currencyCode={query.CurrencyCode}"))
-            .Map(Wholesale.ConfirmOfferHandler.Handle, command => Post("/wholesale/orders/offer-confirmations", command))
-            .Map(Wholesale.PlaceOrderHandler.Handle, command => Post("/wholesale/orders/placements", command));
+            .Map(Wholesale.ConfirmOffer, command => Post("/wholesale/orders/offer-confirmations", command))
+            .Map(Wholesale.PlaceWholesaleOrder, command => Post("/wholesale/orders/placements", command));
     }
 
     private static HttpRequestMessage Post<TBody>(string path, TBody body) =>

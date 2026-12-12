@@ -9,6 +9,7 @@ using MyCompany.ECommerce.Sales.WholesaleOrdering;
 using MyCompany.ECommerce.TechnicalStuff.Domain;
 using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
+using Wholesale = MyCompany.ECommerce.Sales.WholesaleOrdering.WholesaleOrderingModule;
 
 namespace MyCompany.ECommerce.Sales.Specs.Variants;
 
@@ -25,10 +26,10 @@ public class V9_Rules_OfAggregate
 {
     // Two rules about one behavior.
     private static readonly Rule<Order, (Offer, PriceChangesPolicy), Nothing> PricesOfPlacedOrderAreFinal =
-        Bdd.Rule().For(Sales.Orders.Order.ConfirmPrices);
+        Bdd.Rule().For(Order.Behaviors.ConfirmPrices);
 
     private static readonly Rule<Order, (Offer, PriceChangesPolicy), Nothing> OfferMustMatchTheOrder =
-        Bdd.Rule().For(Sales.Orders.Order.ConfirmPrices);
+        Bdd.Rule().For(Order.Behaviors.ConfirmPrices);
 
     private readonly Order _order = OrderWith();
 
@@ -74,32 +75,32 @@ public class V9_Rules_OfAggregate
 public sealed class V9_Rules_OfHandler : IDisposable
 {
     private static readonly Rule<PlaceOrderHandler, PlaceOrder, OrderPlaced> OrderIsPlacedOnlyWithConfirmedPrices =
-        Bdd.Rule().For(Sales.WholesaleOrdering.PlaceOrderHandler.Handle);
+        Bdd.Rule().For(Wholesale.PlaceWholesaleOrder);
 
     private readonly SalesTestHost _sales = SalesTestHost.Start();
 
     [Fact]
     public Task OrderWithConfirmedPricesIsPlaced() => Bdd.Scenario()
         .Rule(OrderIsPlacedOnlyWithConfirmedPrices).Via(_sales.DriverAt(Level.Handler))
-        .Given("an order of a client", Sales.WholesaleOrdering.CreateOrderHandler.Handle, new CreateOrder(ClientId.New()), out var order)
+        .Given("an order of a client", Wholesale.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .And("ten boxes of paper in it",
-            Sales.WholesaleOrdering.AddToOrderHandler.Handle, new AddToOrder(order.OrderId, Paper.Value, 10, "Box"))
-        .And("an offer for the order", Sales.WholesaleOrdering.GetOfferHandler.Handle, new GetOffer(order.OrderId, "PLN"), out var offer)
+            Wholesale.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper.Value, 10, "Box"))
+        .And("an offer for the order", Wholesale.CalculateOffer, new GetOffer(order.OrderId, "PLN"), out var offer)
         .And("the offer confirmed by the client",
-            Sales.WholesaleOrdering.ConfirmOfferHandler.Handle, new ConfirmOffer(order.OrderId, "PLN", offer.Quotes))
+            Wholesale.ConfirmOffer, new ConfirmOffer(order.OrderId, "PLN", offer.Quotes))
         .When("the client places the order", new PlaceOrder(order.OrderId), out var orderPlaced)
         .Then("the order is placed today", orderPlaced.PlacedOn == Today);
 
     [Fact]
     public Task OrderWithoutConfirmedPricesIsNotPlaced() => Bdd.Scenario()
         .Rule(OrderIsPlacedOnlyWithConfirmedPrices).Via(_sales.DriverAt(Level.Handler))
-        .Given("an order of a client", Sales.WholesaleOrdering.CreateOrderHandler.Handle, new CreateOrder(ClientId.New()), out var order)
+        .Given("an order of a client", Wholesale.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .And("ten boxes of paper in it",
-            Sales.WholesaleOrdering.AddToOrderHandler.Handle, new AddToOrder(order.OrderId, Paper.Value, 10, "Box"))
+            Wholesale.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper.Value, 10, "Box"))
         .When("the client places the order", new PlaceOrder(order.OrderId))
         .ThenThrows<DomainError>("placing the order is refused")
         .Then("the order still waits for an offer",
-            Sales.WholesaleOrdering.GetOfferHandler.Handle, new GetOffer(order.OrderId, "PLN"), out var offer)
+            Wholesale.CalculateOffer, new GetOffer(order.OrderId, "PLN"), out var offer)
         .And("the offer is for ten boxes of paper", offer.Quotes is [{ Amount: 10, UnitCode: "Box" }]);
 
     public void Dispose() => _sales.Dispose();
