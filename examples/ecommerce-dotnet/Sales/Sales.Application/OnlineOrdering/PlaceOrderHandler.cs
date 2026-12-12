@@ -30,13 +30,7 @@ public class PlaceOrderHandler(
                 offer.Currency);
             if (!offer.Equals(currentOffer)) throw new DomainError();
             var order = factory.ImmediatelyPlacedBasedOn(offer);
-            var orderHeader = new OrderHeader
-            {
-                Id = order.Id,
-                ClientId = clientId,
-                InvoicingDetails = command.InvoicingDetails,
-                Notes = []
-            };
+            var orderHeader = new OrderHeader(order.Id, clientId, command.InvoicingDetails, notes: []);
             await repository.Save(order);
             await repository.Save(orderHeader);
             var orderPlaced = CreateEventFrom(clientId, order, clock.Now());

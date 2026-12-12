@@ -4,10 +4,14 @@ using NoesisVision.Annotations.Logical;
 namespace MyCompany.ECommerce.Sales.Orders;
 
 [Entity]
-public class OrderHeader
+public class OrderHeader(
+    OrderId id,
+    ClientId clientId,
+    InvoicingDetails? invoicingDetails,
+    IEnumerable<OrderNote> notes)
 {
-    public OrderId Id { get; init; }
-    public ClientId ClientId { get; init; }
-    public InvoicingDetails? InvoicingDetails { get; set; }
-    public required List<OrderNote> Notes { get; init; }
+    public OrderId Id { get; } = id;
+    public ClientId ClientId { get; } = clientId;
+    public InvoicingDetails? InvoicingDetails { get; set; } = invoicingDetails;
+    public List<OrderNote> Notes { get; } = notes.ToList();
 }

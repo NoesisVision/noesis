@@ -20,7 +20,7 @@ public class CreateOrderHandler(
     {
         var clientId = command.ClientId;
         var order = await _orderFactory.NewWithMaxTotalCostFor(clientId);
-        var orderHeader = new OrderHeader { Id = order.Id, ClientId = clientId, Notes = [] };
+        var orderHeader = new OrderHeader(order.Id, clientId, invoicingDetails: null, notes: []);
         await orders.Save(order);
         await orders.Save(orderHeader);
         var orderCreated = CreateEventFrom(order, clientId);
