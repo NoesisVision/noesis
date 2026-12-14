@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type {
-  DrawnElement,
-  ExplorationGraph,
-} from '../src/features/system-model/system-model-exploration';
+import type { ExplorationGraph } from '../src/features/system-model/system-model-exploration';
 import {
   layoutByRelations,
   tangleOf,
@@ -13,32 +10,7 @@ import {
   SPACING,
   type Stood,
 } from '../src/features/system-model/ui/exploration/layout-exploration';
-
-const card = (id: string, parent: string | null = null): DrawnElement => ({
-  id,
-  kind: 'building_block',
-  name: id,
-  pattern: 'aggregate',
-  container: parent,
-  parent,
-});
-
-const graphOf = (
-  elements: DrawnElement[],
-  joined: [string, string][],
-): ExplorationGraph => ({
-  elements,
-  relations: joined.map(([source, target]) => ({
-    id: `invokes:${source}->${target}`,
-    kind: 'invokes',
-    source,
-    target,
-  })),
-  badges: new Map(),
-  folded: new Set(),
-  noOutput: new Set(),
-  parentless: new Set(),
-});
+import { card, graphOf } from './drawn-graph';
 
 /** Where each stands on the canvas, through each frame round it. */
 const onCanvas = (placed: readonly PlacedElement[]) => {

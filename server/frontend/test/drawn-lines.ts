@@ -114,7 +114,7 @@ function linesOf(graph: ExplorationGraph): Line[] {
     const [one, other] = [from[at], to[at]];
     if (one === undefined || other === undefined) continue;
     const bundle = one !== source || other !== target;
-    const key = `${[one, other].toSorted().join(' ')} ${bundle}`;
+    const key = `${[one, other].toSorted((a, b) => a.localeCompare(b)).join(' ')} ${bundle}`;
     const line = lines.get(key);
     if (line !== undefined) line.weight++;
     else

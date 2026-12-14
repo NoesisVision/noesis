@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { SystemModel } from '#backend/app/system-model/system-model.ts';
 import {
-  type DrawnElement,
   type ExplorationGraph,
   explorationOf,
   graphOf as drawnOf,
@@ -11,36 +10,11 @@ import {
   layoutExploration,
   type PlacedElement,
 } from '../src/features/system-model/ui/exploration/layout-exploration';
+import { card, graphOf } from './drawn-graph';
 import { linesRead } from './drawn-lines';
 // Copies of the examples' committed scans, kept with the specs.
 import discounts from './fixtures/discounts-java.system-model.json';
 import ecommerce from './fixtures/ecommerce-dotnet.system-model.json';
-
-const card = (id: string, parent: string | null = null): DrawnElement => ({
-  id,
-  kind: 'building_block',
-  name: id,
-  pattern: 'aggregate',
-  container: parent,
-  parent,
-});
-
-const graphOf = (
-  elements: DrawnElement[],
-  joined: [string, string][],
-): ExplorationGraph => ({
-  elements,
-  relations: joined.map(([source, target]) => ({
-    id: `invokes:${source}->${target}`,
-    kind: 'invokes',
-    source,
-    target,
-  })),
-  badges: new Map(),
-  folded: new Set(),
-  noOutput: new Set(),
-  parentless: new Set(),
-});
 
 /** Everything in a scan drawn, with the relations the exploration opens with. */
 const allDrawnOf = (scanned: unknown): ExplorationGraph => {
