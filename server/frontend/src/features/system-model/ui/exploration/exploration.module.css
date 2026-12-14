@@ -408,9 +408,9 @@
 }
 
 /*
- * Each relation in its own colour (relationEdges in theme.ts), as well as
- * its word. From further off its line is that many times as wide
- * (--edge-weight, below), and its arrow with it.
+ * Each relation in its own colour and dashes (relationEdges in theme.ts),
+ * still or running, as well as its word. From further off its line is that
+ * many times as wide (--edge-weight, below), and its arrow with it.
  */
 .edge :global(.react-flow__edge-path) {
   stroke: var(--relation-color, var(--noesis-architecture-edge));
@@ -418,14 +418,21 @@
 }
 
 /*
- * Animated, each relation's dashes are its own length and run at its own
- * pace (relationEdges in theme.ts): one dash and gap along in each round,
- * so the round starts where the last ended.
+ * Its dashes, as much longer as the line is wider, so a dash keeps its
+ * shape. Named with React Flow's own class too, to win over the dashes it
+ * gives an animated edge (`.react-flow__edge.animated path`).
  */
-.edge:global(.animated) :global(.react-flow__edge-path) {
-  /* As much longer as the line is wider, so a dash keeps its shape. */
+.edge:global(.react-flow__edge) :global(.react-flow__edge-path) {
   stroke-dasharray: calc(var(--relation-dash, 5px) * var(--edge-weight, 1))
     calc(var(--relation-gap, 5px) * var(--edge-weight, 1));
+}
+
+/*
+ * Animated, each relation's dashes run at its own pace (relationEdges in
+ * theme.ts): one dash and gap along in each round, so the round starts
+ * where the last ended.
+ */
+.edge:global(.animated) :global(.react-flow__edge-path) {
   animation: relationDash var(--relation-dash-time, 0.5s) linear infinite;
 }
 

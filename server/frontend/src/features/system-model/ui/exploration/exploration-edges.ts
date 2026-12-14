@@ -61,7 +61,7 @@ export function edgeOf(
         : `${classes.edge} ${classes[highlight]}`,
     style: {
       '--relation-color': EDGE_COLOR[relation.kind],
-      // Its dashes, when the edges run (exploration.module.css).
+      // Its dashes, and their pace when the edges run (exploration.module.css).
       '--relation-dash': edgeDashOf(relation.kind).dash,
       '--relation-gap': edgeDashOf(relation.kind).gap,
       '--relation-dash-time': edgeDashOf(relation.kind).time,

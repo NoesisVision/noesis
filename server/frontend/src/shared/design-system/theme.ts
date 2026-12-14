@@ -325,8 +325,8 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
 /**
  * How each kind of relation is drawn on the exploration, all of it here: its
  * line (and arrow) and its word, in the light and in the dark, and its
- * dashes when the edges run — a dash and a gap in pixels of the line, and
- * the seconds they take to move one length along. What a block holds as
+ * dashes — a dash and a gap in pixels of the line, and the seconds they
+ * take to move one length along when the edges run. What a block holds as
  * state reads as a dependency resting: a soft blue in short dots drifting
  * slowly; what a behavior takes as input, teal, and gives back as output,
  * orange, in the same short dots, the two sides of a signature told apart

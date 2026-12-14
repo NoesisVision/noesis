@@ -268,7 +268,7 @@
         },
         {
           "name": "--noesis-diagram-edge-uses-dash",
-          "description": "The length of a uses line's dash when the edges run: 3px, from `relationEdges` in `theme.ts`."
+          "description": "The length of a uses line's dash: 3px, from `relationEdges` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-edge-uses-gap",
@@ -280,7 +280,7 @@
         },
         {
           "name": "--noesis-diagram-edge-invokes-dash",
-          "description": "The length of a invokes line's dash when the edges run: 10px, from `relationEdges` in `theme.ts`."
+          "description": "The length of a invokes line's dash: 10px, from `relationEdges` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-edge-invokes-gap",
@@ -300,7 +300,7 @@
         },
         {
           "name": "--noesis-diagram-edge-collaborator-dash",
-          "description": "The dash of a works-with line when the edges run, from `relationEdges` in `theme.ts`."
+          "description": "The dash of a works-with line, from `relationEdges` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-edge-collaborator-gap",
@@ -320,7 +320,7 @@
         },
         {
           "name": "--noesis-diagram-edge-ships-dash",
-          "description": "The dash of a ships line when the edges run, from `relationEdges` in `theme.ts`."
+          "description": "The dash of a ships line, from `relationEdges` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-edge-ships-gap",
@@ -340,7 +340,7 @@
         },
         {
           "name": "--noesis-diagram-edge-provides-dash",
-          "description": "The dash of a provides line when the edges run, from `relationEdges` in `theme.ts`."
+          "description": "The dash of a provides line, from `relationEdges` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-edge-provides-gap",
@@ -360,7 +360,7 @@
         },
         {
           "name": "--noesis-diagram-edge-places-dash",
-          "description": "The dash of a places line when the edges run, from `relationEdges` in `theme.ts`."
+          "description": "The dash of a places line, from `relationEdges` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-edge-places-gap",
@@ -380,7 +380,7 @@
         },
         {
           "name": "--noesis-diagram-edge-runs-dash",
-          "description": "The dash of a runs line when the edges run, from `relationEdges` in `theme.ts`."
+          "description": "The dash of a runs line, from `relationEdges` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-edge-runs-gap",
