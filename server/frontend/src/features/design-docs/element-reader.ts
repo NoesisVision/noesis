@@ -12,3 +12,4 @@ export { DesignDocumentContext } from './ui/element-details/design-document-cont
 export { ElementTooltip } from './ui/element-details/element-tooltip.tsx';
 export { ElementSearch, type Listing } from './ui/element-search.tsx';
 export { KindIcon } from './ui/model-tree/kind-icon.tsx';
+export { DetailSection } from './ui/element-details/body/sections/detail-section.tsx';

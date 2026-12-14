@@ -7,7 +7,7 @@ import {
 
 /*
  * Each relation drawn as an edge, as the canvas is told to draw it: its
- * line and arrow, its word, and its dashes when the edges run. How each
+ * line and arrow, its word, and its dashes, still or running. How each
  * looks — colours in both schemes, dash, gap and speed — is set in one
  * place, `relationEdges` in theme.ts, as the `--noesis-diagram-edge-<kind>`
  * tokens; this only names them. A diagram theme may set its own colours
@@ -31,7 +31,7 @@ export const EDGE_COLOR = forEachKind((kind) => themedOf(kind));
 
 export const EDGE_WORD = forEachKind((kind) => themedOf(kind, '-word'));
 
-/** Its dashes when the edges run: a dash, a gap, and the time to move them along. */
+/** Its dashes: a dash, a gap, and the time to move them along when the edges run. */
 export const edgeDashOf = (kind: DrawnRelationKind) => ({
   dash: tokenOf(kind, '-dash'),
   gap: tokenOf(kind, '-gap'),

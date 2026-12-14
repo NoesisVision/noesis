@@ -187,6 +187,18 @@
           "description": "A module frame's edge. Stone 3 / stone 5 — never blue, the selection's colour — from `cssVariablesResolver` in `theme.ts`."
         },
         {
+          "name": "--noesis-diagram-module-border-far",
+          "description": "A module frame's edge from furthest off (below a quarter size), where modules alone are read. Stone 5 / stone 3, from `cssVariablesResolver` in `theme.ts`."
+        },
+        {
+          "name": "--noesis-diagram-bundle",
+          "description": "The line drawn for all the relations between two modules (a bundle). Gray 5 / dark 2, neutral, from `cssVariablesResolver` in `theme.ts`."
+        },
+        {
+          "name": "--noesis-diagram-bundle-port",
+          "description": "The ring at each end of a bundle, where it leaves a module's frame. Gray 6 / dark 1, from `cssVariablesResolver` in `theme.ts`."
+        },
+        {
           "name": "--noesis-diagram-slot-line",
           "description": "A slot's underline and hover wash — state, input and output alike, on a card, in the details and in its popup. Gray 4 / dark 3, from `cssVariablesResolver` in `theme.ts`."
         },
@@ -256,7 +268,7 @@
         },
         {
           "name": "--noesis-diagram-edge-uses-dash",
-          "description": "The length of a uses line's dash when the edges run: 3px, from `relationEdges` in `theme.ts`."
+          "description": "The length of a uses line's dash: 3px, from `relationEdges` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-edge-uses-gap",
@@ -268,7 +280,7 @@
         },
         {
           "name": "--noesis-diagram-edge-invokes-dash",
-          "description": "The length of a invokes line's dash when the edges run: 10px, from `relationEdges` in `theme.ts`."
+          "description": "The length of a invokes line's dash: 10px, from `relationEdges` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-edge-invokes-gap",
@@ -288,7 +300,7 @@
         },
         {
           "name": "--noesis-diagram-edge-collaborator-dash",
-          "description": "The dash of a works-with line when the edges run, from `relationEdges` in `theme.ts`."
+          "description": "The dash of a works-with line, from `relationEdges` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-edge-collaborator-gap",
@@ -308,7 +320,7 @@
         },
         {
           "name": "--noesis-diagram-edge-ships-dash",
-          "description": "The dash of a ships line when the edges run, from `relationEdges` in `theme.ts`."
+          "description": "The dash of a ships line, from `relationEdges` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-edge-ships-gap",
@@ -328,7 +340,7 @@
         },
         {
           "name": "--noesis-diagram-edge-provides-dash",
-          "description": "The dash of a provides line when the edges run, from `relationEdges` in `theme.ts`."
+          "description": "The dash of a provides line, from `relationEdges` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-edge-provides-gap",
@@ -348,7 +360,7 @@
         },
         {
           "name": "--noesis-diagram-edge-places-dash",
-          "description": "The dash of a places line when the edges run, from `relationEdges` in `theme.ts`."
+          "description": "The dash of a places line, from `relationEdges` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-edge-places-gap",
@@ -368,7 +380,7 @@
         },
         {
           "name": "--noesis-diagram-edge-runs-dash",
-          "description": "The dash of a runs line when the edges run, from `relationEdges` in `theme.ts`."
+          "description": "The dash of a runs line, from `relationEdges` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-edge-runs-gap",

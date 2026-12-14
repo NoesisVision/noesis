@@ -56,6 +56,8 @@ import {
   type ElementChoice,
   elementSectionsOf,
   explorationOf,
+  type Bundle,
+  bundlesOf,
   graphInDetail,
   graphOf,
   groupOf,
@@ -77,11 +79,18 @@ import {
   steppingBackOf,
 } from '../../system-model-exploration.ts';
 import { designOf } from '../../system-model.model.ts';
+import { BundleDetails } from './bundle-details.tsx';
+import { BundleEdgeView } from './bundle-edge.tsx';
 import { CallSequenceModal } from './call-sequence-modal.tsx';
 import { CanvasTooltips } from './canvas-tooltips.tsx';
 import { CardContextMenu } from './card-context-menu.tsx';
 import { ElementNode, type ExplorationNode } from './element-node.tsx';
-import { depthsOf, edgeHeightOver, edgeOf } from './exploration-edges.ts';
+import {
+  bundleEdgeOf,
+  depthsOf,
+  edgeHeightOver,
+  edgeOf,
+} from './exploration-edges.ts';
 import { recallChoice, rememberChoice } from './exploration-memory.ts';
 import { ExplorationPicker } from './exploration-picker.tsx';
 import {
@@ -127,7 +136,7 @@ import classes from './exploration.module.css';
 
 const NODE_TYPES = { element: ElementNode };
 
-const EDGE_TYPES = { relation: FloatingEdgeView };
+const EDGE_TYPES = { relation: FloatingEdgeView, bundle: BundleEdgeView };
 
 /** How many steps the diagram keeps to go back through. */
 const STEPS = 100;
@@ -305,6 +314,8 @@ export function ExplorationView({
   // In hand, in the order taken; the last is the one the panel reads. One
   // of them dragged, the rest go with it (use-placement.ts).
   const [selection, setSelection] = useState<readonly string[]>([]);
+  // A bundle taken in hand, in place of cards: never both.
+  const [bundleInHand, setBundleInHand] = useState<string | null>(null);
   // What was just added, to be brought into view once it has landed
   // (bringIn, below). What the reader added by name — from the picker, or
   // the canvas's own menu — is gone to, always: put in the middle of the
@@ -499,13 +510,18 @@ export function ExplorationView({
     const into = wentInto.current;
     if (!adding && into?.id === id && performance.now() - into.at < INTO_MS)
       return;
+    setBundleInHand(null);
     setSelection((held) => selectionAfterClick(held, id, adding));
   }, []);
-  const letGo = useCallback(() => setSelection([]), []);
+  const letGo = useCallback(() => {
+    setSelection([]);
+    setBundleInHand(null);
+  }, []);
   // A link in the details panel: read alone and, drawn, in the middle of
   // the canvas, as on every diagram.
   const readFromPanel = useCallback(
     (id: string) => {
+      setBundleInHand(null);
       setSelection([id]);
       if (flow !== null) centreOn(flow, [id]);
     },
@@ -522,6 +538,19 @@ export function ExplorationView({
   const canvas = useRef<HTMLElement>(null);
   // Ctrl and the wheel zoom as gently as on every diagram.
   useEvenCtrlZoom(canvas);
+  // The zoom as a CSS variable on the edge layers alone — their lines,
+  // ports and pills keep their size on the screen with it
+  // (exploration.module.css) — written as the canvas moves and drawing
+  // nothing again. Not on the canvas: a variable there would style every
+  // card anew on every frame of a zoom.
+  // The layers, found again only as the edges change, not on each frame.
+  const zoomLayers = useRef<HTMLElement[]>([]);
+  const writeZoom = useCallback(() => {
+    const value = String(zoom.level.get());
+    for (const layer of zoomLayers.current)
+      layer.style.setProperty('--zoom', value);
+  }, [zoom.level]);
+  useEffect(() => zoom.level.subscribe(writeZoom), [zoom.level, writeZoom]);
   // Space opens the picker from anywhere but a field, a control of its own
   // outside the canvas, or the picker itself.
   const pickable = exploration.elements.length > 0;
@@ -561,14 +590,30 @@ export function ExplorationView({
   // (exploration-detail.ts); the cards stay placed as the whole graph is.
   const inDetail = useMemo(() => graphInDetail(graph, detail), [graph, detail]);
   const steppingBack = useMemo(() => steppingBackOf(graph), [graph]);
-  const related = useMemo(
-    () =>
-      // With nothing in hand, the same from any distance.
-      selection.length === 0
-        ? NOTHING_RELATED
-        : relatedToAll({ ...graph, relations: inDetail.relations }, selection),
-    [graph, inDetail, selection],
+  // Across a module's border, one line for each pair of modules
+  // (exploration-bundles.ts).
+  const bundled = useMemo(() => bundlesOf(graph, inDetail), [graph, inDetail]);
+  const bundleHeld = useMemo(
+    () => bundled.bundles.find(({ id }) => id === bundleInHand) ?? null,
+    [bundled, bundleInHand],
   );
+  const related = useMemo(() => {
+    // A bundle in hand: its two ends, and the cards of each relation it carries.
+    if (bundleHeld !== null)
+      return {
+        relations: new Set<string>(),
+        elements: new Set(
+          bundleHeld.relations.flatMap(({ source, target }) => [
+            source,
+            target,
+          ]),
+        ),
+      };
+    // With nothing in hand, the same from any distance.
+    return selection.length === 0
+      ? NOTHING_RELATED
+      : relatedToAll({ ...graph, relations: inDetail.relations }, selection);
+  }, [graph, inDetail, selection, bundleHeld]);
   // Read in the panel only when it is the one card in hand; several are
   // only marked on the diagram.
   const inHand = useMemo(
@@ -580,7 +625,7 @@ export function ExplorationView({
   );
   // The panel a lone card is read in, minimized: it shrinks into its corner,
   // where a button opens it again, as does another card taken in hand.
-  const { folded, fold, unfold } = useDetailsFold(inHand?.id ?? null);
+  const { folded, fold, unfold } = useDetailsFold(inHand?.id ?? bundleInHand);
   const drawn = useMemo(
     () => new Set(graph.elements.map(({ id }) => id)),
     [graph],
@@ -768,6 +813,14 @@ export function ExplorationView({
   // A behavior's block is joined to it, as what exposes it: drawn as
   // related, dashed, rather than as a frame on the way to it.
   const selectionRead = useMemo<SelectionReading>(() => {
+    if (bundleHeld !== null) {
+      const ends = new Set(bundleHeld.ends);
+      return {
+        selected: ends,
+        related: related.elements,
+        path: pathTo(new Set([...ends, ...related.elements]), elementsById),
+      };
+    }
     const holders = holdersOf(inHandSet, elementsById);
     const path = pathTo(inHandSet, elementsById);
     return {
@@ -775,7 +828,7 @@ export function ExplorationView({
       related: new Set([...related.elements, ...holders]),
       path: new Set([...path].filter((id) => !holders.has(id))),
     };
-  }, [inHandSet, related, elementsById]);
+  }, [inHandSet, related, elementsById, bundleHeld]);
   const [selectionStore] = useState(() => createStore(selectionRead));
   useLayoutEffect(
     () => selectionStore.set(selectionRead),
@@ -930,7 +983,7 @@ export function ExplorationView({
     [flow, veiled, inDetail],
   );
   // Escape lets go of the cards in hand, as on every diagram.
-  useLetGoOnEscape(selection.length > 0, letGo);
+  useLetGoOnEscape(selection.length > 0 || bundleInHand !== null, letGo);
   // Delete or Backspace takes every card in hand off the diagram, as their
   // crosses do.
   useEffect(() => {
@@ -954,29 +1007,80 @@ export function ExplorationView({
   const deepest = useMemo(() => Math.max(0, ...depthOf.values()), [depthOf]);
   const edges = useMemo(() => {
     const own = ({ id }: { id: string }) => related.relations.has(id);
+    const holding = selection.length > 0 || bundleHeld !== null;
     // The selection's relations last, so drawn over the rest: every edge
     // stands as high as the next (exploration-edges.ts).
-    const relations =
-      selection.length === 0
-        ? inDetail.relations
-        : [
-            ...inDetail.relations.filter((each) => !own(each)),
-            ...inDetail.relations.filter(own),
-          ];
-    return relations.map((relation) =>
+    const relations = !holding
+      ? bundled.relations
+      : [
+          ...bundled.relations.filter((each) => !own(each)),
+          ...bundled.relations.filter(own),
+        ];
+    const lines = relations.map((relation) =>
       edgeOf(relation, {
         orthogonal,
         animated,
-        highlight:
-          selection.length === 0
-            ? undefined
-            : own(relation)
-              ? 'highlighted'
-              : 'faded',
+        worded: detail === 'all',
+        highlight: !holding
+          ? undefined
+          : own(relation)
+            ? 'highlighted'
+            : 'faded',
         zIndex: edgeHeightOver(relation, depthOf, deepest),
       }),
     );
-  }, [inDetail, orthogonal, animated, selection, related, depthOf, deepest]);
+    // A bundle stands out in hand, or carrying a relation of a card in hand.
+    const carries = (bundle: Bundle) =>
+      bundle.id === bundleHeld?.id ||
+      bundle.relations.some(
+        ({ source, target }) => inHandSet.has(source) || inHandSet.has(target),
+      );
+    const nameOf = (id: string) => elementsById.get(id)?.name ?? id;
+    const bundles = bundled.bundles.map((bundle) =>
+      bundleEdgeOf(bundle, {
+        highlight: !holding
+          ? undefined
+          : carries(bundle)
+            ? 'highlighted'
+            : 'faded',
+        zIndex: edgeHeightOver(
+          { source: bundle.ends[0], target: bundle.ends[1] },
+          depthOf,
+          deepest,
+        ),
+        name: `${bundle.relations.length} ${
+          bundle.relations.length === 1 ? 'relation' : 'relations'
+        } between ${nameOf(bundle.ends[0])} and ${nameOf(bundle.ends[1])}`,
+        onSelect: () => {
+          setSelection([]);
+          setBundleInHand(bundle.id);
+        },
+      }),
+    );
+    return [...lines, ...bundles];
+  }, [
+    detail,
+    bundled,
+    bundleHeld,
+    inHandSet,
+    elementsById,
+    orthogonal,
+    animated,
+    selection,
+    related,
+    depthOf,
+    deepest,
+  ]);
+
+  // The edge layers come with the first edges, and the pills' with the first pill.
+  useEffect(() => {
+    zoomLayers.current = [
+      ...(canvas.current?.querySelectorAll<HTMLElement>(
+        '.react-flow__edges, .react-flow__edgelabel-renderer',
+      ) ?? []),
+    ];
+    writeZoom();
+  }, [edges, writeZoom]);
 
   /*
    * What lies round the canvas is made once for what it shows, so a card
@@ -1049,7 +1153,22 @@ export function ExplorationView({
   );
   const selectionPanel = useMemo(
     () =>
-      inHand === null ? null : (
+      bundleHeld !== null ? (
+        <DetailsDock
+          folded={folded}
+          onUnfold={unfold}
+          wide
+          subject={`the relations between ${elementsById.get(bundleHeld.ends[0])?.name} and ${elementsById.get(bundleHeld.ends[1])?.name}`}
+        >
+          <BundleDetails
+            key={bundleHeld.id}
+            bundle={bundleHeld}
+            elements={elementsById}
+            onSelectElement={readFromPanel}
+            onMinimize={fold}
+          />
+        </DetailsDock>
+      ) : inHand === null ? null : (
         <DetailsDock folded={folded} onUnfold={unfold} subject={inHand.name}>
           <InHandPanel
             key={inHand.id}
@@ -1063,7 +1182,17 @@ export function ExplorationView({
           />
         </DetailsDock>
       ),
-    [inHand, document, design, readFromPanel, folded, fold, unfold],
+    [
+      bundleHeld,
+      elementsById,
+      inHand,
+      document,
+      design,
+      readFromPanel,
+      folded,
+      fold,
+      unfold,
+    ],
   );
   const addAll = useCallback(() => {
     const all = exploration.elements.map(({ id }) => id);
@@ -1182,7 +1311,9 @@ export function ExplorationView({
           data-detail={detail === 'all' ? undefined : detail}
           // With something in hand, what has nothing to do with it steps
           // back: drawn by the page from this, so no such card is told.
-          data-in-hand={selection.length > 0 || undefined}
+          data-in-hand={
+            selection.length > 0 || bundleInHand !== null || undefined
+          }
           style={NAME_SCALES}
         >
           {toolbar}
@@ -1254,6 +1385,8 @@ export function ExplorationView({
                           zoom.readZoom(instance);
                         }}
                         onMove={zoom.onMove}
+                        onMoveStart={zoom.onMoveStart}
+                        onMoveEnd={zoom.onMoveEnd}
                         onPaneClick={() => {
                           letGo();
                           setQuick(null);

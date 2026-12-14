@@ -263,18 +263,33 @@ export function paddingOf(
 export const SPACING = 96;
 
 /** A box to be set out: a card, or a frame with all it holds. */
-interface Box {
+export interface Box {
   width: number;
   height: number;
 }
 
 /** What is round the boxes set out: a frame's padding, and its least width. */
-interface Round {
+export interface Round {
   across: number;
   down: number;
   least: number;
 }
 const NOTHING_ROUND: Round = { across: 0, down: 0, least: 0 };
+
+/** Where each box was set out, in their order, and how much room they take together. */
+export interface SetOut {
+  at: readonly { x: number; y: number }[];
+  width: number;
+  height: number;
+}
+
+/** How one container's elements are set out, given their boxes and what is round them. */
+export type SetOutOf = (
+  parent: string | null,
+  kids: readonly DrawnElement[],
+  boxes: readonly Box[],
+  round: Round,
+) => SetOut;
 
 /**
  * The boxes set out no wider than `limit`, in their order, in rows: each
@@ -482,13 +497,15 @@ export function childrenOf(
  * container's elements: set out in a square, the container sized around
  * them. Its own elements are placed from the corner of what they cover.
  * Given where the elements `stood`, each container keeps its rows as they
- * were where it can.
+ * were where it can. Given `setOutOf`, each container's elements are set
+ * out by it instead.
  */
 export function placedIn(
   graph: ExplorationGraph,
   kidsOf: KidsOf,
   within: string | null = null,
   stood?: Stood,
+  setOutOf?: SetOutOf,
 ): Placement {
   /** What a container holds, placed inside its padding, each before what it holds itself. */
   const setOut = (
@@ -504,25 +521,27 @@ export function placedIn(
       parent === within && frame !== undefined
         ? paddingOf(frame, graph)
         : corner;
-    const rows = setOutInSquare(
-      sized,
-      round,
-      stood === undefined
-        ? undefined
-        : (at) =>
-            kids.reduce(
-              (moved, { id }, each) =>
-                staysAt(
-                  stood,
-                  id,
-                  from.left + at[each]!.x,
-                  from.top + at[each]!.y,
-                )
-                  ? moved
-                  : moved + 1,
-              0,
-            ),
-    );
+    const rows =
+      setOutOf?.(parent, kids, sized, round) ??
+      setOutInSquare(
+        sized,
+        round,
+        stood === undefined
+          ? undefined
+          : (at) =>
+              kids.reduce(
+                (moved, { id }, each) =>
+                  staysAt(
+                    stood,
+                    id,
+                    from.left + at[each]!.x,
+                    from.top + at[each]!.y,
+                  )
+                    ? moved
+                    : moved + 1,
+                0,
+              ),
+      );
     return {
       width: rows.width,
       height: rows.height,

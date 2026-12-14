@@ -1,0 +1,44 @@
+/*
+ * Relations drawn between two columns of cards (relation-wires.tsx), in the
+ * look of their kind (relationEdges in theme.ts).
+ */
+.wires,
+.sample {
+  flex: none;
+  overflow: visible;
+}
+
+.wire,
+.port,
+.head {
+  fill: none;
+  stroke: var(--relation-color);
+  stroke-width: 1.5px;
+  transition: opacity 150ms ease;
+
+  &[data-faded] {
+    opacity: var(--noesis-diagram-edge-dimmed);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.wire {
+  stroke-dasharray: var(--relation-dash) var(--relation-gap);
+}
+
+/* The ring a line leaves its card from, in the panel's own ground. */
+.port {
+  fill: var(--mantine-color-body);
+}
+
+.head {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  &[data-closed] {
+    fill: var(--relation-color);
+  }
+}

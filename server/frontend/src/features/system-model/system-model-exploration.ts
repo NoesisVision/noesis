@@ -31,3 +31,4 @@ export * from './exploration-graph.ts';
 export * from './exploration-detail.ts';
 export * from './exploration-reach.ts';
 export * from './exploration-slots.ts';
+export * from './exploration-bundles.ts';

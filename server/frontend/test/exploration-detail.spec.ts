@@ -1,28 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import {
   detailAt,
-  type DrawnElement,
-  type DrawnRelation,
-  type ExplorationGraph,
   graphInDetail,
   steppingBackOf,
 } from '../src/features/system-model/system-model-exploration';
-
-const element = (
-  kind: DrawnElement['kind'],
-  id: string,
-  parent: string | null = null,
-) => ({ id, kind, name: id, pattern: null, container: parent, parent });
-const relation = (
-  kind: DrawnRelation['kind'],
-  source: string,
-  target: string,
-): DrawnRelation => ({
-  id: `${kind}:${source}->${target}`,
-  kind,
-  source,
-  target,
-});
+import { drawingOf, element, relation } from './drawn-graph';
 
 /*
  * A shop of two modules, sales holding a module of its own:
@@ -31,8 +13,8 @@ const relation = (
  *         └ Catalog                       Clerk (an actor, in no module)
  *                                         Loose ─ run (a block in no module)
  */
-const graph: ExplorationGraph = {
-  elements: [
+const graph = drawingOf(
+  [
     element('module', 'sales'),
     element('module', 'orders', 'sales'),
     element('building_block', 'Order', 'orders'),
@@ -46,7 +28,7 @@ const graph: ExplorationGraph = {
     element('behavior', 'run', 'Loose'),
     element('behavior', 'alone'),
   ],
-  relations: [
+  [
     relation('invokes', 'place', 'pay'),
     relation('invokes', 'place', 'run'),
     relation('collaborator', 'Order', 'Payments'),
@@ -55,11 +37,7 @@ const graph: ExplorationGraph = {
     relation('extends', 'Catalog', 'Payments'),
     relation('performs', 'Clerk', 'alone'),
   ],
-  badges: new Map(),
-  folded: new Set(),
-  noOutput: new Set(),
-  parentless: new Set(),
-};
+);
 const lines = (detail: Parameters<typeof graphInDetail>[1]) =>
   graphInDetail(graph, detail).relations.map(({ id }) => id);
 

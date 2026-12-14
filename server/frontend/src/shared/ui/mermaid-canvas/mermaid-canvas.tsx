@@ -581,6 +581,8 @@ export function MermaidCanvas({
                 zoom.readZoom(instance);
               }}
               onMove={zoom.onMove}
+              onMoveStart={zoom.onMoveStart}
+              onMoveEnd={zoom.onMoveEnd}
             >
               <Background {...DOT_GRID} />
               <Panel position="top-right" className={classes.corner}>

@@ -19,12 +19,15 @@ export function DetailsDock({
   folded,
   onUnfold,
   subject,
+  wide = false,
   children,
 }: {
   folded: boolean;
   onUnfold: () => void;
   /** The name of what is read in it, for the button that opens it again. */
   subject: string;
+  /** Wider, for what reads in rows across: a bundle's relations, card to card. */
+  wide?: boolean;
   children: ReactNode;
 }) {
   const unfold = `Show the details of ${subject}`;
@@ -33,6 +36,7 @@ export function DetailsDock({
       position="top-right"
       className={`nowheel nopan ${classes.dock}`}
       data-folded={folded || undefined}
+      data-wide={wide || undefined}
     >
       <section aria-label="Selection" className={classes.panel} inert={folded}>
         {children}
