@@ -65,6 +65,7 @@ test('ships exactly the expected plugin files', async () => {
     'skills/implement-java-spring/references/testing.md',
     'skills/setup-java-scanner/SKILL.md',
     'skills/setup-dotnet-scanner/SKILL.md',
+    'skills/write-dotnet-specs/SKILL.md',
     'hooks/hooks.json',
     'hooks/check-scanner-settings.ts',
     'contracts/system-model.schema.json',

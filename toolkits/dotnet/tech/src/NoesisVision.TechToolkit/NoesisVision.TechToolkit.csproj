@@ -1,9 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The tech toolkit: implementation patterns a Noesis skill writes code with, such as the use
-       case of an application service. Referenced by path until the first release. -->
+       case of an application service, its registration and its endpoint. Referenced by path until
+       the first release. -->
   <PropertyGroup>
     <RootNamespace>NoesisVision.TechToolkit</RootNamespace>
   </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
 
 </Project>

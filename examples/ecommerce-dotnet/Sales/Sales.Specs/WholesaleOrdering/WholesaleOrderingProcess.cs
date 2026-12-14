@@ -31,31 +31,31 @@ public abstract class WholesaleOrderingProcess(Level level) : IDisposable
     public Task ClientPlacesAnOrderAfterConfirmingTheOffer() => Bdd.Scenario()
         .ManualProcess(WholesaleOrdering).Via(Driver)
         .Given("the sales representative created an order for a client",
-            SalesRepresentative, Wholesale.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
+            SalesRepresentative, WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .And("added ten boxes of paper to it",
-            SalesRepresentative, Wholesale.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper.Value, 10, "Box"))
+            SalesRepresentative, WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper.Value, 10, "Box"))
         .When("the client asks for an offer",
-            Client, Wholesale.CalculateOffer, new GetOffer(order.OrderId, "PLN"), out var offer)
+            Client, WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, "PLN"), out var offer)
         .Then("the offer is 1000 PLN for ten boxes of paper",
             offer.Quotes is [{ Amount: 10, UnitCode: "Box", Price: 1000, CurrencyCode: "PLN" }])
         .When("the client confirms the offer",
-            Client, Wholesale.ConfirmOffer, new ConfirmOffer(order.OrderId, "PLN", offer.Quotes), out var confirmed)
+            Client, WholesaleOrderingServiceBehaviors.ConfirmOffer, new ConfirmOffer(order.OrderId, "PLN", offer.Quotes), out var confirmed)
         .Then("the confirmed prices are the offered ones", confirmed.Quotes.SequenceEqual(offer.Quotes))
         .When("the client places the order",
-            Client, Wholesale.PlaceWholesaleOrder, new PlaceOrder(order.OrderId), out var orderPlaced)
+            Client, WholesaleOrderingServiceBehaviors.PlaceWholesaleOrder, new PlaceOrder(order.OrderId), out var orderPlaced)
         .Then("the order is placed today", orderPlaced.OrderId == order.OrderId && orderPlaced.PlacedOn == Today);
 
     [Fact]
     public Task OrderCanNotBePlacedBeforeTheOfferIsConfirmed() => Bdd.Scenario()
         .ManualProcess(WholesaleOrdering).Via(Driver)
         .Given("the sales representative created an order for a client",
-            SalesRepresentative, Wholesale.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
+            SalesRepresentative, WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .And("added ten boxes of paper to it",
-            SalesRepresentative, Wholesale.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper.Value, 10, "Box"))
-        .When("the client places the order", Client, Wholesale.PlaceWholesaleOrder, new PlaceOrder(order.OrderId))
+            SalesRepresentative, WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper.Value, 10, "Box"))
+        .When("the client places the order", Client, WholesaleOrderingServiceBehaviors.PlaceWholesaleOrder, new PlaceOrder(order.OrderId))
         .ThenThrows<DomainError>("placing the order is refused")
         .Then("the client can still ask for an offer",
-            Client, Wholesale.CalculateOffer, new GetOffer(order.OrderId, "PLN"), out var offer)
+            Client, WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, "PLN"), out var offer)
         .And("the offer is for ten boxes of paper", offer.Quotes is [{ Amount: 10, UnitCode: "Box" }]);
 
     public void Dispose() => _sales.Dispose();

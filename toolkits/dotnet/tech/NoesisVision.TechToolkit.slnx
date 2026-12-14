@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/NoesisVision.TechToolkit/NoesisVision.TechToolkit.csproj" />
   </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/NoesisVision.TechToolkit.Tests/NoesisVision.TechToolkit.Tests.csproj" />
+  </Folder>
 </Solution>

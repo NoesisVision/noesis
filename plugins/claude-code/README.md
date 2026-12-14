@@ -117,7 +117,9 @@ nothing.
   scan refuses its code model schema; `setup-dotnet-scanner` installs the `noesis-parse-csharp`
   tool, adds the `NoesisVision.Annotations` package to the domain projects
   and writes `{ "language": "csharp" }` there. Both prove the setup with
-  `scan_system_model`. A skill
+  `scan_system_model`. `write-dotnet-specs` writes BDD specs with the Noesis
+  BDD toolkit and declares the behaviors they name, one class for each
+  building block in the namespace that mirrors the block's. A skill
   names the contract it needs by a path under `contracts/`. Where the tool
   takes a file, the
   skill writes its working file to the session's scratch directory and hands

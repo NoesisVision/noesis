@@ -22,7 +22,7 @@ namespace MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
 public sealed class OrderPlacing : IDisposable
 {
     private static readonly Rule<PlaceOrder, OrderPlaced> OrderIsPlacedOnlyWithConfirmedPrices =
-        Bdd.Rule(RuleKind.Validation).For(Wholesale.PlaceWholesaleOrder);
+        Bdd.Rule(RuleKind.Validation).For(WholesaleOrderingServiceBehaviors.PlaceWholesaleOrder);
 
     private readonly SalesTestHost _sales = SalesTestHost.Start();
 
@@ -30,25 +30,25 @@ public sealed class OrderPlacing : IDisposable
     public Task OrderWithConfirmedPricesIsPlaced() => Bdd.Scenario()
         .Rule(OrderIsPlacedOnlyWithConfirmedPrices)
         .Via(_sales.DriverAt(Level.Handler))
-        .Given("an order of a client", Wholesale.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
+        .Given("an order of a client", WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .And("ten boxes of paper in it",
-            Wholesale.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper.Value, 10, "Box"))
-        .And("an offer for the order", Wholesale.CalculateOffer, new GetOffer(order.OrderId, "PLN"), out var offer)
+            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper.Value, 10, "Box"))
+        .And("an offer for the order", WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, "PLN"), out var offer)
         .And("the offer confirmed by the client",
-            Wholesale.ConfirmOffer, new ConfirmOffer(order.OrderId, "PLN", offer.Quotes))
+            WholesaleOrderingServiceBehaviors.ConfirmOffer, new ConfirmOffer(order.OrderId, "PLN", offer.Quotes))
         .When("the client places the order", new PlaceOrder(order.OrderId), out var orderPlaced)
         .Then("the order is placed today", orderPlaced.PlacedOn == Today);
 
     [Fact]
     public Task OrderWithoutConfirmedPricesIsNotPlaced() => Bdd.Scenario()
         .Rule(OrderIsPlacedOnlyWithConfirmedPrices).Via(_sales.DriverAt(Level.Handler))
-        .Given("an order of a client", Wholesale.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
+        .Given("an order of a client", WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .And("ten boxes of paper in it",
-            Wholesale.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper.Value, 10, "Box"))
+            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper.Value, 10, "Box"))
         .When("the client places the order", new PlaceOrder(order.OrderId))
         .ThenThrows<DomainError>("placing the order is refused")
         .And("the order still waits for an offer",
-            Wholesale.CalculateOffer, new GetOffer(order.OrderId, "PLN"), out var offer)
+            WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, "PLN"), out var offer)
         .And("the offer is for ten boxes of paper", offer.Quotes is [{ Amount: 10, UnitCode: "Box" }])
         .When("the client places the order again", new PlaceOrder(order.OrderId))
         .ThenThrows<DomainError>("placing the order is refused again");

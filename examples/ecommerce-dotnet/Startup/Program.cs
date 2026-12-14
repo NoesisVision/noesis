@@ -1,4 +1,3 @@
-using MyCompany.ECommerce.Monolith.Startup;
 using MyCompany.ECommerce.Sales;
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.ExchangeRates;
@@ -52,8 +51,8 @@ builder.Services.AddBehaviorsOf(typeof(OnlineOrderingService));
 var app = builder.Build();
 
 // A behavior is injected into its endpoint, so a request creates only the dependencies of that behavior.
-// A refusal of the domain is 422 Unprocessable Entity.
-var wholesaleOrders = app.MapGroup("/wholesale/orders").AddEndpointFilter(RefusalAsUnprocessableEntity);
+// A refusal of the domain is 422 Unprocessable Entity, with problem details.
+var wholesaleOrders = app.MapGroup("/wholesale/orders").AddEndpointFilter(UseCaseEndpoints.Refusing<DomainError>);
 wholesaleOrders.MapPost<CreateOrder, OrderCreated>("");
 wholesaleOrders.MapPost<AddToOrder, AddedToOrder>("/items");
 wholesaleOrders.MapGet("/{orderId:guid}/offer",
@@ -62,21 +61,8 @@ wholesaleOrders.MapGet("/{orderId:guid}/offer",
 wholesaleOrders.MapPost<ConfirmOffer, OfferConfirmed>("/offer-confirmations");
 wholesaleOrders.MapPost<PlaceOrder, OrderPlaced>("/placements");
 
-var onlineOrdering = app.MapGroup("/online").AddEndpointFilter(RefusalAsUnprocessableEntity);
+var onlineOrdering = app.MapGroup("/online").AddEndpointFilter(UseCaseEndpoints.Refusing<DomainError>);
 onlineOrdering.MapPost<PriceCart, CartPriced>("/cart-pricings");
 onlineOrdering.MapPost<OnlinePlaceOrder, OnlineOrderPlaced>("/orders");
 
 app.Run();
-
-static async ValueTask<object?> RefusalAsUnprocessableEntity(
-    EndpointFilterInvocationContext context, EndpointFilterDelegate next)
-{
-    try
-    {
-        return await next(context);
-    }
-    catch (DomainError)
-    {
-        return Results.UnprocessableEntity();
-    }
-}

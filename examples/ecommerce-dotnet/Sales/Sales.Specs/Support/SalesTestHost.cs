@@ -7,6 +7,8 @@ using MyCompany.ECommerce.Sales.Integrations.RiskManagement;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Pricing.Discounts;
 using MyCompany.ECommerce.Sales.Pricing.PriceLists;
+using MyCompany.ECommerce.Sales.Specs.OnlineOrdering;
+using MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
 using MyCompany.ECommerce.Sales.Time;
 using NoesisVision.BddToolkit;
 
@@ -45,14 +47,14 @@ public sealed class SalesTestHost : IDisposable
         _app.UseKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, 0));
         _app.StartServer();
         return new ApiDriver(_app.CreateClient())
-            .Map(Wholesale.CreateWholesaleOrder, command => Post("/wholesale/orders", command))
-            .Map(Wholesale.AddProductToWholesaleOrder, command => Post("/wholesale/orders/items", command))
-            .Map(Wholesale.CalculateOffer, query => new HttpRequestMessage(HttpMethod.Get,
+            .Map(WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, command => Post("/wholesale/orders", command))
+            .Map(WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, command => Post("/wholesale/orders/items", command))
+            .Map(WholesaleOrderingServiceBehaviors.CalculateOffer, query => new HttpRequestMessage(HttpMethod.Get,
                 $"/wholesale/orders/{query.OrderId}/offer?currencyCode={query.CurrencyCode}"))
-            .Map(Wholesale.ConfirmOffer, command => Post("/wholesale/orders/offer-confirmations", command))
-            .Map(Wholesale.PlaceWholesaleOrder, command => Post("/wholesale/orders/placements", command))
-            .Map(Online.PriceCart, command => Post("/online/cart-pricings", command))
-            .Map(Online.PlaceOnlineOrder, command => Post("/online/orders", command));
+            .Map(WholesaleOrderingServiceBehaviors.ConfirmOffer, command => Post("/wholesale/orders/offer-confirmations", command))
+            .Map(WholesaleOrderingServiceBehaviors.PlaceWholesaleOrder, command => Post("/wholesale/orders/placements", command))
+            .Map(OnlineOrderingServiceBehaviors.PriceCart, command => Post("/online/cart-pricings", command))
+            .Map(OnlineOrderingServiceBehaviors.PlaceOnlineOrder, command => Post("/online/orders", command));
     }
 
     private static HttpRequestMessage Post<TBody>(string path, TBody body) =>

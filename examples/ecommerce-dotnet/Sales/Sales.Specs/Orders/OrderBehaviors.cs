@@ -3,7 +3,7 @@ using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Orders.PriceChanges;
 using MyCompany.ECommerce.Sales.Pricing;
 
-namespace MyCompany.ECommerce.Sales.Specs;
+namespace MyCompany.ECommerce.Sales.Specs.Orders;
 
 /// <summary>
 /// The behaviors of the <see cref="Order"/> aggregate that specs name. A behavior of a building

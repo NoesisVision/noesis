@@ -13,15 +13,15 @@ target design, and the work in order.
 | Part | Where | State |
 | --- | --- | --- |
 | BDD toolkit core: `Behavior`, `Rule`, `ManualProcess`, `Actor`, scenarios, `Driver` | `toolkits/dotnet/bdd/src/NoesisVision.BddToolkit/` | The API of phase 2; its tests in `toolkits/dotnet/bdd/test/` |
-| Tech toolkit: `UseCase<TInput, TOutput>` | `toolkits/dotnet/tech/src/NoesisVision.TechToolkit/` | One type (D20) |
-| Behaviors that specs name, declared by hand | `Behaviors/` | Three classes: `Wholesale`, `Online`, `OrderBehaviors`; renamed and moved in phase 5 (D13) |
-| Application services whose behaviors are static methods that return a `UseCase<TInput, TOutput>` | `Sales.Application/**/<Module>Service.cs` | Two; the scanner does not read the shape yet (section 3.6) |
+| Tech toolkit: `UseCase<TInput, TOutput>`, `AddBehaviorsOf`, `MapPost<TInput, TOutput>`, `Refusing<TRefusal>` | `toolkits/dotnet/tech/` | Phase 5; its tests in `toolkits/dotnet/tech/test/` |
+| Behaviors that specs name, declared by hand | `WholesaleOrdering/`, `OnlineOrdering/`, `Orders/` | One class for each block, in the namespace that mirrors the block's (D13, phase 5) |
+| Application services whose behaviors are static methods that return a `UseCase<TInput, TOutput>` | `Sales.Application/**/<Module>Service.cs` | Two; the scan takes a behavior's inputs and output from its use case since phase 4 (section 3.6, R9.15) |
 | Rules of an aggregate and of a behavior of an application service | `Orders/PriceConfirmation.cs`, `WholesaleOrdering/OrderPlacing.cs` | 6 tests pass |
 | Two manual processes at handler level and at API level | `WholesaleOrdering/WholesaleOrderingProcess.cs`, `OnlineOrdering/OnlineOrderingProcess.cs` | 8 tests pass |
 | Actors that every manual process shares | `Actors.cs` | Two |
 | Test host on `WebApplicationFactory`, drivers, fakes | `Support/` | Specific to this example |
-| Rules, scenarios, actors, manual processes in the system model, the design document and the application | `server/` | Built; a scan fills none of them |
-| Reading specs in a scan | nowhere | Not started |
+| Rules, scenarios, actors, manual processes in the system model, the design document and the application | `server/` | Built; a scan fills them from the specs since phase 4 |
+| Reading specs in a scan | `code-parsers/dotnet` (code model schema 2), `server/backend` (R12) | Phases 3 and 4 |
 
 Run the specs with `dotnet run` in this directory.
 
@@ -400,18 +400,17 @@ public delegate Task<TOutput> UseCase<in TInput, TOutput>(TInput input);
 so the BDD toolkit and the scanner can know it by name.
 
 The DI container registers the delegate of each behavior on its own, and an
-endpoint asks for the delegate only. Both are in this example today
-(`Startup/BehaviorRegistration.cs`, `Startup/UseCaseEndpoints.cs`) and move
-to the tech toolkit in phase 5. So a request, or a step of a spec at
+endpoint asks for the delegate only. Both are in the tech toolkit since
+phase 5 (`AddBehaviorsOf`, `MapPost<TInput, TOutput>`). So a request, or a step of a spec at
 handler level, creates only the dependencies of the behavior it runs. Only
 endpoints and specs run these behaviors; no behavior calls them. A spec
 declares such a behavior with `Bdd.Behavior(method)`, and its subject is the
 delegate.
 
-The scanner does not know this shape yet. The builder takes the method as a
-behavior with the right name, because `[Behavior]` is on the method, but reads
-the dependencies as its inputs and the delegate as its output. What it must
-give instead:
+Before phase 4 the scanner did not know this shape: the builder took the
+method as a behavior with the right name, because `[Behavior]` is on the
+method, but read the dependencies as its inputs and the delegate as its
+output. What it gives since (R9.15):
 
 | In the code | In the system model |
 | --- | --- |
@@ -858,6 +857,20 @@ Tests, in `toolkits/dotnet/bdd/test/`:
 Done when the specs of this example run with the toolkits as projects of
 their own, the tests above pass, and the skill describes the declarations.
 
+- As built:
+  - The declarations are `WholesaleOrdering/WholesaleOrderingServiceBehaviors.cs`,
+    `OnlineOrdering/OnlineOrderingServiceBehaviors.cs` and
+    `Orders/OrderBehaviors.cs`; `Behaviors/` is gone.
+  - The skill is `plugins/claude-code/skills/write-dotnet-specs`; it is new,
+    since no skill wrote .NET specs before.
+  - The tech toolkit has `AddBehaviorsOf` (a second behavior of one input
+    type throws `InvalidOperationException`), `MapPost<TInput, TOutput>`,
+    and `UseCaseEndpoints.Refusing<TRefusal>`, an endpoint filter that
+    answers a refusal with 422 and problem details whose `code` is the
+    refusal's type name. Its tests and README are in `toolkits/dotnet/tech/`.
+  - The test of `ApiDriver` and of `ContainerDriver` comes with phase 7,
+    which moves both drivers into the toolkit.
+
 ### Phase 6: analyzers
 
 The parser reads the specs statically, so their shape is enforced at compile
@@ -890,7 +903,13 @@ has.
 - `ContainerDriver` and `ApiDriver`, moved from `Support/` into
   `NoesisVision.BddToolkit` (D20). They need
   `Microsoft.Extensions.DependencyInjection.Abstractions` and the HTTP client
-  of the platform, not ASP.NET Core.
+  of the platform, not ASP.NET Core. Their tests, deferred from phase 5:
+  `ApiDriver` runs a behavior through a declaration other than the one it
+  was mapped with, and `ContainerDriver` finds the subject by
+  `Behavior.Subject`.
+- `DomainError` of this example has no message, so its problem details have
+  no `detail` and one `code` for every refusal. Give the refusals that a
+  spec tells apart a type or a message of their own.
 - Errors at API level: one status code maps to one exception type today.
   Read problem details by default, and let the driver declare the mapping
   from an error code to an exception.
@@ -1050,10 +1069,10 @@ changes to the example:
   `Fulfillment/OrderPlacedHandler`, an event handler whose behaviors throw
   `NotImplementedException`, is unchanged.
 - `Startup/Program.cs` registers the behaviors of both services with
-  `AddBehaviorsOf` (`Startup/BehaviorRegistration.cs`), and their domain
-  services. It maps five `/wholesale/orders` endpoints and two `/online`
-  endpoints; a POST endpoint is `MapPost<TInput, TOutput>(pattern)`
-  (`Startup/UseCaseEndpoints.cs`), and a refusal of the domain is 422. The
+  `AddBehaviorsOf` of the tech toolkit, and their domain services. It maps
+  five `/wholesale/orders` endpoints and two `/online` endpoints; a POST
+  endpoint is `MapPost<TInput, TOutput>(pattern)`, and a refusal of the
+  domain is 422 with problem details (`UseCaseEndpoints.Refusing<DomainError>`). The
   endpoints sit in `Program.cs`; they may belong in the adapters project as
   in-adapters.
 - `Startup/Startup.csproj` grants `InternalsVisibleTo` to `Sales.Specs`.
@@ -1062,8 +1081,8 @@ changes to the example:
   quotes. Found by the process scenario.
 - The module classes of `Sales.Application`, empty static classes that the
   generated behaviors hung on, are deleted with the generator. The behaviors
-  specs name are declared in `Sales.Specs/Behaviors/` until phase 5 moves
-  them (D13).
+  specs name are declared in `Sales.Specs`, one class for each block in the
+  namespace that mirrors the block's (D13).
 - `AllowPriceChangesIfTotalPriceIsLower`, the policy for VIP clients, throws
   `InvalidOperationException` instead of refusing: `Aggregate` without a seed
   over no quotes. On the first confirmation `Order` passes no old quotes, and
