@@ -1,4 +1,4 @@
-using BddToolkit;
+using NoesisVision.BddToolkit;
 
 namespace MyCompany.ECommerce.Sales.Specs;
 

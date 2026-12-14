@@ -1,28 +1,16 @@
 using System.Net;
-using System.Net.Http.Json;
-using BddToolkit;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.ExchangeRates;
 using MyCompany.ECommerce.Sales.Integrations.RiskManagement;
 using MyCompany.ECommerce.Sales.Orders;
-using MyCompany.ECommerce.Sales.WholesaleOrdering;
 using MyCompany.ECommerce.Sales.Pricing.Discounts;
 using MyCompany.ECommerce.Sales.Pricing.PriceLists;
 using MyCompany.ECommerce.Sales.Time;
-using MyCompany.ECommerce.TechnicalStuff.Domain;
+using NoesisVision.BddToolkit;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
-
-/// <summary>The level a scenario runs at.</summary>
-public enum Level
-{
-    Handler,
-    Api
-}
 
 /// <summary>
 /// The real application: the Program of the Startup project, its DI container and its
@@ -71,54 +59,4 @@ public sealed class SalesTestHost : IDisposable
         new(HttpMethod.Post, path) { Content = JsonContent.Create(body) };
 
     public void Dispose() => _app.Dispose();
-}
-
-internal static class FakeRegistration
-{
-    public static IServiceCollection Fake<TService, TFake>(this IServiceCollection services)
-        where TService : class where TFake : class, TService =>
-        services.RemoveAll<TService>().AddSingleton<TService, TFake>();
-}
-
-/// <summary>
-/// The handler level: the building block comes from the DI container of the application. For a
-/// behavior of an application service the building block is its UseCase delegate, so a
-/// step creates only the dependencies of the behavior it runs.
-/// </summary>
-public sealed class ContainerDriver(IServiceProvider services) : Driver
-{
-    public async Task<TOutput> Execute<TInput, TOutput>(
-        Behavior<TInput, TOutput> behavior, TInput input)
-    {
-        await using var scope = services.CreateAsyncScope();
-        var subject = scope.ServiceProvider.GetRequiredService(behavior.Subject);
-        return await behavior.InvokeOn(subject, input);
-    }
-}
-
-/// <summary>
-/// The API level: a behavior becomes an HTTP request, its output is the JSON of the response,
-/// and a refusal (422) becomes the domain error again.
-/// </summary>
-public sealed class ApiDriver(HttpClient http) : Driver
-{
-    private readonly Dictionary<object, Delegate> _requests = [];
-
-    public ApiDriver Map<TInput, TOutput>(
-        Behavior<TInput, TOutput> behavior, Func<TInput, HttpRequestMessage> request)
-    {
-        _requests.Add(behavior, request);
-        return this;
-    }
-
-    public async Task<TOutput> Execute<TInput, TOutput>(
-        Behavior<TInput, TOutput> behavior, TInput input)
-    {
-        if (!_requests.TryGetValue(behavior, out var request))
-            throw new InvalidOperationException($"\"{behavior.Name}\" has no API endpoint in this driver.");
-        using var response = await http.SendAsync(((Func<TInput, HttpRequestMessage>)request)(input));
-        if (response.StatusCode == HttpStatusCode.UnprocessableEntity) throw new DomainError();
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<TOutput>())!;
-    }
 }

@@ -6,7 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Sales.Domain\Sales.Domain.csproj" />
-    <ProjectReference Include="..\..\..\..\toolkits\dotnet\patterns\src\NoesisVision.Patterns\NoesisVision.Patterns.csproj" />
+    <ProjectReference Include="..\..\..\..\toolkits\dotnet\tech\src\NoesisVision.TechToolkit\NoesisVision.TechToolkit.csproj" />
   </ItemGroup>
 
 </Project>

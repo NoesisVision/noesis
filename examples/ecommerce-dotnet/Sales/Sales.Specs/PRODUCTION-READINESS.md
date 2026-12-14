@@ -12,12 +12,12 @@ target design, and the work in order.
 
 | Part | Where | State |
 | --- | --- | --- |
-| BDD toolkit core: `Behavior`, `Rule`, `ManualProcess`, `Actor`, scenarios, `Driver` | `toolkits/dotnet/bdd/src/NoesisVision.BddToolkit/` | Prototype, a project of its own, no tests of its own |
-| Patterns toolkit: `UseCase<TInput, TOutput>` | `toolkits/dotnet/patterns/src/NoesisVision.Patterns/` | One type; becomes the tech toolkit in phase 2 (D20) |
+| BDD toolkit core: `Behavior`, `Rule`, `ManualProcess`, `Actor`, scenarios, `Driver` | `toolkits/dotnet/bdd/src/NoesisVision.BddToolkit/` | The API of phase 2; its tests in `toolkits/dotnet/bdd/test/` |
+| Tech toolkit: `UseCase<TInput, TOutput>` | `toolkits/dotnet/tech/src/NoesisVision.TechToolkit/` | One type (D20) |
 | Behaviors that specs name, declared by hand | `Behaviors/` | Three classes: `Wholesale`, `Online`, `OrderBehaviors`; renamed and moved in phase 5 (D13) |
 | Application services whose behaviors are static methods that return a `UseCase<TInput, TOutput>` | `Sales.Application/**/<Module>Service.cs` | Two; the scanner does not read the shape yet (section 3.6) |
-| Rules of an aggregate and of a behavior of an application service | `Variants/V9_Rules.cs` | 6 tests pass |
-| Two manual processes at handler level and at API level | `Variants/V10_Process.cs`, `Variants/V10_OnlineProcess.cs` | 8 tests pass |
+| Rules of an aggregate and of a behavior of an application service | `Orders/PriceConfirmation.cs`, `WholesaleOrdering/OrderPlacing.cs` | 6 tests pass |
+| Two manual processes at handler level and at API level | `WholesaleOrdering/WholesaleOrderingProcess.cs`, `OnlineOrdering/OnlineOrderingProcess.cs` | 8 tests pass |
 | Actors that every manual process shares | `Actors.cs` | Two |
 | Test host on `WebApplicationFactory`, drivers, fakes | `Support/` | Specific to this example |
 | Rules, scenarios, actors, manual processes in the system model, the design document and the application | `server/` | Built; a scan fills none of them |
@@ -32,7 +32,8 @@ Facts checked against the code, which the work below builds on:
   is generated, so nothing has to be built before a scan.
 - **The parser also reads the two toolkits as source.** `Sales.Specs` and
   `Sales.Application` reference them by path, so `NoesisVision.BddToolkit`
-  and `NoesisVision.Patterns` are artifacts of the scan, with 211 and 7 nodes.
+  and `NoesisVision.TechToolkit` are artifacts of the scan, with 211 and 7
+  nodes before phase 2.
   Neither has an annotated type. Phase 4 checks that they add nothing to the
   system model. After phase 8 they are package references and leave the scan.
 - **A behavior of a building block already resolves to its method.** In the
@@ -62,11 +63,12 @@ Facts checked against the code, which the work below builds on:
 - **The scanner merges overloads into one behavior**, named by the method
   (`builders/behavior.ts`); the overload with the most parameters gives its
   signature. D21 keeps overloads apart, which phase 4 changes.
-- **The toolkit does not enforce the order of steps.** `Given` after `Then`
-  runs, and `And(name, bool)` after a `Given` is silently a `Then`.
-- **A step waits with `Task.Run(...).GetAwaiter().GetResult()`.** Ambient
-  values flow into the step, but a value the step sets (an `AsyncLocal`, such
-  as an ambient identity) does not flow back to the next step.
+- **The toolkit enforces the order of steps** by the types of the chain
+  (phase 2): `Given` after `When` does not compile.
+- **A step runs on the calling thread** when there is no synchronization
+  context, and through `Task.Run` only when there is one. xunit v3 runs a test
+  without one (measured in phase 2), so a value a step sets (an `AsyncLocal`,
+  such as an ambient identity) flows on to the next step.
 - **The test host builds one application for each test, and can serve one
   level only.** `SalesTestHost` creates a `WebApplicationFactory` in a field
   initializer of the test class, and xunit makes a new instance of the class
@@ -235,9 +237,9 @@ continues the stage it stands in. A second `when` in a round is always an
 `And`, and only a manual process has it. A scenario is a test only when it
 ends in a `then`.
 
-There are three families of scenario and three stages in each. A stage is a
-small struct over the running scenario; a method returns the stage that
-follows.
+There are three families of scenario, and in each a start and four stages. A
+stage is a small struct over the running scenario; a method returns the stage
+that follows.
 
 | Family | Started by | Steps it offers |
 | --- | --- | --- |
@@ -247,23 +249,31 @@ follows.
 
 | Stage | Methods | Next stage |
 | --- | --- | --- |
-| Given (also the start) | `Given`, `And` | Given |
-| | `When` | When |
-| When | `And` (manual process only: one more action) | When |
+| Start | `Given` | Given |
+| | `When` | When, or When with output |
+| Given | `Given`, `And` | Given |
+| | `When` | When, or When with output |
+| When | `And` (manual process only: one more action) | When, or When with output |
 | | `Then`, `ThenThrows<T>` | Then |
+| When with output | `And` (manual process only) | When, or When with output |
+| | `Then` | Then |
 | Then | `Then`, `And` | Then |
-| | `When` | When |
+| | `When` | When, or When with output |
 | | conversion to `Task` | the test ends |
 
 - `When` in a rule scenario runs the behavior of the rule and no other. It
   may run more than once, in more than one round.
 - `ThenThrows<T>` exists on the When stage only: it is about the `When`
-  before it.
+  before it. A `When` (or a process `And` in a When stage) with `out` leads to
+  the When stage with output, which has no `ThenThrows`.
 - A `When` without `out` keeps an error for `ThenThrows`. A `When` with `out`
   throws at once: whoever asks for the output expects success. A `Then` after
   a kept error fails and names the `When`.
 - A domain that refuses with a result type, not an exception, needs nothing
   extra: `When(..., out var result)` and `Then("is refused", result.IsRefused)`.
+- The arguments of a step (an input, a condition) are evaluated before the
+  step is recorded, as for any call. An exception there escapes without the
+  list of steps.
 
 ### 3.3 Names
 
@@ -275,7 +285,9 @@ its test method. The name is the identifier as a sentence:
   but the first is lower-cased; a run of capitals stays as it is (`VIPClient`
   gives "VIP client"); an underscore is a space.
 - A spec can give the name itself, as a string literal: `Bdd.Actor("B2B
-  client")`.
+  client")`. It is the parameter `name`; the identifier comes through a
+  `[CallerMemberName]` parameter of its own (`field`, or `method` for a
+  scenario), so a given name is never turned into a sentence.
 - The toolkit (the `Name` shown in test output) and the parser use one
   implementation: one source file, linked into both projects, with one table
   of test cases.
@@ -346,10 +358,12 @@ names or the number of overloads. The toolkit marks its own API:
 - `[Step(StepKind.Given | When | Then | Same)]` on every step method,
   generated overloads included. `Same` is `And`.
 
-Within a marked call the parser finds the parts by type: the first `string`
-is the text, an `Actor` is the actor, a `Behavior<,>` is the behavior. The
-`When` of a rule scenario has no behavior argument; its behavior is the
-rule's.
+Within a marked call the parser finds the parts by parameter: the argument
+of `text` is the text, the argument of the parameter typed `Actor` is the
+actor, and the argument of the parameter typed `Behavior<,>` is the behavior
+(it may be a `Behavior<,,>`). In a declaration the argument of `name` is a
+given name. The `When` of a rule scenario has no behavior argument; its
+behavior is the rule's.
 
 The parser resolves a behavior to a method: the expression names a field of
 type `Behavior<,>`, and the field's initializer is a call of `Bdd.Behavior`.
@@ -571,8 +585,9 @@ API changes, all breaking, so all before any release:
   `Rule<TInput, TOutput>`, `Driver.Execute<TInput, TOutput>`),
   `Bdd.Behavior(Delegate)` for a use case, and a behavior equal by its method
   (D21, phase 5).
-- `Bdd.Rule(RuleKind kind, [CallerMemberName] string name = "")` (D2).
-  `Rule<,>` carries its `Kind`.
+- `Bdd.Rule(RuleKind kind, string? name = null, [CallerMemberName] string
+  field = "")` (D2). `Rule<,>` carries its `Kind`. `Bdd.ManualProcess`,
+  `Bdd.Actor` and `Bdd.Scenario` take a given name the same way (D14).
 - The stage types of section 3.2 (D3, D8, D9). They replace `ScenarioBase`,
   `RuleScenario` and `ProcessScenario`.
 - Names as sentences (D14, section 3.3), in `Name` of every element.
@@ -994,8 +1009,8 @@ changes to the example:
   application services, `WholesaleOrderingService` and
   `OnlineOrderingService` (section 3.6). `CommandHandler` and `QueryHandler`
   of `TechnicalStuff` are gone. `UseCase<TInput, TOutput>` is new, in the
-  patterns toolkit (`toolkits/dotnet/patterns/`, the tech toolkit after
-  phase 2), which `Sales.Application` references by path.
+  tech toolkit (`toolkits/dotnet/tech/`), which `Sales.Application`
+  references by path.
   `Fulfillment/OrderPlacedHandler`, an event handler whose behaviors throw
   `NotImplementedException`, is unchanged.
 - `Startup/Program.cs` registers the behaviors of both services with
@@ -1022,8 +1037,11 @@ changes to the example:
 - `examples/README.md` still describes five projects and no tests.
 - `Actors.cs` holds the actors of every manual process, so the client of
   wholesale ordering and of online ordering is one actor.
-- File names `V9_Rules.cs`, `V10_Process.cs` and `V10_OnlineProcess.cs` are
-  left from the syntax study; rename them after what they specify, in phase 2.
+- The files `V9_Rules.cs`, `V10_Process.cs` and `V10_OnlineProcess.cs`, left
+  from the syntax study, are renamed after what they specify in phase 2:
+  `Orders/PriceConfirmation.cs`, `WholesaleOrdering/OrderPlacing.cs`,
+  `WholesaleOrdering/WholesaleOrderingProcess.cs` and
+  `OnlineOrdering/OnlineOrderingProcess.cs`.
 - `Level.Handler`, and "handler level" in this guide, name the level whose
   subject is the delegate of a behavior from the DI container; there are no
   handlers any more. Rename it, for example to `Level.ApplicationService`,

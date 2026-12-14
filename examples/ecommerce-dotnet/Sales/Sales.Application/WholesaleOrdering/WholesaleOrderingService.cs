@@ -7,7 +7,7 @@ using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.SalesChannels;
 using MyCompany.ECommerce.Sales.Time;
 using MyCompany.ECommerce.TechnicalStuff;
-using NoesisVision.Patterns;
+using NoesisVision.TechToolkit;
 using MyCompany.ECommerce.TechnicalStuff.Domain;
 using NoesisVision.Annotations.Logical;
 

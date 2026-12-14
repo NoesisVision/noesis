@@ -1,4 +1,4 @@
-using BddToolkit;
+using NoesisVision.BddToolkit;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Orders.PriceChanges;
 using MyCompany.ECommerce.Sales.Pricing;

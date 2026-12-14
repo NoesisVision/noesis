@@ -13,7 +13,7 @@ using MyCompany.ECommerce.Sales.Pricing.Discounts;
 using MyCompany.ECommerce.Sales.Pricing.PriceLists;
 using MyCompany.ECommerce.Sales.Time;
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
-using NoesisVision.Patterns;
+using NoesisVision.TechToolkit;
 using MyCompany.ECommerce.TechnicalStuff.Domain;
 using OnlineOrderPlaced = MyCompany.ECommerce.Sales.OnlineOrdering.OrderPlaced;
 using OnlinePlaceOrder = MyCompany.ECommerce.Sales.OnlineOrdering.PlaceOrder;

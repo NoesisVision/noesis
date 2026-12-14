@@ -1,14 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The BDD toolkit: specs that are tests and business requirements at once. A behavior of an
-       application service is a use case of the patterns toolkit. Referenced by path until the
-       first release. -->
+       application service is a use case of the tech toolkit. Referenced by path until the first
+       release. -->
   <PropertyGroup>
-    <RootNamespace>BddToolkit</RootNamespace>
+    <RootNamespace>NoesisVision.BddToolkit</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\patterns\src\NoesisVision.Patterns\NoesisVision.Patterns.csproj" />
+    <ProjectReference Include="..\..\..\tech\src\NoesisVision.TechToolkit\NoesisVision.TechToolkit.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\Sentence.cs" Link="Shared\Sentence.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="NoesisVision.BddToolkit.Tests" />
   </ItemGroup>
 
 </Project>

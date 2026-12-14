@@ -1,4 +1,4 @@
-using NoesisVision.Patterns;
+using NoesisVision.TechToolkit;
 
 namespace MyCompany.ECommerce.Monolith.Startup;
 

@@ -14,6 +14,7 @@ jobs:
     outputs:
       java: ${{ steps.filter.outputs.java }}
       dotnet: ${{ steps.filter.outputs.dotnet }}
+      toolkits: ${{ steps.filter.outputs.toolkits }}
       ts: ${{ steps.filter.outputs.ts }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -27,6 +28,13 @@ jobs:
               - '.github/workflows/ci.yml'
             dotnet:
               - 'code-parsers/dotnet/**'
+              # The parser's fixture will reference the toolkits.
+              - 'toolkits/dotnet/**'
+              - '.github/workflows/ci.yml'
+            toolkits:
+              - 'toolkits/dotnet/**'
+              # Its specs are the toolkits' first users.
+              - 'examples/ecommerce-dotnet/**'
               - '.github/workflows/ci.yml'
             ts:
               - 'server/**'
@@ -182,3 +190,35 @@ jobs:
       - name: Build and test
         run: dotnet test
         working-directory: code-parsers/dotnet
+
+  dotnet-toolkits:
+    name: .NET toolkits build
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.toolkits == 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The toolkits target net10.0; their tests and the generator roll forward to the runtime
+      # of this SDK. The example targets net11.0.
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Generated grammar is up to date
+        run: |
+          dotnet run bdd/tools/GenerateGrammar.cs
+          git status --porcelain -- bdd/src/NoesisVision.BddToolkit/Generated
+          test -z "$(git status --porcelain -- bdd/src/NoesisVision.BddToolkit/Generated)"
+        working-directory: toolkits/dotnet
+
+      - name: Build the tech toolkit
+        run: dotnet build tech/NoesisVision.TechToolkit.slnx
+        working-directory: toolkits/dotnet
+
+      - name: Build and test the BDD toolkit
+        run: dotnet test bdd/NoesisVision.BddToolkit.slnx
+        working-directory: toolkits/dotnet
+
+      - name: Run the specs of the example
+        run: dotnet run --project examples/ecommerce-dotnet/Sales/Sales.Specs

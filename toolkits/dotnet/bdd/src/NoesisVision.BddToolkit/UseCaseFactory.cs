@@ -1,17 +1,6 @@
 using System.Reflection;
 
-namespace BddToolkit;
-
-public static partial class Bdd
-{
-    /// <summary>
-    /// A behavior of an application service: the static method of the service that returns its
-    /// use case, as a method group. Assign it to a field typed by the use case's input and
-    /// output: <c>Behavior&lt;PlaceOrder, OrderPlaced&gt; PlaceWholesaleOrder =
-    /// Bdd.Behavior(WholesaleOrderingService.PlaceWholesaleOrder)</c>.
-    /// </summary>
-    public static UseCaseFactory Behavior(Delegate factory) => new(factory.Method);
-}
+namespace NoesisVision.BddToolkit;
 
 /// <summary>
 /// The static method that returns the use case of a behavior, before it is checked. It becomes a
@@ -53,6 +42,3 @@ public readonly struct UseCaseFactory
         ? $"{type.Name[..type.Name.IndexOf('`')]}<{string.Join(", ", type.GenericTypeArguments.Select(Display))}>"
         : type.Name;
 }
-
-/// <summary>A behavior declared with <see cref="Bdd.Behavior(Delegate)"/> that is not a use case of an application service.</summary>
-public sealed class BehaviorNotAUseCase(string message) : Exception(message);

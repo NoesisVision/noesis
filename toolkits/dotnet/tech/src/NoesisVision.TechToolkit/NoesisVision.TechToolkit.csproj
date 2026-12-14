@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The tech toolkit: implementation patterns a Noesis skill writes code with, such as the use
+       case of an application service. Referenced by path until the first release. -->
+  <PropertyGroup>
+    <RootNamespace>NoesisVision.TechToolkit</RootNamespace>
+  </PropertyGroup>
+
+</Project>

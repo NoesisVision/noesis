@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <!-- Implementation patterns a Noesis skill writes code with, such as the use case of an
-       application service. Referenced by path until the first release. -->
-  <PropertyGroup>
-    <RootNamespace>NoesisVision.Patterns</RootNamespace>
-  </PropertyGroup>
-
-</Project>
