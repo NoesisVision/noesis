@@ -117,3 +117,43 @@ export function bundlesOf(
   }));
   return { relations, bundles };
 }
+
+/**
+ * The two sides of relations drawn from left to right: each source once and
+ * each target once, however many relations it has, ordered so that what is
+ * joined stands level and few lines cross. Each side in turn is sorted by
+ * the middle of the places of what it is joined to on the other.
+ */
+export function sidesOf(relations: readonly DrawnRelation[]): {
+  sources: string[];
+  targets: string[];
+} {
+  const sorted = (
+    side: readonly string[],
+    other: readonly string[],
+    joinedTo: ReadonlyMap<string, readonly string[]>,
+  ) => {
+    const placeOf = new Map(other.map((id, place) => [id, place]));
+    const middleOf = (id: string) => {
+      const joined = joinedTo.get(id) ?? [];
+      const places = joined.map((each) => placeOf.get(each) ?? 0);
+      return places.reduce((sum, place) => sum + place, 0) / places.length;
+    };
+    const middles = new Map(side.map((id) => [id, middleOf(id)]));
+    return side.toSorted((a, b) => middles.get(a)! - middles.get(b)!);
+  };
+  const targetsOf = new Map<string, string[]>();
+  const sourcesOf = new Map<string, string[]>();
+  for (const { source, target } of relations) {
+    targetsOf.set(source, [...(targetsOf.get(source) ?? []), target]);
+    sourcesOf.set(target, [...(sourcesOf.get(target) ?? []), source]);
+  }
+  let sources = [...targetsOf.keys()];
+  let targets = [...sourcesOf.keys()];
+  // A few rounds settle it, at the sizes a panel holds.
+  for (let round = 0; round < 6; round += 1) {
+    targets = sorted(targets, sources, sourcesOf);
+    sources = sorted(sources, targets, targetsOf);
+  }
+  return { sources, targets };
+}

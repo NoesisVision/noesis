@@ -5,6 +5,7 @@ import {
   type DrawnRelation,
   type ExplorationGraph,
   graphInDetail,
+  sidesOf,
 } from '../src/features/system-model/system-model-exploration';
 
 const element = (
@@ -110,5 +111,27 @@ describe('relations across a module border, gathered into bundles', () => {
       expect(
         bundled(detail).relations.filter(({ id }) => id.startsWith('invokes')),
       ).toEqual([]);
+  });
+});
+
+describe('sidesOf', () => {
+  it('draws each end once, however many relations it has', () => {
+    expect(
+      sidesOf([
+        relation('invokes', 'a', 'x'),
+        relation('invokes', 'a', 'y'),
+        relation('invokes', 'b', 'y'),
+      ]),
+    ).toEqual({ sources: ['a', 'b'], targets: ['x', 'y'] });
+  });
+
+  it('stands what is joined level, so its lines do not cross', () => {
+    const { sources, targets } = sidesOf([
+      relation('invokes', 'a', 'x'),
+      relation('invokes', 'b', 'y'),
+      relation('invokes', 'c', 'x'),
+    ]);
+    expect(targets).toEqual(['x', 'y']);
+    expect(sources).toEqual(['a', 'c', 'b']);
   });
 });

@@ -1,6 +1,9 @@
-import { IconArrowsDiagonalMinimize2 } from '@tabler/icons-react';
-import { MarkerType } from '@xyflow/react';
-import { type CSSProperties, Fragment, useId } from 'react';
+import {
+  IconArrowRight,
+  IconArrowsDiagonalMinimize2,
+  IconArrowsHorizontal,
+} from '@tabler/icons-react';
+import { type CSSProperties, useState } from 'react';
 import {
   DetailSection,
   KindIcon,
@@ -11,27 +14,29 @@ import { Stack } from '#/shared/design-system/stack.tsx';
 import { Text } from '#/shared/design-system/text.tsx';
 import { Title } from '#/shared/design-system/title.tsx';
 import { UnstyledButton } from '#/shared/design-system/unstyled-button.tsx';
+import { VisuallyHidden } from '#/shared/design-system/visually-hidden.tsx';
 import {
   type Bundle,
   type DrawnRelation,
+  type DrawnRelationKind,
   type ExploredElement,
   RELATION_WORD,
+  sidesOf,
 } from '../../system-model-exploration.ts';
-import {
-  EDGE_ARROW,
-  EDGE_COLOR,
-  EDGE_WORD,
-  edgeDashOf,
-} from './relation-colors.ts';
+import { EDGE_WORD } from './relation-colors.ts';
+import { RelationSample, RelationWires } from './relation-wires.tsx';
 import classes from './bundle-details.module.css';
 
 /*
- * A bundle read in the details dock: the two ends it joins, and each
- * relation it carries, one way and then the other, drawn as the canvas
- * would draw it — a card, an arrow in the relation's colour and dash with
- * its word over it, the card it reaches. A card clicked is taken in hand
- * and brought into view.
+ * A bundle read in the details dock: the two ends it joins, and the
+ * relations it carries, a section for each kind — under its word, the cards
+ * they leave on the left and those they reach on the right, each drawn once,
+ * joined by curves in the relation's colour and dash. A card pointed at
+ * keeps its own relations clear and the rest steps back; clicked, it is
+ * taken in hand and brought into view.
  */
+
+type Elements = ReadonlyMap<string, ExploredElement>;
 
 export function BundleDetails({
   bundle,
@@ -40,7 +45,7 @@ export function BundleDetails({
   onMinimize,
 }: {
   bundle: Bundle;
-  elements: ReadonlyMap<string, ExploredElement>;
+  elements: Elements;
   onSelectElement: (id: string) => void;
   onMinimize: () => void;
 }) {
@@ -60,25 +65,51 @@ export function BundleDetails({
     }))
     .filter(({ relations }) => relations.length > 0)
     .toSorted((a, b) => b.relations.length - a.relations.length);
+  const oneWay = ways.length === 1;
+  const { from, to } = ways[0] ?? { from: one, to: other };
+  const Joined = oneWay ? IconArrowRight : IconArrowsHorizontal;
+  const kindsOf = (relations: readonly DrawnRelation[], order: 3 | 4) =>
+    bundle.counts
+      .map(({ kind }) => ({
+        kind,
+        carried: relations.filter((each) => each.kind === kind),
+      }))
+      .filter(({ carried }) => carried.length > 0)
+      .map(({ kind, carried }) => (
+        <RelationsOfKind
+          key={kind}
+          kind={kind}
+          relations={carried}
+          order={order}
+          elements={elements}
+          onSelect={onSelectElement}
+        />
+      ));
   return (
-    <Stack gap="md" p="md">
-      <Group component="header" align="flex-start" gap="xs" wrap="nowrap">
-        <Stack gap={2} flex={1} miw={0}>
-          <Text
-            component="span"
-            fz={11}
-            fw={600}
-            lts="0.06em"
-            tt="uppercase"
-            c="var(--noesis-secondary-text)"
-          >
-            Relations between modules
-          </Text>
-          <Title order={2} size="h4">
-            {nameOf(one)} ↔ {nameOf(other)}
+    <>
+      <Group
+        component="header"
+        align="flex-start"
+        gap="sm"
+        wrap="nowrap"
+        className={classes.header}
+      >
+        <Stack gap={10} flex={1} miw={0}>
+          <Title order={2} size={15} className={classes.ends}>
+            <End id={from} elements={elements} />
+            <Joined
+              size={18}
+              stroke={1.7}
+              aria-hidden
+              className={classes.joined}
+            />
+            <VisuallyHidden>{oneWay ? ' to ' : ' and '}</VisuallyHidden>
+            <End id={to} elements={elements} />
           </Title>
           <Text component="span" fz="xs" c="var(--noesis-secondary-text)">
             {total} {total === 1 ? 'relation' : 'relations'}
+            {bundle.ends.every((id) => elements.get(id)?.kind === 'module') &&
+              ' between modules'}
           </Text>
         </Stack>
         <ActionIcon
@@ -91,166 +122,139 @@ export function BundleDetails({
           <IconArrowsDiagonalMinimize2 size={18} stroke={1.6} aria-hidden />
         </ActionIcon>
       </Group>
-      <Stack gap="xl">
-        {ways.map(({ from, to, relations }) => (
-          <DetailSection
-            key={from}
-            order={3}
-            title={`${nameOf(from)} → ${nameOf(to)}`}
-            count={relations.length}
-          >
-            <ul className={classes.rows}>
-              {groupsOf(relations).map((group) => (
-                <GroupRows
-                  key={group.relations[0]!.id}
-                  group={group}
-                  elements={elements}
-                  onSelect={onSelectElement}
-                />
-              ))}
-            </ul>
-          </DetailSection>
-        ))}
+      <Stack gap={26} px="lg" pt="lg" pb="xl">
+        {oneWay
+          ? kindsOf(bundle.relations, 3)
+          : ways.map((way) => (
+              <DetailSection
+                key={way.from}
+                order={3}
+                title={`${nameOf(way.from)} → ${nameOf(way.to)}`}
+                count={way.relations.length}
+              >
+                <Stack gap={26}>{kindsOf(way.relations, 4)}</Stack>
+              </DetailSection>
+            ))}
       </Stack>
+    </>
+  );
+}
+
+/** One end of the bundle, as a small frame: a module in stone, a block in grey. */
+function End({ id, elements }: { id: string; elements: Elements }) {
+  const element = elements.get(id);
+  const name = element?.name ?? id;
+  return (
+    <span className={classes.end} data-kind={element?.kind} title={name}>
+      {element !== undefined && (
+        <span className={classes.icon} aria-hidden>
+          <KindIcon kind={element.kind} pattern={element.pattern} size={16} />
+        </span>
+      )}
+      <span className={classes.cut}>{name}</span>
+    </span>
+  );
+}
+
+/** A card's height, in pixels: of one line, and with a behavior's block under its name. */
+const ROW = { plain: 36, held: 44 };
+const ROW_GAP = 8;
+
+/** The relations of one kind, one way: its word and count, then what it joins. */
+function RelationsOfKind({
+  kind,
+  relations,
+  order,
+  elements,
+  onSelect,
+}: {
+  kind: DrawnRelationKind;
+  relations: readonly DrawnRelation[];
+  order: 3 | 4;
+  elements: Elements;
+  onSelect: (id: string) => void;
+}) {
+  const [pointed, setPointed] = useState<string | null>(null);
+  const { sources, targets } = sidesOf(relations);
+  const ids = [...sources, ...targets];
+  const row = ids.some((id) => blockOf(id, elements) !== undefined)
+    ? ROW.held
+    : ROW.plain;
+  const heightOf = (count: number) => count * (row + ROW_GAP) - ROW_GAP;
+  const height = heightOf(Math.max(sources.length, targets.length));
+  // Where each card's middle is: a side with fewer stands in the middle,
+  // as the stylesheet sets its column.
+  const middlesOf = (side: readonly string[]) =>
+    new Map(
+      side.map((id, place) => [
+        id,
+        (height - heightOf(side.length)) / 2 +
+          place * (row + ROW_GAP) +
+          row / 2,
+      ]),
+    );
+  const isClear = ({ source, target }: DrawnRelation) =>
+    pointed === null || source === pointed || target === pointed;
+  const clear = new Set(
+    relations.filter(isClear).flatMap(({ source, target }) => [source, target]),
+  );
+  const cardsOf = (side: readonly string[]) => (
+    <ul className={classes.side}>
+      {side.map((id) => (
+        <li key={id}>
+          <EndCard
+            id={id}
+            elements={elements}
+            reaches={relations
+              .filter(({ source }) => source === id)
+              .map(({ target }) => elements.get(target)?.name ?? target)}
+            word={RELATION_WORD[kind]}
+            faded={!clear.has(id)}
+            onSelect={onSelect}
+            onPoint={setPointed}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <Stack component="section" gap={14}>
+      <Title
+        order={order}
+        size={13}
+        className={classes.kind}
+        style={{ '--relation-word': EDGE_WORD[kind] } as CSSProperties}
+      >
+        <RelationSample kind={kind} />
+        {RELATION_WORD[kind]}
+        <span className={classes.count}>{relations.length}</span>
+      </Title>
+      <div
+        className={classes.joins}
+        style={
+          {
+            '--row': `${row}px`,
+            '--row-gap': `${ROW_GAP}px`,
+          } as CSSProperties
+        }
+      >
+        {cardsOf(sources)}
+        <RelationWires
+          kind={kind}
+          relations={relations}
+          sources={middlesOf(sources)}
+          targets={middlesOf(targets)}
+          height={height}
+          isClear={isClear}
+        />
+        {cardsOf(targets)}
+      </div>
     </Stack>
   );
 }
 
-/** Relations from one card, or to one, read together: the card drawn once. */
-interface RowGroup {
-  by: 'source' | 'target' | null;
-  relations: DrawnRelation[];
-}
-
-/**
- * The relations in groups: those from the same card together, then, of the
- * rest, those to the same card; each group where its first relation was.
- */
-function groupsOf(relations: readonly DrawnRelation[]): RowGroup[] {
-  const gather = (list: readonly DrawnRelation[], end: 'source' | 'target') => {
-    const by = new Map<string, DrawnRelation[]>();
-    for (const relation of list)
-      by.set(relation[end], [...(by.get(relation[end]) ?? []), relation]);
-    return [...by.values()];
-  };
-  const fromOne = gather(relations, 'source');
-  const alone = fromOne.filter((each) => each.length === 1).flat();
-  const toOne = gather(alone, 'target');
-  const groups: RowGroup[] = [
-    ...fromOne
-      .filter((each) => each.length > 1)
-      .map((each) => ({ by: 'source' as const, relations: each })),
-    ...toOne.map((each) => ({
-      by: each.length > 1 ? ('target' as const) : null,
-      relations: each,
-    })),
-  ];
-  const at = (group: RowGroup) => relations.indexOf(group.relations[0]!);
-  return groups.toSorted((a, b) => at(a) - at(b));
-}
-
-/**
- * A group's rows: the card they share drawn once, across all of them, and a
- * straight bar beside it that every row's arrow leaves from or runs into —
- * drawn a piece in each row, so it meets each line exactly. Into a shared
- * card the rows' lines end at the bar, and one arrowhead goes on from it.
- */
-function GroupRows({
-  group: { by, relations },
-  elements,
-  onSelect,
-}: {
-  group: RowGroup;
-  elements: ReadonlyMap<string, ExploredElement>;
-  onSelect: (id: string) => void;
-}) {
-  const span = { gridRow: `1 / span ${relations.length}` };
-  const shared = (id: string, column: number) => (
-    <div className={classes.shared} style={{ ...span, gridColumn: column }}>
-      <EndCard id={id} elements={elements} onSelect={onSelect} />
-    </div>
-  );
-  return (
-    <li
-      className={classes.group}
-      data-by={by ?? undefined}
-      style={{ gridTemplateRows: `repeat(${relations.length}, auto)` }}
-    >
-      {by === 'source' && shared(relations[0]!.source, 1)}
-      {by === 'target' && shared(relations[0]!.target, 3)}
-      {by === 'target' && (
-        <span
-          className={classes.into}
-          style={
-            {
-              ...span,
-              gridColumn: 2,
-              // The one head in the rows' colour, when they are all of a kind.
-              ...(relations.every((r) => r.kind === relations[0]!.kind) && {
-                '--relation-color': EDGE_COLOR[relations[0]!.kind],
-              }),
-            } as CSSProperties
-          }
-          aria-hidden
-        />
-      )}
-      {relations.map((relation, row) => (
-        <Fragment key={relation.id}>
-          {by !== 'source' && (
-            <div style={{ gridColumn: 1, gridRow: row + 1 }}>
-              <EndCard
-                id={relation.source}
-                elements={elements}
-                onSelect={onSelect}
-              />
-            </div>
-          )}
-          <div
-            className={classes.lane}
-            data-bar={by === null ? undefined : by}
-            data-at={barAt(row, relations.length)}
-            style={
-              {
-                gridColumn: 2,
-                gridRow: row + 1,
-                // Its piece of the bar in its own relation's colour.
-                '--relation-color': EDGE_COLOR[relation.kind],
-              } as CSSProperties
-            }
-          >
-            <Arrow relation={relation} head={by !== 'target'} />
-          </div>
-          {by !== 'target' && (
-            <div style={{ gridColumn: 3, gridRow: row + 1 }}>
-              <EndCard
-                id={relation.target}
-                elements={elements}
-                onSelect={onSelect}
-              />
-            </div>
-          )}
-        </Fragment>
-      ))}
-    </li>
-  );
-}
-
-/** Which piece of the bar a row draws: from its line down, through, or up to it. */
-const barAt = (row: number, rows: number) =>
-  rows === 1
-    ? undefined
-    : row === 0
-      ? 'first'
-      : row === rows - 1
-        ? 'last'
-        : 'middle';
-
 /** Whether the element stands in this one, or is it. */
-function isWithin(
-  id: string,
-  around: string,
-  elements: ReadonlyMap<string, ExploredElement>,
-) {
+function isWithin(id: string, around: string, elements: Elements) {
   for (let at = elements.get(id); at !== undefined;) {
     if (at.id === around) return true;
     at = at.container === null ? undefined : elements.get(at.container);
@@ -258,100 +262,62 @@ function isWithin(
   return false;
 }
 
+/** The name of the block a behavior belongs to; nothing for any other element. */
+function blockOf(id: string, elements: Elements) {
+  const element = elements.get(id);
+  return element?.kind === 'behavior' && element.container !== null
+    ? elements.get(element.container)?.name
+    : undefined;
+}
+
 /** One end of a relation, as a small card: its kind's icon, its name, and a behavior's block. */
 function EndCard({
   id,
   elements,
+  reaches,
+  word,
+  faded,
   onSelect,
+  onPoint,
 }: {
   id: string;
-  elements: ReadonlyMap<string, ExploredElement>;
+  elements: Elements;
+  /** What its relations here reach, read out in place of the curves. */
+  reaches: readonly string[];
+  word: string;
+  faded: boolean;
   onSelect: (id: string) => void;
+  onPoint: (id: string | null) => void;
 }) {
   const element = elements.get(id);
-  if (element === undefined) return <span />;
-  const block =
-    element.kind === 'behavior' && element.container !== null
-      ? elements.get(element.container)?.name
-      : undefined;
+  if (element === undefined) return null;
+  const block = blockOf(id, elements);
   return (
     <UnstyledButton
       className={classes.card}
       data-kind={element.kind}
-      onClick={() => onSelect(id)}
+      data-faded={faded || undefined}
       title={block === undefined ? element.name : `${element.name} in ${block}`}
+      onClick={() => onSelect(id)}
+      onPointerEnter={() => onPoint(id)}
+      onPointerLeave={() => onPoint(null)}
+      onFocus={() => onPoint(id)}
+      onBlur={() => onPoint(null)}
     >
       <span className={classes.icon} aria-hidden>
-        <KindIcon kind={element.kind} pattern={element.pattern} size={14} />
+        <KindIcon kind={element.kind} pattern={element.pattern} size={15} />
       </span>
       <span className={classes.names}>
-        <span className={classes.name}>{element.name}</span>
+        <span className={classes.cut}>{element.name}</span>
         {block !== undefined && (
-          <span className={classes.block}>in {block}</span>
+          <span className={`${classes.cut} ${classes.block}`}>in {block}</span>
         )}
       </span>
+      {reaches.length > 0 && (
+        <VisuallyHidden>
+          , {word} {reaches.join(', ')}
+        </VisuallyHidden>
+      )}
     </UnstyledButton>
-  );
-}
-
-/**
- * The relation as the canvas draws it: its line in its colour and dash,
- * React Flow's own arrowhead at its end (the same marker, open or solid,
- * EDGE_ARROW), and its word on a small pill above it.
- */
-function Arrow({
-  relation,
-  head,
-}: {
-  relation: DrawnRelation;
-  /** Without one where the line runs into a bar, which goes on to the card. */
-  head: boolean;
-}) {
-  const { dash, gap } = edgeDashOf(relation.kind);
-  // A plain id, for url(#…): React's own holds colons.
-  const marker = `arrow${useId().replaceAll(/\W/g, '')}`;
-  const closed = EDGE_ARROW[relation.kind] === MarkerType.ArrowClosed;
-  return (
-    <span
-      className={classes.arrow}
-      style={
-        {
-          '--relation-color': EDGE_COLOR[relation.kind],
-          '--relation-word': EDGE_WORD[relation.kind],
-          '--relation-dash': dash,
-          '--relation-gap': gap,
-        } as CSSProperties
-      }
-    >
-      <span className={classes.word}>{RELATION_WORD[relation.kind]}</span>
-      <svg aria-hidden>
-        <defs>
-          {/* React Flow's marker, as its edges draw it (MarkerSymbols). */}
-          <marker
-            id={marker}
-            viewBox="-10 -10 20 20"
-            markerWidth={16}
-            markerHeight={16}
-            markerUnits="userSpaceOnUse"
-            orient="auto-start-reverse"
-            refX={0}
-            refY={0}
-          >
-            <polyline
-              className={classes.head}
-              data-closed={closed || undefined}
-              points={closed ? '-5,-4 0,0 -5,4 -5,-4' : '-5,-4 0,0 -5,4'}
-            />
-          </marker>
-        </defs>
-        <line
-          x1="0"
-          y1="50%"
-          x2="100%"
-          y2="50%"
-          markerEnd={head ? `url(#${marker})` : undefined}
-        />
-      </svg>
-    </span>
   );
 }

@@ -35,6 +35,13 @@ picked from the "Lines between modules · four variants" board.
 - Bundles join the sibling frames just inside the deepest shared module: two
   submodules, or a submodule and a block standing directly in that module.
 
+**Panel look (2026-12-14): variant A, "Grouped by relation".** It was picked
+from the "Relations between modules panel" canvas
+(https://claude.ai/artifact/JGdbtrK2ZFtPGNg117f13Q) and replaces the rows and
+brackets of `BundleDetails` described below. Each kind is a section under its
+word, with every card drawn once and curves between the two sides
+(`relation-wires.tsx`, ordered by `sidesOf`). A card pointed at dims the rest.
+
 **Performance.** `--zoom` is written only on React Flow's edge layers. On the
 whole canvas it restyled every card on each frame of a zoom. Measured on
 ecommerce-dotnet in headless Chrome: 29.5ms mean and 66.7ms p95 per frame,
