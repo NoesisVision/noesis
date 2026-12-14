@@ -14,7 +14,6 @@ using MyCompany.ECommerce.Sales.Pricing.Discounts;
 using MyCompany.ECommerce.Sales.Pricing.PriceLists;
 using MyCompany.ECommerce.Sales.Time;
 using MyCompany.ECommerce.TechnicalStuff.Domain;
-using Wholesale = MyCompany.ECommerce.Sales.WholesaleOrdering.WholesaleOrderingModule;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
@@ -63,7 +62,9 @@ public sealed class SalesTestHost : IDisposable
             .Map(Wholesale.CalculateOffer, query => new HttpRequestMessage(HttpMethod.Get,
                 $"/wholesale/orders/{query.OrderId}/offer?currencyCode={query.CurrencyCode}"))
             .Map(Wholesale.ConfirmOffer, command => Post("/wholesale/orders/offer-confirmations", command))
-            .Map(Wholesale.PlaceWholesaleOrder, command => Post("/wholesale/orders/placements", command));
+            .Map(Wholesale.PlaceWholesaleOrder, command => Post("/wholesale/orders/placements", command))
+            .Map(Online.PriceCart, command => Post("/online/cart-pricings", command))
+            .Map(Online.PlaceOnlineOrder, command => Post("/online/orders", command));
     }
 
     private static HttpRequestMessage Post<TBody>(string path, TBody body) =>
@@ -79,14 +80,18 @@ internal static class FakeRegistration
         services.RemoveAll<TService>().AddSingleton<TService, TFake>();
 }
 
-/// <summary>The handler level: the building block comes from the DI container of the application.</summary>
+/// <summary>
+/// The handler level: the building block comes from the DI container of the application. For a
+/// behavior of an application service the building block is its UseCase delegate, so a
+/// step creates only the dependencies of the behavior it runs.
+/// </summary>
 public sealed class ContainerDriver(IServiceProvider services) : Driver
 {
-    public async Task<TOutput> Execute<TSubject, TInput, TOutput>(
-        Behavior<TSubject, TInput, TOutput> behavior, TInput input)
+    public async Task<TOutput> Execute<TInput, TOutput>(
+        Behavior<TInput, TOutput> behavior, TInput input)
     {
         await using var scope = services.CreateAsyncScope();
-        var subject = (TSubject)scope.ServiceProvider.GetRequiredService(typeof(TSubject));
+        var subject = scope.ServiceProvider.GetRequiredService(behavior.Subject);
         return await behavior.InvokeOn(subject, input);
     }
 }
@@ -99,15 +104,15 @@ public sealed class ApiDriver(HttpClient http) : Driver
 {
     private readonly Dictionary<object, Delegate> _requests = [];
 
-    public ApiDriver Map<TSubject, TInput, TOutput>(
-        Behavior<TSubject, TInput, TOutput> behavior, Func<TInput, HttpRequestMessage> request)
+    public ApiDriver Map<TInput, TOutput>(
+        Behavior<TInput, TOutput> behavior, Func<TInput, HttpRequestMessage> request)
     {
         _requests.Add(behavior, request);
         return this;
     }
 
-    public async Task<TOutput> Execute<TSubject, TInput, TOutput>(
-        Behavior<TSubject, TInput, TOutput> behavior, TInput input)
+    public async Task<TOutput> Execute<TInput, TOutput>(
+        Behavior<TInput, TOutput> behavior, TInput input)
     {
         if (!_requests.TryGetValue(behavior, out var request))
             throw new InvalidOperationException($"\"{behavior.Name}\" has no API endpoint in this driver.");

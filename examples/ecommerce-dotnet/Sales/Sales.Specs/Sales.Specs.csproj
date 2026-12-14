@@ -6,8 +6,6 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>MyCompany.ECommerce.Sales.Specs</RootNamespace>
     <IsPackable>false</IsPackable>
-    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
-    <CompilerGeneratedFilesOutputPath>obj/Generated</CompilerGeneratedFilesOutputPath>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,8 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Startup\Startup.csproj" />
-    <ProjectReference Include="..\..\BddToolkit.Generator\BddToolkit.Generator.csproj"
-                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\..\..\toolkits\dotnet\bdd\src\NoesisVision.BddToolkit\NoesisVision.BddToolkit.csproj" />
   </ItemGroup>
 
 </Project>

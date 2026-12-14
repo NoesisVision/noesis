@@ -6,10 +6,10 @@ using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.Specs.Support;
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
+using NoesisVision.Patterns;
 using MyCompany.ECommerce.TechnicalStuff.Domain;
 using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
-using Wholesale = MyCompany.ECommerce.Sales.WholesaleOrdering.WholesaleOrderingModule;
 
 namespace MyCompany.ECommerce.Sales.Specs.Variants;
 
@@ -25,11 +25,11 @@ namespace MyCompany.ECommerce.Sales.Specs.Variants;
 public class V9_Rules_OfAggregate
 {
     // Two rules about one behavior.
-    private static readonly Rule<Order, (Offer, PriceChangesPolicy), Nothing> PricesOfPlacedOrderAreFinal =
-        Bdd.Rule().For(Order.Behaviors.ConfirmPrices);
+    private static readonly Rule<(Offer, PriceChangesPolicy), Nothing> PricesOfPlacedOrderAreFinal =
+        Bdd.Rule().For(OrderBehaviors.ConfirmPrices);
 
-    private static readonly Rule<Order, (Offer, PriceChangesPolicy), Nothing> OfferMustMatchTheOrder =
-        Bdd.Rule().For(Order.Behaviors.ConfirmPrices);
+    private static readonly Rule<(Offer, PriceChangesPolicy), Nothing> OfferMustMatchTheOrder =
+        Bdd.Rule().For(OrderBehaviors.ConfirmPrices);
 
     private readonly Order _order = OrderWith();
 
@@ -64,9 +64,10 @@ public class V9_Rules_OfAggregate
 }
 
 /// <summary>
-/// A rule about a behavior of a building block the application creates: here, a handler.
+/// A rule about a behavior of a building block the application creates: here, a behavior of an
+/// application service.
 /// <para>
-/// The handler comes from the DI container of the real application (Via a driver), with only
+/// The behavior, a <see cref="UseCase{TInput,TOutput}"/>, comes from the DI container of the real application (Via a driver), with only
 /// infrastructure faked. Given and Then go through behaviors too, with the same driver, so
 /// the scenario does not reach into the application and can run at any level. An output
 /// leaves a step through "out var" and is a plain value afterwards.
@@ -74,14 +75,15 @@ public class V9_Rules_OfAggregate
 /// </summary>
 public sealed class V9_Rules_OfHandler : IDisposable
 {
-    private static readonly Rule<PlaceOrderHandler, PlaceOrder, OrderPlaced> OrderIsPlacedOnlyWithConfirmedPrices =
+    private static readonly Rule<PlaceOrder, OrderPlaced> OrderIsPlacedOnlyWithConfirmedPrices =
         Bdd.Rule().For(Wholesale.PlaceWholesaleOrder);
 
     private readonly SalesTestHost _sales = SalesTestHost.Start();
 
     [Fact]
     public Task OrderWithConfirmedPricesIsPlaced() => Bdd.Scenario()
-        .Rule(OrderIsPlacedOnlyWithConfirmedPrices).Via(_sales.DriverAt(Level.Handler))
+        .Rule(OrderIsPlacedOnlyWithConfirmedPrices)
+        .Via(_sales.DriverAt(Level.Handler))
         .Given("an order of a client", Wholesale.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .And("ten boxes of paper in it",
             Wholesale.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper.Value, 10, "Box"))

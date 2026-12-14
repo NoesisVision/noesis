@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The BDD toolkit: specs that are tests and business requirements at once. A behavior of an
+       application service is a use case of the patterns toolkit. Referenced by path until the
+       first release. -->
+  <PropertyGroup>
+    <RootNamespace>BddToolkit</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\patterns\src\NoesisVision.Patterns\NoesisVision.Patterns.csproj" />
+  </ItemGroup>
+
+</Project>

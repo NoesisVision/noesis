@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/NoesisVision.BddToolkit/NoesisVision.BddToolkit.csproj" />
+  </Folder>
+  <Folder Name="/patterns/">
+    <Project Path="../patterns/src/NoesisVision.Patterns/NoesisVision.Patterns.csproj" />
+  </Folder>
+</Solution>

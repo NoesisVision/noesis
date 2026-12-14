@@ -6,7 +6,7 @@ namespace BddToolkit;
 /// </summary>
 public interface Driver
 {
-    Task<TOutput> Execute<TSubject, TInput, TOutput>(Behavior<TSubject, TInput, TOutput> behavior, TInput input);
+    Task<TOutput> Execute<TInput, TOutput>(Behavior<TInput, TOutput> behavior, TInput input);
 }
 
 /// <summary>The lowest level: calls the behavior on a building block the test created.</summary>
@@ -16,10 +16,10 @@ public sealed class DirectDriver(Func<Type, object?> find) : Driver
     public static DirectDriver Of(params object[] subjects) =>
         new(type => subjects.FirstOrDefault(type.IsInstanceOfType));
 
-    public Task<TOutput> Execute<TSubject, TInput, TOutput>(Behavior<TSubject, TInput, TOutput> behavior, TInput input)
+    public Task<TOutput> Execute<TInput, TOutput>(Behavior<TInput, TOutput> behavior, TInput input)
     {
-        var subject = find(typeof(TSubject)) ??
-                      throw new InvalidOperationException($"No {typeof(TSubject).Name} to run \"{behavior.Name}\" on.");
-        return behavior.InvokeOn((TSubject)subject, input);
+        var subject = find(behavior.Subject) ??
+                      throw new InvalidOperationException($"No {behavior.Subject.Name} to run \"{behavior.Name}\" on.");
+        return behavior.InvokeOn(subject, input);
     }
 }

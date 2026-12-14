@@ -6,21 +6,27 @@ namespace BddToolkit;
 /// <summary>First link of a scenario: what it illustrates.</summary>
 public readonly struct ScenarioStart(string name)
 {
-    public RuleScenarioStart<TSubject, TInput, TOutput> Rule<TSubject, TInput, TOutput>(
-        Rule<TSubject, TInput, TOutput> rule) => new(name, rule);
+    public RuleScenarioStart<TInput, TOutput> Rule<TInput, TOutput>(
+        Rule<TInput, TOutput> rule) => new(name, rule);
 
     public ProcessScenarioStart ManualProcess(ManualProcess process) => new(name, process);
 }
 
 /// <summary>Second link of a rule scenario: where the behavior of the rule runs.</summary>
-public readonly struct RuleScenarioStart<TSubject, TInput, TOutput>(string name, Rule<TSubject, TInput, TOutput> rule)
+public readonly struct RuleScenarioStart<TInput, TOutput>(string name, Rule<TInput, TOutput> rule)
 {
-    /// <summary>On a building block the test created.</summary>
-    public RuleScenario<TSubject, TInput, TOutput> On(TSubject subject) =>
-        new(name, rule, DirectDriver.Of(subject!));
+    /// <summary>
+    /// On an instance the test created: a building block, or a use case built with fakes. It
+    /// must be of the type the behavior of the rule runs on.
+    /// </summary>
+    public RuleScenario<TInput, TOutput> On(object subject) =>
+        rule.Behavior.Subject.IsInstanceOfType(subject)
+            ? new(name, rule, DirectDriver.Of(subject))
+            : throw new ArgumentException(
+                $"\"{rule.Name}\" runs on {rule.Behavior.Subject.Name}, not on {subject.GetType().Name}.", nameof(subject));
 
     /// <summary>Through a driver: a DI container, an API, the UI.</summary>
-    public RuleScenario<TSubject, TInput, TOutput> Via(Driver driver) => new(name, rule, driver);
+    public RuleScenario<TInput, TOutput> Via(Driver driver) => new(name, rule, driver);
 }
 
 /// <summary>Second link of a process scenario: the level its behaviors run at.</summary>
@@ -143,43 +149,43 @@ public sealed class StepFailed(string message, Exception? inner = null) : Except
 /// Scenario of a rule. When runs the behavior of the rule and nothing else. Given and Then can
 /// run any behavior through the same driver, so the whole scenario stays at one level.
 /// </summary>
-public sealed class RuleScenario<TSubject, TInput, TOutput> : ScenarioBase<RuleScenario<TSubject, TInput, TOutput>>
+public sealed class RuleScenario<TInput, TOutput> : ScenarioBase<RuleScenario<TInput, TOutput>>
 {
     private readonly Driver _driver;
 
-    internal RuleScenario(string name, Rule<TSubject, TInput, TOutput> rule, Driver driver) : base(name)
+    internal RuleScenario(string name, Rule<TInput, TOutput> rule, Driver driver) : base(name)
     {
         Rule = rule;
         _driver = driver;
     }
 
-    public Rule<TSubject, TInput, TOutput> Rule { get; }
+    public Rule<TInput, TOutput> Rule { get; }
 
-    public RuleScenario<TSubject, TInput, TOutput> When(string name, TInput input) =>
+    public RuleScenario<TInput, TOutput> When(string name, TInput input) =>
         RunWhen(() => _driver.Execute(Rule.Behavior, input));
 
-    public RuleScenario<TSubject, TInput, TOutput> When(string name, TInput input, out TOutput output) =>
+    public RuleScenario<TInput, TOutput> When(string name, TInput input, out TOutput output) =>
         RunForOutput(() => _driver.Execute(Rule.Behavior, input), out output);
 
-    public RuleScenario<TSubject, TInput, TOutput> Given<TOn, TIn, TOut>(string name,
-        Behavior<TOn, TIn, TOut> behavior, TIn input) =>
+    public RuleScenario<TInput, TOutput> Given<TIn, TOut>(string name,
+        Behavior<TIn, TOut> behavior, TIn input) =>
         RunForOutput(() => _driver.Execute(behavior, input), out _);
 
-    public RuleScenario<TSubject, TInput, TOutput> Given<TOn, TIn, TOut>(string name,
-        Behavior<TOn, TIn, TOut> behavior, TIn input, out TOut output) =>
+    public RuleScenario<TInput, TOutput> Given<TIn, TOut>(string name,
+        Behavior<TIn, TOut> behavior, TIn input, out TOut output) =>
         RunForOutput(() => _driver.Execute(behavior, input), out output);
 
-    public RuleScenario<TSubject, TInput, TOutput> And<TOn, TIn, TOut>(string name,
-        Behavior<TOn, TIn, TOut> behavior, TIn input) =>
+    public RuleScenario<TInput, TOutput> And<TIn, TOut>(string name,
+        Behavior<TIn, TOut> behavior, TIn input) =>
         RunForOutput(() => _driver.Execute(behavior, input), out _);
 
-    public RuleScenario<TSubject, TInput, TOutput> And<TOn, TIn, TOut>(string name,
-        Behavior<TOn, TIn, TOut> behavior, TIn input, out TOut output) =>
+    public RuleScenario<TInput, TOutput> And<TIn, TOut>(string name,
+        Behavior<TIn, TOut> behavior, TIn input, out TOut output) =>
         RunForOutput(() => _driver.Execute(behavior, input), out output);
 
     /// <summary>Looks at the outcome through a behavior, usually a query; conditions on its output follow.</summary>
-    public RuleScenario<TSubject, TInput, TOutput> Then<TOn, TIn, TOut>(string name,
-        Behavior<TOn, TIn, TOut> behavior, TIn input, out TOut output) =>
+    public RuleScenario<TInput, TOutput> Then<TIn, TOut>(string name,
+        Behavior<TIn, TOut> behavior, TIn input, out TOut output) =>
         RunForOutput(() => _driver.Execute(behavior, input), out output);
 }
 
@@ -196,32 +202,32 @@ public sealed class ProcessScenario : ScenarioBase<ProcessScenario>
 
     public ManualProcess Process { get; }
 
-    public ProcessScenario Given<TOn, TIn, TOut>(string name, Actor actor,
-        Behavior<TOn, TIn, TOut> behavior, TIn input) =>
+    public ProcessScenario Given<TIn, TOut>(string name, Actor actor,
+        Behavior<TIn, TOut> behavior, TIn input) =>
         RunForOutput(() => _driver.Execute(behavior, input), out _);
 
-    public ProcessScenario Given<TOn, TIn, TOut>(string name, Actor actor,
-        Behavior<TOn, TIn, TOut> behavior, TIn input, out TOut output) =>
+    public ProcessScenario Given<TIn, TOut>(string name, Actor actor,
+        Behavior<TIn, TOut> behavior, TIn input, out TOut output) =>
         RunForOutput(() => _driver.Execute(behavior, input), out output);
 
-    public ProcessScenario And<TOn, TIn, TOut>(string name, Actor actor,
-        Behavior<TOn, TIn, TOut> behavior, TIn input) =>
+    public ProcessScenario And<TIn, TOut>(string name, Actor actor,
+        Behavior<TIn, TOut> behavior, TIn input) =>
         RunForOutput(() => _driver.Execute(behavior, input), out _);
 
-    public ProcessScenario And<TOn, TIn, TOut>(string name, Actor actor,
-        Behavior<TOn, TIn, TOut> behavior, TIn input, out TOut output) =>
+    public ProcessScenario And<TIn, TOut>(string name, Actor actor,
+        Behavior<TIn, TOut> behavior, TIn input, out TOut output) =>
         RunForOutput(() => _driver.Execute(behavior, input), out output);
 
-    public ProcessScenario When<TOn, TIn, TOut>(string name, Actor actor,
-        Behavior<TOn, TIn, TOut> behavior, TIn input) =>
+    public ProcessScenario When<TIn, TOut>(string name, Actor actor,
+        Behavior<TIn, TOut> behavior, TIn input) =>
         RunWhen(() => _driver.Execute(behavior, input));
 
-    public ProcessScenario When<TOn, TIn, TOut>(string name, Actor actor,
-        Behavior<TOn, TIn, TOut> behavior, TIn input, out TOut output) =>
+    public ProcessScenario When<TIn, TOut>(string name, Actor actor,
+        Behavior<TIn, TOut> behavior, TIn input, out TOut output) =>
         RunForOutput(() => _driver.Execute(behavior, input), out output);
 
     /// <summary>The actor looks at the outcome through a behavior, usually a query.</summary>
-    public ProcessScenario Then<TOn, TIn, TOut>(string name, Actor actor,
-        Behavior<TOn, TIn, TOut> behavior, TIn input, out TOut output) =>
+    public ProcessScenario Then<TIn, TOut>(string name, Actor actor,
+        Behavior<TIn, TOut> behavior, TIn input, out TOut output) =>
         RunForOutput(() => _driver.Execute(behavior, input), out output);
 }

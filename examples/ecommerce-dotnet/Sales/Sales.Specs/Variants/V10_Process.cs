@@ -4,8 +4,8 @@ using MyCompany.ECommerce.Sales.Specs.Support;
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
 using MyCompany.ECommerce.TechnicalStuff.Domain;
 using Xunit;
+using static MyCompany.ECommerce.Sales.Specs.Actors;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
-using Wholesale = MyCompany.ECommerce.Sales.WholesaleOrdering.WholesaleOrderingModule;
 
 namespace MyCompany.ECommerce.Sales.Specs.Variants;
 
@@ -16,14 +16,12 @@ namespace MyCompany.ECommerce.Sales.Specs.Variants;
 /// output of an earlier step. So a scenario never reaches into the application, and a driver
 /// alone decides what "run this behavior" means: a call on a handler from the DI container,
 /// or an HTTP request to the running application. Each level is a class, so each scenario is
-/// a separate test at each level.
+/// a separate test at each level. The actors are the shared ones of <see cref="Actors"/>.
 /// </para>
 /// </summary>
 public abstract class V10_Process(Level level) : IDisposable
 {
     private static readonly ManualProcess WholesaleOrdering = Bdd.ManualProcess();
-    private static readonly Actor SalesRepresentative = Bdd.Actor();
-    private static readonly Actor Client = Bdd.Actor();
 
     private readonly SalesTestHost _sales = SalesTestHost.Start();
 
