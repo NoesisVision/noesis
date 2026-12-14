@@ -1,10 +1,13 @@
+using System.Text.RegularExpressions;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Noesis.Parser.Model;
 using Noesis.Parser.Tests.Infrastructure;
 
 namespace Noesis.Parser.Tests;
 
 /// <summary>The section <c>specs</c>, read from the specs under CSharpSyntax/Projection/Specs.</summary>
-public class SpecTests(ParsedFixture parsed)
+public partial class SpecTests(ParsedFixture parsed)
 {
     private const string Specs = "CSharpSyntax.Projection.Specs.";
     private const string Declarations = "F:" + Specs + "SpecDeclarations.";
@@ -182,23 +185,46 @@ public class SpecTests(ParsedFixture parsed)
             Section.Scenarios.Select(scenario => scenario.Node.Value));
     }
 
+    /// <summary>
+    /// Each member of the fixture of unreadable specs has the warnings its doc comment names, as many
+    /// times as it names them, and no member has others.
+    /// </summary>
     [Fact]
-    public void ASpecThatCannotBeReadIsAWarningWhereItIsWritten() =>
+    public void ASpecThatCannotBeReadIsAWarningWhereItIsWritten()
+    {
+        var root = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(RepositoryPaths.Root, UnreadableSpecs)), path: UnreadableSpecs, cancellationToken: TestContext.Current.CancellationToken)
+            .GetRoot(TestContext.Current.CancellationToken);
+        var members = root.DescendantNodes().OfType<MemberDeclarationSyntax>()
+            .Where(member => member is not (BaseTypeDeclarationSyntax or BaseNamespaceDeclarationSyntax)).ToList();
+        var warnings = parsed.Main.Diagnostics.Where(diagnostic => diagnostic.Code.StartsWith("NS20", StringComparison.Ordinal)).ToList();
+        Assert.All(warnings, diagnostic =>
+        {
+            Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal(UnreadableSpecs, diagnostic.Location?.File);
+        });
+        Assert.NotEmpty(warnings);
+
         Assert.Equal(
-            [
-                ("NS2005", 17), ("NS2006", 20), ("NS2006", 23), ("NS2007", 26), ("NS2008", 29), ("NS2009", 32), ("NS2009", 44), ("NS2005", 49),
-                ("NS2001", 65), ("NS2002", 76), ("NS2002", 84), ("NS2003", 90), ("NS2004", 98), ("NS2006", 103), ("NS2009", 112), ("NS2009", 113),
-                ("NS2010", 118), ("NS2002", 127), ("NS2001", 132), ("NS2003", 140), ("NS2003", 147), ("NS2004", 155), ("NS2011", 160), ("NS2012", 175),
-                ("NS2013", 182),
-            ],
-            parsed.Main.Diagnostics
-                .Where(diagnostic => diagnostic.Code.StartsWith("NS20", StringComparison.Ordinal))
-                .Select(diagnostic =>
-                {
-                    Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-                    Assert.Equal(UnreadableSpecs, diagnostic.Location?.File);
-                    return (diagnostic.Code, diagnostic.Location!.StartLine);
-                }));
+            members.SelectMany(member => Warnings().Matches(member.GetLeadingTrivia().ToFullString()).Select(code => $"{NameOf(member)} {code.Value}")).Order(),
+            warnings.Select(diagnostic => $"{NameOf(members.Single(member => Spans(member, diagnostic.Location!.StartLine)))} {diagnostic.Code}").Order());
+    }
+
+    private static string NameOf(MemberDeclarationSyntax member) => member switch
+    {
+        MethodDeclarationSyntax method => method.Identifier.Text,
+        PropertyDeclarationSyntax property => property.Identifier.Text,
+        FieldDeclarationSyntax field => field.Declaration.Variables[0].Identifier.Text,
+        _ => member.Kind().ToString(),
+    };
+
+    private static bool Spans(MemberDeclarationSyntax member, int line)
+    {
+        var span = member.GetLocation().GetLineSpan();
+        return line > span.StartLinePosition.Line && line <= span.EndLinePosition.Line + 1;
+    }
+
+    [GeneratedRegex(@"NS20\d\d")]
+    private static partial Regex Warnings();
 
     [Fact]
     public void AProjectWithoutTheToolkitHasNoSpecs()

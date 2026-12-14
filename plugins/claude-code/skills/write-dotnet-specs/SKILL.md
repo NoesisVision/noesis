@@ -138,6 +138,12 @@ After a change of a method's signature, build the specs project: a field
 that no longer fits fails the build or its first run. Fix the field, not the
 spec around it.
 
+## Analyzers
+
+The toolkit's analyzers make a spec the scan cannot read, or that fails as
+soon as it runs, a compile error, `BDD101` to `BDD107`. Fix the spec as the
+message says; never suppress one.
+
 ## Checking
 
 1. Build and run the specs project (`dotnet run` in an xUnit v3 project, or

@@ -74,10 +74,13 @@ internal sealed class SpecShapeReader(SpecGrammar grammar, Func<SyntaxTree, Sema
             _ => DeclaredElement.Behavior,
         };
         if (element == DeclaredElement.Behavior)
-            return new DeclarationShape(field, element, Sentence.FromIdentifier(field.Name), null, BehaviorOfDeclaration(call, field, problems));
+        {
+            var method = BehaviorOfDeclaration(call, field, problems, out var subject);
+            return new DeclarationShape(field, element, Sentence.FromIdentifier(field.Name), null, method, subject);
+        }
 
         if (!NameOf(call, field.Name, Noun(mark), problems, out var name)) return null;
-        if (element != DeclaredElement.Rule) return new DeclarationShape(field, element, name, null, null);
+        if (element != DeclaredElement.Rule) return new DeclarationShape(field, element, name, null, null, null);
 
         if (RuleKindOf(call) is not { } kind)
         {
@@ -96,7 +99,8 @@ internal sealed class SpecShapeReader(SpecGrammar grammar, Func<SyntaxTree, Sema
             return null;
         }
 
-        return new DeclarationShape(field, element, name, kind, BehaviorAt(behavior.Value, problems, cancellationToken));
+        var declared = BehaviorShapeAt(behavior.Value, problems, cancellationToken);
+        return new DeclarationShape(field, element, name, kind, declared?.Behavior, declared?.Subject);
     }
 
     private ScenarioShape? ReadScenario(InvocationExpressionSyntax start, SemanticModel model, List<SpecProblem> problems, CancellationToken cancellationToken)
@@ -216,7 +220,10 @@ internal sealed class SpecShapeReader(SpecGrammar grammar, Func<SyntaxTree, Sema
     }
 
     /// <summary>The method a behavior names: a field initialized by <c>Bdd.Behavior</c>. Null when it is declared outside the source or cannot be read.</summary>
-    private IMethodSymbol? BehaviorAt(IOperation value, List<SpecProblem> problems, CancellationToken cancellationToken)
+    private IMethodSymbol? BehaviorAt(IOperation value, List<SpecProblem> problems, CancellationToken cancellationToken) =>
+        BehaviorShapeAt(value, problems, cancellationToken)?.Behavior;
+
+    private DeclarationShape? BehaviorShapeAt(IOperation value, List<SpecProblem> problems, CancellationToken cancellationToken)
     {
         if (Operations.Unwrap(value) is not IFieldReferenceOperation reference)
         {
@@ -227,7 +234,7 @@ internal sealed class SpecShapeReader(SpecGrammar grammar, Func<SyntaxTree, Sema
 
         var reading = FieldOf(reference.Field, cancellationToken);
         if (!reading.InSource) return null;
-        if (reading.Mark == GrammarMark.DeclaresBehavior) return ShapeOf(reference.Field, cancellationToken)?.Behavior;
+        if (reading.Mark == GrammarMark.DeclaresBehavior) return ShapeOf(reference.Field, cancellationToken);
         problems.Add(new SpecProblem(SpecProblemKind.BehaviorNotReadable, value.Syntax.GetLocation(),
             $"The field {reference.Field.Name} is not initialized by Bdd.Behavior, so the behavior is unknown."));
         return null;
@@ -235,17 +242,23 @@ internal sealed class SpecShapeReader(SpecGrammar grammar, Func<SyntaxTree, Sema
 
     /// <summary>
     /// The behavior of a <c>Bdd.Behavior</c> call: the method of a method group, or the one method a
-    /// lambda calls on its first parameter.
+    /// lambda calls on its first parameter; and the type it runs on, the use case or that parameter.
     /// </summary>
-    private static IMethodSymbol? BehaviorOfDeclaration(IInvocationOperation call, IFieldSymbol field, List<SpecProblem> problems)
+    private static IMethodSymbol? BehaviorOfDeclaration(IInvocationOperation call, IFieldSymbol field, List<SpecProblem> problems, out ITypeSymbol? subject)
     {
+        subject = null;
         var argument = call.Arguments.FirstOrDefault(each => each.Parameter?.Type.SpecialType != SpecialType.System_String);
         switch (Operations.Unwrap(argument?.Value))
         {
             case IMethodReferenceOperation reference:
+                subject = reference.Method.ReturnType;
                 return reference.Method;
             case IAnonymousFunctionOperation lambda:
-                if (OneCallOn(lambda) is { } method) return method;
+                if (OneCallOn(lambda) is { } method)
+                {
+                    subject = lambda.Symbol.Parameters[0].Type;
+                    return method;
+                }
                 problems.Add(new SpecProblem(SpecProblemKind.BehaviorNotOneCall, lambda.Syntax.GetLocation(),
                     $"The lambda of the behavior {field.Name} is not one call of a method on its first parameter, so the behavior is unknown."));
                 return null;
@@ -287,7 +300,7 @@ internal sealed class SpecShapeReader(SpecGrammar grammar, Func<SyntaxTree, Sema
         });
 
     /// <summary>The declaration of a field in the source, read once; null when it cannot be read, its problems reported where it is declared.</summary>
-    private DeclarationShape? ShapeOf(IFieldSymbol field, CancellationToken cancellationToken) =>
+    public DeclarationShape? ShapeOf(IFieldSymbol field, CancellationToken cancellationToken) =>
         _shapes.GetOrAdd(field.OriginalDefinition, definition =>
         {
             var reading = FieldOf(definition, cancellationToken);

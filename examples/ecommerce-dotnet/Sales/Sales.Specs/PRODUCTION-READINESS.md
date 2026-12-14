@@ -880,13 +880,13 @@ driver scenario, and a scenario that ends in a `When`.
 
 | Id | Rule |
 | --- | --- |
-| `BDD101` | A scenario that is built must be the value its test method returns. A chain kept in a local or left as a statement loses its last check and cannot be read by the scan. |
-| `BDD102` | A rule, process, actor or behavior is a `static readonly` field initialized by `Bdd.*`. |
+| `BDD101` | A scenario that is built must be the one value its test method returns, built of the toolkit's steps. A chain kept in a local or left as a statement loses its last check, and a step of the spec's own or a second scenario cannot be read by the scan. |
+| `BDD102` | A rule, process, actor or behavior is a `static readonly` field initialized by `Bdd.*`, and a scenario, step or rule names it by that field. A rule names its behavior with `For`, and a behavior is a method group or a lambda. |
 | `BDD103` | A step text is a string literal, or an interpolated string whose holes are parameters of the test method, constants or static members. |
 | `BDD104` | The lambda of `Bdd.Behavior` is one call on its first parameter: the run-time check of `BehaviorNotOneCall`, at compile time. |
-| `BDD105` | A given name is a string literal and a valid element name. |
+| `BDD105` | A given name is a constant and a valid element name, and the kind of a rule a member of `RuleKind`. |
 | `BDD106` | `Bdd.Behavior(method)` names a public static method of a class marked `[ApplicationService]` that returns the `UseCase` of the field's type: the run-time check of phase 5, at compile time. |
-| `BDD107` | `.On(subject)` is given a value of the type the behavior of the rule runs on (D19). |
+| `BDD107` | `.On(subject)` is given a value of the type the behavior of the rule runs on (D19): the type its lambda takes, or its use case. A rule of another project, and a subject of `object`, `dynamic` or a type parameter, are not checked. |
 
 Each has a test for the code it accepts and the code it reports. A fixture of
 the parser and a test of an analyzer use the same unreadable shapes, so the
@@ -897,6 +897,34 @@ a spec names (`SpecShapeReader`'s `semanticModelOf`). Inside an analyzer that
 is `Compilation.GetSemanticModel`, which RS1030 reports; suppress it there
 with the reason, or give the reader the models the analysis context already
 has.
+
+- As built:
+  - One analyzer, `SpecAnalyzer` in `NoesisVision.BddToolkit.Analyzers`,
+    with one shape reader per compilation for all seven rules, every rule an
+    error. It reports what the shape reader cannot read, with the reader's
+    message (BDD101 to BDD105); each kind of problem has its rule, listed
+    one by one, and a kind without one fails a test. A behavior that is
+    neither a method group nor a lambda is BDD102. A given name that is no
+    element name is BDD105. BDD106 gives the messages of the run-time check
+    and accepts a use case whose tuple names differ. BDD107 reports a
+    subject whose type cannot be the one the rule's behavior runs on: the
+    type the lambda takes (`Behavior.Subject`), or the use case.
+  - Generated code is not analyzed.
+  - RS1030 is suppressed in `SemanticModels`, with the reason: the reader
+    reads a field a spec names in the tree of this compilation that
+    declares it, once per compilation. A field of another project is read as
+    declared outside the source, in the IDE as in a build.
+  - `test/NoesisVision.BddToolkit.Analyzers.Tests` compiles specs with
+    Roslyn. Each rule has a test of the code it accepts and of the code it
+    reports. One test compiles the parser's fixture: every member of
+    `UnreadableSpecs.cs` that cites a warning `NS20xx` is reported by its
+    rule, and the readable specs by none, except the given name the fixture
+    keeps for the scan to replace. NS2010 and NS2013 are about xunit, not
+    the toolkit, and have no rule. The parser's test of the same fixture
+    reads its expected warnings from the same doc comments. An analyzer that
+    throws fails every test.
+  - The specs of this example compile with the analyzers, by a project
+    reference of type `Analyzer`, until phase 8 ships them in the package.
 
 ### Phase 7: drivers
 

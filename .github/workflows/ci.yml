@@ -35,6 +35,8 @@ jobs:
               - 'toolkits/dotnet/**'
               # Its specs are the toolkits' first users.
               - 'examples/ecommerce-dotnet/**'
+              # The analyzers' tests read the unreadable specs of the parser's fixture.
+              - 'code-parsers/dotnet/test/fixtures/**'
               - '.github/workflows/ci.yml'
             ts:
               - 'server/**'

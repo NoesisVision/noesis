@@ -5,6 +5,7 @@
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/NoesisVision.BddToolkit.Tests/NoesisVision.BddToolkit.Tests.csproj" />
+    <Project Path="test/NoesisVision.BddToolkit.Analyzers.Tests/NoesisVision.BddToolkit.Analyzers.Tests.csproj" />
   </Folder>
   <Folder Name="/tech/">
     <Project Path="../tech/src/NoesisVision.TechToolkit/NoesisVision.TechToolkit.csproj" />

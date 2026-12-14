@@ -19,6 +19,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Startup\Startup.csproj" />
     <ProjectReference Include="..\..\..\..\toolkits\dotnet\bdd\src\NoesisVision.BddToolkit\NoesisVision.BddToolkit.csproj" />
+    <!-- The analyzers that the toolkit's package will ship with it: a spec the scan cannot read, or that fails as soon as it runs, does not compile. -->
+    <ProjectReference Include="..\..\..\..\toolkits\dotnet\bdd\src\NoesisVision.BddToolkit.Analyzers\NoesisVision.BddToolkit.Analyzers.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>
