@@ -28,9 +28,7 @@ export type ExploredKind =
   | 'behavior'
   | 'actor'
   | 'manual_process'
-  | 'deployable_unit'
   | 'library'
-  | 'layer'
   | 'deployment_container';
 
 export interface ExploredElement {
@@ -117,7 +115,6 @@ export function explorationOf(model: SystemModel): Exploration {
   // not list, joins nothing drawn; a relation to oneself is no edge either.
   const joinable = new Set<string>(
     [
-      // A module is joined only by what ships it; containment is no edge.
       ...model.modules,
       ...model.buildingBlocks,
       ...model.behaviors,
@@ -159,14 +156,9 @@ export function explorationOf(model: SystemModel): Exploration {
   return { elements, edges, cardinalities, slots: slotsOf(model) };
 }
 
-/** What the code is built into and runs on, and the layers it is cut in: elements in no module. */
+/** What the code is built into and runs on, in no module; what it is cut in is no card (exploration-slices.ts). */
 const artifactsOf = (model: SystemModel) => [
-  ...model.deployableUnits.map((element) => ({
-    kind: 'deployable_unit' as const,
-    element,
-  })),
   ...model.libraries.map((element) => ({ kind: 'library' as const, element })),
-  ...model.layers.map((element) => ({ kind: 'layer' as const, element })),
   ...model.deploymentContainers.map((element) => ({
     kind: 'deployment_container' as const,
     element,

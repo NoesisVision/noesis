@@ -4,10 +4,16 @@ import {
   type DiagramStep,
   recallSteps,
   rememberSteps,
+  sliceDiagramId,
 } from '../src/features/system-model/ui/exploration/exploration-steps';
 
 /** The machine's storage, as a page has it, for the steps to be kept in. */
 class MemoryStorage {
+  /** How many characters it has room for. */
+  private readonly room: number;
+  constructor(room = Number.POSITIVE_INFINITY) {
+    this.room = room;
+  }
   private readonly items = new Map<string, string>();
   get length() {
     return this.items.size;
@@ -19,6 +25,10 @@ class MemoryStorage {
     return this.items.get(key) ?? null;
   }
   setItem(key: string, value: string) {
+    const others = [...this.items]
+      .filter(([each]) => each !== key)
+      .reduce((sum, [, kept]) => sum + kept.length, 0);
+    if (others + value.length > this.room) throw new Error('No room');
     this.items.set(key, value);
   }
   removeItem(key: string) {
@@ -210,5 +220,77 @@ describe('the steps the diagram took, kept on the machine', () => {
       }),
     );
     expect(recallSteps(MODEL, ELEMENTS)).toBeNull();
+  });
+
+  it('lets go of a relation drawn no longer, and keeps the rest of the step', () => {
+    rememberSteps(MODEL, { list: [step], at: 0 });
+    storage.setItem(
+      KEY,
+      storage.getItem(KEY)!.replace('"contains"', '"contains","places"'),
+    );
+    expect([
+      ...(recallSteps(MODEL, ELEMENTS)?.list[0]?.relations ?? []),
+    ]).toEqual(['contains', 'state', 'input']);
+  });
+
+  describe('of a layer or a deployable unit', () => {
+    const DOMAIN = sliceDiagramId(MODEL, 'layer|Domain');
+    const picking = (id: string): DiagramStep => ({
+      ...step,
+      choice: {
+        shown: new Set(),
+        picks: { added: new Set([id]), removed: new Set() },
+      },
+    });
+    const pickedIn = (diagramId: string) => [
+      ...(recallSteps(diagramId, ELEMENTS)?.list[0]?.choice.picks.added ?? []),
+    ];
+
+    it('are its own, apart from the whole model’s', () => {
+      rememberSteps(MODEL, { list: [picking(ORDERS)], at: 0 });
+      rememberSteps(DOMAIN, { list: [picking(ORDER)], at: 0 });
+      expect(pickedIn(MODEL)).toEqual([ORDERS]);
+      expect(pickedIn(DOMAIN)).toEqual([ORDER]);
+    });
+
+    it('are kept with its model’s, however many the model has', () => {
+      rememberSteps('older', { list: [step], at: 0 });
+      rememberSteps(MODEL, { list: [step], at: 0 });
+      const slices = 'a b c d e f g h'
+        .split(' ')
+        .map((name) => sliceDiagramId(MODEL, `layer|${name}`));
+      for (const id of slices) rememberSteps(id, { list: [step], at: 0 });
+      for (const id of ['older', MODEL, ...slices])
+        expect(recallSteps(id, ELEMENTS)).not.toBeNull();
+    });
+
+    it('go with its model’s, once five other models were drawn since', () => {
+      let clock = 0;
+      const now = Date.now;
+      Date.now = () => ++clock;
+      rememberSteps(MODEL, { list: [step], at: 0 });
+      rememberSteps(DOMAIN, { list: [step], at: 0 });
+      for (const id of '12345') rememberSteps(id, { list: [step], at: 0 });
+      Date.now = now;
+      expect(recallSteps(MODEL, ELEMENTS)).toBeNull();
+      expect(recallSteps(DOMAIN, ELEMENTS)).toBeNull();
+      expect(recallSteps('1', ELEMENTS)).not.toBeNull();
+    });
+
+    it('make room for one another with how each stands still kept', () => {
+      const one = JSON.stringify({ a: 1 }).length;
+      rememberSteps(MODEL, { list: [step], at: 0 });
+      const single = storage.getItem(KEY)!.length;
+      storage = new MemoryStorage(single * 5 + one);
+      Reflect.set(globalThis, 'window', { localStorage: storage });
+      rememberSteps(MODEL, {
+        list: [step, step, step, step, picking(ORDERS)],
+        at: 4,
+      });
+      rememberSteps(DOMAIN, { list: [step, picking(ORDER)], at: 1 });
+      expect(recallSteps(MODEL, ELEMENTS)?.list).toHaveLength(1);
+      expect(pickedIn(MODEL)).toEqual([ORDERS]);
+      expect(recallSteps(DOMAIN, ELEMENTS)?.list).toHaveLength(2);
+    });
   });
 });

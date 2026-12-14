@@ -1,4 +1,5 @@
 import {
+  type FitViewOptions,
   type NodeChange,
   type OnNodeDrag,
   type ReactFlowInstance,
@@ -136,6 +137,8 @@ export function usePlacement(
   opening: { nodes: ExplorationNode[] } | null,
   /** The cards in hand: one of them dragged, the rest go with it. */
   inHand: readonly string[] = NONE_IN_HAND,
+  /** How a diagram opened where it was left is fitted to the canvas. */
+  fitting: FitViewOptions = FIT,
 ) {
   // A big group is dragged as it is, unless dev tools ask for its outline.
   // And the diagram is placed by its relations, unless they ask for the
@@ -671,9 +674,9 @@ export function usePlacement(
 
   useEffect(() => {
     if (placed === null || !placed.fit || flow === null) return;
-    const frame = requestAnimationFrame(() => void flow.fitView(FIT));
+    const frame = requestAnimationFrame(() => void flow.fitView(fitting));
     return () => cancelAnimationFrame(frame);
-  }, [placed, flow]);
+  }, [placed, flow, fitting]);
 
   // A card being dragged keeps its place until let go of: only its outline
   // moves.

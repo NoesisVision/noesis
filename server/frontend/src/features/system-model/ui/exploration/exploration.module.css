@@ -1284,6 +1284,7 @@
 .side {
   position: absolute;
   top: 16px;
+  right: 16px;
   bottom: 16px;
   left: 16px;
   z-index: 6;
@@ -1295,6 +1296,46 @@
 
   & > * {
     pointer-events: auto;
+  }
+}
+
+/* Which diagram is shown, over the canvas: lifted off it as the panels are, scrolled along where it does not fit. */
+.slices {
+  flex: none;
+  max-width: 100%;
+  overflow-x: auto;
+  /* As its control's own (theme.module.css), for the shadow to follow. */
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(16, 24, 40, 0.12);
+}
+
+/*
+ * A diagram taking another's place comes in whole: its cards glide from
+ * nowhere, so its edges wait for none. There at once, or, with
+ * ENTRY_ANIMATION on (exploration-timing.ts), fading in up to its size.
+ * The cards' own entry is cut short, not taken off, or it would run once
+ * the diagram has arrived.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .arriving .holder,
+  .arriving .container {
+    animation-duration: 0ms;
+  }
+
+  .arriving :global(.react-flow__edges),
+  .arriving :global(.react-flow__edgelabel-renderer) {
+    animation: none;
+  }
+
+  .arriving[data-entry='animated'] :global(.react-flow__renderer) {
+    animation: arrive 150ms ease-out;
+  }
+}
+
+@keyframes arrive {
+  from {
+    transform: scale(0.97);
+    opacity: 0;
   }
 }
 

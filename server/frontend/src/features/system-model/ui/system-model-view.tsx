@@ -31,7 +31,7 @@ import {
   SYSTEM_MODEL_VIEWS,
   type SystemModelViewName,
 } from '../system-model.model.ts';
-import { ExplorationView } from './exploration/exploration-view.tsx';
+import { SlicedExploration } from './exploration/sliced-exploration.tsx';
 import classes from './system-model-view.module.css';
 
 const route = getRouteApi('/_shell/system-model');
@@ -136,11 +136,14 @@ function ScannedModel({
 }) {
   const document = useMemo(() => designOf(model), [model]);
   const place = usePlace();
+  const { slice, onSlice } = useSlice();
   return view === 'exploration' ? (
-    <ExplorationView
-      // Afresh for each scan: its diagram and its steps are its own.
+    <SlicedExploration
+      // Afresh for each scan: its diagrams and their steps are its own.
       key={model.id}
       model={model}
+      slice={slice}
+      onSlice={onSlice}
     />
   ) : (
     <ModelReader document={document} {...place} />
@@ -182,6 +185,21 @@ function useView() {
     [navigate],
   );
   return { view: view ?? ('model' as const), onView };
+}
+
+/** The layer or deployable unit explored on its own, kept in the address; none is the whole model. */
+function useSlice() {
+  const { slice } = route.useSearch();
+  const navigate = route.useNavigate();
+  const onSlice = useCallback(
+    (next: string | null) => {
+      void navigate({
+        search: (prev) => ({ ...prev, slice: next ?? undefined }),
+      });
+    },
+    [navigate],
+  );
+  return { slice: slice ?? null, onSlice };
 }
 
 /** The row in hand and what is looked for, kept in the address as a design's are. */

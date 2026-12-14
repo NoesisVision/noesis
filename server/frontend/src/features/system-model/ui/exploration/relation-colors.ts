@@ -43,9 +43,9 @@ export const edgeDashOf = (kind: DrawnRelationKind) => ({
  * colour: what an element holds, takes or gives back, and what it works
  * with, an open arrowhead, as a dependency is drawn; what it extends, an open one too, as inheritance
  * is; what it invokes, a solid one, as a call is, and what an actor
- * performs, a solid one too; what a unit ships, a library provides, a layer
- * places and a container runs, an open one, as what holds a thing loosely. The canvas draws it from a
- * name, not a style, so it cannot be a token.
+ * performs, a solid one too; what a library provides, an open one, as what
+ * holds a thing loosely. The canvas draws it from a name, not a style, so it
+ * cannot be a token.
  */
 export const EDGE_ARROW = {
   state: MarkerType.Arrow,
@@ -55,8 +55,5 @@ export const EDGE_ARROW = {
   collaborator: MarkerType.Arrow,
   invokes: MarkerType.ArrowClosed,
   performs: MarkerType.ArrowClosed,
-  ships: MarkerType.Arrow,
   provides: MarkerType.Arrow,
-  places: MarkerType.Arrow,
-  runs: MarkerType.Arrow,
 } as const satisfies Record<DrawnRelationKind, MarkerType>;

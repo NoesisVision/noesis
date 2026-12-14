@@ -1,6 +1,7 @@
 import { Background, ReactFlow, ViewportPortal } from '@xyflow/react';
 import {
   type CSSProperties,
+  type ReactNode,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -107,7 +108,12 @@ import {
   recallSteps,
   rememberSteps,
 } from './exploration-steps.ts';
-import { focusOn, RAISED_Z } from './exploration-timing.ts';
+import {
+  ENTRY_ANIMATION,
+  FIT_UNDER_CORNER,
+  focusOn,
+  RAISED_Z,
+} from './exploration-timing.ts';
 import { type Drawing, ExplorationToolbar } from './exploration-toolbar.tsx';
 import { FindElement } from './find-element.tsx';
 import {
@@ -204,6 +210,10 @@ export interface ExplorationViewProps {
    * does to them, and an element it speaks of is read from it.
    */
   design?: ExploredDesign;
+  /** What stands in the canvas's top left corner, over what opens there. */
+  corner?: ReactNode;
+  /** It takes another diagram's place on the canvas, so it comes in whole as its cards land (ENTRY_ANIMATION). */
+  arriving?: boolean;
 }
 
 /** A design document drawn among the model it changes. */
@@ -223,7 +233,10 @@ export function ExplorationView({
   diagramId = model.id,
   opensOn,
   design,
+  corner,
+  arriving = false,
 }: ExplorationViewProps) {
+  const fitting = corner === undefined ? FIT : FIT_UNDER_CORNER;
   const {
     features: { animateEdgesWhileDragging },
   } = useDevToolsContext();
@@ -347,8 +360,8 @@ export function ExplorationView({
     outline,
     flow,
     setFlow,
-  } = usePlacement(graph, opening, selection);
-  const zoom = useCanvasZoom(flow);
+  } = usePlacement(graph, opening, selection, fitting);
+  const zoom = useCanvasZoom(flow, fitting);
   // Where a point of the page is on the canvas, once the canvas is there.
   const toCanvas = useMemo(
     () => (flow === null ? null : flow.screenToFlowPosition),
@@ -1375,8 +1388,9 @@ export function ExplorationView({
                         onNodeDrag={onNodeDrag}
                         onNodeDragStop={onNodeDragStop}
                         colorMode={scheme}
+                        data-entry={ENTRY_ANIMATION ? 'animated' : undefined}
                         fitView
-                        fitViewOptions={FIT}
+                        fitViewOptions={fitting}
                         {...CANVAS_FLOW}
                         minZoom={0.1}
                         maxZoom={2}
@@ -1415,6 +1429,8 @@ export function ExplorationView({
                         className={`${
                           moves % 2 === 0 ? classes.settled : classes.resettled
                         } ${gliding ? classes.gliding : ''} ${
+                          arriving && placements === 1 ? classes.arriving : ''
+                        } ${
                           dragging && !animateEdgesWhileDragging
                             ? classes.dragging
                             : ''
@@ -1444,9 +1460,12 @@ export function ExplorationView({
               </DesignDocumentContext.Provider>
             )}
             {failure === null && exploration.elements.length > 0 && picker}
-            {/* Down the canvas's left side: the visibility panel at the top,
-            taking what room the shortcuts below it leave. */}
-            <Box className={classes.side}>{side}</Box>
+            {/* Down the canvas's left side: the corner, the visibility panel
+            under it, taking what room the shortcuts below it leave. */}
+            <Box className={classes.side}>
+              {corner}
+              {side}
+            </Box>
             {quickAdd}
             {sequenceFrom !== null && (
               // Its tooltips read the elements from the same document as the

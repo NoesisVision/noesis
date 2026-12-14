@@ -1,6 +1,7 @@
 import { type FitViewOptions } from '@xyflow/react';
 import '@xyflow/react/dist/base.css';
 import { DOCK_ROOM } from '#/shared/ui/diagram-canvas/centre-on.ts';
+import { FIT } from '#/shared/ui/diagram-canvas/fit.ts';
 
 /*
  * How fast the exploration moves, and the room it leaves: the glide of a
@@ -17,6 +18,14 @@ export const focusOn = (alone: boolean): FitViewOptions => ({
   maxZoom: 1,
   duration: 400,
 });
+
+/** Whether a diagram switched to fades in, coming up to its size; off, it is there at once. */
+export const ENTRY_ANIMATION: boolean = false;
+
+/** How a diagram is fitted under what its corner holds: clear of it, with the usual room elsewhere. */
+export const FIT_UNDER_CORNER = {
+  padding: { top: '96px', x: FIT.padding, bottom: FIT.padding },
+} as const satisfies FitViewOptions;
 
 /** How long a card taken off the diagram takes to leave it. */
 export const LEAVING_MS = 200;

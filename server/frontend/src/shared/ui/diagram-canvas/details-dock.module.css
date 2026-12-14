@@ -4,7 +4,7 @@
  * the button comes up where it went; opened again, the other way round. The
  * panel is scaled whole, so nothing in it reflows on the way.
  */
-.dock {
+.dock.dock {
   /*
    * No taller or wider than the canvas leaves it; the panel scrolls inside.
    * It stands its own margin from the canvas's top, and ends that far from
@@ -13,8 +13,10 @@
    */
   display: flex;
   flex-direction: column;
-  max-width: calc(100% - 30px);
-  max-height: calc(100% - 15px - var(--details-dock-foot, 15px));
+  /* As far in as what stands in the canvas's other corners, not React Flow's 15px. */
+  margin: 16px;
+  max-width: calc(100% - 32px);
+  max-height: calc(100% - 16px - var(--details-dock-foot, 16px));
   /* Only what is shown takes the pointer; the canvas behind is the canvas. */
   pointer-events: none;
 }

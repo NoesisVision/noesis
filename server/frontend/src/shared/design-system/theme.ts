@@ -343,7 +343,7 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
  * relation-colors.ts).
  */
 function relationEdges({
-  colors: { brand, gray, violet, teal, orange, green, cyan, grape, yellow },
+  colors: { brand, gray, violet, teal, orange, green, cyan, grape },
 }: MantineThemeOf) {
   return {
     state: {
@@ -395,28 +395,7 @@ function relationEdges({
       gap: 3,
       seconds: 0.7,
     },
-    ships: {
-      line: { light: grape[5], dark: grape[4] },
-      word: { light: grape[8], dark: grape[2] },
-      dash: 2,
-      gap: 3,
-      seconds: 1.2,
-    },
     provides: {
-      line: { light: grape[5], dark: grape[4] },
-      word: { light: grape[8], dark: grape[2] },
-      dash: 2,
-      gap: 3,
-      seconds: 1.2,
-    },
-    places: {
-      line: { light: yellow[7], dark: yellow[5] },
-      word: { light: yellow[9], dark: yellow[3] },
-      dash: 2,
-      gap: 6,
-      seconds: 1.5,
-    },
-    runs: {
       line: { light: grape[5], dark: grape[4] },
       word: { light: grape[8], dark: grape[2] },
       dash: 2,

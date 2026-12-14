@@ -37,10 +37,7 @@ const DRAWN = {
     'invokedBy',
   ],
   performs: [['performs'], 'performs', 'performs', 'performedBy'],
-  ships: [['unit_contains_module'], 'ships', 'ships', 'shippedIn'],
   provides: [['library_contains_block'], 'provides', 'provides', 'providedBy'],
-  places: [['layer_contains_block'], 'places', 'places', 'placedIn'],
-  runs: [['container_contains_unit'], 'runs', 'runs', 'runsOn'],
 } as const satisfies Record<
   string,
   readonly [

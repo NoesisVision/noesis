@@ -401,66 +401,37 @@ describe('the exploration of a system model', () => {
       ],
     } as unknown as SystemModel);
 
-    it('draws each as a card in no module, named as the build names it', () => {
-      const drawn = read.elements.filter(({ kind }) =>
-        [
-          'deployable_unit',
-          'library',
-          'layer',
-          'deployment_container',
-        ].includes(kind),
+    it('draws a library and a container as cards in no module, and neither a layer nor a unit', () => {
+      const drawn = read.elements.filter(
+        ({ kind }) => !exploration.elements.some((each) => each.kind === kind),
       );
       expect(
         drawn.map((each) => [each.name, kindWordOf(each), each.container]),
       ).toEqual([
-        ['Shop.Api', 'Deployable Unit', null],
         ['shop-domain', 'Library', null],
-        ['domain', 'Layer', null],
         ['Orders cluster', 'Deployment Container', null],
       ]);
     });
 
-    it('joins them by edges, never by nesting, only to what the model lists', () => {
-      expect(read.edges.ships).toEqual([
-        ['deployable_unit|Shop.Api', 'module|shop.orders'],
-      ]);
+    it('joins a library to its blocks by edges, never by nesting', () => {
       expect(read.edges.provides).toEqual([['library|shop-domain', LINE]]);
-      expect(read.edges.places).toEqual([
-        ['layer|domain', ORDER],
-        ['layer|domain', LINE],
+      expect(neighboursOf(read).get(LINE)!.providedBy).toEqual([
+        'library|shop-domain',
       ]);
-      expect(read.edges.runs).toEqual([
-        ['deployment_container|Orders cluster', 'deployable_unit|Shop.Api'],
-      ]);
-      const block = read.elements.find(({ id }) => id === ORDER)!;
+      const block = read.elements.find(({ id }) => id === LINE)!;
       expect(block.container).toBe('module|shop.orders');
     });
 
-    it('reaches each way', () => {
-      const neighbours = neighboursOf(read);
-      expect(neighbours.get(ORDER)!.placedIn).toEqual(['layer|domain']);
-      expect(neighbours.get(LINE)!.providedBy).toEqual(['library|shop-domain']);
-      expect(neighbours.get('module|shop.orders')!.shippedIn).toEqual([
-        'deployable_unit|Shop.Api',
-      ]);
-      expect(neighbours.get('deployable_unit|Shop.Api')!.runsOn).toEqual([
-        'deployment_container|Orders cluster',
-      ]);
-      expect(neighbours.get('layer|domain')!.places).toEqual([ORDER, LINE]);
-    });
-
     it('lists their kinds in the filter only when the model holds them', () => {
-      expect(elementSectionsOf(read).map(({ title }) => title)).toEqual(
-        expect.arrayContaining([
-          'Deployable Units',
-          'Libraries',
-          'Layers',
-          'Deployment Containers',
-        ]),
+      const titles = elementSectionsOf(read).map(({ title }) => title);
+      expect(titles).toEqual(
+        expect.arrayContaining(['Libraries', 'Deployment Containers']),
       );
+      expect(titles).not.toContain('Layers');
+      expect(titles).not.toContain('Deployable Units');
       expect(
         elementSectionsOf(exploration).map(({ title }) => title),
-      ).not.toContain('Layers');
+      ).not.toContain('Libraries');
     });
   });
 
@@ -641,10 +612,7 @@ it('lays out every relation and every kind in the visibility panel', () => {
     'collaborator',
     'invokes',
     'performs',
-    'ships',
     'provides',
-    'places',
-    'runs',
   ]);
   const html = renderToStaticMarkup(
     <MantineProvider>

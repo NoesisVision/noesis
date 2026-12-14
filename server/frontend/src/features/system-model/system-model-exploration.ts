@@ -15,11 +15,11 @@
  * ('performs'), and a manual process invokes behaviors in order
  * ('process_invokes_behavior'), as a behavior does; neither is contained by
  * anything. What the code is built into and runs on cuts across the modules,
- * so none of it contains anything either: a deployable unit ships modules
- * ('unit_contains_module'), a library provides blocks
- * ('library_contains_block'), a layer places blocks in its slice of the
- * code ('layer_contains_block'), and a deployment container runs units
- * ('container_contains_unit'), each an edge.
+ * so none of it contains anything either: a library provides blocks
+ * ('library_contains_block'), an edge. A layer, which places blocks in its
+ * slice of the code ('layer_contains_block'), and a deployable unit, which
+ * ships modules ('unit_contains_module'), are no cards: each is a diagram
+ * of its own (exploration-slices.ts).
  */
 
 export * from './exploration-relations.ts';
@@ -32,3 +32,4 @@ export * from './exploration-detail.ts';
 export * from './exploration-reach.ts';
 export * from './exploration-slots.ts';
 export * from './exploration-bundles.ts';
+export * from './exploration-slices.ts';

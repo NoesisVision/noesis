@@ -171,6 +171,8 @@ export const isSystemModelView = (
 /** Where the reader is in the model, as the address names it; no view is the model. */
 export interface SystemModelSearch {
   view?: 'exploration';
+  /** The layer or deployable unit explored on its own; none is the whole model. */
+  slice?: string;
   node?: string;
   q?: string;
 }
@@ -182,6 +184,7 @@ export const systemModelSearch = (
   search: Record<string, unknown>,
 ): SystemModelSearch => ({
   view: search.view === 'exploration' ? 'exploration' : undefined,
+  slice: word(search.slice),
   node: word(search.node),
   q: word(search.q),
 });
