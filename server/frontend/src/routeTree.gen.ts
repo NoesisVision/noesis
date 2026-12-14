@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ShellRouteImport } from './routes/_shell'
 import { Route as ShellIndexRouteImport } from './routes/_shell/index'
+import { Route as ShellDesignBufferRouteImport } from './routes/_shell/design-buffer'
 import { Route as ShellDevToolsRouteImport } from './routes/_shell/dev-tools'
 import { Route as ShellSystemModelRouteImport } from './routes/_shell/system-model'
 import { Route as ShellWikiRouteImport } from './routes/_shell/wiki'
@@ -30,6 +31,11 @@ const ShellRoute = ShellRouteImport.update({
 const ShellIndexRoute = ShellIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellDesignBufferRoute = ShellDesignBufferRouteImport.update({
+  id: '/design-buffer',
+  path: '/design-buffer',
   getParentRoute: () => ShellRoute,
 } as any)
 const ShellDevToolsRoute = ShellDevToolsRouteImport.update({
@@ -97,6 +103,7 @@ const ShellChangesChangeIdDocumentsDocumentIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof ShellIndexRoute
+  '/design-buffer': typeof ShellDesignBufferRoute
   '/dev-tools': typeof ShellDevToolsRoute
   '/system-model': typeof ShellSystemModelRoute
   '/wiki': typeof ShellWikiRoute
@@ -110,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/changes/$changeId/documents/': typeof ShellChangesChangeIdDocumentsIndexRoute
 }
 export interface FileRoutesByTo {
+  '/design-buffer': typeof ShellDesignBufferRoute
   '/dev-tools': typeof ShellDevToolsRoute
   '/system-model': typeof ShellSystemModelRoute
   '/wiki': typeof ShellWikiRoute
@@ -123,6 +131,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_shell': typeof ShellRouteWithChildren
+  '/_shell/design-buffer': typeof ShellDesignBufferRoute
   '/_shell/dev-tools': typeof ShellDevToolsRoute
   '/_shell/system-model': typeof ShellSystemModelRoute
   '/_shell/wiki': typeof ShellWikiRoute
@@ -140,6 +149,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/design-buffer'
     | '/dev-tools'
     | '/system-model'
     | '/wiki'
@@ -153,6 +163,7 @@ export interface FileRouteTypes {
     | '/changes/$changeId/documents/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/design-buffer'
     | '/dev-tools'
     | '/system-model'
     | '/wiki'
@@ -165,6 +176,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_shell'
+    | '/_shell/design-buffer'
     | '/_shell/dev-tools'
     | '/_shell/system-model'
     | '/_shell/wiki'
@@ -197,6 +209,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof ShellIndexRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/design-buffer': {
+      id: '/_shell/design-buffer'
+      path: '/design-buffer'
+      fullPath: '/design-buffer'
+      preLoaderRoute: typeof ShellDesignBufferRouteImport
       parentRoute: typeof ShellRoute
     }
     '/_shell/dev-tools': {
@@ -333,6 +352,7 @@ const ShellChangesChangeIdRouteWithChildren =
   ShellChangesChangeIdRoute._addFileChildren(ShellChangesChangeIdRouteChildren)
 
 interface ShellRouteChildren {
+  ShellDesignBufferRoute: typeof ShellDesignBufferRoute
   ShellDevToolsRoute: typeof ShellDevToolsRoute
   ShellSystemModelRoute: typeof ShellSystemModelRoute
   ShellWikiRoute: typeof ShellWikiRoute
@@ -341,6 +361,7 @@ interface ShellRouteChildren {
 }
 
 const ShellRouteChildren: ShellRouteChildren = {
+  ShellDesignBufferRoute: ShellDesignBufferRoute,
   ShellDevToolsRoute: ShellDevToolsRoute,
   ShellSystemModelRoute: ShellSystemModelRoute,
   ShellWikiRoute: ShellWikiRoute,

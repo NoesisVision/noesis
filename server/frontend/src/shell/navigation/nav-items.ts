@@ -1,6 +1,7 @@
 import {
   IconBook2,
   IconLayoutDashboard,
+  IconStack2,
   IconTopologyStar3,
   IconTools,
 } from '@tabler/icons-react';
@@ -15,6 +16,7 @@ import {
 import type { FileRouteTypes } from '#/routeTree.gen.ts';
 import {
   type AppRouteIds,
+  DESIGN_BUFFER_ROUTE_ID,
   DESIGN_DOCS_ROUTE_ID,
   DEV_TOOLS_ROUTE_ID,
   DOCUMENTS_ROUTE_ID,
@@ -104,6 +106,16 @@ const SYSTEM_MODEL_NAV = {
   tone: 'brand',
 } satisfies NavItem;
 
+const DESIGN_BUFFER_NAV = {
+  to: '/design-buffer',
+  routeId: DESIGN_BUFFER_ROUTE_ID,
+  label: 'Design buffer',
+  description: 'Designs not yet in the system model',
+  icon: IconStack2,
+  tone: 'gray',
+  disabled: true,
+} satisfies NavItem;
+
 const DEV_TOOLS_NAV = {
   to: '/dev-tools',
   routeId: DEV_TOOLS_ROUTE_ID,
@@ -116,7 +128,7 @@ const DEV_TOOLS_NAV = {
 /** The two groups the sidebar renders, in the order it renders them. */
 export const APP_PUBLIC_NAV = {
   changes: [OVERVIEW_NAV, DOCUMENTS_NAV, DESIGN_DOCS_NAV],
-  documentation: [WIKI_NAV, SYSTEM_MODEL_NAV],
+  documentation: [WIKI_NAV, SYSTEM_MODEL_NAV, DESIGN_BUFFER_NAV],
   devTools: [DEV_TOOLS_NAV],
 } satisfies {
   changes: NavItem[];
