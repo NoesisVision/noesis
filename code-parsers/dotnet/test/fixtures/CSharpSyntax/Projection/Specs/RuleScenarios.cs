@@ -35,6 +35,12 @@ public sealed class RuleScenarios
         .Then($"the description is {description}", described == description);
 
     [Fact]
+    public Task ACountIsKept() => Bdd.Scenario()
+        .Rule(SpecDeclarations.CountsAreKept).Via(Driver)
+        .When("a count is taken", out var count)
+        .Then("it is kept", count == 0);
+
+    [Fact]
     public Task DtoIsChangedOnlyOnce() => Bdd.Scenario()
         .Rule(SpecDeclarations.DTOChangesAreChecked).On(new BehaviorForms())
         .Given("a dto", SpecBehaviors.DtoInputAndOutput, new DtoBlock(), out var dto)

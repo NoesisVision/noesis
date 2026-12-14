@@ -30,10 +30,12 @@ import {
   LIBRARIES,
   MODULES,
   SOURCE_OF_TRUTH_FALSE,
+  SPECS,
   STATE,
   UNIONS,
   UNITS,
   UNREACHED,
+  specRelationsOf,
 } from '../support/csharp-fixture-expectations';
 import {
   blocksOfLibrary,
@@ -214,6 +216,16 @@ describe('the fixture solution through the C# parser (e2e)', () => {
         'A:CSharpSyntax',
       ]);
       expect<unknown>(model.modules.map((m) => m.id)).toEqual(MODULES);
+      // The specs: rules, scenarios, manual processes and actors.
+      const idsOf = (items: readonly { id: string }[]) =>
+        items.map(({ id }) => id);
+      expect<unknown>(idsOf(model.rules)).toEqual(SPECS.rules);
+      expect<unknown>(idsOf(model.scenarios)).toEqual(SPECS.scenarios);
+      expect<unknown>(idsOf(model.manualProcesses)).toEqual(
+        SPECS.manualProcesses,
+      );
+      expect<unknown>(idsOf(model.actors)).toEqual(SPECS.actors);
+      expect<unknown>(specRelationsOf(model)).toEqual(SPECS.relations);
 
       const block = (id: string) =>
         model.buildingBlocks.find((b) => b.id === id);

@@ -155,8 +155,11 @@ public class SpecTests(ParsedFixture parsed)
         Assert.Equal(
             [
                 "F:" + Specs + "SpecDeclarations.CommandsAreAccepted",
+                "F:" + Specs + "SpecDeclarations.CommandsAreAcceptedToo",
+                "F:" + Specs + "SpecDeclarations.CountsAreKept",
                 "F:" + Specs + "SpecDeclarations.DTOChangesAreChecked",
                 "F:" + Specs + "SpecDeclarations.DescriptionsAreDecimal",
+                "F:" + Specs + "SpecDeclarations.SettingsAreRead",
                 "F:" + Specs + "UnreadableDeclarations.BehaviorAtRunTime",
             ],
             Section.Rules.Select(rule => rule.Node.Value));
@@ -164,6 +167,8 @@ public class SpecTests(ParsedFixture parsed)
         Assert.Equal(
             [
                 "M:" + Specs + "ProcessScenarios#ClerkDescribesWhatTheClientSent()",
+                "M:" + Specs + "ProcessScenarios#TheClerkCounts()",
+                "M:" + Specs + "RuleScenarios#ACountIsKept()",
                 "M:" + Specs + "RuleScenarios#ANullRowIsOneNullValue(string)",
                 "M:" + Specs + "RuleScenarios#ATargetIsReached()",
                 "M:" + Specs + "RuleScenarios#CommandIsAccepted()",

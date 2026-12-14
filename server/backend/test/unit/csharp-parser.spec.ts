@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { readdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { CSharpParser } from '#backend/adapters/out/scanners/code-parsers/csharp-parser';
+import { ScenarioId } from '#backend/app/element-id';
 import { normalizeCode } from '#backend/app/scanners/code-normalizer/code-normalizer';
 import {
   CodeModelFile,
@@ -28,12 +29,14 @@ import {
   LIBRARIES,
   MODULES,
   SOURCE_OF_TRUTH_FALSE,
+  SPECS,
   STATE,
   STATE_WITHOUT_A_WORD,
   UNIONS,
   UNITS,
   UNREACHED,
   behavior as invocation,
+  specRelationsOf,
 } from '../support/csharp-fixture-expectations';
 import { fixedClock } from '../support/fixed-clock';
 import {
@@ -263,8 +266,8 @@ describe('Scanning through the C# parser', () => {
     ).toEqual([block('AbstractBlock'), block('ExternalIntegrationBlock')]);
 
     // Public methods become behaviors: static ones too;
-    // not the technical, non-public ones nor the operator. Overloads collapse into
-    // one that the widest stands for; Task<T> is unwrapped, Task is void.
+    // not the technical, non-public ones nor the operator. Each overload is a
+    // behavior of its own; Task<T> is unwrapped, Task is void.
     expect<unknown>(
       model.behaviors
         .filter((b) => b.id.startsWith('behavior|Projection.Behaviors.'))
@@ -286,8 +289,9 @@ describe('Scanning through the C# parser', () => {
         [],
       ],
       [form('OptionalOutput'), [], [[block('ValueObjectBlock'), '0..1']]],
+      [form('Overloaded(int)'), [['first', 'primitive|integer', '1']], []],
       [
-        form('Overloaded'),
+        form('Overloaded(int, int)'),
         [
           ['first', 'primitive|integer', '1'],
           ['second', 'primitive|integer', '1'],
@@ -301,14 +305,33 @@ describe('Scanning through the C# parser', () => {
       ],
       [form('TaskOutputIsVoid'), [], []],
       [form('TaskOutputUnwrapped'), [], [[block('ValueObjectBlock'), '1']]],
-      // Known gap: a behavior that returns its use case gets the use case's
-      // input and output in phase 4 (section 3.6 of the BDD toolkit's guide).
+      // A behavior of an application service that returns a delegate takes the
+      // delegate's input and gives its output; its own parameters are none. A
+      // delegate outside the scan other than a use case gives neither.
+      [
+        'behavior|Projection.Behaviors.UseCaseService.Accepts',
+        [['value', block('ValueObjectBlock'), '1']],
+        [['primitive|boolean', '1']],
+      ],
       [
         'behavior|Projection.Behaviors.UseCaseService.Describe a number',
-        [],
-        [],
+        [['input', 'primitive|integer', '1']],
+        [['primitive|string', '1']],
+      ],
+      ['behavior|Projection.Behaviors.UseCaseService.Doubles', [], []],
+      [
+        'behavior|Projection.Behaviors.UseCaseService.Identify',
+        [['input', 'primitive|string', '1']],
+        [[block('ValueObjectBlock'), '1']],
       ],
     ]);
+    // The calls of a use case's lambda are those of the behavior that returns it.
+    expect<unknown>(
+      invokedTargetsOf(
+        model,
+        'behavior|Projection.Behaviors.UseCaseService.Identify',
+      ),
+    ).toEqual(['behavior|Projection.Invocations.Reached.ByUseCase']);
     expect<unknown>(
       model.behaviors.find((b) => b.id === form('Named behavior')),
     ).toMatchObject({
@@ -322,7 +345,6 @@ describe('Scanning through the C# parser', () => {
     // An annotated private method is a behavior with nothing on it to say so;
     // an explicit interface implementation and a member inherited from a
     // non-block base give the block no behavior of their own.
-    expect<unknown>(model.manualProcesses).toEqual([]);
     expect<unknown>(ids(model.behaviors)).toContain(
       invocation('CallChains.Private behavior'),
     );
@@ -331,6 +353,90 @@ describe('Scanning through the C# parser', () => {
     );
     expect<unknown>(ids(model.behaviors)).not.toContain(
       invocation('SatisfiedByBaseMember.Provided'),
+    );
+  });
+
+  it('builds the rules, scenarios, manual processes and actors of the specs of the fixture', async () => {
+    const model = SystemModel.parse(await scanner.scan());
+    const rule = (name: string) => `rule|Projection.Behaviors.${name}`;
+    const otherRule = 'rule|OtherProject.Projection.Targets are reached';
+
+    // Two fields that agree are one rule; a rule whose behavior is no
+    // behavior of the scan is dropped with its scenario; a given name that is
+    // no element name gives way to the field's.
+    expect<unknown>(
+      model.rules.map(({ id, kind, source }) => [id, kind, source.path]),
+    ).toEqual([
+      [
+        otherRule,
+        'coordination',
+        `${FIXTURE_SOURCES}/CSharpSyntax.OtherProject/SpecsInOtherProject.cs`,
+      ],
+      [
+        rule('Commands are accepted'),
+        'validation',
+        `${SOURCES}/Specs/SpecDeclarations.cs`,
+      ],
+      [
+        rule('DTO changes are checked'),
+        'state_change',
+        `${SOURCES}/Specs/SpecDeclarations.cs`,
+      ],
+      [
+        rule('Numbers are described in decimal'),
+        'computation',
+        `${SOURCES}/Specs/SpecDeclarations.cs`,
+      ],
+      [
+        rule('Settings are read'),
+        'configuration',
+        `${SOURCES}/Specs/SpecDeclarations.cs`,
+      ],
+    ]);
+    expect<unknown>(ids(model.manualProcesses)).toEqual(SPECS.manualProcesses);
+    expect<unknown>(ids(model.actors)).toEqual(SPECS.actors);
+    expect<unknown>(ids(model.scenarios)).toEqual(SPECS.scenarios);
+    expect<unknown>(
+      model.scenarios.find(
+        (scenario) =>
+          scenario.id ===
+          'scenario|Ordering by hand.Clerk describes what the client sent',
+      ),
+    ).toMatchObject({
+      name: 'Clerk describes what the client sent',
+      steps: [
+        { kind: 'given', text: 'the clerk describes a number' },
+        { kind: 'when', text: 'the client sends a command' },
+        { kind: 'when', text: 'the clerk describes it' },
+        { kind: 'then', text: 'the client reads the description' },
+      ],
+      examples: null,
+      source: { path: `${SOURCES}/Specs/ProcessScenarios.cs` },
+    });
+    expect<unknown>(
+      model.scenarios.find((scenario) =>
+        scenario.id.endsWith('.A number is described'),
+      )?.examples,
+    ).toEqual({
+      header: ['number', 'description'],
+      rows: [
+        ['1', '1'],
+        ['10', '10'],
+      ],
+    });
+
+    // Each pair once, however many fields or steps give it; a step naming no
+    // behavior of the scan gives none.
+    expect<unknown>(specRelationsOf(model)).toEqual(SPECS.relations);
+    expect<unknown>(
+      model.relations
+        .filter(({ kind }) => kind.startsWith('scenario_illustrates_'))
+        .map(({ from, to }) => [from, to]),
+    ).toEqual(
+      model.scenarios.map(({ id }) => [
+        id,
+        ScenarioId.illustrated(ScenarioId.parse(id)),
+      ]),
     );
   });
 

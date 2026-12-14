@@ -1,5 +1,6 @@
 import type { SystemModel } from '#backend/app/system-model/system-model';
 import type { ParsedCode } from '../code-parsers/code-parser';
+import { actorsOf } from './builders/actor';
 import { blocksByArtifactOf } from './builders/artifact';
 import {
   libraryRelationsOf,
@@ -16,12 +17,21 @@ import { invokesRelationsOf } from './builders/invokes-relation';
 import { layersOf } from './builders/layer';
 import { layerRelationsOf } from './builders/layer-relation';
 import { librariesOf } from './builders/library';
+import { manualProcessesOf } from './builders/manual-process';
 import { memberRelationsOf } from './builders/member-relation';
 import { modulesOf } from './builders/module';
+import { rulesOf } from './builders/rule';
+import { scenariosOf } from './builders/scenario';
 import {
   inputRelationsOf,
   outputRelationsOf,
 } from './builders/signature-relation';
+import { SpecBehaviors } from './builders/spec-behavior';
+import {
+  governsRelationsOf,
+  illustratesRelationsOf,
+  invokedBySpecsRelationsOf,
+} from './builders/spec-relation';
 import { CodeIndex } from './code/code-index';
 import { profileFor } from './languages/registry';
 import { type BuildDiagnostic, Diagnostics } from './shared/diagnostics';
@@ -66,16 +76,25 @@ export class SystemModelBuilder {
     const blocksByArtifact = blocksByArtifactOf(buildingBlocks, context);
     const libraries = librariesOf(blocksByArtifact, context);
     const deployableUnits = deployableUnitsOf(blocksByArtifact, context);
+    const specBehaviors = new SpecBehaviors(behaviors, context);
+    const rules = rulesOf(specBehaviors, context);
+    const manualProcesses = manualProcessesOf(context);
+    const actors = actorsOf(context);
+    const scenarios = scenariosOf(
+      { rules, manualProcesses, actors },
+      specBehaviors,
+      context,
+    );
 
     return {
       model: {
         modules: [...modules].sort(byId),
         buildingBlocks: [...buildingBlocks.records].sort(byId),
         behaviors: [...behaviors.records].sort(byId),
-        rules: [],
-        scenarios: [],
-        actors: [],
-        manualProcesses: [],
+        rules: [...rules.records].sort(byId),
+        scenarios: [...scenarios.records].sort(byId),
+        actors: [...actors.records].sort(byId),
+        manualProcesses: [...manualProcesses.records].sort(byId),
         deployableUnits: [...deployableUnits.records].sort(byId),
         libraries: [...libraries.records].sort(byId),
         layers: [...layers.records].sort(byId),
@@ -90,6 +109,9 @@ export class SystemModelBuilder {
           ...inputRelationsOf(behaviors, buildingBlocks, context),
           ...outputRelationsOf(behaviors, buildingBlocks, context),
           ...invokesRelationsOf(behaviors, context),
+          ...governsRelationsOf(rules),
+          ...illustratesRelationsOf(scenarios),
+          ...invokedBySpecsRelationsOf(scenarios),
         ].sort(byRelation),
       },
       diagnostics: context.diagnostics.all,

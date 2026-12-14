@@ -13,6 +13,8 @@ import {
   type ParseManifest,
   type Signature,
   type SourceSpan,
+  type Specs,
+  type SpecStep,
   type StubNode,
   type TypeKind,
   type TypeParameter,
@@ -270,6 +272,7 @@ class ArtifactBuilder {
   private readonly nodes: DeclarationNode[] = [];
   private readonly edges: Edge[] = [];
   private readonly stubs: StubNode[] = [];
+  private specsSection: Specs | null = null;
   private readonly annotations: Annotation[];
   private readonly dependencies: string[];
   private line = 1;
@@ -474,12 +477,17 @@ class ArtifactBuilder {
     return this;
   }
 
-  stub(id: string, kind: StubNode['kind'] = 'type'): this {
+  stub(
+    id: string,
+    kind: StubNode['kind'] = 'type',
+    typeKind: TypeKind = 'class',
+    name = id.slice(id.lastIndexOf('.') + 1),
+  ): this {
     this.stubs.push({
       id,
       kind,
-      name: id.slice(id.lastIndexOf('.') + 1),
-      typeKind: kind === 'type' ? 'class' : null,
+      name,
+      typeKind: kind === 'type' ? typeKind : null,
       artifact: 'A:System.Runtime@10.0.0.0',
     });
     return this;
@@ -503,13 +511,24 @@ class ArtifactBuilder {
     return this;
   }
 
+  /** Makes the file one of schema 2, with these specs. */
+  specs(section: Partial<Specs>): this {
+    this.specsSection = {
+      rules: [],
+      manualProcesses: [],
+      actors: [],
+      scenarios: [],
+      ...section,
+    };
+    return this;
+  }
+
   build(): CodeModelFile {
-    return {
-      schemaVersion: 1,
+    const parts = {
       generator: { name: 'spec', version: '0' },
       artifact: {
         id: this.id,
-        kind: 'source',
+        kind: 'source' as const,
         name: this.name,
         version: null,
         rootDirectory: this.name,
@@ -517,7 +536,7 @@ class ArtifactBuilder {
         executable: false,
         dependencies: this.dependencies.map((id) => ({
           id,
-          kind: 'source',
+          kind: 'source' as const,
           package: null,
         })),
         annotations: this.annotations,
@@ -528,6 +547,9 @@ class ArtifactBuilder {
       stubs: this.stubs,
       diagnostics: [],
     };
+    return this.specsSection === null
+      ? { schemaVersion: 1, ...parts }
+      : { schemaVersion: 2, ...parts, specs: this.specsSection };
   }
 }
 
@@ -974,7 +996,7 @@ describe('2. the annotation vocabulary', () => {
     expect<unknown>(code.isExcluded(place!)).toBe(false);
   });
 
-  it('the metadata reader marks an excluded return on the entry of its method, which needs no annotation of its own, and reads no signature of a delegate', () => {
+  it('the metadata reader marks an excluded return on the entry of its method, which needs no annotation of its own, and the exclusions of a delegate signature on the delegate (R9.15)', () => {
     const file = artifact('Sales')
       .type('T:Sales.Order')
       .method('M:Sales.Order#Place()', {
@@ -1006,6 +1028,13 @@ describe('2. the annotation vocabulary', () => {
         node: 'M:Sales.Order#Place()',
         roles: [],
         definition: null,
+        excludedReturn: true,
+      },
+      {
+        node: 'T:Sales.Handle',
+        roles: [],
+        definition: null,
+        excludedParameters: ['quantity'],
         excludedReturn: true,
       },
     ]);
@@ -2083,7 +2112,7 @@ describe('3. scope', () => {
     ]);
   });
 
-  it('ExcludeFromScan on the longest overload leaves the behavior to the others: the longest of them gives the signature', () => {
+  it('ExcludeFromScan on an overload leaves the others, each a behavior of its own', () => {
     const { model } = buildFrom([
       sales()
         .method('M:Sales.Orders.Order#Place()')
@@ -2100,10 +2129,11 @@ describe('3. scope', () => {
     ]);
 
     expect<unknown>(ids(model.behaviors)).toEqual([
-      'behavior|Sales.Orders.Order.Place',
+      'behavior|Sales.Orders.Order.Place()',
+      'behavior|Sales.Orders.Order.Place(int)',
     ]);
     expect<unknown>(
-      inputOf(model, 'behavior|Sales.Orders.Order.Place'),
+      inputOf(model, 'behavior|Sales.Orders.Order.Place(int)'),
     ).toEqual([['quantity', 'primitive|integer', '1']]);
   });
 
@@ -4781,9 +4811,10 @@ describe('9. behaviors', () => {
     ]);
   });
 
-  it('R9.3 collapses overloads into one behavior that the overload with the most parameters stands for, the first declared of those', () => {
+  it('R9.3 makes each overload a behavior of its own, named by its method and the simple names of its parameter types', () => {
     const { model } = buildFrom([
       sales()
+        .type('T:Sales.Orders.Order+Line', { annotations: [valueObject()] })
         .method('M:Sales.Orders.Order#Add(int)', {
           parameters: [{ name: 'quantity', type: prim('int') }],
         })
@@ -4793,25 +4824,146 @@ describe('9. behaviors', () => {
             { name: 'note', type: prim('string') },
           ],
         })
-        .method('M:Sales.Orders.Order#Add(string,int)', {
+        .method('M:Sales.Orders.Order#Add(Sales.Orders.Order.Line[])', {
           parameters: [
-            { name: 'note', type: prim('string') },
-            { name: 'quantity', type: prim('int') },
+            {
+              name: 'lines',
+              type: {
+                kind: 'array',
+                element: named('T:Sales.Orders.Order+Line'),
+                rank: 1,
+                nullable: false,
+              },
+            },
           ],
-        }),
+        })
+        .method('M:Sales.Orders.Order#Pay()'),
     ]);
     expect<unknown>(ids(model.behaviors)).toEqual([
-      'behavior|Sales.Orders.Order.Add',
+      'behavior|Sales.Orders.Order.Add(Line[])',
+      'behavior|Sales.Orders.Order.Add(int)',
+      'behavior|Sales.Orders.Order.Add(int, string)',
+      'behavior|Sales.Orders.Order.Pay',
     ]);
     // A block exposes each of its behaviors.
-    expect<unknown>(exposedBy(model, ORDER)).toEqual([
-      'behavior|Sales.Orders.Order.Add',
-    ]);
-    expect<unknown>(inputOf(model, 'behavior|Sales.Orders.Order.Add')).toEqual([
+    expect<unknown>(exposedBy(model, ORDER)).toEqual(ids(model.behaviors));
+    expect<unknown>(
+      inputOf(model, 'behavior|Sales.Orders.Order.Add(int, string)'),
+    ).toEqual([
       ['quantity', 'primitive|integer', '1'],
       ['note', 'primitive|string', '1'],
     ]);
-    expect<unknown>(model.behaviors[0]?.source.startLine).toBe(5);
+    expect<unknown>(
+      inputOf(model, 'behavior|Sales.Orders.Order.Add(int)'),
+    ).toEqual([['quantity', 'primitive|integer', '1']]);
+  });
+
+  it('R9.3 names an annotated overload by its annotation, and numbers a name two behaviors of a block still share', () => {
+    const built = buildFrom([
+      sales()
+        .method('M:Sales.Orders.Order#Add(int)', {
+          annotations: [behavior('Add a line')],
+          parameters: [{ name: 'quantity', type: prim('int') }],
+        })
+        .method('M:Sales.Orders.Order#Add(string)', {
+          annotations: [behavior('Add a line')],
+          parameters: [{ name: 'note', type: prim('string') }],
+        })
+        .method('M:Sales.Orders.Order#Add()'),
+    ]);
+    expect<unknown>(ids(built.model.behaviors)).toEqual([
+      'behavior|Sales.Orders.Order.Add a line',
+      'behavior|Sales.Orders.Order.Add a line 2',
+      'behavior|Sales.Orders.Order.Add()',
+    ]);
+    expect<unknown>(messages(built, 'info')).toEqual([
+      expect.stringContaining(
+        'M:Sales.Orders.Order#Add(string): another behavior of its block is named "Add a line"; it is named "Add a line 2"',
+      ),
+    ]);
+  });
+
+  it('R9.3 names the parameter types of an overload as a signature shows them: type arguments, nullable, type parameters, tuples, and a type outside the scan by its stub or id', () => {
+    const find = (
+      signature: string,
+      type: TypeRef,
+      options: MethodOptions = {},
+    ): [string, MethodOptions] => [
+      `M:Sales.Orders.Order#Find${signature}`,
+      { parameters: [{ name: 'by', type }], ...options },
+    ];
+    const { model } = buildFrom([
+      sales()
+        .method(...find('(List{int?})', named(SYS.list, nullable(prim('int')))))
+        .method(
+          ...find('`1(TKey)', tparam('M:Sales.Orders.Order#Find`1(TKey)'), {
+            typeParameters: [typeParameter('TKey', 0)],
+          }),
+        )
+        .method(...find('(T2)', tparam('T:Sales.Orders.Gone', 1)))
+        .method(
+          ...find('((int,Order))', {
+            kind: 'tuple',
+            elements: [
+              { name: 'count', type: prim('int') },
+              { name: null, type: nullable(named('T:Sales.Orders.Order')) },
+            ],
+          }),
+        )
+        .method(...find('(Acme.Money)', named('T:Acme.Money')))
+        .method(
+          ...find(
+            '(com.acme.Outer.Inner)',
+            named('T:com.acme.Outer+Inner`1', prim('int')),
+          ),
+        )
+        .method(
+          ...find('(Box)', {
+            kind: 'unresolved',
+            text: 'Acme.Box<Acme.Item, Acme.Pair<int, Acme.Item>>',
+          }),
+        )
+        .stub('T:Acme.Money', 'type', 'class', 'Cash'),
+    ]);
+    expect<unknown>(ids(model.behaviors)).toEqual([
+      'behavior|Sales.Orders.Order.Find((int, Order?))',
+      'behavior|Sales.Orders.Order.Find(Box<Item, Pair<int, Item>>)',
+      'behavior|Sales.Orders.Order.Find(Cash)',
+      'behavior|Sales.Orders.Order.Find(Inner<int>)',
+      'behavior|Sales.Orders.Order.Find(List<int?>)',
+      'behavior|Sales.Orders.Order.Find(T2)',
+      'behavior|Sales.Orders.Order.Find(TKey)',
+    ]);
+  });
+
+  it('R9.3 numbers a shared name past every name a behavior of the block wants, the first in node id order keeping it', () => {
+    const built = buildFrom([
+      sales()
+        .method('M:Sales.Orders.Order#Add(string)', {
+          annotations: [behavior('Add a line')],
+          parameters: [{ name: 'note', type: prim('string') }],
+        })
+        .method('M:Sales.Orders.Order#Add(int)', {
+          annotations: [behavior('Add a line')],
+          parameters: [{ name: 'quantity', type: prim('int') }],
+        })
+        .method('M:Sales.Orders.Order#Put()', {
+          annotations: [behavior('Add a line 2')],
+        }),
+    ]);
+    expect<unknown>(
+      built.model.behaviors.map(({ id, source }) => [id, source]),
+    ).toEqual([
+      ['behavior|Sales.Orders.Order.Add a line', expect.anything()],
+      ['behavior|Sales.Orders.Order.Add a line 2', expect.anything()],
+      ['behavior|Sales.Orders.Order.Add a line 3', expect.anything()],
+    ]);
+    // Add(int) comes first by node id though declared second.
+    expect<unknown>(messages(built, 'info')).toEqual([
+      expect.stringContaining(
+        'M:Sales.Orders.Order#Add(string): another behavior of its block is named "Add a line"; it is named "Add a line 3"',
+      ),
+    ]);
   });
 
   it('R9.1 takes a method with a handler annotation for a behavior, and reads nothing more from it', () => {
@@ -4964,7 +5116,7 @@ describe('9. behaviors', () => {
     });
   });
 
-  it("R9.8 describes a behavior by its ShortDescription, its doc comment, or an overload's", () => {
+  it('R9.8 describes a behavior by its ShortDescription or its doc comment, not by those of its overloads', () => {
     const { model } = buildFrom([
       sales()
         .method('M:Sales.Orders.Order#A()', {
@@ -4985,10 +5137,11 @@ describe('9. behaviors', () => {
       'Doc',
       'From the shorter overload',
       null,
+      null,
     ]);
   });
 
-  it('R9.10 points a behavior at the chosen overload', () => {
+  it('R9.10 points each overload at its own method', () => {
     const { model } = buildFrom([
       sales()
         .method('M:Sales.Orders.Order#Place()', { file: 'a.cs' })
@@ -4997,11 +5150,165 @@ describe('9. behaviors', () => {
           file: 'b.cs',
         }),
     ]);
-    expect<unknown>(model.behaviors[0]?.source).toEqual({
-      path: 'b.cs',
-      startLine: 5,
-      endLine: 5,
+    expect<unknown>(model.behaviors.map((b) => b.source.path)).toEqual([
+      'a.cs',
+      'b.cs',
+    ]);
+  });
+
+  it('R9.15 takes the inputs and output of a public static method of an application service that returns a delegate from the delegate, not from its own parameters', () => {
+    const USE_CASE = 'T:NoesisVision.TechToolkit.UseCase`2';
+    const VERDICT = 'T:Sales.Orders.Verdict`1';
+    const dependency = {
+      parameters: [{ name: 'orders', type: named('T:Sales.Orders.Order') }],
+    };
+    const built = buildFrom([
+      sales()
+        .type('T:Sales.Orders.Orders', {
+          annotations: [attr('Logical.ApplicationServiceAttribute')],
+          modifiers: ['static'],
+        })
+        // A use case outside the scan is known by its name.
+        .method('M:Sales.Orders.Orders#Place(Sales.Orders.Order)', {
+          ...dependency,
+          modifiers: ['static'],
+          returns: named(USE_CASE, prim('int'), named('T:Sales.Orders.Order')),
+        })
+        // A delegate of the scan, its type parameter put in.
+        .method('M:Sales.Orders.Orders#Accepts(Sales.Orders.Order)', {
+          ...dependency,
+          modifiers: ['static'],
+          returns: named(VERDICT, named('T:Sales.Orders.Order')),
+        })
+        // Another delegate outside the scan: no inputs, no output.
+        .method('M:Sales.Orders.Orders#Doubles(Sales.Orders.Order)', {
+          ...dependency,
+          modifiers: ['static'],
+          returns: named('T:System.Func`2', prim('int'), prim('int')),
+        })
+        .stub(USE_CASE, 'type', 'delegate')
+        .stub('T:System.Func`2', 'type', 'delegate')
+        .type(VERDICT, {
+          delegate: {
+            parameters: [{ name: 'candidate', type: tparam(VERDICT) }],
+            returns: prim('bool'),
+          },
+        })
+        // Not static, or not of an application service: its own signature.
+        .type('T:Sales.Orders.Pricing', { annotations: [domainService()] })
+        .method('M:Sales.Orders.Pricing#Rule(Sales.Orders.Order)', {
+          ...dependency,
+          modifiers: ['static'],
+          returns: named(VERDICT, named('T:Sales.Orders.Order')),
+        }),
+    ]);
+    const { model } = built;
+    expect<unknown>(
+      model.behaviors.map(({ id }) => [
+        id,
+        inputOf(model, id),
+        outputOf(model, id),
+      ]),
+    ).toEqual([
+      [
+        'behavior|Sales.Orders.Orders.Accepts',
+        [['candidate', ORDER, '1']],
+        [['primitive|boolean', '1']],
+      ],
+      ['behavior|Sales.Orders.Orders.Doubles', [], []],
+      [
+        'behavior|Sales.Orders.Orders.Place',
+        [['input', 'primitive|integer', '1']],
+        [[ORDER, '1']],
+      ],
+      [
+        'behavior|Sales.Orders.Pricing.Rule',
+        [['orders', ORDER, '1']],
+        // The returned delegate is looked through as any generic type (R9.7).
+        [[ORDER, '1']],
+      ],
+    ]);
+    expect<unknown>(messages(built, 'info')).toContain(
+      'M:Sales.Orders.Orders#Doubles(Sales.Orders.Order): returns the delegate T:System.Func`2, which is not in the scan; the behavior has no inputs or output',
+    );
+  });
+
+  it('R9.15 keeps the own signature of a method that is not static; puts a nullable type parameter in as nullable; leaves out what the delegate excludes; and reads a delegate of an excluded artifact with its exclusions', () => {
+    const CHECK = 'T:Sales.Orders.Check`1';
+    const JUDGE = 'T:Contracts.Judge`1';
+    const orderInput = {
+      parameters: [{ name: 'orders', type: named('T:Sales.Orders.Order') }],
+      returns: named(CHECK, named('T:Sales.Orders.Order')),
+    };
+    const contracts = artifact('Contracts', {
+      annotations: [excludeFromScan()],
+    }).type(JUDGE, {
+      delegate: {
+        parameters: [
+          {
+            name: 'subject',
+            type: tparam(JUDGE),
+            annotations: [excludeFromScan()],
+          },
+          { name: 'weight', type: prim('int') },
+        ],
+        returns: prim('bool'),
+      },
     });
+    const { model } = buildFrom([
+      contracts,
+      artifact('Sales', { dependsOn: ['A:Contracts'] })
+        .type('T:Sales.Orders.Order', { annotations: [aggregate()] })
+        .type('T:Sales.Orders.Orders', {
+          annotations: [attr('Logical.ApplicationServiceAttribute')],
+        })
+        .method('M:Sales.Orders.Orders#Own(Sales.Orders.Order)', orderInput)
+        .method('M:Sales.Orders.Orders#Checks(Sales.Orders.Order)', {
+          ...orderInput,
+          modifiers: ['static'],
+        })
+        .method('M:Sales.Orders.Orders#Judges(Sales.Orders.Order)', {
+          ...orderInput,
+          modifiers: ['static'],
+          returns: named(JUDGE, named('T:Sales.Orders.Order')),
+        })
+        .type(CHECK, {
+          delegate: {
+            parameters: [
+              { name: 'candidate', type: prim('int') },
+              {
+                name: 'trace',
+                type: prim('string'),
+                annotations: [excludeFromScan()],
+              },
+            ],
+            returns: { ...tparam(CHECK), nullable: true } as TypeRef,
+          },
+        }),
+    ]);
+    expect<unknown>(
+      model.behaviors.map(({ id }) => [
+        id,
+        inputOf(model, id),
+        outputOf(model, id),
+      ]),
+    ).toEqual([
+      [
+        'behavior|Sales.Orders.Orders.Checks',
+        [['candidate', 'primitive|integer', '1']],
+        [[ORDER, '0..1']],
+      ],
+      [
+        'behavior|Sales.Orders.Orders.Judges',
+        [['weight', 'primitive|integer', '1']],
+        [['primitive|boolean', '1']],
+      ],
+      [
+        'behavior|Sales.Orders.Orders.Own',
+        [['orders', ORDER, '1']],
+        [[ORDER, '1']],
+      ],
+    ]);
   });
 
   it('R9.11 drops a behavior annotation on a method of a type that is no block, with a diagnostic', () => {
@@ -5178,14 +5485,15 @@ describe('11. relations derived from invocations', () => {
           invokes: ['M:Sales.Order#Total()'],
         }),
     ]);
-    // Place()'s call comes before Place(int)'s: the overloads' calls are ordered together.
+    // Each overload is a behavior of its own, with its own calls.
     expect<unknown>(
       model.behaviors.map((b) => [b.id, invokesOf(model, b.id)]),
     ).toEqual([
       ['behavior|Sales.IOrderRepository.Save', ['behavior|Sales.Order.Total']],
+      ['behavior|Sales.Order.Place()', ['behavior|Sales.Order.Total']],
       [
-        'behavior|Sales.Order.Place',
-        ['behavior|Sales.Order.Total', 'behavior|Sales.IOrderRepository.Save'],
+        'behavior|Sales.Order.Place(int)',
+        ['behavior|Sales.IOrderRepository.Save'],
       ],
       ['behavior|Sales.Order.Total', []],
     ]);
@@ -5322,13 +5630,583 @@ describe('11. relations derived from invocations', () => {
 
 /* ================================================ 12 rules and scenarios */
 
-describe('12. rules and scenarios', () => {
-  it('builds none: they come from feature files, which no parser reads yet', () => {
+const SPEC_AT: SourceSpan = {
+  file: 'Sales.Specs/Scenarios.cs',
+  startLine: 1,
+  startColumn: 1,
+  endLine: 1,
+  endColumn: 1,
+};
+const specField = (name: string) => `F:Sales.Specs.Declarations.${name}`;
+const specTest = (name: string) => `M:Sales.Specs.Scenarios#${name}()`;
+const PLACE = 'M:Sales.Orders.Order#Place()';
+const step = (
+  kind: SpecStep['kind'],
+  text: string,
+  actor: string | null = null,
+  behavior: string | null = null,
+): SpecStep => ({ kind, text, actor, behavior, location: SPEC_AT });
+const ruleEntry = (
+  field: string,
+  name: string,
+  behavior: string | null = PLACE,
+  kind: Specs['rules'][number]['kind'] = 'validation',
+) => ({ node: specField(field), name, kind, behavior });
+const ruleScenario = (
+  test: string,
+  name: string,
+  rule: string,
+  steps: SpecStep[] = [step('when', 'it is placed')],
+): Specs['scenarios'][number] => ({
+  node: specTest(test),
+  name,
+  illustrates: { element: 'rule', node: specField(rule) },
+  steps,
+  examples: null,
+});
+const processScenario = (
+  test: string,
+  name: string,
+  process: string,
+  steps: SpecStep[],
+): Specs['scenarios'][number] => ({
+  node: specTest(test),
+  name,
+  illustrates: { element: 'manualProcess', node: specField(process) },
+  steps,
+  examples: null,
+});
+
+/** The specs project of `sales()`: a field for every declaration, a test method for every scenario. */
+function specsOf(
+  section: Partial<Specs>,
+  excluded: readonly string[] = [],
+): ArtifactBuilder {
+  const specs = artifact('Sales.Specs', { dependsOn: ['A:Sales'] })
+    .type('T:Sales.Specs.Declarations', { modifiers: ['static'] })
+    .type('T:Sales.Specs.Scenarios');
+  const fields = new Set(
+    [
+      ...(section.rules ?? []),
+      ...(section.manualProcesses ?? []),
+      ...(section.actors ?? []),
+    ].map(({ node }) => node),
+  );
+  for (const field of fields) {
+    specs.field(field, named('T:NoesisVision.BddToolkit.Rule`2'), {
+      annotations: excluded.includes(field) ? [excludeFromScan()] : [],
+    });
+  }
+  for (const { node } of section.scenarios ?? []) {
+    if (!node.startsWith('M:Sales.Specs.')) continue;
+    specs.method(node, { returns: named(SYS.task) });
+  }
+  return specs.specs(section);
+}
+
+/** The order with two overloads of Place and a Cancel, for the specs to name. */
+function salesWithBehaviors(): ArtifactBuilder {
+  return sales()
+    .method(PLACE)
+    .method('M:Sales.Orders.Order#Place(int)', {
+      parameters: [{ name: 'quantity', type: prim('int') }],
+    })
+    .method('M:Sales.Orders.Order#Cancel()');
+}
+
+const specRelations = (
+  model: Pick<SystemModel, 'relations'>,
+  ...kinds: string[]
+) =>
+  model.relations
+    .filter(({ kind }) => kinds.includes(kind))
+    .map(({ kind, from, to }) => `${kind} ${from} -> ${to}`);
+
+describe('12. rules, scenarios, manual processes and actors', () => {
+  it('R12.1 builds none of a code model of schema 1, which has no specs, nor of an excluded artifact', () => {
     const { model } = buildFrom([
       sales().method('M:Sales.Orders.Order#Place()'),
     ]);
     expect<unknown>(model.rules).toEqual([]);
     expect<unknown>(model.scenarios).toEqual([]);
+    expect<unknown>(model.manualProcesses).toEqual([]);
+    expect<unknown>(model.actors).toEqual([]);
+
+    const excluded = artifact('Sales.Specs', {
+      annotations: [excludeFromScan()],
+    })
+      .type('T:Sales.Specs.Declarations', { modifiers: ['static'] })
+      .field(specField('Client'), named('T:NoesisVision.BddToolkit.Actor'))
+      .specs({ actors: [{ node: specField('Client'), name: 'Client' }] });
+    expect<unknown>(buildFrom([sales(), excluded]).model.actors).toEqual([]);
+  });
+
+  it('R12.2 finds the behavior of a spec by its method: two declarations of one method give one behavior, two overloads two', () => {
+    const { model } = buildFrom([
+      salesWithBehaviors(),
+      specsOf({
+        rules: [
+          ruleEntry('OrdersArePlaced', 'Orders are placed'),
+          ruleEntry('OrdersArePlacedToo', 'Orders are placed'),
+          ruleEntry(
+            'QuantitiesArePositive',
+            'Quantities are positive',
+            'M:Sales.Orders.Order#Place(int)',
+          ),
+        ],
+      }),
+    ]);
+    expect<unknown>(ids(model.rules)).toEqual([
+      'rule|Sales.Orders.Orders are placed',
+      'rule|Sales.Orders.Quantities are positive',
+    ]);
+    expect<unknown>(specRelations(model, 'behavior_governs_rule')).toEqual([
+      'behavior_governs_rule behavior|Sales.Orders.Order.Place() -> rule|Sales.Orders.Orders are placed',
+      'behavior_governs_rule behavior|Sales.Orders.Order.Place(int) -> rule|Sales.Orders.Quantities are positive',
+    ]);
+  });
+
+  it('R12.2 drops a rule whose method is no behavior of the scan, with its scenarios, and a step it names gives no relation; reported once', () => {
+    const built = buildFrom([
+      salesWithBehaviors().method('M:Sales.Orders.Order#Hidden()', {
+        annotations: [excludeFromScan()],
+      }),
+      specsOf({
+        rules: [
+          ruleEntry(
+            'HiddenRule',
+            'Hidden rule',
+            'M:Sales.Orders.Order#Hidden()',
+          ),
+        ],
+        manualProcesses: [{ node: specField('Ordering'), name: 'Ordering' }],
+        scenarios: [
+          ruleScenario('HiddenIsRun', 'Hidden is run', 'HiddenRule'),
+          processScenario('ItIsHidden', 'It is hidden', 'Ordering', [
+            step(
+              'when',
+              'the hidden one runs',
+              null,
+              'M:Sales.Orders.Order#Hidden()',
+            ),
+          ]),
+        ],
+      }),
+    ]);
+    expect<unknown>(built.model.rules).toEqual([]);
+    expect<unknown>(ids(built.model.scenarios)).toEqual([
+      'scenario|Ordering.It is hidden',
+    ]);
+    expect<unknown>(built.model.scenarios[0]?.steps).toEqual([
+      { kind: 'when', text: 'the hidden one runs' },
+    ]);
+    expect<unknown>(
+      specRelations(built.model, 'manual_process_invokes_behavior'),
+    ).toEqual([]);
+    expect<unknown>(
+      messages(built, 'info').filter((m) => m.includes('Hidden()')),
+    ).toEqual([
+      'M:Sales.Orders.Order#Hidden() is named as a behavior by a spec but is no behavior of the scan; what names it is dropped',
+    ]);
+  });
+
+  it('R12.3 names an element as the parser read it, and a given name that is no element name by its identifier as a sentence', () => {
+    const built = buildFrom([
+      salesWithBehaviors(),
+      specsOf({
+        actors: [{ node: specField('SalesRepresentative'), name: 'Sales.rep' }],
+        rules: [ruleEntry('OrdersArePlaced', 'Orders are placed')],
+      }),
+    ]);
+    expect<unknown>(ids(built.model.actors)).toEqual([
+      'actor|Sales representative',
+    ]);
+    expect<unknown>(messages(built, 'info')).toContain(
+      `${specField('SalesRepresentative')}: the actor name "Sales.rep" is no element name; "Sales representative" is used`,
+    );
+  });
+
+  it('R12.4 builds a rule in the module of its behavior, with its kind and field; the first of two disagreeing fields wins, a rule without a behavior is dropped, and one without a scenario reported', () => {
+    const built = buildFrom([
+      salesWithBehaviors(),
+      specsOf({
+        rules: [
+          ruleEntry('A', 'Orders are placed', PLACE, 'state_change'),
+          ruleEntry('B', 'Orders are placed', PLACE, 'post'),
+          ruleEntry('C', 'Unread', null),
+        ],
+        scenarios: [ruleScenario('ItIsPlaced', 'It is placed', 'A')],
+      }),
+    ]);
+    expect<unknown>(built.model.rules).toEqual([
+      {
+        id: 'rule|Sales.Orders.Orders are placed',
+        name: 'Orders are placed',
+        kind: 'state_change',
+        description: null,
+        source: {
+          path: 'Sales.Specs/Sales.Specs.cs',
+          startLine: 5,
+          endLine: 5,
+        },
+      },
+    ]);
+    expect<unknown>(messages(built, 'info')).toEqual(
+      expect.arrayContaining([
+        `${specField('B')}: the rule rule|Sales.Orders.Orders are placed is declared before with another kind or behavior; dropped`,
+        `${specField('C')}: the rule has no behavior; dropped`,
+      ]),
+    );
+
+    const lonely = buildFrom([
+      salesWithBehaviors(),
+      specsOf({ rules: [ruleEntry('A', 'Orders are placed')] }),
+    ]);
+    expect<unknown>(messages(lonely, 'info')).toContain(
+      'rule|Sales.Orders.Orders are placed has no scenario',
+    );
+  });
+
+  it('R12.5 builds a manual process and R12.6 an actor by name: two fields of one name are one element, at the first field', () => {
+    const { model } = buildFrom([
+      salesWithBehaviors(),
+      specsOf({
+        manualProcesses: [
+          { node: specField('Ordering'), name: 'Wholesale ordering' },
+          { node: specField('Wholesale'), name: 'Wholesale ordering' },
+        ],
+        actors: [
+          { node: specField('Client'), name: 'Client' },
+          { node: specField('TheClient'), name: 'Client' },
+        ],
+      }),
+    ]);
+    expect<unknown>(model.manualProcesses).toEqual([
+      {
+        id: 'manual_process|Wholesale ordering',
+        name: 'Wholesale ordering',
+        definition: null,
+        source: {
+          path: 'Sales.Specs/Sales.Specs.cs',
+          startLine: 5,
+          endLine: 5,
+        },
+      },
+    ]);
+    expect<unknown>(ids(model.actors)).toEqual(['actor|Client']);
+  });
+
+  it('R12.7 builds a scenario under what it illustrates, with its steps and examples; a second of one id, one without steps, one of nothing known and a ragged table are not taken', () => {
+    const built = buildFrom([
+      salesWithBehaviors(),
+      specsOf({
+        rules: [ruleEntry('OrdersArePlaced', 'Orders are placed')],
+        manualProcesses: [{ node: specField('Ordering'), name: 'Ordering' }],
+        scenarios: [
+          {
+            ...ruleScenario(
+              'APlacedOrder',
+              'A placed order',
+              'OrdersArePlaced',
+              [
+                step('given', 'an order of <quantity>'),
+                step('when', 'it is placed'),
+                step('then', 'it is placed'),
+              ],
+            ),
+            examples: { header: ['quantity'], rows: [['1'], ['2']] },
+          },
+          ruleScenario(
+            'APlacedOrderAgain',
+            'A placed order',
+            'OrdersArePlaced',
+          ),
+          ruleScenario('NoSteps', 'No steps', 'OrdersArePlaced', []),
+          ruleScenario('OfNothing', 'Of nothing', 'Unknown'),
+          {
+            ...ruleScenario('Ragged', 'Ragged', 'OrdersArePlaced'),
+            examples: { header: ['a', 'b'], rows: [['1']] },
+          },
+          processScenario('ByHand', 'By hand', 'Ordering', [
+            step('when', 'the clerk places it'),
+          ]),
+        ],
+      }),
+    ]);
+    expect<unknown>(built.model.scenarios).toEqual([
+      {
+        id: 'scenario|Ordering.By hand',
+        name: 'By hand',
+        description: null,
+        source: expect.anything(),
+        steps: [{ kind: 'when', text: 'the clerk places it' }],
+        examples: null,
+      },
+      {
+        id: 'scenario|Sales.Orders.Orders are placed.A placed order',
+        name: 'A placed order',
+        description: null,
+        source: expect.anything(),
+        steps: [
+          { kind: 'given', text: 'an order of <quantity>' },
+          { kind: 'when', text: 'it is placed' },
+          { kind: 'then', text: 'it is placed' },
+        ],
+        examples: { header: ['quantity'], rows: [['1'], ['2']] },
+      },
+      {
+        id: 'scenario|Sales.Orders.Orders are placed.Ragged',
+        name: 'Ragged',
+        description: null,
+        source: expect.anything(),
+        steps: [{ kind: 'when', text: 'it is placed' }],
+        examples: null,
+      },
+    ]);
+    expect<unknown>(
+      specRelations(
+        built.model,
+        'scenario_illustrates_rule',
+        'scenario_illustrates_manual_process',
+      ),
+    ).toEqual([
+      'scenario_illustrates_manual_process scenario|Ordering.By hand -> manual_process|Ordering',
+      'scenario_illustrates_rule scenario|Sales.Orders.Orders are placed.A placed order -> rule|Sales.Orders.Orders are placed',
+      'scenario_illustrates_rule scenario|Sales.Orders.Orders are placed.Ragged -> rule|Sales.Orders.Orders are placed',
+    ]);
+    expect<unknown>(messages(built, 'info')).toEqual(
+      expect.arrayContaining([
+        `${specTest('APlacedOrderAgain')}: the scenario scenario|Sales.Orders.Orders are placed.A placed order is declared before; dropped`,
+        `${specTest('NoSteps')}: the scenario has no step; dropped`,
+        `${specTest('OfNothing')}: the scenario illustrates ${specField('Unknown')}, which no spec of the scan declares; dropped`,
+        `${specTest('Ragged')}: the examples of the scenario are no table of rows as long as the header; left out`,
+      ]),
+    );
+  });
+
+  it('R12.8 lets a step of a process scenario invoke its behavior for the process and its actor, once for each pair; a step of a rule scenario invokes nothing', () => {
+    const { model } = buildFrom([
+      salesWithBehaviors(),
+      specsOf({
+        rules: [ruleEntry('OrdersArePlaced', 'Orders are placed')],
+        manualProcesses: [{ node: specField('Ordering'), name: 'Ordering' }],
+        actors: [
+          { node: specField('Clerk'), name: 'Clerk' },
+          { node: specField('Client'), name: 'Client' },
+        ],
+        scenarios: [
+          processScenario('One', 'One', 'Ordering', [
+            step('given', 'the clerk places', specField('Clerk'), PLACE),
+            step('when', 'the clerk places again', specField('Clerk'), PLACE),
+            step(
+              'then',
+              'the client cancels',
+              specField('Client'),
+              'M:Sales.Orders.Order#Cancel()',
+            ),
+          ]),
+          processScenario('Two', 'Two', 'Ordering', [
+            step(
+              'when',
+              'someone places',
+              null,
+              'M:Sales.Orders.Order#Place(int)',
+            ),
+          ]),
+          ruleScenario('Three', 'Three', 'OrdersArePlaced', [
+            step(
+              'given',
+              'the client cancels',
+              specField('Client'),
+              'M:Sales.Orders.Order#Cancel()',
+            ),
+            step('when', 'it is placed'),
+          ]),
+        ],
+      }),
+    ]);
+    expect<unknown>(
+      specRelations(
+        model,
+        'manual_process_invokes_behavior',
+        'actor_invokes_behavior',
+      ),
+    ).toEqual([
+      'actor_invokes_behavior actor|Clerk -> behavior|Sales.Orders.Order.Place()',
+      'actor_invokes_behavior actor|Client -> behavior|Sales.Orders.Order.Cancel',
+      'manual_process_invokes_behavior manual_process|Ordering -> behavior|Sales.Orders.Order.Cancel',
+      'manual_process_invokes_behavior manual_process|Ordering -> behavior|Sales.Orders.Order.Place()',
+      'manual_process_invokes_behavior manual_process|Ordering -> behavior|Sales.Orders.Order.Place(int)',
+    ]);
+  });
+
+  it('R12.4 and R12.5 take the first field in node id order, not in the order the specs list them', () => {
+    const section: Partial<Specs> = {
+      rules: [
+        ruleEntry('B', 'Orders are placed', PLACE, 'post'),
+        ruleEntry('A', 'Orders are placed', PLACE, 'state_change'),
+      ],
+      manualProcesses: [
+        { node: specField('Wholesale'), name: 'Ordering' },
+        { node: specField('Ordering'), name: 'Ordering' },
+      ],
+    };
+    const lineOf = (field: string) => {
+      const node = specsOf(section)
+        .build()
+        .nodes.find(({ id }) => id === specField(field));
+      return node?.locations[0]?.startLine;
+    };
+    const { model } = buildFrom([salesWithBehaviors(), specsOf(section)]);
+    expect<unknown>(lineOf('A')).not.toBe(lineOf('B'));
+    expect<unknown>(
+      model.rules.map(({ kind, source }) => [kind, source.startLine]),
+    ).toEqual([['state_change', lineOf('A')]]);
+    expect<unknown>(
+      model.manualProcesses.map(({ source }) => source.startLine),
+    ).toEqual([lineOf('Ordering')]);
+  });
+
+  it('R12.2 and R12.7 join specs across artifacts: a scenario of one names the rule of another, whose behavior is of a third', () => {
+    const rules = artifact('Sales.Rules', { dependsOn: ['A:Sales'] })
+      .type('T:Sales.Rules.Declarations', { modifiers: ['static'] })
+      .field(
+        'F:Sales.Rules.Declarations.Placed',
+        named('T:NoesisVision.BddToolkit.Rule`2'),
+      )
+      .specs({
+        rules: [
+          {
+            node: 'F:Sales.Rules.Declarations.Placed',
+            name: 'Orders are placed',
+            kind: 'validation',
+            behavior: PLACE,
+          },
+        ],
+      });
+    const scenarios = artifact('Sales.Specs', {
+      dependsOn: ['A:Sales.Rules', 'A:Sales'],
+    })
+      .type('T:Sales.Specs.Scenarios')
+      .method(specTest('APlacedOrder'), { returns: named(SYS.task) })
+      .specs({
+        scenarios: [
+          {
+            ...ruleScenario('APlacedOrder', 'A placed order', 'Unused'),
+            illustrates: {
+              element: 'rule',
+              node: 'F:Sales.Rules.Declarations.Placed',
+            },
+          },
+        ],
+      });
+    const built = buildFrom([salesWithBehaviors(), rules, scenarios]);
+    expect<unknown>(
+      specRelations(
+        built.model,
+        'behavior_governs_rule',
+        'scenario_illustrates_rule',
+      ),
+    ).toEqual([
+      'behavior_governs_rule behavior|Sales.Orders.Order.Place() -> rule|Sales.Orders.Orders are placed',
+      'scenario_illustrates_rule scenario|Sales.Orders.Orders are placed.A placed order -> rule|Sales.Orders.Orders are placed',
+    ]);
+    expect<unknown>(messages(built, 'info')).toEqual([]);
+  });
+
+  it('R12.1 drops what an excluded field declares, and says why where it is named; R12.8 lets a step whose actor is no actor invoke for its process alone', () => {
+    const built = buildFrom([
+      salesWithBehaviors(),
+      specsOf(
+        {
+          rules: [ruleEntry('OrdersArePlaced', 'Orders are placed')],
+          manualProcesses: [{ node: specField('Ordering'), name: 'Ordering' }],
+          actors: [{ node: specField('Clerk'), name: 'Clerk' }],
+          scenarios: [
+            ruleScenario('APlacedOrder', 'A placed order', 'OrdersArePlaced'),
+            processScenario('ByHand', 'By hand', 'Ordering', [
+              step('when', 'the clerk places', specField('Clerk'), PLACE),
+            ]),
+          ],
+        },
+        [specField('OrdersArePlaced'), specField('Clerk')],
+      ),
+    ]);
+    expect<unknown>(built.model.rules).toEqual([]);
+    expect<unknown>(built.model.actors).toEqual([]);
+    expect<unknown>(ids(built.model.scenarios)).toEqual([
+      'scenario|Ordering.By hand',
+    ]);
+    expect<unknown>(
+      specRelations(
+        built.model,
+        'manual_process_invokes_behavior',
+        'actor_invokes_behavior',
+      ),
+    ).toEqual([
+      'manual_process_invokes_behavior manual_process|Ordering -> behavior|Sales.Orders.Order.Place()',
+    ]);
+    expect<unknown>(messages(built, 'debug')).toEqual(
+      expect.arrayContaining([
+        `${specField('Clerk')} is excluded from the scan; its actor is dropped`,
+        `${specField('OrdersArePlaced')} is excluded from the scan; its rule is dropped`,
+      ]),
+    );
+    expect<unknown>(messages(built, 'info')).toEqual([
+      `${specTest('APlacedOrder')}: the scenario illustrates ${specField('OrdersArePlaced')}, which is excluded from the scan; dropped`,
+      `${specTest('ByHand')}: the step "the clerk places" names the actor ${specField('Clerk')}, which is excluded from the scan; no actor invokes its behavior`,
+    ]);
+  });
+
+  it('R10.1 builds the same specs whatever order they are listed in', () => {
+    const section: Specs = {
+      rules: [
+        ruleEntry('OrdersArePlaced', 'Orders are placed'),
+        ruleEntry('QuantitiesCount', 'Quantities count', PLACE, 'post'),
+      ],
+      manualProcesses: [
+        { node: specField('Ordering'), name: 'Ordering' },
+        { node: specField('Returns'), name: 'Returns' },
+      ],
+      actors: [
+        { node: specField('Clerk'), name: 'Clerk' },
+        { node: specField('Client'), name: 'Client' },
+      ],
+      scenarios: [
+        ruleScenario('APlacedOrder', 'A placed order', 'OrdersArePlaced'),
+        ruleScenario('ACount', 'A count', 'QuantitiesCount'),
+        processScenario('ByHand', 'By hand', 'Ordering', [
+          step('when', 'the clerk places', specField('Clerk'), PLACE),
+        ]),
+        processScenario('Back', 'Back', 'Returns', [
+          step(
+            'when',
+            'the client cancels',
+            specField('Client'),
+            'M:Sales.Orders.Order#Cancel()',
+          ),
+        ]),
+      ],
+    };
+    const reversed: Specs = {
+      rules: section.rules.toReversed(),
+      manualProcesses: section.manualProcesses.toReversed(),
+      actors: section.actors.toReversed(),
+      scenarios: section.scenarios.toReversed(),
+    };
+    const first = buildFrom([salesWithBehaviors(), specsOf(section)]);
+    const second = buildFrom([
+      salesWithBehaviors(),
+      // The same code, only its specs listed the other way round.
+      specsOf(section).specs(reversed),
+    ]);
+    expect<unknown>(second.model).toEqual(first.model);
+    expect<unknown>(ids(first.model.scenarios)).toEqual([
+      'scenario|Ordering.By hand',
+      'scenario|Returns.Back',
+      'scenario|Sales.Orders.Orders are placed.A placed order',
+      'scenario|Sales.Orders.Quantities count.A count',
+    ]);
   });
 });
 

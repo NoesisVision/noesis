@@ -184,8 +184,13 @@ describe('A Java repository scanned through its Maven plugin', () => {
         ['building_block|shop.orders.Order'],
       ],
       ['behavior|shop.orders.Order Repository.save', ['order'], []],
-      // The overload with the most parameters stands for both addLine methods.
-      ['behavior|shop.orders.Order.addLine', ['product', 'quantity'], []],
+      // Each overload is a behavior of its own, named with its parameter types.
+      ['behavior|shop.orders.Order.addLine(ProductId)', ['product'], []],
+      [
+        'behavior|shop.orders.Order.addLine(ProductId, int)',
+        ['product', 'quantity'],
+        [],
+      ],
       [
         'behavior|shop.orders.Order.create',
         ['id'],

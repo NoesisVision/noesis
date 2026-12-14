@@ -6,32 +6,34 @@ import type { BuildContext } from './build-context';
 import type { BuildingBlocks } from './building-block';
 import type { RelationOf } from './relation';
 
+/** The inputs of each behavior; a dependency of a behavior that returns a delegate is none. */
 export function inputRelationsOf(
   behaviors: Behaviors,
   blocks: BuildingBlocks,
   context: BuildContext,
 ): RelationOf<'has_input'>[] {
   const relations: RelationOf<'has_input'>[] = [];
-  for (const { id: from, method: declaredBy } of behaviors.chosen) {
+  for (const { id: from, method, work } of behaviors.signatures) {
+    if (work.of === 'unknown') continue;
     const named = new Set<ElementName>();
-    for (const [
-      index,
-      parameter,
-    ] of declaredBy.signature.parameters.entries()) {
-      if (context.code.isParameterExcluded(declaredBy, parameter.name)) {
+    for (const [index, parameter] of work.signature.parameters.entries()) {
+      if (
+        work.excludedBy !== null &&
+        context.code.isParameterExcluded(work.excludedBy, parameter.name)
+      ) {
         continue;
       }
       const resolved = blocks.typeResolver.resolve(
         parameter.type,
-        declaredBy,
+        method,
         `parameter ${parameter.name}`,
       );
       if (resolved === null) continue;
       const name = ElementName.safeParse(parameter.name);
       if (!name.success || named.has(name.data)) {
         context.diagnostics.debug(
-          `${declaredBy.id}: parameter ${parameter.name} has no word in the system model; left out`,
-          declaredBy,
+          `${method.id}: parameter ${parameter.name} has no word in the system model; left out`,
+          method,
         );
         continue;
       }
@@ -57,11 +59,17 @@ export function outputRelationsOf(
   context: BuildContext,
 ): RelationOf<'has_output'>[] {
   const relations: RelationOf<'has_output'>[] = [];
-  for (const { id: from, method: declaredBy } of behaviors.chosen) {
-    if (context.code.isReturnExcluded(declaredBy)) continue;
+  for (const { id: from, method, work } of behaviors.signatures) {
+    if (
+      work.of === 'unknown' ||
+      (work.excludedBy !== null &&
+        context.code.isReturnExcluded(work.excludedBy))
+    ) {
+      continue;
+    }
     const returned = blocks.typeResolver.resolve(
-      declaredBy.signature.returnType,
-      declaredBy,
+      work.signature.returnType,
+      method,
       'its result',
     );
     if (returned === null) continue;

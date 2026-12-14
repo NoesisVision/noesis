@@ -163,6 +163,9 @@ class MetadataReader {
           ...this.exclusionOf(annotations, 'namespace'),
           ...this.layerOf(annotations, 'namespace'),
           ...this.sourceOfTruthOf(annotations),
+          ...(node.delegateSignature === null
+            ? {}
+            : this.excludedOfSignature(node.delegateSignature)),
         };
       case 'method':
         return {

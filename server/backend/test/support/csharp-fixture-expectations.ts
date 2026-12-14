@@ -88,10 +88,11 @@ export const INVOKES: Record<string, string[]> = {
   [behavior('ContractSatisfiedByBase.Provided')]: [
     reached('ByBaseProvidedMember'),
   ],
-  // Overloads collapse into one behavior (R9.3) whose invokes is the union,
-  // although they implement members of two different interfaces.
-  [behavior('ImplementsTwoContracts.ApplyOn')]: [
+  // Each overload is a behavior of its own (R9.3), with its own calls.
+  [behavior('ImplementsTwoContracts.ApplyOn(ModifierA)')]: [
     reached('ByFirstContract'),
+  ],
+  [behavior('ImplementsTwoContracts.ApplyOn(ModifierB)')]: [
     reached('BySecondContract'),
   ],
   [behavior('FirstContract.ApplyOn')]: [reached('ByFirstContract')],
@@ -222,8 +223,11 @@ export const INVOKES: Record<string, string[]> = {
   [behavior('CallChains.ThroughLocalFunction')]: [reached('ByLocalFunction')],
   // R11.4: a constructor ends the walk, whatever its body calls.
   [behavior('CallChains.ThroughConstructor')]: [],
-  // R11.3: the overload is the same behavior and is dropped.
-  [behavior('CallChains.CallsOwnOverload')]: [reached('ByOverload')],
+  // An overload is another behavior, so a call of it is a call like any other.
+  [behavior('CallChains.CallsOwnOverload()')]: [
+    behavior('CallChains.CallsOwnOverload(int)'),
+  ],
+  [behavior('CallChains.CallsOwnOverload(int)')]: [reached('ByOverload')],
   [behavior('CallChains.MutualA')]: [behavior('CallChains.MutualB')],
   [behavior('CallChains.MutualB')]: [behavior('CallChains.MutualA')],
   // Known gaps in the parser: a delegate invocation and a user-defined
@@ -992,3 +996,97 @@ export const UNITS: { name: string; sourcePath: string; modules: string[] }[] =
       modules: [],
     },
   ];
+
+// --- Specs ------------------------------------------------------------------
+
+const specRule = (name: string) => `rule|Projection.Behaviors.${name}`;
+const OTHER_RULE = 'rule|OtherProject.Projection.Targets are reached';
+const ORDERING = 'manual_process|Ordering by hand';
+const DESCRIBE =
+  'behavior|Projection.Behaviors.UseCaseService.Describe a number';
+const COMMAND = 'behavior|Projection.Behaviors.BehaviorForms.EntryPointCommand';
+const underRule = (rule: string, name: string) =>
+  `scenario|${rule.slice('rule|'.length)}.${name}`;
+
+/**
+ * What the specs of the fixture give (R12.1 to R12.8): two fields that agree
+ * are one rule, a rule whose behavior is no behavior of the scan is dropped
+ * with its scenario, a given name with a dot gives way to the field's, and a
+ * step naming no behavior of the scan gives no relation.
+ */
+export const SPECS = {
+  rules: [
+    OTHER_RULE,
+    specRule('Commands are accepted'),
+    specRule('DTO changes are checked'),
+    specRule('Numbers are described in decimal'),
+    specRule('Settings are read'),
+  ],
+  manualProcesses: [ORDERING],
+  actors: ['actor|B2B client', 'actor|Clerk'],
+  scenarios: [
+    'scenario|Ordering by hand.Behaviors not resolved',
+    'scenario|Ordering by hand.Clerk describes what the client sent',
+    'scenario|Ordering by hand.The clerk counts',
+    underRule(OTHER_RULE, 'A target is reached'),
+    underRule(
+      specRule('Commands are accepted'),
+      'A null row is one null value',
+    ),
+    underRule(specRule('Commands are accepted'), 'Command is accepted'),
+    underRule(specRule('Commands are accepted'), 'Two scenarios'),
+    underRule(
+      specRule('Commands are accepted'),
+      'Values of every kind are examples',
+    ),
+    underRule(specRule('DTO changes are checked'), 'Dto is changed only once'),
+    underRule(
+      specRule('Numbers are described in decimal'),
+      'A number is described',
+    ),
+    underRule(
+      specRule('Numbers are described in decimal'),
+      'Rows from a member',
+    ),
+  ],
+  /** `behavior_governs_rule`, `manual_process_invokes_behavior` and `actor_invokes_behavior`, in relation order. */
+  relations: [
+    ['actor_invokes_behavior', 'actor|B2B client', COMMAND],
+    ['actor_invokes_behavior', 'actor|B2B client', DESCRIBE],
+    ['actor_invokes_behavior', 'actor|Clerk', DESCRIBE],
+    [
+      'behavior_governs_rule',
+      'behavior|OtherProject.Projection.BlockFromOtherProject.Target',
+      OTHER_RULE,
+    ],
+    [
+      'behavior_governs_rule',
+      'behavior|Projection.Behaviors.BehaviorForms.DtoInputAndOutput',
+      specRule('DTO changes are checked'),
+    ],
+    ['behavior_governs_rule', COMMAND, specRule('Commands are accepted')],
+    [
+      'behavior_governs_rule',
+      DESCRIBE,
+      specRule('Numbers are described in decimal'),
+    ],
+    ['behavior_governs_rule', DESCRIBE, specRule('Settings are read')],
+    ['manual_process_invokes_behavior', ORDERING, COMMAND],
+    ['manual_process_invokes_behavior', ORDERING, DESCRIBE],
+  ],
+};
+
+/** The relations of `SPECS.relations` a model holds, as `[kind, from, to]`. */
+export function specRelationsOf(model: {
+  relations: readonly { kind: string; from: string; to: string }[];
+}): string[][] {
+  return model.relations
+    .filter(({ kind }) =>
+      [
+        'behavior_governs_rule',
+        'manual_process_invokes_behavior',
+        'actor_invokes_behavior',
+      ].includes(kind),
+    )
+    .map(({ kind, from, to }) => [kind, from, to]);
+}

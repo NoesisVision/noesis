@@ -753,6 +753,17 @@ every element of the fixture's specs.
   behavior. Update
   `docs/arch/system-model-coverage-ecommerce-dotnet.md`.
 
+- As built: the rules are R9.2, R9.3, R9.15 and R12.1 to R12.8 of
+  `docs/plans/code-model-to-system-model.md`. A step that names a behavior
+  outside the scan keeps its text in the scenario's `steps`; only its
+  relations are dropped. A use case is known by the id of the tech
+  toolkit's `UseCase` when the toolkit is not scanned (the C# language
+  profile); another delegate outside the scan, a `Func<…>`, gives the
+  behavior no input and no output. The only overloaded behavior of the Java
+  examples is `ProductDiscount.apply` of `discounts-java`: its stored model
+  is rescanned and its as-built design document names
+  `ProductDiscount.apply(DiscountedOffer)`.
+
 Done when the application shows the rules, scenarios, process and actors of
 this example. This is the point to review the syntax once more with real
 output, before phases 5 to 8 build on it.

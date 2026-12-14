@@ -159,8 +159,8 @@ every concrete attribute.
   leaves out the `has_output`. On a captured primary-constructor parameter it leaves out
   the member (R15.5). A C# positional record property is excluded
   through the primary-constructor parameter it is written as. An excluded
-  overload is no candidate, so the longest of the other overloads stands
-  for the behavior (R9.3).
+  overload is no candidate; the other overloads stay behaviors of their own
+  (R9.3).
 - **R3.12 Diagnostics of an exclusion.** A type with a `buildingBlock` role
   that an exclusion drops is reported at info, with what excludes it:
   `<type> is marked excluded from the scan; dropped`,
@@ -227,7 +227,7 @@ every concrete attribute.
   is an end before the start. A node with no location has `path: ''` and
   both lines null.
 - **R4.7 Rules and scenarios** are no part of a block: they are elements
-  of their own (R12).
+  of their own (section 14).
 
 ## 5. State of a building block
 
@@ -439,21 +439,36 @@ projects is one module.
 - **R9.2 Name.** The `name` of a `behavior` role on the method, else on
   the member it `OVERRIDES` or `IMPLEMENTS_MEMBER`, nearest first (so the
   interface's `[Behavior("Place order")]` names the implementation's
-  behavior too), when it is an `ElementName`; else the node's `name`.
-- **R9.3 Identity.** `behavior|<block id path>.<name>`. Overloads share a
-  name and so an id: the overload with the most parameters stands for them,
-  the first in node order when several have as many (the Java parser's
-  rule: a design's `0..1` last input becomes an overload without it). The
-  block has one `exposes` relation to each of its behaviors.
+  behavior too), when it is an `ElementName`; else the node's `name` for a
+  method without overloads, and for an overload (R9.3) the node's `name`
+  and the simple names of its parameter types: `ConfirmPrices(Offer, PriceChangesPolicy)`,
+  `Place()` for the one without parameters. A simple name has no namespace
+  and no enclosing type (`Order.Line` gives `Line`), keeps its type
+  arguments (`ImmutableArray<ProductAmount>`), arrays (`Quote[]`) and a
+  nullable `?`, and names a primitive as the language writes it (`int`).
+- **R9.3 Identity.** `behavior|<block id path>.<name>`. A behavior is its
+  method and nothing else (D21 of the BDD toolkit's guide): every candidate
+  method is one, and two overloads of a method are two behaviors. A method
+  without overloads keeps its name, so its id does not change. Two methods
+  of a block that still get one name (two annotations with one text, two
+  parameter types with one simple name) are reported: the first in node id
+  order keeps the name, and each after it gets the first number after the
+  name that no behavior of the block wants, `Add a line 2`:
+  `<method>: another behavior of its block is named "<name>"; it is named "<name> 2"`.
+  A simple name is the one a signature shows: type arguments, `?`, a type
+  parameter's name, tuple elements, a type outside the scan by its stub or
+  the last segment of its id. An overload name that is no `ElementName`
+  gives way to the method's name, reported:
+  `<method>: the overload name "<name>" is no element name; the method's name is used`.
+  The block has one `exposes` relation to each of its behaviors.
 - **R9.4 Type.** Removed: a behavior has no type; what it does is read
   from the `command`, `query` and `event` blocks it takes and gives back
   (`docs/plans/message-blocks.md`).
 - **R9.5 Actors.** A behavior says nothing of who may call it. Actors and
-  manual processes are not scanned: no vocabulary has an actor role, and
-  the builder writes `actors` and `manualProcesses` empty. A design
-  document authors them. Was the behavior's `visibility`; section 15.
+  manual processes come from specs (section 14), not from annotations: no
+  vocabulary has an actor role. Was the behavior's `visibility`; section 15.
 - **R9.6 Input.** One `has_input` relation from the behavior per parameter
-  of the chosen overload whose type resolves (section 7): `name`, `to`,
+  of its signature (R9.15) whose type resolves (section 7): `name`, `to`,
   `cardinality` by R5.4, `0..1` too when the parameter is `optional` (has
   a default) and would otherwise be `1`, and `position`, the parameter's
   index in the signature counting from 1. A parameter whose type resolves
@@ -462,15 +477,15 @@ projects is one module.
   earlier one; the others keep their positions, so a left-out parameter
   leaves a gap. An excluded parameter is left out the same way, without a
   diagnostic (R3.11).
-- **R9.7 Output.** The return type resolved through R7.1 first: nothing for
+- **R9.7 Output.** The return type of its signature (R9.15) resolved through R7.1 first: nothing for
   `void`, `Task`, `ValueTask`; else one `has_output` relation named
   `result` when the type resolves, with `to` and `cardinality` as for an
   input; else none. None for an excluded return (R3.11).
 - **R9.8 Definition.** The `definition` of the method in the metadata, else
-  its `documentation`, else the first either of the other overloads has,
-  else null.
-- **R9.9 Scenarios** are elements of their own (R12), not read from annotations.
-- **R9.10 Source.** The chosen overload's first location, as R4.6.
+  its `documentation`, else null. An overload's are not read: it is another
+  behavior.
+- **R9.9 Scenarios** are elements of their own (section 14), not read from annotations.
+- **R9.10 Source.** The method's first location, as R4.6.
 - **R9.11 A `behavior` role on a method of a type that is no block** has no
   home (`BehaviorId` needs a block) and is dropped with a diagnostic:
   `<method> is marked a behavior but its type is no building block; dropped`.
@@ -480,10 +495,32 @@ projects is one module.
   gets both lines. A method
   of an interface that is a block is a behavior like any other. A role that
   an exclusion silences is not reported (R3.12).
+- **R9.15 A behavior that returns its work.** A public static method of an
+  `application_service` block whose return type is a delegate takes and
+  gives what the delegate does (D17 of the BDD toolkit's guide): its
+  signature is the delegate's `Invoke`, with the type arguments of the
+  returned type put in for the type parameters of the delegate, so
+  `UseCase<PlaceOrder, OrderPlaced>` gives the input `input` at position 1
+  to `PlaceOrder` and the output `OrderPlaced` (`Task<T>` unwrapped as
+  always). The method's own parameters are the behavior's dependencies and
+  give no relation, and an exclusion on one of them means nothing; an
+  exclusion on a parameter or the return of the delegate counts as on a
+  method's (R3.11), also when the delegate's artifact is excluded. A
+  delegate of the scan has its `delegateSignature`; one outside it is known
+  only when the language profile knows it by id (C#: `UseCase` of the tech
+  toolkit); any other, a `Func<…>` say, gives the behavior no input and no
+  output:
+  `<method>: returns the delegate <type>, which is not in the scan; the behavior has no inputs or output`.
+  A static method of another kind of block, or one that returns no
+  delegate, keeps its own signature, and so does a method that is not
+  static. The calls in the body of the returned
+  lambda are the method's (R11.1): the parser attributes a lambda to the
+  member around it.
 
 ## 10. Order, determinism, diagnostics
 
-- **R10.1** `modules`, `buildingBlocks`, `behaviors`, `layers`,
+- **R10.1** `modules`, `buildingBlocks`, `behaviors`, `rules`,
+  `scenarios`, `actors`, `manualProcesses`, `layers`,
   `libraries` and `deployableUnits` are sorted by id
   (code unit order). `relations` are sorted by kind,
   holder (`from`), `position`, target (`to`), `name`, then `order`, so a
@@ -513,7 +550,7 @@ The old scanner derived three relations between elements:
 
 - **R11.1 Source of a call.** An `INVOKES` edge whose `from` is a method
   is attributed to the behaviors of that method: the behavior the method
-  stands for or is an overload of, and the behaviors of every member it
+  is, and the behaviors of every member it
   `OVERRIDES` or `IMPLEMENTS_MEMBER`, transitively (so a call inside
   `SqlOrderRepository.Save`, which is no block, counts for the interface
   behavior `Order Repository.Save`). A call from a property or field
@@ -528,7 +565,7 @@ The old scanner derived three relations between elements:
 - **R11.3 Shape.** One `behavior_invokes_behavior` relation from the
   behavior to each behavior its calls reach, never to itself, with
   `order`, counting from 1. The calls attributed to the behavior, from all
-  its methods (overloads, implementations) together, are read in the order
+  its methods (the method and its implementations) together, are read in the order
   of their sites (file, line, column), and each target is numbered at its
   first call; a later call of a numbered target adds nothing. A call that
   reaches several behaviors, through a method that is no behavior (R11.2)
@@ -646,7 +683,7 @@ in `test/support/csharp-fixture-expectations.ts`, shared by both: the
 unions, the exclusions, the layers, the state and its copies, the
 collaborators, the dropped delegates, the libraries and the units.
 
-## 14. Rules and scenarios (November 2026)
+## 14. Rules, scenarios, manual processes and actors
 
 Rules and scenarios stopped being values nested in modules, building blocks
 and behaviors (step 2 of `new-system-model.md` on the
@@ -658,13 +695,75 @@ and behaviors (step 2 of `new-system-model.md` on the
 | `scenarios` on blocks, behaviors, rules, from `[Scenario]`    | a `scenarios` list of its own, `scenario_illustrates_rule` to their rule                         |
 | the `scenario` role                                           | no role                                                                                          |
 
-**R12 Rules and scenarios are not built yet.** The builder leaves `rules`
-and `scenarios` empty and adds no `behavior_governs_rule` or
-`scenario_illustrates_rule`. The system model is a projection of the code
-model alone: the scan reads no file on the side. Rules and scenarios will
-come from specs (the BDD toolkit) once a parser reads them into the code
-model; `examples/ecommerce-dotnet/Sales/Sales.Specs/PRODUCTION-READINESS.md` keeps the design.
+Rules, scenarios, manual processes and actors come from the specs of the
+BDD toolkit (`examples/ecommerce-dotnet/Sales/Sales.Specs/PRODUCTION-READINESS.md`,
+section 3.4). The C# parser reads a spec's shape into the `specs` section of
+a code model of schema 2 (`docs/arch/code-model.md`, section 11), every
+reference a node id; the builder maps that section and reads no call chain.
+The system model stays a projection of the code model alone.
 `illustrates` was renamed `scenario_illustrates_rule` by D22 there.
+
+- **R12.1 Source.** The `specs` of every artifact that is not excluded, in
+  node id order whatever order a file lists them in. A file of schema 1
+  (the Java parser's) has none, so a Java scan has no rules, scenarios,
+  manual processes or actors. A field or test method that is excluded
+  declares nothing, reported at debug:
+  `<node> is excluded from the scan; its <element> is dropped`.
+  What names a declaration that gave no element says why, by a phrase
+  after its node id: `which is excluded from the scan`, `which has no
+  behavior`, `whose behavior is no behavior of the scan`, `whose name is no
+  element name`, `which disagrees with the rule <id> declared before it`,
+  or `which no spec of the scan declares`.
+- **R12.2 Behavior of a spec.** A spec names a behavior by its method
+  (D21): the node id is looked up from the spec's artifact, and the
+  behavior is the one that method is (R9.3), so any number of declarations
+  of one method find one behavior, and an overload finds its own. A method
+  that is no behavior of the scan (excluded, of a type that is no block, or
+  outside the scan) is reported once, at info:
+  `<method> is named as a behavior by a spec but is no behavior of the scan; what names it is dropped`.
+  A rule that names it is dropped with its scenarios (R12.4); a step that
+  names it keeps its text and gives no relation (R12.8).
+- **R12.3 Name.** The name the parser read: the identifier as a sentence,
+  or the name the spec gives. A given name that is no `ElementName` gives
+  way to the identifier as a sentence (`shared/sentence.ts`, a port of the
+  toolkit's `Sentence.cs` checked against its `Sentence.cases.json`):
+  `<node>: the <element> name "<given>" is no element name; "<name>" is used`.
+  When the identifier gives none either, the element is dropped:
+  `<node>: the <element> name "<given>" is no element name, nor is its identifier's; dropped`.
+- **R12.4 Rule.** A field that declares a rule: `rule|<module of its
+  behavior>.<name>`, its `kind`, `description` null, `source` the field.
+  One `behavior_governs_rule` from its behavior. Two fields that give one
+  id are one rule when they agree on kind and behavior; else the first in
+  node id order wins and the other is dropped:
+  `<node>: the rule <id> is declared before with another kind or behavior; dropped`.
+  A rule the parser could not resolve a behavior for is dropped
+  (`<node>: the rule has no behavior; dropped`; the parser reported why). A
+  rule without a scenario stays, reported at its first field: `<rule id> has no scenario`.
+- **R12.5 Manual process.** A field that declares one:
+  `manual_process|<name>`, `source` the field. Two fields of one name are
+  one process, at the first in node id order.
+- **R12.6 Actor.** A field that declares one: `actor|<name>`, as R12.5.
+- **R12.7 Scenario.** A test method that returns a scenario:
+  `scenario|<path of what it illustrates>.<name>` (`ScenarioId.within`),
+  `source` the method, its `steps` (kind and text; an `And` has the kind of
+  its stage), its `examples` (the rows of a theory) and one
+  `scenario_illustrates_rule` or `scenario_illustrates_manual_process`.
+  Dropped, with a diagnostic: one whose rule or process is no element of
+  the scan (`<node>: the scenario illustrates <node>, <why>; dropped`, the
+  reason of R12.1), one with the id of a scenario before it in node id order, and
+  one without steps. Examples that are no table (no column, no row, or a
+  row not as long as the header) are left out and the scenario stays. A
+  scenario method in an abstract class is one scenario (D15): the parser
+  reads its declaration once.
+- **R12.8 Steps of a process scenario.** A step that names a behavior gives
+  `manual_process_invokes_behavior` from the process, and with an actor
+  `actor_invokes_behavior` from the actor, each once for a pair however
+  many steps and scenarios give it. A step whose actor is no actor of the
+  scan invokes for the process alone, reported at the step:
+  `<test>: the step "<text>" names the actor <node>, <why>; no actor invokes its behavior`.
+  A step of a rule scenario gives no relation: the behavior of its `When`
+  is the rule's.
+- Not built: `process_governs_rule`, and anything about levels.
 
 ## 15. Actors and manual processes (November 2026)
 
@@ -678,8 +777,8 @@ process are elements of their own: an actor invokes behaviors
 | Was                                                 | Is                                                                 |
 | --------------------------------------------------- | ------------------------------------------------------------------ |
 | `ScannedBehavior.visibility`, `public` or `private` | gone, from the design document too                                 |
-| actors as names in `visibility.actors`              | an `actors` list of its own, never scanned yet (R9.5)              |
-| nothing                                             | a `manualProcesses` list, never scanned yet: a design authors it   |
+| actors as names in `visibility.actors`              | an `actors` list of its own, from specs (R12.6)                    |
+| nothing                                             | a `manualProcesses` list, from specs (R12.5)                       |
 | nothing                                             | `actor_invokes_behavior`, `manual_process_invokes_behavior`        |
 | `governs` from a behavior                           | `behavior_governs_rule`, and `process_governs_rule` from a process |
 | Java: an "Actors:" line in a Javadoc                | `@Actor("<name>")`, repeatable; the scan does not read it yet      |

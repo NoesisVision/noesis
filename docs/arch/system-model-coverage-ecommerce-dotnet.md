@@ -1,9 +1,16 @@
 # System model coverage: C# scanner and the ecommerce-dotnet example
 
-Status as of 2026-12-10, on top of `8eecd35c`. `examples/ecommerce-dotnet`
-is as in the commit that brings this text (`NoesisVision.Annotations`
-0.2.3). The scanner tasks S1 to S9 and the example tasks E1 to E3 and E5
-are done; E4 is withdrawn (see [Tasks](#tasks)).
+Status as of 2026-12-14, on top of `7d3acbea`, with phase 4 of
+`examples/ecommerce-dotnet/Sales/Sales.Specs/PRODUCTION-READINESS.md`: the
+builder maps the specs of the BDD toolkit to rules, scenarios, manual
+processes and actors, every overload is a behavior of its own, and a
+behavior that returns its use case takes the use case's input and output.
+`examples/ecommerce-dotnet` is as in the commit that brings this text
+(`NoesisVision.Annotations` 0.2.3). The scanner tasks S1 to S9 and the
+example tasks E1 to E3 and E5 are done; E4 is withdrawn (see
+[Tasks](#tasks)). The text below the result table was written on
+2026-12-10, before the application services became static classes of use
+cases; where it names handler classes, read the two ordering services.
 
 This document lists every concept of the system model (elements, relations
 and their properties). For each one it states whether the C# scanner builds
@@ -35,25 +42,41 @@ These are the stages of `Scanner.scan()`
 install `noesis-parse-csharp` from this checkout (see `examples/README.md`),
 run `bun run dev:ecommerce-dotnet` and press Scan.
 
-The parser lists the projects in this scan order: TechnicalStuff,
-Sales.Domain, Sales.Application, Sales.Adapters, Startup.
+The parser lists the projects in this scan order:
+NoesisVision.TechToolkit, TechnicalStuff, NoesisVision.BddToolkit,
+Sales.Domain, Sales.Application, Sales.Adapters, Startup, Sales.Specs. The
+two toolkits and Sales.Specs add no module, block or behavior: they carry
+no building-block attribute. Sales.Specs adds the rules, scenarios, manual
+processes and actors.
 
 Result, beside the scan of 2026-12-09 at `9ba86491`, before the tasks:
 
-| Count                  | Before (`9ba86491`) | Now |
-| ---------------------- | ------------------- | --- |
-| Modules                | 20                  | 20  |
-| Building blocks        | 97                  | 110 |
-| Behaviors              | 87                  | 90  |
-| Layers                 | 0                   | 3   |
-| Libraries              | 0                   | 0   |
-| Deployable units       | 0                   | 1   |
-| Actors                 | 0                   | 0   |
-| Relations              | 545                 | 773 |
-| Parser compiler errors | 57                  | 0   |
-| Warning diagnostics    | 0                   | 0   |
-| Info diagnostics       | 0                   | 0   |
-| Debug diagnostics      | 29                  | 3   |
+| Count                  | Before (`9ba86491`) | 2026-12-10 | Now (`7d3acbea`) |
+| ---------------------- | ------------------- | ---------- | ---------------- |
+| Modules                | 20                  | 20         | 20               |
+| Building blocks        | 97                  | 110        | 103              |
+| Behaviors              | 87                  | 90         | 96               |
+| Rules                  | 0                   | 0          | 3                |
+| Scenarios              | 0                   | 0          | 9                |
+| Manual processes       | 0                   | 0          | 2                |
+| Actors                 | 0                   | 0          | 2                |
+| Layers                 | 0                   | 3          | 3                |
+| Libraries              | 0                   | 0          | 0                |
+| Deployable units       | 0                   | 1          | 1                |
+| Relations              | 545                 | 773        | 816              |
+| Parser compiler errors | 57                  | 0          | 0                |
+| Warning diagnostics    | 0                   | 0          | 0                |
+| Info diagnostics       | 0                   | 0          | 0                |
+| Debug diagnostics      | 29                  | 3          | 3                |
+
+The stored model of this scan is
+`examples/ecommerce-dotnet/.noesis/graph/system-models/2026-12-14_20-28_7d3acbea.json`.
+Fewer blocks than on 2026-12-10: the nine handler classes became the two
+static services `WholesaleOrderingService` and `OnlineOrderingService`, and
+`Order Data` went into `Order`'s properties. More behaviors: the
+overloads of 10 methods (`Order.ConfirmPrices`, `CalculatePrices.For`, the
+`ApplyOn` of the discounts and conditions, …) give 21 behaviors, one each,
+where they gave 10.
 
 The three debug diagnostics of the builder:
 
@@ -81,12 +104,12 @@ Sources read:
 | Element              | C# scanner                                                                                                                                                                                                                                                                                                                                                                                                                  | In example code                                                                                                                                                                                                        | Scan result         |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
 | module               | Yes. Built from the namespace of each building block, and every parent namespace, after the namespace settings are applied. A namespace with no block makes no module.                                                                                                                                                                                                                                                      | Yes                                                                                                                                                                                                                    | 20                  |
-| building_block       | Yes. A class, struct, interface or enum with a building-block attribute from `NoesisVision.Annotations.Logical`, unless `[ExcludeFromScan]` reaches it. A delegate is never a block (see [Delegates](#delegates)). A C# 15 `union` declaration reaches the builder as a struct, a `[Union]` class as a class; the builder does not read the `csharp.union` flag. If a type has two block attributes, the first wins (info). | Yes, 108 annotated types                                                                                                                                                                                               | 110                 |
-| behavior             | Yes. Public methods of a block that are not readers of a member or technical members (`Equals`, `ToString`, …), and any method of a block marked `[Behavior]`; not an excluded method. Overloads with the same behavior name are merged; the first overload with most parameters wins.                                                                                                                                      | Yes, 10 `[Behavior("…")]` on handler methods                                                                                                                                                                           | 90                  |
-| actor                | No. The builder always returns `[]`. `NoesisVision.Annotations` 0.2.3 has no actor attribute.                                                                                                                                                                                                                                                                                                                               | No                                                                                                                                                                                                                     | 0                   |
-| rule                 | No. The builder always returns `[]`. The schema expects a rule from a spec (BDD toolkit).                                                                                                                                                                                                                                                                                                                                   | No `.feature` files                                                                                                                                                                                                    | 0                   |
-| scenario             | No. The builder always returns `[]`.                                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                                                                                                                                     | 0                   |
-| manual_process       | No. The builder always returns `[]`.                                                                                                                                                                                                                                                                                                                                                                                        | No. The annotation package has no process attribute.                                                                                                                                                                   | 0                   |
+| building_block       | Yes. A class, struct, interface or enum with a building-block attribute from `NoesisVision.Annotations.Logical`, unless `[ExcludeFromScan]` reaches it. A delegate is never a block (see [Delegates](#delegates)). A C# 15 `union` declaration reaches the builder as a struct, a `[Union]` class as a class; the builder does not read the `csharp.union` flag. If a type has two block attributes, the first wins (info). | Yes, 108 annotated types                                                                                                                                                                                               | 103                 |
+| behavior             | Yes. Public methods of a block that are not readers of a member or technical members (`Equals`, `ToString`, …), and any method of a block marked `[Behavior]`; not an excluded method. Each overload is a behavior of its own, named with the simple names of its parameter types (D21). A public static method of an application service that returns a delegate takes the delegate's input and output (D17).              | Yes, `[Behavior("…")]` on the use-case methods of the two ordering services and on the two `Handle` overloads of `OrderPlacedHandler`                                                                                  | 96                  |
+| actor                | Yes, from a field `Bdd.Actor()` of a spec (R12.6).                                                                                                                                                                                                                                                                                                                                                                          | Yes, 2 in Sales.Specs                                                                                                                                                                                                  | 2                   |
+| rule                 | Yes, from a field `Bdd.Rule(kind).For(behavior)` of a spec (R12.4).                                                                                                                                                                                                                                                                                                                                                         | Yes, 3 in Sales.Specs                                                                                                                                                                                                  | 3                   |
+| scenario             | Yes, from a test method that returns a scenario (R12.7).                                                                                                                                                                                                                                                                                                                                                                    | Yes, 9 in Sales.Specs                                                                                                                                                                                                  | 9                   |
+| manual_process       | Yes, from a field `Bdd.ManualProcess()` of a spec (R12.5).                                                                                                                                                                                                                                                                                                                                                                  | Yes, 2 in Sales.Specs                                                                                                                                                                                                  | 2                   |
 | deployable_unit      | Yes. A project with `[assembly: DeployableUnit]`, see [Libraries and deployable units](#libraries-and-deployable-units).                                                                                                                                                                                                                                                                                                    | Yes. `Startup` is the only executable project (`executable=true`) and has `[assembly: DeployableUnit("Main Monolith")]`.                                                                                               | 1 (`Main Monolith`) |
 | library              | Yes. A project with `[assembly: Library]` that declares a block, see [Libraries and deployable units](#libraries-and-deployable-units).                                                                                                                                                                                                                                                                                     | 4 class-library projects: Sales.Domain, Sales.Application, Sales.Adapters, TechnicalStuff. Only TechnicalStuff has `[assembly: Library]`, and the namespace settings exclude all its namespaces, so it holds no block. | 0                   |
 | layer                | Yes, see [Layers](#layers).                                                                                                                                                                                                                                                                                                                                                                                                 | Yes. `[assembly: Layer("Domain")]`, `[assembly: Layer("Application")]` and `[assembly: Layer("Adapters")]` on the three Sales projects, and a direct `[Layer("Application")]` on `AllOrderDetails` in Sales.Domain.    | 3                   |
@@ -106,13 +129,22 @@ the modules of their ports, for example `module|Sales.Clients` holds
   The example never does this.
 - A behavior can take its name from the `[Behavior]` attribute's `name`
   argument, also through a method it overrides or implements. The example
-  does this for all 10 handler behaviors, for example
-  `OnlineOrdering.PlaceOrderHandler.Place online order`. A name that is not
-  a valid element name gives way to the method name (info diagnostic).
-- Named behaviors merge by their behavior name, so the two annotated
-  `Handle` overloads of `OrderPlacedHandler` give two behaviors:
-  `Fulfill online order` and `Fulfill wholesale order`. The third overload,
-  `Handle(Message)`, carries `[ExcludeFromScan]` and is no behavior.
+  does this for the 8 use cases of the two ordering services, for example
+  `OnlineOrdering.OnlineOrderingService.Place online order`, and for two
+  `Handle` overloads. A name that is not a valid element name gives way to
+  the method name (info diagnostic).
+- Each overload is a behavior of its own (R9.3). Unannotated, it is named
+  by its method and the simple names of its parameter types:
+  `Orders.Order.ConfirmPrices(Offer, PriceChangesPolicy)` and
+  `Orders.Order.ConfirmPrices(Offer, PriceChangesPolicy, DateTime)`. The
+  two annotated `Handle` overloads of `OrderPlacedHandler` keep their
+  annotations' names, `Fulfill online order` and `Fulfill wholesale order`.
+  The third overload, `Handle(Message)`, carries `[ExcludeFromScan]` and is
+  no behavior.
+- A rule, scenario, manual process or actor is named by its field or test
+  method as a sentence, or by the name the spec gives (R12.3):
+  `rule|Sales.Orders.Prices of placed order are final`,
+  `actor|Sales representative`.
 - A nested type's name joins the outer and inner type names with a space,
   for example `Order Factory`, `Order Item`, `Order Repository`, the union
   `Order PriceAgreement` and its case record `Order FinalAgreement`.
@@ -131,8 +163,7 @@ Elements have a `definition`; rules and scenarios have a `description`
 and no `definition`.
 
 - Building blocks and behaviors take it from `[Definition(markdownText)]`
-  or, if they have none, from an XML doc comment. A behavior takes the first
-  one found on its merged overloads.
+  or, if they have none, from an XML doc comment, of its own method.
 - Modules, layers, libraries and deployable units always get `null`.
 - In the example only `Order` has `[Definition]`. No file has `///`
   comments.
@@ -145,7 +176,9 @@ and no `definition`.
   `Order.Data.cs`, not `Order.cs`.
 - A module takes the location of the first namespace declaration that maps
   to it. `module|Sales` points to `Sales/Sales.Domain/Clients/ClientId.cs`.
-- A behavior takes the location of its chosen overload.
+- A behavior takes the location of its method.
+- A rule, manual process or actor points at its field, a scenario at its
+  test method, in `Sales/Sales.Specs`.
 - A layer points at the first annotation that names it and takes effect, in
   scan order. An assembly annotation gives the project directory with no
   lines. The three layers of the example come from assembly annotations
@@ -160,25 +193,25 @@ and no `definition`.
 
 All attributes are in `NoesisVision.Annotations.Logical`.
 
-| Kind                | C# attribute         | In example                                                                                                                                                                                 |
-| ------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| aggregate           | `Aggregate`          | Yes, 1 (`Order`)                                                                                                                                                                           |
-| entity              | `Entity`             | Yes, 3 (`OrderHeader`, `OrderNote`, `Order Item`)                                                                                                                                          |
-| value_object        | `ValueObject`        | Yes, 35, including the enums `ClientStatus`, `Currency`, `AmountUnit`, `SalesChannel`, the 3 unions, their 7 case records, the read model `AllOrderDetails` and the interface `Order Data` |
-| domain_service      | `DomainService`      | Yes, 12                                                                                                                                                                                    |
-| repository          | `Repository`         | Yes, 6                                                                                                                                                                                     |
-| factory             | `Factory`            | Yes, 3 (`Order Factory`, `PriceChangesPolicies`, `OfferModifiers`)                                                                                                                         |
-| gateway             | `Gateway`            | Yes, 4 (`ExchangeRateProvider`, `PaymentsModule`, `ProductsDeliveryModule`, `RiskManagementIntegration`)                                                                                   |
-| provider            | `Provider`           | Yes, 1 (`Clock`)                                                                                                                                                                           |
-| publisher           | `Publisher`          | Yes, 1 (`OrderEventsOutbox`)                                                                                                                                                               |
-| application_service | `ApplicationService` | Yes, 9 (all handler classes in Sales.Application)                                                                                                                                          |
-| command             | `Command`            | Yes, 7                                                                                                                                                                                     |
-| query               | `Query`              | Yes, 2 (`GetOffer`, `GetQuickQuote`)                                                                                                                                                       |
-| event               | `Event`              | Yes, 10, the interface `OrderEvent` among them, and `CartPriced`, `OfferCalculated` and `QuickQuoteCalculated`, which were value objects before (E2)                                       |
-| out_adapter         | `OutAdapter`         | Yes, 12 (every class in Sales.Adapters)                                                                                                                                                    |
-| in_adapter          | `InAdapter`          | No                                                                                                                                                                                         |
-| technical_service   | `TechnicalService`   | No                                                                                                                                                                                         |
-| dto                 | `Dto`                | Yes, 4 (`OnlineOrdering.QuoteDto`, `WholesaleOrdering.QuoteDto`, `CartItemDto`, `OnlineOrdering.OrderDetails`), all in Sales.Application                                                   |
+| Kind                | C# attribute         | In example                                                                                                                                                  |
+| ------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| aggregate           | `Aggregate`          | Yes, 1 (`Order`)                                                                                                                                            |
+| entity              | `Entity`             | Yes, 3 (`OrderHeader`, `OrderNote`, `Order Item`)                                                                                                           |
+| value_object        | `ValueObject`        | Yes, 34, including the enums `ClientStatus`, `Currency`, `AmountUnit`, `SalesChannel`, the 3 unions, their 7 case records, the read model `AllOrderDetails` |
+| domain_service      | `DomainService`      | Yes, 12                                                                                                                                                     |
+| repository          | `Repository`         | Yes, 6                                                                                                                                                      |
+| factory             | `Factory`            | Yes, 3 (`Order Factory`, `PriceChangesPolicies`, `OfferModifiers`)                                                                                          |
+| gateway             | `Gateway`            | Yes, 4 (`ExchangeRateProvider`, `PaymentsModule`, `ProductsDeliveryModule`, `RiskManagementIntegration`)                                                    |
+| provider            | `Provider`           | Yes, 1 (`Clock`)                                                                                                                                            |
+| publisher           | `Publisher`          | Yes, 1 (`OrderEventsOutbox`)                                                                                                                                |
+| application_service | `ApplicationService` | Yes, 3 (`WholesaleOrderingService`, `OnlineOrderingService`, `OrderPlacedHandler`)                                                                          |
+| command             | `Command`            | Yes, 7                                                                                                                                                      |
+| query               | `Query`              | Yes, 2 (`GetOffer`, `GetQuickQuote`)                                                                                                                        |
+| event               | `Event`              | Yes, 10, the interface `OrderEvent` among them, and `CartPriced`, `OfferCalculated` and `QuickQuoteCalculated`, which were value objects before (E2)        |
+| out_adapter         | `OutAdapter`         | Yes, 12 (every class in Sales.Adapters)                                                                                                                     |
+| in_adapter          | `InAdapter`          | No                                                                                                                                                          |
+| technical_service   | `TechnicalService`   | No                                                                                                                                                          |
+| dto                 | `Dto`                | Yes, 4 (`OnlineOrdering.QuoteDto`, `WholesaleOrdering.QuoteDto`, `CartItemDto`, `OnlineOrdering.OrderDetails`), all in Sales.Application                    |
 
 A `dto` is a data transfer object: it carries data between processes or
 layers and has no behaviour of its own. The .NET vocabulary reads it from
@@ -201,8 +234,12 @@ example it is on the value object `AllOrderDetails`, on the dto
 
 ### Other element properties
 
-`rule.kind` and `scenario.steps` have no scanner support, because those
-elements are not scanned. The `ArtifactName` of a deployable unit or a
+`rule.kind` is the kind the spec states (`Bdd.Rule(RuleKind.Validation)`);
+all three rules of the example are validations. `scenario.steps` are the
+steps of the test in reading order, an `And` with the kind of its stage;
+`scenario.examples` are the `[InlineData]` rows of a theory (one scenario
+of the example, 2 rows). A rule and a scenario have `description: null`.
+The `ArtifactName` of a deployable unit or a
 library comes from the annotation, else from the assembly name.
 
 ## Relations
@@ -210,22 +247,22 @@ library comes from the annotation, else from the assembly name.
 | Relation                            | C# scanner                                                                                                                                                                                                                                                                                                                                                                | In example code                                                                                    | Scan result |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------- |
 | module_contains_module              | Yes                                                                                                                                                                                                                                                                                                                                                                       | Yes                                                                                                | 19          |
-| module_contains_block               | Yes                                                                                                                                                                                                                                                                                                                                                                       | Yes                                                                                                | 110         |
+| module_contains_block               | Yes                                                                                                                                                                                                                                                                                                                                                                       | Yes                                                                                                | 103         |
 | extends                             | Yes. `EXTENDS` and `IMPLEMENTS` edges where both ends are blocks.                                                                                                                                                                                                                                                                                                         | Yes, including the 12 adapters implementing their ports and the 6 events implementing `OrderEvent` | 29          |
-| has_state                           | Yes, from blocks of any kind, from the `HOLDS` edges: what a block holds that is typed by a data block or a primitive, in a field, a property or a captured primary-constructor parameter of any visibility, static or not; not generated, constant, event, indexer or enum members, and one per name. See [State and IsNotSourceOfTruth](#state-and-isnotsourceoftruth). | Yes                                                                                                | 133         |
-| exposes                             | Yes                                                                                                                                                                                                                                                                                                                                                                       | Yes                                                                                                | 90          |
-| has_input                           | Yes, from the chosen overload.                                                                                                                                                                                                                                                                                                                                            | Yes                                                                                                | 104         |
-| has_output                          | Yes, from the chosen overload. `Task<T>` is unwrapped; `void` and `Task` give no output.                                                                                                                                                                                                                                                                                  | Yes                                                                                                | 73          |
-| behavior_invokes_behavior           | Yes. Follows calls through methods that are not behaviors, excluded ones too, but not through constructors. A delegate call gives none.                                                                                                                                                                                                                                   | Yes                                                                                                | 85          |
+| has_state                           | Yes, from blocks of any kind, from the `HOLDS` edges: what a block holds that is typed by a data block or a primitive, in a field, a property or a captured primary-constructor parameter of any visibility, static or not; not generated, constant, event, indexer or enum members, and one per name. See [State and IsNotSourceOfTruth](#state-and-isnotsourceoftruth). | Yes                                                                                                | 131         |
+| exposes                             | Yes                                                                                                                                                                                                                                                                                                                                                                       | Yes                                                                                                | 96          |
+| has_input                           | Yes, from the behavior's own method, or from the delegate it returns (R9.15).                                                                                                                                                                                                                                                                                             | Yes                                                                                                | 119         |
+| has_output                          | Yes, from the behavior's own method, or from the delegate it returns (R9.15). `Task<T>` is unwrapped; `void` and `Task` give no output.                                                                                                                                                                                                                                   | Yes                                                                                                | 80          |
+| behavior_invokes_behavior           | Yes. Follows calls through methods that are not behaviors, excluded ones too, but not through constructors. A delegate call gives none.                                                                                                                                                                                                                                   | Yes                                                                                                | 90          |
 | unit_contains_module                | Yes. See [Libraries and deployable units](#libraries-and-deployable-units).                                                                                                                                                                                                                                                                                               | Yes (Startup references all projects)                                                              | 20          |
 | library_contains_block              | Yes. See [Libraries and deployable units](#libraries-and-deployable-units).                                                                                                                                                                                                                                                                                               | No. The one library holds no block.                                                                | 0           |
-| layer_contains_block                | Yes. See [Layers](#layers).                                                                                                                                                                                                                                                                                                                                               | Yes                                                                                                | 110         |
-| manual_process_invokes_behavior     | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
-| actor_invokes_behavior              | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
-| behavior_governs_rule               | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
+| layer_contains_block                | Yes. See [Layers](#layers).                                                                                                                                                                                                                                                                                                                                               | Yes                                                                                                | 103         |
+| manual_process_invokes_behavior     | Yes, from a step of a process scenario, once for a pair (R12.8).                                                                                                                                                                                                                                                                                                          | Yes                                                                                                | 7           |
+| actor_invokes_behavior              | Yes, from a step of a process scenario with an actor, once for a pair (R12.8).                                                                                                                                                                                                                                                                                            | Yes                                                                                                | 7           |
+| behavior_governs_rule               | Yes, from the behavior of a rule (R12.4).                                                                                                                                                                                                                                                                                                                                 | Yes                                                                                                | 3           |
 | process_governs_rule                | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
-| scenario_illustrates_rule           | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
-| scenario_illustrates_manual_process | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
+| scenario_illustrates_rule           | Yes (R12.7).                                                                                                                                                                                                                                                                                                                                                              | Yes                                                                                                | 5           |
+| scenario_illustrates_manual_process | Yes (R12.7).                                                                                                                                                                                                                                                                                                                                                              | Yes                                                                                                | 4           |
 | container_contains_unit             | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
 
 ## Relation properties
@@ -505,6 +542,37 @@ annotation it carries (R4.1).
 
 The parser still parses delegates, with their `delegateSignature`: the code
 model is unchanged.
+
+A behavior of an application service can return its delegate (D17,
+R9.15): the 8 use cases of `WholesaleOrderingService` and
+`OnlineOrderingService` return `UseCase<TInput, TOutput>` of the tech
+toolkit. Each takes the use case's input, `input` at position 1, and gives
+its output (`Place wholesale order` takes `PlaceOrder` and gives
+`OrderPlaced`); the method's parameters, the dependencies of the use case,
+give no relation. The calls in the returned lambda are the behavior's.
+
+### Specs
+
+The specs in `Sales/Sales.Specs` give, by R12.1 to R12.8, what section 3.4
+of the BDD toolkit's guide expects:
+
+- 3 rules: `Sales.Orders.Prices of placed order are final` and
+  `Sales.Orders.Offer must match the order`, governed by
+  `Order.ConfirmPrices(Offer, PriceChangesPolicy)`, and
+  `Sales.WholesaleOrdering.Order is placed only with confirmed prices`,
+  governed by `Place wholesale order`: 3 `behavior_governs_rule`. A rule's
+  module is its behavior's.
+- 9 scenarios: 5 of rules (one with an examples table of 2 rows) and 2 of
+  each manual process.
+- 2 manual processes, `Wholesale ordering` and `Online ordering`, and 2
+  actors, `Sales representative` and `Client`; the client is one actor in
+  both processes.
+- 7 `manual_process_invokes_behavior` (5 of wholesale ordering, 2 of
+  online ordering) and 7 `actor_invokes_behavior` (the sales
+  representative invokes 2 behaviors, the client 5).
+
+The builder reports nothing about them: every behavior the specs name is a
+behavior of the scan, and every rule has a scenario.
 
 ### Libraries and deployable units
 

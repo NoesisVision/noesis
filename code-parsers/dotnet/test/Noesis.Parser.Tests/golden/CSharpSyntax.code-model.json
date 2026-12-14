@@ -6858,6 +6858,52 @@
         "type": "T:NoesisVision.BddToolkit.Behavior`2",
         "typeArguments": [
           {
+            "kind": "named",
+            "type": "T:NoesisVision.BddToolkit.Nothing",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          {
+            "kind": "primitive",
+            "name": "int",
+            "nullable": false
+          }
+        ],
+        "unbound": false,
+        "nullable": false
+      },
+      "passing": "value",
+      "constantValue": null,
+      "id": "F:CSharpSyntax.Projection.Specs.SpecBehaviors.Counted",
+      "name": "Counted",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecBehaviors.cs",
+          "startLine": 21,
+          "startColumn": 51,
+          "endLine": 21,
+          "endColumn": 111
+        }
+      ],
+      "annotations": [],
+      "documentation": "A method of a type that is no building block: no behavior of the scan.",
+      "languageSpecific": {}
+    },
+    {
+      "kind": "field",
+      "fieldKind": "field",
+      "visibility": "public",
+      "modifiers": [
+        "static",
+        "readonly"
+      ],
+      "type": {
+        "kind": "named",
+        "type": "T:NoesisVision.BddToolkit.Behavior`2",
+        "typeArguments": [
+          {
             "kind": "primitive",
             "name": "int",
             "nullable": false
@@ -7056,9 +7102,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
-          "startLine": 18,
+          "startLine": 28,
           "startColumn": 34,
-          "endLine": 18,
+          "endLine": 28,
           "endColumn": 53
         }
       ],
@@ -7089,9 +7135,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
-          "startLine": 20,
+          "startLine": 30,
           "startColumn": 34,
-          "endLine": 20,
+          "endLine": 30,
           "endColumn": 66
         }
       ],
@@ -7145,6 +7191,100 @@
       ],
       "annotations": [],
       "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "field",
+      "fieldKind": "field",
+      "visibility": "public",
+      "modifiers": [
+        "static",
+        "readonly"
+      ],
+      "type": {
+        "kind": "named",
+        "type": "T:NoesisVision.BddToolkit.Rule`2",
+        "typeArguments": [
+          {
+            "kind": "named",
+            "type": "T:NoesisVision.BddToolkit.Nothing",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          {
+            "kind": "named",
+            "type": "T:NoesisVision.BddToolkit.Nothing",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          }
+        ],
+        "unbound": false,
+        "nullable": false
+      },
+      "passing": "value",
+      "constantValue": null,
+      "id": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.CommandsAreAcceptedToo",
+      "name": "CommandsAreAcceptedToo",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
+          "startLine": 17,
+          "startColumn": 51,
+          "endLine": 18,
+          "endColumn": 94
+        }
+      ],
+      "annotations": [],
+      "documentation": "Agrees with <see cref=\"F:CSharpSyntax.Projection.Specs.SpecDeclarations.CommandsAreAccepted\"/> on name, kind and behavior: one rule.",
+      "languageSpecific": {}
+    },
+    {
+      "kind": "field",
+      "fieldKind": "field",
+      "visibility": "public",
+      "modifiers": [
+        "static",
+        "readonly"
+      ],
+      "type": {
+        "kind": "named",
+        "type": "T:NoesisVision.BddToolkit.Rule`2",
+        "typeArguments": [
+          {
+            "kind": "named",
+            "type": "T:NoesisVision.BddToolkit.Nothing",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          {
+            "kind": "primitive",
+            "name": "int",
+            "nullable": false
+          }
+        ],
+        "unbound": false,
+        "nullable": false
+      },
+      "passing": "value",
+      "constantValue": null,
+      "id": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.CountsAreKept",
+      "name": "CountsAreKept",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
+          "startLine": 21,
+          "startColumn": 47,
+          "endLine": 21,
+          "endColumn": 113
+        }
+      ],
+      "annotations": [],
+      "documentation": "Its behavior is no behavior of the scan, so the rule and its scenarios are dropped.",
       "languageSpecific": {}
     },
     {
@@ -7262,14 +7402,58 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
-          "startLine": 16,
+          "startLine": 26,
           "startColumn": 42,
-          "endLine": 16,
+          "endLine": 26,
           "endColumn": 78
         }
       ],
       "annotations": [],
       "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "field",
+      "fieldKind": "field",
+      "visibility": "public",
+      "modifiers": [
+        "static",
+        "readonly"
+      ],
+      "type": {
+        "kind": "named",
+        "type": "T:NoesisVision.BddToolkit.Rule`2",
+        "typeArguments": [
+          {
+            "kind": "primitive",
+            "name": "int",
+            "nullable": false
+          },
+          {
+            "kind": "primitive",
+            "name": "string",
+            "nullable": false
+          }
+        ],
+        "unbound": false,
+        "nullable": false
+      },
+      "passing": "value",
+      "constantValue": null,
+      "id": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.SettingsAreRead",
+      "name": "SettingsAreRead",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
+          "startLine": 24,
+          "startColumn": 46,
+          "endLine": 24,
+          "endColumn": 145
+        }
+      ],
+      "annotations": [],
+      "documentation": "A given name with a dot is no element name: the field's name is used. It has no scenario.",
       "languageSpecific": {}
     },
     {
@@ -54115,6 +54299,52 @@
         "parameters": [],
         "returnType": {
           "kind": "named",
+          "type": "T:CSharpSyntax.Projection.Behaviors.Verdict`1",
+          "typeArguments": [
+            {
+              "kind": "named",
+              "type": "T:CSharpSyntax.Projection.Blocks.ValueObjectBlock",
+              "typeArguments": [],
+              "unbound": false,
+              "nullable": false
+            }
+          ],
+          "unbound": false,
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.Projection.Behaviors.UseCaseService#Accepts()",
+      "name": "Accepts",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/UseCaseService.cs",
+          "startLine": 23,
+          "startColumn": 5,
+          "endLine": 23,
+          "endColumn": 72
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": [
+        "static"
+      ],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "named",
           "type": "T:NoesisVision.TechToolkit.UseCase`2",
           "typeArguments": [
             {
@@ -54142,9 +54372,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/UseCaseService.cs",
-          "startLine": 10,
+          "startLine": 12,
           "startColumn": 5,
-          "endLine": 11,
+          "endLine": 13,
           "endColumn": 99
         }
       ],
@@ -54169,6 +54399,288 @@
           ]
         }
       ],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": [
+        "static"
+      ],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "named",
+          "type": "T:System.Func`2",
+          "typeArguments": [
+            {
+              "kind": "primitive",
+              "name": "int",
+              "nullable": false
+            },
+            {
+              "kind": "primitive",
+              "name": "int",
+              "nullable": false
+            }
+          ],
+          "unbound": false,
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.Projection.Behaviors.UseCaseService#Doubles()",
+      "name": "Doubles",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/UseCaseService.cs",
+          "startLine": 26,
+          "startColumn": 5,
+          "endLine": 26,
+          "endColumn": 68
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": [
+        "static"
+      ],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [
+          {
+            "name": "fallback",
+            "type": {
+              "kind": "named",
+              "type": "T:CSharpSyntax.Projection.Blocks.ValueObjectBlock",
+              "typeArguments": [],
+              "unbound": false,
+              "nullable": false
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          }
+        ],
+        "returnType": {
+          "kind": "named",
+          "type": "T:NoesisVision.TechToolkit.UseCase`2",
+          "typeArguments": [
+            {
+              "kind": "primitive",
+              "name": "string",
+              "nullable": false
+            },
+            {
+              "kind": "named",
+              "type": "T:CSharpSyntax.Projection.Blocks.ValueObjectBlock",
+              "typeArguments": [],
+              "unbound": false,
+              "nullable": false
+            }
+          ],
+          "unbound": false,
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.Projection.Behaviors.UseCaseService#Identify(CSharpSyntax.Projection.Blocks.ValueObjectBlock)",
+      "name": "Identify",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/UseCaseService.cs",
+          "startLine": 16,
+          "startColumn": 5,
+          "endLine": 20,
+          "endColumn": 7
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": [
+        "virtual"
+      ],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [
+          {
+            "name": "value",
+            "type": {
+              "kind": "typeParameter",
+              "owner": "T:CSharpSyntax.Projection.Behaviors.Verdict`1",
+              "ordinal": 0,
+              "nullable": false
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          },
+          {
+            "name": "callback",
+            "type": {
+              "kind": "named",
+              "type": "T:System.AsyncCallback",
+              "typeArguments": [],
+              "unbound": false,
+              "nullable": false
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          },
+          {
+            "name": "object",
+            "type": {
+              "kind": "primitive",
+              "name": "object",
+              "nullable": false
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          }
+        ],
+        "returnType": {
+          "kind": "named",
+          "type": "T:System.IAsyncResult",
+          "typeArguments": [],
+          "unbound": false,
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.Projection.Behaviors.Verdict`1#BeginInvoke(!0,System.AsyncCallback,object)",
+      "name": "BeginInvoke",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": [
+        "virtual"
+      ],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [
+          {
+            "name": "result",
+            "type": {
+              "kind": "named",
+              "type": "T:System.IAsyncResult",
+              "typeArguments": [],
+              "unbound": false,
+              "nullable": false
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          }
+        ],
+        "returnType": {
+          "kind": "primitive",
+          "name": "bool",
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.Projection.Behaviors.Verdict`1#EndInvoke(System.IAsyncResult)",
+      "name": "EndInvoke",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": [
+        "virtual"
+      ],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [
+          {
+            "name": "value",
+            "type": {
+              "kind": "typeParameter",
+              "owner": "T:CSharpSyntax.Projection.Behaviors.Verdict`1",
+              "ordinal": 0,
+              "nullable": false
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          }
+        ],
+        "returnType": {
+          "kind": "primitive",
+          "name": "bool",
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.Projection.Behaviors.Verdict`1#Invoke(!0)",
+      "name": "Invoke",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
       "documentation": null,
       "languageSpecific": {}
     },
@@ -75251,6 +75763,40 @@
     },
     {
       "kind": "method",
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": [
+        "static"
+      ],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.Projection.Invocations.Reached#ByUseCase()",
+      "name": "ByUseCase",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/Reached.cs",
+          "startLine": 62,
+          "startColumn": 5,
+          "endLine": 62,
+          "endColumn": 39
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
       "methodKind": "constructor",
       "visibility": "public",
       "modifiers": [],
@@ -80012,6 +80558,64 @@
       },
       "extensionReceiver": null,
       "bodiless": false,
+      "id": "M:CSharpSyntax.Projection.Specs.NoBlock#.ctor()",
+      "name": ".ctor",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "primitive",
+          "name": "int",
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.Projection.Specs.NoBlock#Count()",
+      "name": "Count",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/NoBlock.cs",
+          "startLine": 6,
+          "startColumn": 5,
+          "endLine": 6,
+          "endColumn": 29
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "constructor",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
       "id": "M:CSharpSyntax.Projection.Specs.ProcessScenarios#.ctor()",
       "name": ".ctor",
       "origin": "generated",
@@ -80086,6 +80690,70 @@
     },
     {
       "kind": "method",
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "named",
+          "type": "T:System.Threading.Tasks.Task",
+          "typeArguments": [],
+          "unbound": false,
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.Projection.Specs.ProcessScenarios#TheClerkCounts()",
+      "name": "TheClerkCounts",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs",
+          "startLine": 20,
+          "startColumn": 5,
+          "endLine": 24,
+          "endColumn": 50
+        }
+      ],
+      "annotations": [
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:Xunit.FactAttribute",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "sourceFilePath",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs\""
+              }
+            },
+            {
+              "name": "sourceLineNumber",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "20"
+              }
+            }
+          ]
+        }
+      ],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
       "methodKind": "constructor",
       "visibility": "public",
       "modifiers": [],
@@ -80105,6 +80773,70 @@
       "origin": "generated",
       "locations": [],
       "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "named",
+          "type": "T:System.Threading.Tasks.Task",
+          "typeArguments": [],
+          "unbound": false,
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.Projection.Specs.RuleScenarios#ACountIsKept()",
+      "name": "ACountIsKept",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
+          "startLine": 37,
+          "startColumn": 5,
+          "endLine": 41,
+          "endColumn": 41
+        }
+      ],
+      "annotations": [
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:Xunit.FactAttribute",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "sourceFilePath",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs\""
+              }
+            },
+            {
+              "name": "sourceLineNumber",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "37"
+              }
+            }
+          ]
+        }
+      ],
       "documentation": null,
       "languageSpecific": {}
     },
@@ -80149,9 +80881,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 56,
+          "startLine": 62,
           "startColumn": 5,
-          "endLine": 61,
+          "endLine": 67,
           "endColumn": 43
         }
       ],
@@ -80178,7 +80910,7 @@
               "positional": true,
               "value": {
                 "kind": "literal",
-                "text": "56"
+                "text": "62"
               }
             }
           ]
@@ -80232,9 +80964,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 63,
+          "startLine": 69,
           "startColumn": 5,
-          "endLine": 68,
+          "endLine": 74,
           "endColumn": 43
         }
       ],
@@ -80261,7 +80993,7 @@
               "positional": true,
               "value": {
                 "kind": "literal",
-                "text": "63"
+                "text": "69"
               }
             }
           ]
@@ -80360,9 +81092,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 37,
+          "startLine": 43,
           "startColumn": 5,
-          "endLine": 46,
+          "endLine": 52,
           "endColumn": 49
         }
       ],
@@ -80389,7 +81121,7 @@
               "positional": true,
               "value": {
                 "kind": "literal",
-                "text": "37"
+                "text": "43"
               }
             }
           ]
@@ -80667,9 +81399,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 48,
+          "startLine": 54,
           "startColumn": 5,
-          "endLine": 54,
+          "endLine": 60,
           "endColumn": 43
         }
       ],
@@ -80696,7 +81428,7 @@
               "positional": true,
               "value": {
                 "kind": "literal",
-                "text": "48"
+                "text": "54"
               }
             }
           ]
@@ -119358,7 +120090,14 @@
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/UseCaseService.cs",
           "startLine": 1,
           "startColumn": 1,
-          "endLine": 13,
+          "endLine": 28,
+          "endColumn": 1
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/Verdict.cs",
+          "startLine": 1,
+          "startColumn": 1,
+          "endLine": 5,
           "endColumn": 1
         },
         {
@@ -119435,7 +120174,7 @@
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/Reached.cs",
           "startLine": 1,
           "startColumn": 1,
-          "endLine": 61,
+          "endLine": 64,
           "endColumn": 1
         },
         {
@@ -119446,31 +120185,38 @@
           "endColumn": 1
         },
         {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/NoBlock.cs",
+          "startLine": 1,
+          "startColumn": 1,
+          "endLine": 8,
+          "endColumn": 1
+        },
+        {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs",
           "startLine": 1,
           "startColumn": 1,
-          "endLine": 19,
+          "endLine": 26,
           "endColumn": 1
         },
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
           "startLine": 1,
           "startColumn": 1,
-          "endLine": 70,
+          "endLine": 76,
           "endColumn": 1
         },
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecBehaviors.cs",
           "startLine": 1,
           "startColumn": 1,
-          "endLine": 20,
+          "endLine": 23,
           "endColumn": 1
         },
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
           "startLine": 1,
           "startColumn": 1,
-          "endLine": 22,
+          "endLine": 32,
           "endColumn": 1
         },
         {
@@ -119773,9 +120519,16 @@
         },
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/UseCaseService.cs",
-          "startLine": 4,
+          "startLine": 6,
           "startColumn": 11,
-          "endLine": 4,
+          "endLine": 6,
+          "endColumn": 23
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/Verdict.cs",
+          "startLine": 1,
+          "startColumn": 11,
+          "endLine": 1,
           "endColumn": 23
         },
         {
@@ -119965,6 +120718,13 @@
           "startLine": 185,
           "startColumn": 11,
           "endLine": 185,
+          "endColumn": 23
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/NoBlock.cs",
+          "startLine": 1,
+          "startColumn": 11,
+          "endLine": 1,
           "endColumn": 23
         },
         {
@@ -120351,9 +121111,16 @@
         },
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/UseCaseService.cs",
-          "startLine": 4,
+          "startLine": 6,
           "startColumn": 24,
-          "endLine": 4,
+          "endLine": 6,
+          "endColumn": 34
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/Verdict.cs",
+          "startLine": 1,
+          "startColumn": 24,
+          "endLine": 1,
           "endColumn": 34
         },
         {
@@ -120546,6 +121313,13 @@
           "endColumn": 34
         },
         {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/NoBlock.cs",
+          "startLine": 1,
+          "startColumn": 24,
+          "endLine": 1,
+          "endColumn": 34
+        },
+        {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs",
           "startLine": 5,
           "startColumn": 24,
@@ -120614,9 +121388,16 @@
         },
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/UseCaseService.cs",
-          "startLine": 4,
+          "startLine": 6,
           "startColumn": 35,
-          "endLine": 4,
+          "endLine": 6,
+          "endColumn": 44
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/Verdict.cs",
+          "startLine": 1,
+          "startColumn": 35,
+          "endLine": 1,
           "endColumn": 44
         }
       ],
@@ -121219,6 +122000,13 @@
       "name": "Specs",
       "origin": "declared",
       "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/NoBlock.cs",
+          "startLine": 1,
+          "startColumn": 35,
+          "endLine": 1,
+          "endColumn": 40
+        },
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs",
           "startLine": 5,
@@ -146856,9 +147644,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/UseCaseService.cs",
-          "startLine": 7,
+          "startLine": 9,
           "startColumn": 1,
-          "endLine": 12,
+          "endLine": 27,
           "endColumn": 2
         }
       ],
@@ -146883,7 +147671,66 @@
           ]
         }
       ],
-      "documentation": "An application service whose behavior returns the use case that does the work.",
+      "documentation": "An application service whose behaviors return the delegates that do the work.",
+      "languageSpecific": {}
+    },
+    {
+      "kind": "type",
+      "typeKind": "delegate",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [
+        {
+          "name": "TValue",
+          "ordinal": 0,
+          "annotations": [],
+          "variance": "contravariant",
+          "constraints": [],
+          "languageSpecific": {}
+        }
+      ],
+      "underlyingType": null,
+      "delegateSignature": {
+        "parameters": [
+          {
+            "name": "value",
+            "type": {
+              "kind": "typeParameter",
+              "owner": "T:CSharpSyntax.Projection.Behaviors.Verdict`1",
+              "ordinal": 0,
+              "nullable": false
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          }
+        ],
+        "returnType": {
+          "kind": "primitive",
+          "name": "bool",
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "aliasOf": null,
+      "id": "T:CSharpSyntax.Projection.Behaviors.Verdict`1",
+      "name": "Verdict",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/Verdict.cs",
+          "startLine": 4,
+          "startColumn": 1,
+          "endLine": 4,
+          "endColumn": 55
+        }
+      ],
+      "annotations": [],
+      "documentation": "A delegate of the scan that a behavior returns.",
       "languageSpecific": {}
     },
     {
@@ -152337,7 +153184,7 @@
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/Reached.cs",
           "startLine": 7,
           "startColumn": 1,
-          "endLine": 60,
+          "endLine": 63,
           "endColumn": 2
         }
       ],
@@ -154660,6 +155507,33 @@
       "underlyingType": null,
       "delegateSignature": null,
       "aliasOf": null,
+      "id": "T:CSharpSyntax.Projection.Specs.NoBlock",
+      "name": "NoBlock",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/NoBlock.cs",
+          "startLine": 4,
+          "startColumn": 1,
+          "endLine": 7,
+          "endColumn": 2
+        }
+      ],
+      "annotations": [],
+      "documentation": "A type the specs call that is no building block.",
+      "languageSpecific": {}
+    },
+    {
+      "kind": "type",
+      "typeKind": "class",
+      "visibility": "public",
+      "modifiers": [
+        "final"
+      ],
+      "typeParameters": [],
+      "underlyingType": null,
+      "delegateSignature": null,
+      "aliasOf": null,
       "id": "T:CSharpSyntax.Projection.Specs.ProcessScenarios",
       "name": "ProcessScenarios",
       "origin": "declared",
@@ -154668,7 +155542,7 @@
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs",
           "startLine": 7,
           "startColumn": 1,
-          "endLine": 18,
+          "endLine": 25,
           "endColumn": 2
         }
       ],
@@ -154695,7 +155569,7 @@
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
           "startLine": 12,
           "startColumn": 1,
-          "endLine": 69,
+          "endLine": 75,
           "endColumn": 2
         }
       ],
@@ -154722,7 +155596,7 @@
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecBehaviors.cs",
           "startLine": 8,
           "startColumn": 1,
-          "endLine": 19,
+          "endLine": 22,
           "endColumn": 2
         }
       ],
@@ -154749,7 +155623,7 @@
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
           "startLine": 7,
           "startColumn": 1,
-          "endLine": 21,
+          "endLine": 31,
           "endColumn": 2
         }
       ],
@@ -162412,6 +163286,78 @@
     },
     {
       "kind": "ACCESSES",
+      "to": "F:CSharpSyntax.Projection.Specs.SpecBehaviors.SameCommand",
+      "access": "read",
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
+          "startLine": 18,
+          "startColumn": 68,
+          "endLine": 18,
+          "endColumn": 93
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "receiver": "type",
+      "from": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.CommandsAreAcceptedToo"
+    },
+    {
+      "kind": "ACCESSES",
+      "to": "F:NoesisVision.BddToolkit.RuleKind.Validation",
+      "access": "read",
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
+          "startLine": 18,
+          "startColumn": 18,
+          "endLine": 18,
+          "endColumn": 37
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "receiver": "type",
+      "from": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.CommandsAreAcceptedToo"
+    },
+    {
+      "kind": "ACCESSES",
+      "to": "F:CSharpSyntax.Projection.Specs.SpecBehaviors.Counted",
+      "access": "read",
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
+          "startLine": 21,
+          "startColumn": 91,
+          "endLine": 21,
+          "endColumn": 112
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "receiver": "type",
+      "from": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.CountsAreKept"
+    },
+    {
+      "kind": "ACCESSES",
+      "to": "F:NoesisVision.BddToolkit.RuleKind.Post",
+      "access": "read",
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
+          "startLine": 21,
+          "startColumn": 72,
+          "endLine": 21,
+          "endColumn": 85
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "receiver": "type",
+      "from": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.CountsAreKept"
+    },
+    {
+      "kind": "ACCESSES",
       "to": "F:CSharpSyntax.Projection.Specs.SpecBehaviors.DtoInputAndOutput",
       "access": "read",
       "site": {
@@ -162481,6 +163427,42 @@
       },
       "receiver": "type",
       "from": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.DescriptionsAreDecimal"
+    },
+    {
+      "kind": "ACCESSES",
+      "to": "F:CSharpSyntax.Projection.Specs.SpecBehaviors.Describe",
+      "access": "read",
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
+          "startLine": 24,
+          "startColumn": 122,
+          "endLine": 24,
+          "endColumn": 144
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "receiver": "type",
+      "from": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.SettingsAreRead"
+    },
+    {
+      "kind": "ACCESSES",
+      "to": "F:NoesisVision.BddToolkit.RuleKind.Configuration",
+      "access": "read",
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
+          "startLine": 24,
+          "startColumn": 73,
+          "endLine": 24,
+          "endColumn": 95
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "receiver": "type",
+      "from": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.SettingsAreRead"
     },
     {
       "kind": "ACCESSES",
@@ -167588,14 +168570,122 @@
     },
     {
       "kind": "ACCESSES",
+      "to": "F:CSharpSyntax.Projection.Specs.SpecBehaviors.Counted",
+      "access": "read",
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs",
+          "startLine": 23,
+          "startColumn": 59,
+          "endLine": 23,
+          "endColumn": 80
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.ProcessScenarios#TheClerkCounts()"
+    },
+    {
+      "kind": "ACCESSES",
+      "to": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.Clerk",
+      "access": "read",
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs",
+          "startLine": 23,
+          "startColumn": 35,
+          "endLine": 23,
+          "endColumn": 57
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.ProcessScenarios#TheClerkCounts()"
+    },
+    {
+      "kind": "ACCESSES",
+      "to": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.OrderingByHand",
+      "access": "read",
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs",
+          "startLine": 22,
+          "startColumn": 24,
+          "endLine": 22,
+          "endColumn": 55
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.ProcessScenarios#TheClerkCounts()"
+    },
+    {
+      "kind": "ACCESSES",
+      "to": "P:CSharpSyntax.Projection.Specs.ProcessScenarios.Driver",
+      "access": "read",
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs",
+          "startLine": 22,
+          "startColumn": 61,
+          "endLine": 22,
+          "endColumn": 67
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.ProcessScenarios#TheClerkCounts()"
+    },
+    {
+      "kind": "ACCESSES",
+      "to": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.CountsAreKept",
+      "access": "read",
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
+          "startLine": 39,
+          "startColumn": 15,
+          "endLine": 39,
+          "endColumn": 45
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.RuleScenarios#ACountIsKept()"
+    },
+    {
+      "kind": "ACCESSES",
+      "to": "P:CSharpSyntax.Projection.Specs.RuleScenarios.Driver",
+      "access": "read",
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
+          "startLine": 39,
+          "startColumn": 51,
+          "endLine": 39,
+          "endColumn": 57
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.RuleScenarios#ACountIsKept()"
+    },
+    {
+      "kind": "ACCESSES",
       "to": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.CommandsAreAccepted",
       "access": "read",
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 59,
+          "startLine": 65,
           "startColumn": 15,
-          "endLine": 59,
+          "endLine": 65,
           "endColumn": 51
         },
         "viaClosure": false,
@@ -167611,9 +168701,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 66,
+          "startLine": 72,
           "startColumn": 28,
-          "endLine": 66,
+          "endLine": 72,
           "endColumn": 54
         },
         "viaClosure": false,
@@ -167629,9 +168719,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 65,
+          "startLine": 71,
           "startColumn": 15,
-          "endLine": 65,
+          "endLine": 71,
           "endColumn": 52
         },
         "viaClosure": false,
@@ -167665,9 +168755,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 40,
+          "startLine": 46,
           "startColumn": 25,
-          "endLine": 40,
+          "endLine": 46,
           "endColumn": 56
         },
         "viaClosure": false,
@@ -167683,9 +168773,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 41,
+          "startLine": 47,
           "startColumn": 29,
-          "endLine": 41,
+          "endLine": 47,
           "endColumn": 60
         },
         "viaClosure": false,
@@ -167701,9 +168791,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 39,
+          "startLine": 45,
           "startColumn": 15,
-          "endLine": 39,
+          "endLine": 45,
           "endColumn": 52
         },
         "viaClosure": false,
@@ -167809,9 +168899,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 53,
+          "startLine": 59,
           "startColumn": 60,
-          "endLine": 53,
+          "endLine": 59,
           "endColumn": 69
         },
         "viaClosure": false,
@@ -167827,9 +168917,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 52,
+          "startLine": 58,
           "startColumn": 15,
-          "endLine": 52,
+          "endLine": 58,
           "endColumn": 51
         },
         "viaClosure": false,
@@ -173514,6 +174604,11 @@
     },
     {
       "kind": "CONTAINS",
+      "to": "T:CSharpSyntax.Projection.Behaviors.Verdict`1",
+      "from": "N:CSharpSyntax.Projection.Behaviors"
+    },
+    {
+      "kind": "CONTAINS",
       "to": "T:CSharpSyntax.Projection.Blocks.AbstractBlock",
       "from": "N:CSharpSyntax.Projection.Blocks"
     },
@@ -174296,6 +175391,11 @@
       "kind": "CONTAINS",
       "to": "T:CSharpSyntax.Projection.Layers.WithNamespaceLayerButSibling.BlockInSiblingWithSamePrefixIsInNoLayer",
       "from": "N:CSharpSyntax.Projection.Layers.WithNamespaceLayerButSibling"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "T:CSharpSyntax.Projection.Specs.NoBlock",
+      "from": "N:CSharpSyntax.Projection.Specs"
     },
     {
       "kind": "CONTAINS",
@@ -181674,8 +182774,38 @@
     },
     {
       "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.Projection.Behaviors.UseCaseService#Accepts()",
+      "from": "T:CSharpSyntax.Projection.Behaviors.UseCaseService"
+    },
+    {
+      "kind": "CONTAINS",
       "to": "M:CSharpSyntax.Projection.Behaviors.UseCaseService#Describe()",
       "from": "T:CSharpSyntax.Projection.Behaviors.UseCaseService"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.Projection.Behaviors.UseCaseService#Doubles()",
+      "from": "T:CSharpSyntax.Projection.Behaviors.UseCaseService"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.Projection.Behaviors.UseCaseService#Identify(CSharpSyntax.Projection.Blocks.ValueObjectBlock)",
+      "from": "T:CSharpSyntax.Projection.Behaviors.UseCaseService"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.Projection.Behaviors.Verdict`1#BeginInvoke(!0,System.AsyncCallback,object)",
+      "from": "T:CSharpSyntax.Projection.Behaviors.Verdict`1"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.Projection.Behaviors.Verdict`1#EndInvoke(System.IAsyncResult)",
+      "from": "T:CSharpSyntax.Projection.Behaviors.Verdict`1"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.Projection.Behaviors.Verdict`1#Invoke(!0)",
+      "from": "T:CSharpSyntax.Projection.Behaviors.Verdict`1"
     },
     {
       "kind": "CONTAINS",
@@ -184804,6 +185934,11 @@
     },
     {
       "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.Projection.Invocations.Reached#ByUseCase()",
+      "from": "T:CSharpSyntax.Projection.Invocations.Reached"
+    },
+    {
+      "kind": "CONTAINS",
       "to": "M:CSharpSyntax.Projection.Invocations.SatisfiedByBaseMember#.ctor()",
       "from": "T:CSharpSyntax.Projection.Invocations.SatisfiedByBaseMember"
     },
@@ -185559,12 +186694,27 @@
     },
     {
       "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.Projection.Specs.NoBlock#.ctor()",
+      "from": "T:CSharpSyntax.Projection.Specs.NoBlock"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.Projection.Specs.NoBlock#Count()",
+      "from": "T:CSharpSyntax.Projection.Specs.NoBlock"
+    },
+    {
+      "kind": "CONTAINS",
       "to": "M:CSharpSyntax.Projection.Specs.ProcessScenarios#.ctor()",
       "from": "T:CSharpSyntax.Projection.Specs.ProcessScenarios"
     },
     {
       "kind": "CONTAINS",
       "to": "M:CSharpSyntax.Projection.Specs.ProcessScenarios#ClerkDescribesWhatTheClientSent()",
+      "from": "T:CSharpSyntax.Projection.Specs.ProcessScenarios"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.Projection.Specs.ProcessScenarios#TheClerkCounts()",
       "from": "T:CSharpSyntax.Projection.Specs.ProcessScenarios"
     },
     {
@@ -185585,6 +186735,11 @@
     {
       "kind": "CONTAINS",
       "to": "M:CSharpSyntax.Projection.Specs.RuleScenarios#.ctor()",
+      "from": "T:CSharpSyntax.Projection.Specs.RuleScenarios"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.Projection.Specs.RuleScenarios#ACountIsKept()",
       "from": "T:CSharpSyntax.Projection.Specs.RuleScenarios"
     },
     {
@@ -185629,6 +186784,11 @@
     },
     {
       "kind": "CONTAINS",
+      "to": "F:CSharpSyntax.Projection.Specs.SpecBehaviors.Counted",
+      "from": "T:CSharpSyntax.Projection.Specs.SpecBehaviors"
+    },
+    {
+      "kind": "CONTAINS",
       "to": "F:CSharpSyntax.Projection.Specs.SpecBehaviors.Describe",
       "from": "T:CSharpSyntax.Projection.Specs.SpecBehaviors"
     },
@@ -185664,6 +186824,16 @@
     },
     {
       "kind": "CONTAINS",
+      "to": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.CommandsAreAcceptedToo",
+      "from": "T:CSharpSyntax.Projection.Specs.SpecDeclarations"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.CountsAreKept",
+      "from": "T:CSharpSyntax.Projection.Specs.SpecDeclarations"
+    },
+    {
+      "kind": "CONTAINS",
       "to": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.DTOChangesAreChecked",
       "from": "T:CSharpSyntax.Projection.Specs.SpecDeclarations"
     },
@@ -185675,6 +186845,11 @@
     {
       "kind": "CONTAINS",
       "to": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.OrderingByHand",
+      "from": "T:CSharpSyntax.Projection.Specs.SpecDeclarations"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.SettingsAreRead",
       "from": "T:CSharpSyntax.Projection.Specs.SpecDeclarations"
     },
     {
@@ -222637,6 +223812,57 @@
     },
     {
       "kind": "INVOKES",
+      "to": "M:CSharpSyntax.Projection.Specs.NoBlock#Count()",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecBehaviors.cs",
+          "startLine": 21,
+          "startColumn": 95,
+          "endLine": 21,
+          "endColumn": 110
+        },
+        "viaClosure": true,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "parameter",
+      "from": "F:CSharpSyntax.Projection.Specs.SpecBehaviors.Counted"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.Bdd#Behavior`2(System.Linq.Expressions.Expression`1[System.Func`2[!!0,!!1]],string)",
+      "typeArguments": [
+        {
+          "kind": "named",
+          "type": "T:CSharpSyntax.Projection.Specs.NoBlock",
+          "typeArguments": [],
+          "unbound": false,
+          "nullable": false
+        },
+        {
+          "kind": "primitive",
+          "name": "int",
+          "nullable": false
+        }
+      ],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecBehaviors.cs",
+          "startLine": 21,
+          "startColumn": 61,
+          "endLine": 21,
+          "endColumn": 111
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "F:CSharpSyntax.Projection.Specs.SpecBehaviors.Counted"
+    },
+    {
+      "kind": "INVOKES",
       "to": "M:NoesisVision.BddToolkit.Bdd#Behavior(System.Delegate)",
       "typeArguments": [],
       "site": {
@@ -222813,9 +224039,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
-          "startLine": 18,
+          "startLine": 28,
           "startColumn": 42,
-          "endLine": 18,
+          "endLine": 28,
           "endColumn": 53
         },
         "viaClosure": false,
@@ -222832,9 +224058,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
-          "startLine": 20,
+          "startLine": 30,
           "startColumn": 43,
-          "endLine": 20,
+          "endLine": 30,
           "endColumn": 66
         },
         "viaClosure": false,
@@ -222896,6 +224122,110 @@
       "invocationKind": "call",
       "receiver": "returnValue",
       "from": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.CommandsAreAccepted"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.Bdd#Rule(NoesisVision.BddToolkit.RuleKind,string,string)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
+          "startLine": 18,
+          "startColumn": 9,
+          "endLine": 18,
+          "endColumn": 63
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.CommandsAreAcceptedToo"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleBuilder#For`2(NoesisVision.BddToolkit.Behavior`2[!!0,!!1])",
+      "typeArguments": [
+        {
+          "kind": "named",
+          "type": "T:NoesisVision.BddToolkit.Nothing",
+          "typeArguments": [],
+          "unbound": false,
+          "nullable": false
+        },
+        {
+          "kind": "named",
+          "type": "T:NoesisVision.BddToolkit.Nothing",
+          "typeArguments": [],
+          "unbound": false,
+          "nullable": false
+        }
+      ],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
+          "startLine": 18,
+          "startColumn": 9,
+          "endLine": 18,
+          "endColumn": 94
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "returnValue",
+      "from": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.CommandsAreAcceptedToo"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.Bdd#Rule(NoesisVision.BddToolkit.RuleKind,string,string)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
+          "startLine": 21,
+          "startColumn": 63,
+          "endLine": 21,
+          "endColumn": 86
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.CountsAreKept"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleBuilder#For`2(NoesisVision.BddToolkit.Behavior`2[!!0,!!1])",
+      "typeArguments": [
+        {
+          "kind": "named",
+          "type": "T:NoesisVision.BddToolkit.Nothing",
+          "typeArguments": [],
+          "unbound": false,
+          "nullable": false
+        },
+        {
+          "kind": "primitive",
+          "name": "int",
+          "nullable": false
+        }
+      ],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
+          "startLine": 21,
+          "startColumn": 63,
+          "endLine": 21,
+          "endColumn": 113
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "returnValue",
+      "from": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.CountsAreKept"
     },
     {
       "kind": "INVOKES",
@@ -223006,9 +224336,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
-          "startLine": 16,
+          "startLine": 26,
           "startColumn": 59,
-          "endLine": 16,
+          "endLine": 26,
           "endColumn": 78
         },
         "viaClosure": false,
@@ -223017,6 +224347,55 @@
       "invocationKind": "call",
       "receiver": "type",
       "from": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.OrderingByHand"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.Bdd#Rule(NoesisVision.BddToolkit.RuleKind,string,string)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
+          "startLine": 24,
+          "startColumn": 64,
+          "endLine": 24,
+          "endColumn": 117
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.SettingsAreRead"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleBuilder#For`2(NoesisVision.BddToolkit.Behavior`2[!!0,!!1])",
+      "typeArguments": [
+        {
+          "kind": "primitive",
+          "name": "int",
+          "nullable": false
+        },
+        {
+          "kind": "primitive",
+          "name": "string",
+          "nullable": false
+        }
+      ],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecDeclarations.cs",
+          "startLine": 24,
+          "startColumn": 64,
+          "endLine": 24,
+          "endColumn": 145
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "returnValue",
+      "from": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.SettingsAreRead"
     },
     {
       "kind": "INVOKES",
@@ -233440,9 +234819,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/UseCaseService.cs",
-          "startLine": 11,
+          "startLine": 13,
           "startColumn": 80,
-          "endLine": 11,
+          "endLine": 13,
           "endColumn": 97
         },
         "viaClosure": true,
@@ -233465,9 +234844,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/UseCaseService.cs",
-          "startLine": 11,
+          "startLine": 13,
           "startColumn": 64,
-          "endLine": 11,
+          "endLine": 13,
           "endColumn": 98
         },
         "viaClosure": true,
@@ -233476,6 +234855,52 @@
       "invocationKind": "call",
       "receiver": "type",
       "from": "M:CSharpSyntax.Projection.Behaviors.UseCaseService#Describe()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:CSharpSyntax.Projection.Invocations.Reached#ByUseCase()",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/UseCaseService.cs",
+          "startLine": 18,
+          "startColumn": 9,
+          "endLine": 18,
+          "endColumn": 28
+        },
+        "viaClosure": true,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Behaviors.UseCaseService#Identify(CSharpSyntax.Projection.Blocks.ValueObjectBlock)"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:System.Threading.Tasks.Task#FromResult`1(!!0)",
+      "typeArguments": [
+        {
+          "kind": "named",
+          "type": "T:CSharpSyntax.Projection.Blocks.ValueObjectBlock",
+          "typeArguments": [],
+          "unbound": false,
+          "nullable": false
+        }
+      ],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Behaviors/UseCaseService.cs",
+          "startLine": 19,
+          "startColumn": 16,
+          "endLine": 19,
+          "endColumn": 41
+        },
+        "viaClosure": true,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Behaviors.UseCaseService#Identify(CSharpSyntax.Projection.Blocks.ValueObjectBlock)"
     },
     {
       "kind": "INVOKES",
@@ -235881,14 +237306,229 @@
     },
     {
       "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.Bdd#Scenario(string,string)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs",
+          "startLine": 21,
+          "startColumn": 37,
+          "endLine": 21,
+          "endColumn": 51
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.ProcessScenarios#TheClerkCounts()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.ManualProcessScenario#Via(NoesisVision.BddToolkit.Driver,System.Threading.CancellationToken)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs",
+          "startLine": 21,
+          "startColumn": 37,
+          "endLine": 22,
+          "endColumn": 68
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "returnValue",
+      "from": "M:CSharpSyntax.Projection.Specs.ProcessScenarios#TheClerkCounts()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+StartStage#When`1(string,NoesisVision.BddToolkit.Actor,NoesisVision.BddToolkit.Behavior`2[NoesisVision.BddToolkit.Nothing,!!0],!!0)",
+      "typeArguments": [
+        {
+          "kind": "primitive",
+          "name": "int",
+          "nullable": false
+        }
+      ],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs",
+          "startLine": 21,
+          "startColumn": 37,
+          "endLine": 23,
+          "endColumn": 98
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "returnValue",
+      "from": "M:CSharpSyntax.Projection.Specs.ProcessScenarios#TheClerkCounts()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+WhenWithOutputStage#Then(string,bool,string)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs",
+          "startLine": 21,
+          "startColumn": 37,
+          "endLine": 24,
+          "endColumn": 49
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "returnValue",
+      "from": "M:CSharpSyntax.Projection.Specs.ProcessScenarios#TheClerkCounts()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.NewScenario#ManualProcess(NoesisVision.BddToolkit.ManualProcess)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs",
+          "startLine": 21,
+          "startColumn": 37,
+          "endLine": 22,
+          "endColumn": 56
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "returnValue",
+      "from": "M:CSharpSyntax.Projection.Specs.ProcessScenarios#TheClerkCounts()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.Bdd#Scenario(string,string)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
+          "startLine": 38,
+          "startColumn": 35,
+          "endLine": 38,
+          "endColumn": 49
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.RuleScenarios#ACountIsKept()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.NewScenario#Rule`2(NoesisVision.BddToolkit.Rule`2[!!0,!!1])",
+      "typeArguments": [
+        {
+          "kind": "named",
+          "type": "T:NoesisVision.BddToolkit.Nothing",
+          "typeArguments": [],
+          "unbound": false,
+          "nullable": false
+        },
+        {
+          "kind": "primitive",
+          "name": "int",
+          "nullable": false
+        }
+      ],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
+          "startLine": 38,
+          "startColumn": 35,
+          "endLine": 39,
+          "endColumn": 46
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "returnValue",
+      "from": "M:CSharpSyntax.Projection.Specs.RuleScenarios#ACountIsKept()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleInputs#When`1(string,!!0)",
+      "typeArguments": [
+        {
+          "kind": "primitive",
+          "name": "int",
+          "nullable": false
+        }
+      ],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
+          "startLine": 38,
+          "startColumn": 35,
+          "endLine": 40,
+          "endColumn": 49
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "extension",
+      "receiver": "returnValue",
+      "from": "M:CSharpSyntax.Projection.Specs.RuleScenarios#ACountIsKept()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleScenario`2#Via(NoesisVision.BddToolkit.Driver,System.Threading.CancellationToken)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
+          "startLine": 38,
+          "startColumn": 35,
+          "endLine": 39,
+          "endColumn": 58
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "returnValue",
+      "from": "M:CSharpSyntax.Projection.Specs.RuleScenarios#ACountIsKept()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleViaDriver`2+WhenWithOutputStage#Then(string,bool,string)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
+          "startLine": 38,
+          "startColumn": 35,
+          "endLine": 41,
+          "endColumn": 40
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "returnValue",
+      "from": "M:CSharpSyntax.Projection.Specs.RuleScenarios#ACountIsKept()"
+    },
+    {
+      "kind": "INVOKES",
       "to": "M:CSharpSyntax.Projection.Behaviors.BehaviorForms#.ctor()",
       "typeArguments": [],
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 59,
+          "startLine": 65,
           "startColumn": 56,
-          "endLine": 59,
+          "endLine": 65,
           "endColumn": 75
         },
         "viaClosure": false,
@@ -235905,9 +237545,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 58,
+          "startLine": 64,
           "startColumn": 57,
-          "endLine": 58,
+          "endLine": 64,
           "endColumn": 71
         },
         "viaClosure": false,
@@ -235939,9 +237579,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 58,
+          "startLine": 64,
           "startColumn": 57,
-          "endLine": 59,
+          "endLine": 65,
           "endColumn": 52
         },
         "viaClosure": false,
@@ -235966,9 +237606,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 58,
+          "startLine": 64,
           "startColumn": 57,
-          "endLine": 60,
+          "endLine": 66,
           "endColumn": 50
         },
         "viaClosure": false,
@@ -235985,9 +237625,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 58,
+          "startLine": 64,
           "startColumn": 57,
-          "endLine": 61,
+          "endLine": 67,
           "endColumn": 42
         },
         "viaClosure": false,
@@ -236004,9 +237644,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 58,
+          "startLine": 64,
           "startColumn": 57,
-          "endLine": 59,
+          "endLine": 65,
           "endColumn": 76
         },
         "viaClosure": false,
@@ -236023,9 +237663,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 65,
+          "startLine": 71,
           "startColumn": 57,
-          "endLine": 65,
+          "endLine": 71,
           "endColumn": 84
         },
         "viaClosure": false,
@@ -236042,9 +237682,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 64,
+          "startLine": 70,
           "startColumn": 39,
-          "endLine": 64,
+          "endLine": 70,
           "endColumn": 53
         },
         "viaClosure": false,
@@ -236076,9 +237716,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 64,
+          "startLine": 70,
           "startColumn": 39,
-          "endLine": 65,
+          "endLine": 71,
           "endColumn": 53
         },
         "viaClosure": false,
@@ -236103,9 +237743,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 64,
+          "startLine": 70,
           "startColumn": 39,
-          "endLine": 67,
+          "endLine": 73,
           "endColumn": 39
         },
         "viaClosure": false,
@@ -236130,9 +237770,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 64,
+          "startLine": 70,
           "startColumn": 39,
-          "endLine": 66,
+          "endLine": 72,
           "endColumn": 55
         },
         "viaClosure": false,
@@ -236149,9 +237789,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 64,
+          "startLine": 70,
           "startColumn": 39,
-          "endLine": 68,
+          "endLine": 74,
           "endColumn": 42
         },
         "viaClosure": false,
@@ -236168,9 +237808,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 64,
+          "startLine": 70,
           "startColumn": 39,
-          "endLine": 65,
+          "endLine": 71,
           "endColumn": 85
         },
         "viaClosure": false,
@@ -236343,9 +237983,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 39,
+          "startLine": 45,
           "startColumn": 57,
-          "endLine": 39,
+          "endLine": 45,
           "endColumn": 76
         },
         "viaClosure": false,
@@ -236362,9 +238002,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 40,
+          "startLine": 46,
           "startColumn": 58,
-          "endLine": 40,
+          "endLine": 46,
           "endColumn": 72
         },
         "viaClosure": false,
@@ -236381,9 +238021,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 41,
+          "startLine": 47,
           "startColumn": 62,
-          "endLine": 41,
+          "endLine": 47,
           "endColumn": 76
         },
         "viaClosure": false,
@@ -236400,9 +238040,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 38,
+          "startLine": 44,
           "startColumn": 43,
-          "endLine": 38,
+          "endLine": 44,
           "endColumn": 57
         },
         "viaClosure": false,
@@ -236434,9 +238074,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 38,
+          "startLine": 44,
           "startColumn": 43,
-          "endLine": 39,
+          "endLine": 45,
           "endColumn": 53
         },
         "viaClosure": false,
@@ -236468,9 +238108,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 38,
+          "startLine": 44,
           "startColumn": 43,
-          "endLine": 41,
+          "endLine": 47,
           "endColumn": 77
         },
         "viaClosure": false,
@@ -236487,9 +238127,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 38,
+          "startLine": 44,
           "startColumn": 43,
-          "endLine": 42,
+          "endLine": 48,
           "endColumn": 41
         },
         "viaClosure": false,
@@ -236521,9 +238161,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 38,
+          "startLine": 44,
           "startColumn": 43,
-          "endLine": 40,
+          "endLine": 46,
           "endColumn": 86
         },
         "viaClosure": false,
@@ -236540,9 +238180,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 38,
+          "startLine": 44,
           "startColumn": 43,
-          "endLine": 46,
+          "endLine": 52,
           "endColumn": 48
         },
         "viaClosure": false,
@@ -236559,9 +238199,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 38,
+          "startLine": 44,
           "startColumn": 43,
-          "endLine": 44,
+          "endLine": 50,
           "endColumn": 47
         },
         "viaClosure": false,
@@ -236578,9 +238218,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 38,
+          "startLine": 44,
           "startColumn": 43,
-          "endLine": 43,
+          "endLine": 49,
           "endColumn": 46
         },
         "viaClosure": false,
@@ -236605,9 +238245,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 38,
+          "startLine": 44,
           "startColumn": 43,
-          "endLine": 45,
+          "endLine": 51,
           "endColumn": 79
         },
         "viaClosure": false,
@@ -236624,9 +238264,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 38,
+          "startLine": 44,
           "startColumn": 43,
-          "endLine": 39,
+          "endLine": 45,
           "endColumn": 77
         },
         "viaClosure": false,
@@ -236749,9 +238389,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 52,
+          "startLine": 58,
           "startColumn": 56,
-          "endLine": 52,
+          "endLine": 58,
           "endColumn": 75
         },
         "viaClosure": false,
@@ -236768,9 +238408,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 51,
+          "startLine": 57,
           "startColumn": 130,
-          "endLine": 51,
+          "endLine": 57,
           "endColumn": 144
         },
         "viaClosure": false,
@@ -236802,9 +238442,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 51,
+          "startLine": 57,
           "startColumn": 130,
-          "endLine": 52,
+          "endLine": 58,
           "endColumn": 52
         },
         "viaClosure": false,
@@ -236829,9 +238469,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 51,
+          "startLine": 57,
           "startColumn": 130,
-          "endLine": 53,
+          "endLine": 59,
           "endColumn": 72
         },
         "viaClosure": false,
@@ -236848,9 +238488,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 51,
+          "startLine": 57,
           "startColumn": 130,
-          "endLine": 54,
+          "endLine": 60,
           "endColumn": 42
         },
         "viaClosure": false,
@@ -236867,9 +238507,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-          "startLine": 51,
+          "startLine": 57,
           "startColumn": 130,
-          "endLine": 52,
+          "endLine": 58,
           "endColumn": 76
         },
         "viaClosure": false,
@@ -246895,6 +248535,13 @@
       "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
     },
     {
+      "id": "F:NoesisVision.BddToolkit.RuleKind.Configuration",
+      "kind": "field",
+      "name": "Configuration",
+      "typeKind": null,
+      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+    },
+    {
       "id": "F:NoesisVision.BddToolkit.RuleKind.Post",
       "kind": "field",
       "name": "Post",
@@ -247203,6 +248850,13 @@
       "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
     },
     {
+      "id": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+StartStage#When`1(string,NoesisVision.BddToolkit.Actor,NoesisVision.BddToolkit.Behavior`2[NoesisVision.BddToolkit.Nothing,!!0],!!0)",
+      "kind": "method",
+      "name": "When",
+      "typeKind": null,
+      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+    },
+    {
       "id": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+StartStage#When`2(string,NoesisVision.BddToolkit.Actor,NoesisVision.BddToolkit.Behavior`2[!!0,!!1],!!0)",
       "kind": "method",
       "name": "When",
@@ -247218,6 +248872,13 @@
     },
     {
       "id": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+WhenStage#Then`2(string,NoesisVision.BddToolkit.Actor,NoesisVision.BddToolkit.Behavior`2[!!0,!!1],!!0)",
+      "kind": "method",
+      "name": "Then",
+      "typeKind": null,
+      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+    },
+    {
+      "id": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+WhenWithOutputStage#Then(string,bool,string)",
       "kind": "method",
       "name": "Then",
       "typeKind": null,
@@ -247253,6 +248914,13 @@
     },
     {
       "id": "M:NoesisVision.BddToolkit.RuleInputs#When`1(string)",
+      "kind": "method",
+      "name": "When",
+      "typeKind": null,
+      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+    },
+    {
+      "id": "M:NoesisVision.BddToolkit.RuleInputs#When`1(string,!!0)",
       "kind": "method",
       "name": "When",
       "typeKind": null,
@@ -251286,6 +252954,18 @@
         "behavior": "M:CSharpSyntax.Projection.Behaviors.BehaviorForms#EntryPointCommand()"
       },
       {
+        "node": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.CommandsAreAcceptedToo",
+        "name": "Commands are accepted",
+        "kind": "validation",
+        "behavior": "M:CSharpSyntax.Projection.Behaviors.BehaviorForms#EntryPointCommand()"
+      },
+      {
+        "node": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.CountsAreKept",
+        "name": "Counts are kept",
+        "kind": "post",
+        "behavior": "M:CSharpSyntax.Projection.Specs.NoBlock#Count()"
+      },
+      {
         "node": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.DTOChangesAreChecked",
         "name": "DTO changes are checked",
         "kind": "state_change",
@@ -251295,6 +252975,12 @@
         "node": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.DescriptionsAreDecimal",
         "name": "Numbers are described in decimal",
         "kind": "computation",
+        "behavior": "M:CSharpSyntax.Projection.Behaviors.UseCaseService#Describe()"
+      },
+      {
+        "node": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.SettingsAreRead",
+        "name": "Settings.are read",
+        "kind": "configuration",
         "behavior": "M:CSharpSyntax.Projection.Behaviors.UseCaseService#Describe()"
       },
       {
@@ -251385,6 +253071,80 @@
         "examples": null
       },
       {
+        "node": "M:CSharpSyntax.Projection.Specs.ProcessScenarios#TheClerkCounts()",
+        "name": "The clerk counts",
+        "illustrates": {
+          "element": "manualProcess",
+          "node": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.OrderingByHand"
+        },
+        "steps": [
+          {
+            "kind": "when",
+            "text": "the clerk counts",
+            "actor": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.Clerk",
+            "behavior": "M:CSharpSyntax.Projection.Specs.NoBlock#Count()",
+            "location": {
+              "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs",
+              "startLine": 23,
+              "startColumn": 10,
+              "endLine": 23,
+              "endColumn": 98
+            }
+          },
+          {
+            "kind": "then",
+            "text": "the count is kept",
+            "actor": null,
+            "behavior": null,
+            "location": {
+              "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs",
+              "startLine": 24,
+              "startColumn": 10,
+              "endLine": 24,
+              "endColumn": 49
+            }
+          }
+        ],
+        "examples": null
+      },
+      {
+        "node": "M:CSharpSyntax.Projection.Specs.RuleScenarios#ACountIsKept()",
+        "name": "A count is kept",
+        "illustrates": {
+          "element": "rule",
+          "node": "F:CSharpSyntax.Projection.Specs.SpecDeclarations.CountsAreKept"
+        },
+        "steps": [
+          {
+            "kind": "when",
+            "text": "a count is taken",
+            "actor": null,
+            "behavior": "M:CSharpSyntax.Projection.Specs.NoBlock#Count()",
+            "location": {
+              "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
+              "startLine": 40,
+              "startColumn": 10,
+              "endLine": 40,
+              "endColumn": 49
+            }
+          },
+          {
+            "kind": "then",
+            "text": "it is kept",
+            "actor": null,
+            "behavior": null,
+            "location": {
+              "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
+              "startLine": 41,
+              "startColumn": 10,
+              "endLine": 41,
+              "endColumn": 40
+            }
+          }
+        ],
+        "examples": null
+      },
+      {
         "node": "M:CSharpSyntax.Projection.Specs.RuleScenarios#ANullRowIsOneNullValue(string)",
         "name": "A null row is one null value",
         "illustrates": {
@@ -251399,9 +253159,9 @@
             "behavior": "M:CSharpSyntax.Projection.Behaviors.BehaviorForms#EntryPointCommand()",
             "location": {
               "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-              "startLine": 60,
+              "startLine": 66,
               "startColumn": 10,
-              "endLine": 60,
+              "endLine": 66,
               "endColumn": 50
             }
           },
@@ -251412,9 +253172,9 @@
             "behavior": null,
             "location": {
               "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-              "startLine": 61,
+              "startLine": 67,
               "startColumn": 10,
-              "endLine": 61,
+              "endLine": 67,
               "endColumn": 42
             }
           }
@@ -251445,9 +253205,9 @@
             "behavior": "M:CSharpSyntax.OtherProject.Projection.BlockFromOtherProject#Target()",
             "location": {
               "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-              "startLine": 66,
+              "startLine": 72,
               "startColumn": 10,
-              "endLine": 66,
+              "endLine": 72,
               "endColumn": 55
             }
           },
@@ -251458,9 +253218,9 @@
             "behavior": "M:CSharpSyntax.OtherProject.Projection.BlockFromOtherProject#Target()",
             "location": {
               "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-              "startLine": 67,
+              "startLine": 73,
               "startColumn": 10,
-              "endLine": 67,
+              "endLine": 73,
               "endColumn": 39
             }
           },
@@ -251471,9 +253231,9 @@
             "behavior": null,
             "location": {
               "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-              "startLine": 68,
+              "startLine": 74,
               "startColumn": 10,
-              "endLine": 68,
+              "endLine": 74,
               "endColumn": 42
             }
           }
@@ -251545,9 +253305,9 @@
             "behavior": "M:CSharpSyntax.Projection.Behaviors.BehaviorForms#DtoInputAndOutput(CSharpSyntax.Projection.Blocks.DtoBlock)",
             "location": {
               "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-              "startLine": 40,
+              "startLine": 46,
               "startColumn": 10,
-              "endLine": 40,
+              "endLine": 46,
               "endColumn": 86
             }
           },
@@ -251558,9 +253318,9 @@
             "behavior": "M:CSharpSyntax.Projection.Behaviors.BehaviorForms#DtoInputAndOutput(CSharpSyntax.Projection.Blocks.DtoBlock)",
             "location": {
               "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-              "startLine": 41,
+              "startLine": 47,
               "startColumn": 10,
-              "endLine": 41,
+              "endLine": 47,
               "endColumn": 77
             }
           },
@@ -251571,9 +253331,9 @@
             "behavior": "M:CSharpSyntax.Projection.Behaviors.BehaviorForms#DtoInputAndOutput(CSharpSyntax.Projection.Blocks.DtoBlock)",
             "location": {
               "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-              "startLine": 42,
+              "startLine": 48,
               "startColumn": 10,
-              "endLine": 42,
+              "endLine": 48,
               "endColumn": 41
             }
           },
@@ -251584,9 +253344,9 @@
             "behavior": null,
             "location": {
               "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-              "startLine": 43,
+              "startLine": 49,
               "startColumn": 10,
-              "endLine": 43,
+              "endLine": 49,
               "endColumn": 46
             }
           },
@@ -251597,9 +253357,9 @@
             "behavior": "M:CSharpSyntax.Projection.Behaviors.BehaviorForms#DtoInputAndOutput(CSharpSyntax.Projection.Blocks.DtoBlock)",
             "location": {
               "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-              "startLine": 44,
+              "startLine": 50,
               "startColumn": 10,
-              "endLine": 44,
+              "endLine": 50,
               "endColumn": 47
             }
           },
@@ -251610,9 +253370,9 @@
             "behavior": null,
             "location": {
               "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-              "startLine": 45,
+              "startLine": 51,
               "startColumn": 10,
-              "endLine": 45,
+              "endLine": 51,
               "endColumn": 79
             }
           },
@@ -251623,9 +253383,9 @@
             "behavior": null,
             "location": {
               "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-              "startLine": 46,
+              "startLine": 52,
               "startColumn": 10,
-              "endLine": 46,
+              "endLine": 52,
               "endColumn": 48
             }
           }
@@ -251699,9 +253459,9 @@
             "behavior": "M:CSharpSyntax.Projection.Behaviors.BehaviorForms#EntryPointCommand()",
             "location": {
               "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-              "startLine": 53,
+              "startLine": 59,
               "startColumn": 10,
-              "endLine": 53,
+              "endLine": 59,
               "endColumn": 72
             }
           },
@@ -251712,9 +253472,9 @@
             "behavior": null,
             "location": {
               "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
-              "startLine": 54,
+              "startLine": 60,
               "startColumn": 10,
-              "endLine": 54,
+              "endLine": 60,
               "endColumn": 42
             }
           }

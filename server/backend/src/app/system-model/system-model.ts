@@ -148,7 +148,7 @@ export type ScannedBuildingBlock = z.infer<typeof ScannedBuildingBlock>;
 export const ScannedBehavior = ScannedElement.extend({
   id: BehaviorId,
 }).describe(
-  "A behavior: a public method of a building block, named by the block's id path and its own name; its inputs, output, the behaviors it invokes ('behavior_invokes_behavior') and the rules it governs ('behavior_governs_rule') are relations.",
+  "A behavior: a public method of a building block, named by the block's id path and its own name; each overload of a method is a behavior of its own, named by its behavior annotation when it has one, else by its name followed by the simple names of its parameter types, e.g. 'ConfirmPrices(Offer, PriceChangesPolicy)'; a name two behaviors of a block still share is numbered. Its inputs, output, the behaviors it invokes ('behavior_invokes_behavior') and the rules it governs ('behavior_governs_rule') are relations.",
 );
 export type ScannedBehavior = z.infer<typeof ScannedBehavior>;
 

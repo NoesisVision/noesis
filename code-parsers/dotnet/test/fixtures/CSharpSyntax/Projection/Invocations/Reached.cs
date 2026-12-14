@@ -57,4 +57,7 @@ public static class Reached
     public static void ByPropertyGetter() { }
     public static int ByFieldInitializer() => 0;
     public static void ByPrivateBehavior() { }
+
+    // ../Behaviors/UseCaseService.cs
+    public static void ByUseCase() { }
 }

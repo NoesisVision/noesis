@@ -1,5 +1,6 @@
 import {
   BUILDING_BLOCK_PURPOSES,
+  type BuildingBlockKind,
   type ScannedBuildingBlock,
   type TypeId,
 } from '#backend/app/system-model/system-model';
@@ -18,6 +19,10 @@ export class BlockKinds {
 
   isWorker(id: TypeId): boolean {
     return this.purposeOf(id) === 'work';
+  }
+
+  kindOf(id: TypeId): BuildingBlockKind | null {
+    return this.blocks.get(id)?.type ?? null;
   }
 
   private purposeOf(id: TypeId): 'data' | 'work' | null {

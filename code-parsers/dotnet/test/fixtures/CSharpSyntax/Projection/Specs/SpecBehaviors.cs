@@ -16,4 +16,7 @@ public static class SpecBehaviors
 
     /// <summary>A second field of one method: one behavior.</summary>
     public static readonly Behavior<Nothing, Nothing> SameCommand = Bdd.Behavior((BehaviorForms forms) => forms.EntryPointCommand());
+
+    /// <summary>A method of a type that is no building block: no behavior of the scan.</summary>
+    public static readonly Behavior<Nothing, int> Counted = Bdd.Behavior((NoBlock counter) => counter.Count());
 }

@@ -12,9 +12,12 @@ import type {
   PropertyNode,
   SourceSpan,
   PlatformType,
+  Specs,
+  StubNode,
   TypeNode,
   TypeRef,
 } from '../../code-parsers/code-model';
+import { specsOf } from '../../code-parsers/code-model';
 
 export interface Invocation {
   readonly target: MethodNode | null;
@@ -67,6 +70,7 @@ class IndexedArtifact {
     { to: NodeId; parameter: string | null }[]
   >();
   readonly metadataOf = new Map<NodeId, Metadata>();
+  readonly stubs = new Map<NodeId, StubNode>();
   readonly excludedNamespaces: ReadonlyMap<NodeId, NodeId>;
   readonly globalNamespaceExcluders: readonly NodeId[];
   readonly sourceDependencies: readonly NodeId[];
@@ -77,6 +81,7 @@ class IndexedArtifact {
     this.id = file.artifact.id;
     this.file = file;
     for (const node of file.nodes) this.nodes.set(node.id, node);
+    for (const stub of file.stubs) this.stubs.set(stub.id, stub);
     for (const edge of file.edges) {
       switch (edge.kind) {
         case 'CONTAINS':
@@ -278,11 +283,34 @@ export class CodeIndex {
   }
 
   resolve(id: NodeId, from: DeclarationNode): DeclarationNode | null {
-    for (const artifact of this.indexedArtifactOf(from).lookupOrder) {
-      const node = artifact.nodes.get(id);
+    return this.resolveIn(this.artifactOf(from), id);
+  }
+
+  /** The node of the id, looked up from the artifact as from any of its nodes. */
+  resolveIn(artifact: CodeArtifact, id: NodeId): DeclarationNode | null {
+    for (const each of this.indexedOf(artifact).lookupOrder) {
+      const node = each.nodes.get(id);
       if (node !== undefined) return node;
     }
     return null;
+  }
+
+  /** What the artifact of the node knows of a declaration outside the scan. */
+  stubOf(id: NodeId, from: DeclarationNode): StubNode | null {
+    return this.indexedArtifactOf(from).stubs.get(id) ?? null;
+  }
+
+  /** The specs each artifact declares; none of an excluded artifact. */
+  specs(): readonly {
+    readonly artifact: CodeArtifact;
+    readonly specs: Specs;
+  }[] {
+    return this.indexedArtifacts
+      .filter(({ summary }) => !summary.excluded)
+      .map(({ summary, file }) => ({
+        artifact: summary,
+        specs: specsOf(file),
+      }));
   }
 
   overriddenMembersOf(method: MethodNode): MethodNode[] {
@@ -395,12 +423,13 @@ export class CodeIndex {
     return this.indexedArtifactOf(node).id;
   }
 
-  isParameterExcluded(node: MethodNode, parameter: string): boolean {
+  /** Whether the parameter of a method, or of a delegate's signature, is excluded. */
+  isParameterExcluded(node: MethodNode | TypeNode, parameter: string): boolean {
     const metadata = this.indexedArtifactOf(node).metadataOf.get(node.id);
     return metadata?.excludedParameters?.includes(parameter) ?? false;
   }
 
-  isReturnExcluded(node: MethodNode): boolean {
+  isReturnExcluded(node: MethodNode | TypeNode): boolean {
     const metadata = this.indexedArtifactOf(node).metadataOf.get(node.id);
     return metadata?.excludedReturn ?? false;
   }
