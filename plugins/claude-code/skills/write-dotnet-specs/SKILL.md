@@ -28,16 +28,14 @@ checkout of `https://github.com/NoesisVision/noesis`:
 ## What a spec declares
 
 ```csharp
-public sealed class OrderPlacing
+public sealed class OrderPlacing(SalesAtApplicationServiceLevel sales) : IClassFixture<SalesAtApplicationServiceLevel>
 {
     private static readonly Rule<PlaceOrder, OrderPlaced> OrderIsPlacedOnlyWithConfirmedPrices =
         Bdd.Rule(RuleKind.Validation).For(WholesaleOrderingServiceBehaviors.PlaceWholesaleOrder);
 
-    private readonly Driver _driver = new ContainerDriver(services);
-
     [Fact]
     public Task OrderWithoutConfirmedPricesIsNotPlaced() => Bdd.Scenario()
-        .Rule(OrderIsPlacedOnlyWithConfirmedPrices).Via(_driver)
+        .Rule(OrderIsPlacedOnlyWithConfirmedPrices).Via(sales.Driver, TestContext.Current.CancellationToken)
         .Given("an order of a client",
             WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .When("the client places the order", new PlaceOrder(order.OrderId))
@@ -80,16 +78,63 @@ runs at any level its driver gives.
 ## Drivers
 
 A driver decides what "run this behavior" means at one level, so one
-scenario runs at several. `.On(subject)` runs the rule's behavior on an
-instance the test made, through `DirectDriver.Of(subjects)` of the toolkit.
-`.Via(driver)` takes any `Driver`: one that resolves the subject, the
-block or the use case `Behavior.Subject` names, from the application's DI
-container, or one that sends each behavior to its HTTP endpoint. Until the
-toolkit ships them, a specs project holds such drivers itself; the example
-`examples/ecommerce-dotnet/Sales/Sales.Specs/Support/` has
-`ContainerDriver` and `ApiDriver`. Make one test class for each level a
-scenario runs at, deriving from an abstract class that holds the scenarios
-and takes the driver.
+scenario runs at several. The toolkit has three:
+
+- `DirectDriver.Of(subjects)`, behind `.On(subject)`: the behavior runs on
+  an instance the test made.
+- `ContainerDriver(services)`: the subject `Behavior.Subject` names, the use
+  case of an application service or a block, comes from the application's DI
+  container, in a scope of its own for each step.
+- `ApiDriver(http, json)`: each behavior is an HTTP request to the running
+  application, its output read with the JSON options the application writes
+  with. Declare it once, beside the endpoints and before the first step:
+  - `Map(behavior, input => request)` for each behavior, or
+    `Map(behavior, (input, step) => request)` to use the step.
+  - `Refusal(code, detail => exception)` for each refusal a spec expects.
+    The code is the `code` of the problem details: the name of the refusal's
+    own type, so a subclass needs a mapping of its own. The detail is null
+    for a refusal without a message.
+  - `As(actor, request => ...)` for the credentials of each actor, or
+    `As(actor, async (request, token) => ...)` for a token that takes a
+    call to get.
+  - Give it a client that keeps no cookies and follows no redirects
+    (`WebApplicationFactory.ClientOptions`), so no actor's credentials reach
+    another's step.
+
+A failure of the level fails the scenario at once, a `ThenThrows` included:
+`BehaviorNotAtLevel` for a behavior without an endpoint or a service that
+the container lacks or cannot create, `ApiRequestFailed` for an error of the
+application, a route that does not exist, or a refusal whose code the
+driver does not map. Add what the level lacks; never skip the step.
+
+For a scenario that runs at several levels:
+
+- Put the scenarios in an abstract class that takes a `Driver`, and derive
+  one sealed class for each level. Each gets the driver from an
+  `IClassFixture` that starts the application once for its class: a class
+  derived from `WebApplicationFactory<Program>` and `IAsyncLifetime`, with
+  the fakes of the infrastructure, logging off
+  (`ConfigureLogging(logging => logging.ClearProviders())`), configuration
+  files read once (`UseSetting("hostBuilder:reloadConfigOnChange",
+  "false")`), and the level fixed. No spec creates a
+  `WebApplicationFactory` itself; a spec that needs other fakes makes its
+  application with `WithWebHostBuilder` on the shared one, which disposes it.
+- Pass `TestContext.Current.CancellationToken` to `Via`, so a cancelled
+  run stops the driver.
+- A spec creates the data it reads, under new ids, and never relies on the
+  absence of data it did not create; the tests of a class share one
+  application.
+- A scenario relies only on what every level it runs at returns: an endpoint
+  may return less than its use case. A behavior without output reads no
+  response body.
+- `Then` looks at state only through a query behavior, `Then(text, actor,
+  query, input, out var result)` and a condition on `result`: at API and UI
+  level there is nothing else to look at. A system without the query gets
+  the query, an application service behavior like any other; until then, the
+  scenario runs at the levels that can look.
+
+The example `examples/ecommerce-dotnet/Sales/Sales.Specs/` has this shape:
+`Support/SalesApp.cs`, its two levels, and `Support/SalesApi.cs`.
 
 ## Declaring the behaviors specs name
 

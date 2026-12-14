@@ -13,13 +13,16 @@ target design, and the work in order.
 | Part | Where | State |
 | --- | --- | --- |
 | BDD toolkit core: `Behavior`, `Rule`, `ManualProcess`, `Actor`, scenarios, `Driver` | `toolkits/dotnet/bdd/src/NoesisVision.BddToolkit/` | The API of phase 2; its tests in `toolkits/dotnet/bdd/test/` |
+| Drivers: `DirectDriver`, `ContainerDriver`, `ApiDriver` | `toolkits/dotnet/bdd/src/NoesisVision.BddToolkit/` | Phase 7 |
+| Analyzers `BDD101` to `BDD107` | `toolkits/dotnet/bdd/src/NoesisVision.BddToolkit.Analyzers/` | Phase 6; the specs compile with them |
 | Tech toolkit: `UseCase<TInput, TOutput>`, `AddBehaviorsOf`, `MapPost<TInput, TOutput>`, `Refusing<TRefusal>` | `toolkits/dotnet/tech/` | Phase 5; its tests in `toolkits/dotnet/tech/test/` |
 | Behaviors that specs name, declared by hand | `WholesaleOrdering/`, `OnlineOrdering/`, `Orders/` | One class for each block, in the namespace that mirrors the block's (D13, phase 5) |
 | Application services whose behaviors are static methods that return a `UseCase<TInput, TOutput>` | `Sales.Application/**/<Module>Service.cs` | Two; the scan takes a behavior's inputs and output from its use case since phase 4 (section 3.6, R9.15) |
 | Rules of an aggregate and of a behavior of an application service | `Orders/PriceConfirmation.cs`, `WholesaleOrdering/OrderPlacing.cs` | 6 tests pass |
-| Two manual processes at handler level and at API level | `WholesaleOrdering/WholesaleOrderingProcess.cs`, `OnlineOrdering/OnlineOrderingProcess.cs` | 8 tests pass |
+| Two manual processes at application service level and at API level | `WholesaleOrdering/WholesaleOrderingProcess.cs`, `OnlineOrdering/OnlineOrderingProcess.cs` | 8 tests pass |
 | Actors that every manual process shares | `Actors.cs` | Two |
-| Test host on `WebApplicationFactory`, drivers, fakes | `Support/` | Specific to this example |
+| Test host on `WebApplicationFactory`, one class fixture for each level, the API mapping, fakes | `Support/` | Specific to this example; the shape the skill recommends (phase 7) |
+| A UI driver, as a spike | `examples/ecommerce-dotnet-ui-spike/` | One scenario through Playwright; not in the solution or CI (phase 7) |
 | Rules, scenarios, actors, manual processes in the system model, the design document and the application | `server/` | Built; a scan fills them from the specs since phase 4 |
 | Reading specs in a scan | `code-parsers/dotnet` (code model schema 2), `server/backend` (R12) | Phases 3 and 4 |
 
@@ -69,11 +72,12 @@ Facts checked against the code, which the work below builds on:
   context, and through `Task.Run` only when there is one. xunit v3 runs a test
   without one (measured in phase 2), so a value a step sets (an `AsyncLocal`,
   such as an ambient identity) flows on to the next step.
-- **The test host builds one application for each test, and can serve one
-  level only.** `SalesTestHost` creates a `WebApplicationFactory` in a field
-  initializer of the test class, and xunit makes a new instance of the class
-  for every test. Asking one host for the handler level and then for the API
-  level throws. Phase 7 has the findings and the target shape.
+- **The test host built one application for each test, and could serve one
+  level only**, until phase 7. `SalesTestHost` created a
+  `WebApplicationFactory` in a field initializer of the test class, and
+  xunit makes a new instance of the class for every test. Asking one host
+  for the handler level and then for the API level threw. Phase 7 has the
+  findings and the shape it now has.
 
 Not checked: what the builder makes of the nodes of `Sales.Specs` and of the
 two toolkits. None has an annotated type, so the expected answer is nothing;
@@ -161,16 +165,14 @@ its own.
 ### 3.1 A spec
 
 ```csharp
-public sealed class OrderPlacing : IDisposable
+public sealed class OrderPlacing(SalesAtApplicationServiceLevel sales) : IClassFixture<SalesAtApplicationServiceLevel>
 {
     private static readonly Rule<PlaceOrder, OrderPlaced> OrderIsPlacedOnlyWithConfirmedPrices =
         Bdd.Rule(RuleKind.Validation).For(WholesaleOrderingServiceBehaviors.PlaceWholesaleOrder);
 
-    private readonly SalesTestHost _sales = SalesTestHost.Start();
-
     [Fact]
     public Task OrderWithoutConfirmedPricesIsNotPlaced() => Bdd.Scenario()
-        .Rule(OrderIsPlacedOnlyWithConfirmedPrices).Via(_sales.DriverAt(Level.Handler))
+        .Rule(OrderIsPlacedOnlyWithConfirmedPrices).Via(sales.Driver)
         .Given("an order of a client",
             WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .And("ten boxes of paper in it",
@@ -1010,11 +1012,11 @@ public abstract class SalesApp(Level level) : WebApplicationFactory<Program>, IA
     }
 }
 
-public sealed class SalesAtHandlerLevel() : SalesApp(Level.Handler);
+public sealed class SalesAtApplicationServiceLevel() : SalesApp(Level.ApplicationService);
 
 public sealed class SalesAtApiLevel() : SalesApp(Level.Api);
 
-public sealed class OrderPlacing(SalesAtHandlerLevel sales) : IClassFixture<SalesAtHandlerLevel>
+public sealed class OrderPlacing(SalesAtApplicationServiceLevel sales) : IClassFixture<SalesAtApplicationServiceLevel>
 {
     // ... .Rule(OrderIsPlacedOnlyWithConfirmedPrices).Via(sales.Driver)
 }
@@ -1047,6 +1049,71 @@ Sources:
 [Integration tests in ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests),
 [`WebApplicationFactory.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Mvc/Mvc.Testing/src/WebApplicationFactory.cs),
 [`WebApplicationFactory.UseKestrel`](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.testing.webapplicationfactory-1.usekestrel).
+
+- As built:
+  - `ContainerDriver` and `ApiDriver` are in `NoesisVision.BddToolkit`. They
+    use the DI abstractions and `HttpClient`, no ASP.NET Core type; the
+    toolkit gets the framework through the tech toolkit anyway (section 7,
+    item 2).
+  - `ContainerDriver` resolves `Behavior.Subject` in a scope of its own for
+    each step.
+  - `ApiDriver` is declared once, before its first step: `Map` the request
+    of each behavior, from its input and optionally the step;
+    `Refusal(code, detail => exception)` the exception a refusal becomes
+    again, read from the `code` and `detail` of the problem details; and
+    `As(actor, ...)` the credentials of an actor, synchronous or not. A step
+    of an actor without credentials sends none, given a client without
+    cookies or redirects, which `SalesApp` makes.
+    - The output is read with the JSON options given, else those of the
+      web. A behavior whose output is `Nothing` reads no body, so its
+      endpoint may answer 204; one with output fails on a response without
+      a body.
+    - An error that is no mapped refusal, a missing route included, is
+      `ApiRequestFailed`, with the status, the code and the detail, else the
+      title.
+    - A refusal's code is the name of its own type; a subclass needs a
+      mapping of its own.
+  - A driver that cannot run a behavior throws `BehaviorNotAtLevel`, which
+    names the behavior and the level (`DriverLevel`). `DirectDriver` throws
+    it too, and `ContainerDriver` when the container cannot create the
+    subject. It and `ApiRequestFailed` are `LevelFailed`, which fails the
+    scenario at once, even in a `When` before a `ThenThrows`.
+  - A type in a message is written as C# writes it: `UseCase<string, int>`.
+  - Toolkit tests: `ContainerDriverTests` and `ApiDriverTests`. The latter
+    runs on a test server of the tech toolkit's endpoints. A behavior runs
+    through a declaration other than the one it was mapped with.
+  - `DomainError` keeps no message: the specs of this example tell no two
+    refusals apart, so `Refusal(nameof(DomainError), _ => new DomainError())`
+    is enough. A spec that tells refusals apart needs a type or a message of
+    their own for each.
+  - The test host has the target shape:
+    - `SalesApp(Level)` has two levels, `SalesAtApplicationServiceLevel` and
+      `SalesAtApiLevel` (`Level.Handler` is renamed), each the class fixture
+      of the classes that run at it.
+    - `SalesApi` maps the behaviors to the endpoints.
+    - Logging is cleared. `hostBuilder:reloadConfigOnChange=false` turns off
+      the file watchers, checked against the providers of the built
+      configuration.
+    - `InMemoryOrders` uses `ConcurrentDictionary`. Each test class still
+      has an application of its own; that is for one application shared by
+      the assembly, the next step.
+    - The scenarios pass the test's cancellation token to `Via`.
+    - No spec creates a `WebApplicationFactory`, the fourteen specs pass,
+      and a run prints no request log.
+  - The skill documents the rest: that a scenario relies only on what every
+    level returns, and that `Then` looks at state through a query behavior,
+    with the pattern for a system that lacks the query.
+  - The UI spike, `examples/ecommerce-dotnet-ui-spike/`, passes with a local Chromium
+    (`PLAYWRIGHT_CHROMIUM`): Playwright 1.66 wants a browser build this
+    machine did not have, and an older one works. A `UiDriver` of the spike
+    maps a behavior to a function of the page, the input and the
+    `StepContext` that returns the output. `Driver` and `StepContext` are
+    enough, with no change.
+    - What a page does not show, the output cannot have: the mapping builds
+      `CartPriced` from the input and the quotes on the page, and leaves
+      `PricedOn` at its default. Nothing stops a scenario from relying on
+      such a field at the UI level. That is the rule above, checked by
+      running the scenario at each level, not by a type.
 
 ### Phase 8: release
 
@@ -1125,15 +1192,19 @@ changes to the example:
   `Orders/PriceConfirmation.cs`, `WholesaleOrdering/OrderPlacing.cs`,
   `WholesaleOrdering/WholesaleOrderingProcess.cs` and
   `OnlineOrdering/OnlineOrderingProcess.cs`.
-- `Level.Handler`, and "handler level" in this guide, name the level whose
-  subject is the delegate of a behavior from the DI container; there are no
-  handlers any more. Rename it, for example to `Level.ApplicationService`,
-  with the fixtures of phase 7.
+- `Level.Handler` is `Level.ApplicationService` since phase 7: the level
+  whose subject is the use case of a behavior from the DI container. "Handler
+  level" in the earlier parts of this guide names it.
 - `BddToolkit/` has moved to `toolkits/dotnet/bdd/`, and
-  `../../BddToolkit.Generator/` is deleted. The `Support/` drivers leave the
-  example in phase 7.
-- `Support/SalesTestHost.cs` becomes the fixtures of phase 7, "The test
-  host".
+  `../../BddToolkit.Generator/` is deleted. The `Support/` drivers are the
+  toolkit's since phase 7.
+- `Support/SalesTestHost.cs` is gone. `Support/SalesApp.cs` and its two
+  levels are the class fixtures of the specs, and `Support/SalesApi.cs` maps
+  the behaviors to the endpoints (phase 7, "The test host").
+- `examples/ecommerce-dotnet-ui-spike/` is the UI spike of phase 7, beside
+  the example so that a scan of it does not see the spike: a cart page that
+  the spike adds to the application, and one scenario of online ordering
+  through it. Delete it, or make it the example of a UI level, before 1.0.0.
 
 ## 7. To confirm
 

@@ -1,0 +1,251 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using NoesisVision.TechToolkit;
+
+namespace NoesisVision.BddToolkit.Tests;
+
+public sealed class ApiDriverTests : IAsyncLifetime
+{
+    private const string Problem = "application/problem+json";
+
+    private static readonly Actor Clerk = Bdd.Actor();
+    private static readonly Actor Visitor = Bdd.Actor();
+    private static readonly ManualProcess Banking = Bdd.ManualProcess();
+
+    private WebApplication _app = null!;
+
+    private StepContext Context { get; } = new() { Text = "a step", CancellationToken = TestContext.Current.CancellationToken };
+
+    public async ValueTask InitializeAsync()
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Logging.ClearProviders();
+        builder.Services.AddBehaviorsOf(typeof(Bank));
+        _app = builder.Build();
+        var accounts = _app.MapGroup("/accounts")
+            .AddEndpointFilter(UseCaseEndpoints.Refusing<Refused>)
+            .AddEndpointFilter(UseCaseEndpoints.Refusing<Closed>);
+        accounts.MapPost<string, int>("/");
+        accounts.MapPost("/closings", ([FromBody] int _) => Results.NoContent());
+        accounts.MapGet("/holder", (HttpRequest request) => Results.Json(request.Headers["X-Actor"].ToString()));
+        accounts.MapGet("/closed", IResult () => throw new Closed());
+        accounts.MapGet("/empty", () => Results.NoContent());
+        accounts.MapGet("/coin", () => Results.Text("\"Gold\"", "application/json"));
+        accounts.MapGet("/text-error", () => Results.Text("No.", statusCode: StatusCodes.Status400BadRequest));
+        accounts.MapGet("/malformed", () => Results.Text("{", Problem, statusCode: StatusCodes.Status400BadRequest));
+        accounts.MapGet("/array", () => Results.Text("[]", Problem, statusCode: StatusCodes.Status400BadRequest));
+        await _app.StartAsync(TestContext.Current.CancellationToken);
+    }
+
+    public async ValueTask DisposeAsync() => await _app.DisposeAsync();
+
+    private ApiDriver Driver(JsonSerializerOptions? json = null) => new ApiDriver(_app.GetTestClient(), json)
+        .Map(BankBehaviors.Open, holder => Post("/accounts", holder))
+        .Map(BankBehaviors.Close, account => Post("/accounts/closings", account))
+        .Map(BankBehaviors.Holder, _ => Get("/accounts/holder"))
+        .As(Clerk, request => request.Headers.Add("X-Actor", "clerk"));
+
+    private ApiDriver HolderAt(string path) => new ApiDriver(_app.GetTestClient()).Map(BankBehaviors.Holder, _ => Get(path));
+
+    [Fact]
+    public async Task ABehaviorRunsThroughAnyDeclarationOfItsMethod() =>
+        Assert.Equal(3, await Driver().Execute(BankBehaviors.OpenAgain, "Ann", Context));
+
+    [Fact]
+    public async Task ABehaviorWithoutOutputReadsNoBody() =>
+        Assert.Equal(new Nothing(), await Driver().Execute(BankBehaviors.Close, 1, Context));
+
+    [Fact]
+    public async Task ABehaviorWithOutputFailsOnAResponseWithoutABody()
+    {
+        var failed = await Assert.ThrowsAsync<ApiRequestFailed>(() => HolderAt("/accounts/empty").Execute(BankBehaviors.Holder, new Nothing(), Context));
+
+        Assert.Equal("\"Holder\" failed at the API level with 204 NoContent: the response has no body for the behavior's output.", failed.Message);
+    }
+
+    [Fact]
+    public async Task TheOutputIsReadWithTheOptionsGiven()
+    {
+        var json = new JsonSerializerOptions(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+        var driver = new ApiDriver(_app.GetTestClient(), json).Map(BankBehaviors.Coin, _ => Get("/accounts/coin"));
+
+        Assert.Equal(Coin.Gold, await driver.Execute(BankBehaviors.Coin, 1L, Context));
+    }
+
+    [Fact]
+    public async Task ARequestIsMadeWithTheStepItRunsIn()
+    {
+        var driver = new ApiDriver(_app.GetTestClient()).Map(BankBehaviors.Holder, (Nothing _, StepContext step) =>
+        {
+            var request = Get("/accounts/holder");
+            request.Headers.Add("X-Actor", step.Text);
+            return request;
+        });
+
+        Assert.Equal("a step", await driver.Execute(BankBehaviors.Holder, new Nothing(), Context));
+    }
+
+    [Fact]
+    public async Task AStepOfAnActorSendsTheActorsCredentialsAndOfAnotherActorNone()
+    {
+        var driver = Driver();
+
+        Assert.Equal("clerk", await driver.Execute(BankBehaviors.Holder, new Nothing(), Context with { Actor = Clerk }));
+        Assert.Equal("", await driver.Execute(BankBehaviors.Holder, new Nothing(), Context with { Actor = Visitor }));
+        Assert.Equal("", await driver.Execute(BankBehaviors.Holder, new Nothing(), Context));
+    }
+
+    [Fact]
+    public async Task CredentialsMayTakeACallToGet()
+    {
+        var driver = HolderAt("/accounts/holder").As(Clerk, async (request, cancellationToken) =>
+        {
+            await Task.Delay(1, cancellationToken);
+            request.Headers.Add("X-Actor", "token of the clerk");
+        });
+
+        Assert.Equal("token of the clerk", await driver.Execute(BankBehaviors.Holder, new Nothing(), Context with { Actor = Clerk }));
+    }
+
+    [Fact]
+    public async Task ARefusalWhoseCodeIsMappedIsItsExceptionAgainWithItsDetail()
+    {
+        var driver = Driver().Refusal(nameof(Refused), detail => new Refused(detail!));
+
+        var refused = await Assert.ThrowsAsync<Refused>(() => driver.Execute(BankBehaviors.Open, "", Context));
+
+        Assert.Equal("A holder is required.", refused.Message);
+    }
+
+    [Fact]
+    public async Task ARefusalWithoutAMessageOfItsOwnGivesItsFactoryNoDetail()
+    {
+        string? given = "not called";
+        var driver = HolderAt("/accounts/closed").Refusal(nameof(Closed), detail =>
+        {
+            given = detail;
+            return new Closed();
+        });
+
+        await Assert.ThrowsAsync<Closed>(() => driver.Execute(BankBehaviors.Holder, new Nothing(), Context));
+
+        Assert.Null(given);
+    }
+
+    [Fact]
+    public async Task ARefusalWhoseCodeIsNotMappedFailsWithItsCodeAndDetail()
+    {
+        var failed = await Assert.ThrowsAsync<ApiRequestFailed>(() => Driver().Execute(BankBehaviors.Open, "", Context));
+
+        Assert.Equal(
+            "\"Open\" failed at the API level with 422 UnprocessableEntity and the code Refused, which the driver maps to no refusal: A holder is required.",
+            failed.Message);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, failed.StatusCode);
+        Assert.Equal(nameof(Refused), failed.Code);
+        Assert.Equal("Open", failed.Behavior);
+        Assert.Equal(DriverLevel.Api, failed.Level);
+    }
+
+    [Fact]
+    public async Task AFailureWithoutADetailHasTheTitleOfItsProblem()
+    {
+        var failed = await Assert.ThrowsAsync<ApiRequestFailed>(() => HolderAt("/accounts/closed").Execute(BankBehaviors.Holder, new Nothing(), Context));
+
+        Assert.Equal(
+            "\"Holder\" failed at the API level with 422 UnprocessableEntity and the code Closed, which the driver maps to no refusal: The request is refused.",
+            failed.Message);
+    }
+
+    [Theory]
+    [InlineData("/accounts/text-error")]
+    [InlineData("/accounts/malformed")]
+    [InlineData("/accounts/array")]
+    public async Task AnErrorWithoutProblemDetailsThatCanBeReadFailsWithItsStatus(string path)
+    {
+        var failed = await Assert.ThrowsAsync<ApiRequestFailed>(() => HolderAt(path).Execute(BankBehaviors.Holder, new Nothing(), Context));
+
+        Assert.Equal("\"Holder\" failed at the API level with 400 BadRequest.", failed.Message);
+        Assert.Null(failed.Code);
+    }
+
+    [Fact]
+    public async Task ARouteThatDoesNotExistFailsWithItsStatus()
+    {
+        var failed = await Assert.ThrowsAsync<ApiRequestFailed>(() => HolderAt("/accounts/nowhere").Execute(BankBehaviors.Holder, new Nothing(), Context));
+
+        Assert.Equal(HttpStatusCode.NotFound, failed.StatusCode);
+    }
+
+    [Fact]
+    public async Task ABehaviorTheDriverMapsNoRequestToCannotRunAtTheApiLevel()
+    {
+        var error = await Assert.ThrowsAsync<BehaviorNotAtLevel>(() => Driver().Execute(AccountBehaviors.Deposit, 5, Context));
+
+        Assert.Equal("\"Deposit\" cannot run at the API level: the driver maps no request to it.", error.Message);
+    }
+
+    [Fact]
+    public void EachDeclarationIsMadeOnce()
+    {
+        Assert.Equal("\"Open\" is mapped to a request twice.",
+            Assert.Throws<InvalidOperationException>(() => Driver().Map(BankBehaviors.OpenAgain, holder => Post("/accounts", holder))).Message);
+        Assert.Equal("The actor \"Clerk\" has credentials twice.",
+            Assert.Throws<InvalidOperationException>(() => Driver().As(Clerk, _ => { })).Message);
+        Assert.Equal("The refusal \"Refused\" is mapped twice.",
+            Assert.Throws<InvalidOperationException>(() => Driver().Refusal(nameof(Refused), _ => new Exception()).Refusal(nameof(Refused), _ => new Exception())).Message);
+    }
+
+    [Fact]
+    public async Task TheDriverIsDeclaredBeforeItsFirstStep()
+    {
+        var driver = Driver();
+        await driver.Execute(BankBehaviors.Open, "Ann", Context);
+
+        Assert.Equal("The driver is declared before its first step.",
+            Assert.Throws<InvalidOperationException>(() => driver.Refusal(nameof(Refused), _ => new Exception())).Message);
+    }
+
+    [Fact]
+    public void AScenarioFailsOnABehaviorItsLevelLacksEvenBeforeAThenThrows()
+    {
+        var failed = Assert.Throws<ScenarioFailed>(() =>
+        {
+            Task _ = Bdd.Scenario()
+                .ManualProcess(Banking).Via(Driver(), TestContext.Current.CancellationToken)
+                .When("the clerk deposits five", Clerk, AccountBehaviors.Deposit, 5)
+                .ThenThrows<Exception>("the deposit is refused");
+        });
+
+        Assert.IsType<BehaviorNotAtLevel>(failed.InnerException);
+        Assert.EndsWith(">>  When the clerk deposits five", failed.Message);
+    }
+
+    [Fact]
+    public void AScenarioFailsOnARequestThatFailedEvenBeforeAThenThrows()
+    {
+        var failed = Assert.Throws<ScenarioFailed>(() =>
+        {
+            Task _ = Bdd.Scenario()
+                .ManualProcess(Banking).Via(Driver(), TestContext.Current.CancellationToken)
+                .When("the clerk opens an account without a holder", Clerk, BankBehaviors.Open, "")
+                .ThenThrows<Exception>("opening is refused");
+        });
+
+        Assert.IsType<ApiRequestFailed>(failed.InnerException);
+    }
+
+    private static HttpRequestMessage Get(string path) => new(HttpMethod.Get, path);
+
+    private static HttpRequestMessage Post<TBody>(string path, TBody body) =>
+        new(HttpMethod.Post, path) { Content = JsonContent.Create(body) };
+}

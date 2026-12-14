@@ -1,11 +1,16 @@
+using System.Collections.Concurrent;
 using MyCompany.ECommerce.Sales.Orders;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
+/// <summary>
+/// Orders in memory. Each test class has an application of its own, whose tests run one after
+/// another; the concurrent dictionaries are ready for one application shared by the assembly.
+/// </summary>
 internal sealed class InMemoryOrders : Order.Repository
 {
-    private readonly Dictionary<OrderId, Order> _orders = [];
-    private readonly Dictionary<OrderId, OrderHeader> _headers = [];
+    private readonly ConcurrentDictionary<OrderId, Order> _orders = [];
+    private readonly ConcurrentDictionary<OrderId, OrderHeader> _headers = [];
 
     public Task<Order> GetBy(OrderId id) => Task.FromResult(_orders[id]);
 

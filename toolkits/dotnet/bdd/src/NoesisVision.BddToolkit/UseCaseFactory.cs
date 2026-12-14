@@ -28,7 +28,7 @@ public readonly struct UseCaseFactory
         if (method.DeclaringType?.GetCustomAttributesData().Any(Is(ApplicationService)) != true)
             throw new BehaviorNotAUseCase($"{where}: {method.DeclaringType?.Name} is not marked [ApplicationService].");
         if (method.ReturnType != useCase)
-            throw new BehaviorNotAUseCase($"{where} returns {Display(method.ReturnType)}, not {Display(useCase)}.");
+            throw new BehaviorNotAUseCase($"{where} returns {TypeNames.Display(method.ReturnType)}, not {TypeNames.Display(useCase)}.");
 
         var annotated = method.GetCustomAttributesData().FirstOrDefault(Is(BehaviorAnnotation))?
             .ConstructorArguments.FirstOrDefault().Value as string;
@@ -37,8 +37,4 @@ public readonly struct UseCaseFactory
 
     private static Func<CustomAttributeData, bool> Is(string fullName) =>
         attribute => attribute.AttributeType.FullName == fullName;
-
-    private static string Display(Type type) => type.IsGenericType
-        ? $"{type.Name[..type.Name.IndexOf('`')]}<{string.Join(", ", type.GenericTypeArguments.Select(Display))}>"
-        : type.Name;
 }

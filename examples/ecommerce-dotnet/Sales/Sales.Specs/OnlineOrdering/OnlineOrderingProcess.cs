@@ -1,7 +1,6 @@
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.OnlineOrdering;
 using MyCompany.ECommerce.Sales.Orders;
-using MyCompany.ECommerce.Sales.Specs.Support;
 using MyCompany.ECommerce.TechnicalStuff.Domain;
 using NoesisVision.BddToolkit;
 using Xunit;
@@ -14,19 +13,15 @@ namespace MyCompany.ECommerce.Sales.Specs.OnlineOrdering;
 /// A second manual process, with the same client as the wholesale one: actors come from
 /// <see cref="Actors"/>, not from the spec class of one process.
 /// </summary>
-public abstract class OnlineOrderingProcess(Level level) : IDisposable
+public abstract class OnlineOrderingProcess(Driver driver)
 {
     private static readonly ManualProcess OnlineOrdering = Bdd.ManualProcess();
 
     private static readonly InvoicingDetails Invoicing = new("PL1234567890", "Paper Lovers Ltd.");
 
-    private readonly SalesTestHost _sales = SalesTestHost.Start();
-
-    private Driver Driver => field ??= _sales.DriverAt(level);
-
     [Fact]
     public Task ClientPlacesAnOrderForThePricedCart() => Bdd.Scenario()
-        .ManualProcess(OnlineOrdering).Via(Driver)
+        .ManualProcess(OnlineOrdering).Via(driver, TestContext.Current.CancellationToken)
         .Given("the client priced a cart with two units of paper",
             Client, OnlineOrderingServiceBehaviors.PriceCart, new PriceCart(ClientId.New().Value, "PLN", [new CartItemDto(Paper.Value, 2)]),
             out var cart)
@@ -38,7 +33,7 @@ public abstract class OnlineOrderingProcess(Level level) : IDisposable
 
     [Fact]
     public Task OrderForOtherPricesThanTheCurrentOnesIsRefused() => Bdd.Scenario()
-        .ManualProcess(OnlineOrdering).Via(Driver)
+        .ManualProcess(OnlineOrdering).Via(driver, TestContext.Current.CancellationToken)
         .Given("the client priced a cart with two units of paper",
             Client, OnlineOrderingServiceBehaviors.PriceCart, new PriceCart(ClientId.New().Value, "PLN", [new CartItemDto(Paper.Value, 2)]),
             out var cart)
@@ -46,6 +41,4 @@ public abstract class OnlineOrderingProcess(Level level) : IDisposable
             Client, OnlineOrderingServiceBehaviors.PlaceOnlineOrder, new PlaceOrder(cart.ClientId, cart.Currency,
                 [.. cart.Quotes.Select(quote => quote with { Price = quote.Price - 1 })], Invoicing))
         .ThenThrows<DomainError>("placing the order is refused");
-
-    public void Dispose() => _sales.Dispose();
 }

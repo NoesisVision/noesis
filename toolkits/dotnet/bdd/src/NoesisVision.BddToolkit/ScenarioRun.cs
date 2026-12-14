@@ -56,7 +56,10 @@ internal class ScenarioRun(string title, Driver driver, CancellationToken cancel
         return output;
     }
 
-    /// <summary>A When without output: an error is kept for the ThenThrows after it.</summary>
+    /// <summary>
+    /// A When without output: an error is kept for the ThenThrows after it. A failure of the level
+    /// fails at once: it is never a refusal of the domain.
+    /// </summary>
     public void Attempt<TInput, TOutput>(string keyword, string text, Actor? actor,
         Behavior<TInput, TOutput> behavior, TInput input)
     {
@@ -65,6 +68,10 @@ internal class ScenarioRun(string title, Driver driver, CancellationToken cancel
         try
         {
             Wait(() => driver.Execute(behavior, input, ContextOf(actor, text)));
+        }
+        catch (LevelFailed error)
+        {
+            throw Failed($"{error.GetType().Name}: {error.Message}", error);
         }
         catch (Exception error)
         {

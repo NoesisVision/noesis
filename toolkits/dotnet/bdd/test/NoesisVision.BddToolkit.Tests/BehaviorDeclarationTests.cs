@@ -24,7 +24,7 @@ public sealed class BehaviorDeclarationTests
             Refusal(() => { Behavior<int, int> _ = Bdd.Behavior(Teller.NotPublic); }));
         Assert.Equal("NotAService.Count: NotAService is not marked [ApplicationService].",
             Refusal(() => { Behavior<int, int> _ = Bdd.Behavior(NotAService.Count); }));
-        Assert.Equal("Teller.Count returns UseCase<Int32, Int32>, not UseCase<Int32, String>.",
+        Assert.Equal("Teller.Count returns UseCase<int, int>, not UseCase<int, string>.",
             Refusal(() => { Behavior<int, string> _ = Bdd.Behavior(Teller.Count); }));
         var lambda = (Func<UseCase<int, int>>)(() => number => Task.FromResult(number));
         Assert.Equal($"{lambda.Method.DeclaringType?.Name}.{lambda.Method.Name} is not a public static method of an application service.",

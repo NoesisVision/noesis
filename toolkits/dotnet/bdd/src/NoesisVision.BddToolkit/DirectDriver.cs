@@ -10,7 +10,7 @@ public sealed class DirectDriver(Func<Type, object?> find) : Driver
     public Task<TOutput> Execute<TInput, TOutput>(Behavior<TInput, TOutput> behavior, TInput input, StepContext context)
     {
         var subject = find(behavior.Subject) ??
-                      throw new InvalidOperationException($"No {behavior.Subject.Name} to run \"{behavior.Name}\" on.");
+                      throw new BehaviorNotAtLevel(behavior.Name, DriverLevel.BuildingBlock, $"the test gave no {TypeNames.Display(behavior.Subject)}");
         return behavior.InvokeOn(subject, input);
     }
 }

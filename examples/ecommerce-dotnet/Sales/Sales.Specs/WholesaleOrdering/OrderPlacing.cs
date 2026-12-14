@@ -14,22 +14,20 @@ namespace MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
 /// application service.
 /// <para>
 /// The behavior, a <see cref="UseCase{TInput,TOutput}"/>, comes from the DI container of the real
-/// application (Via a driver), with only infrastructure faked. Given and Then go through behaviors
+/// application (Via a driver), with only infrastructure faked; the test class shares the
+/// application as its class fixture. Given and Then go through behaviors
 /// too, with the same driver, so the scenario does not reach into the application and can run at
 /// any level. An output leaves a step through "out var" and is a plain value afterwards.
 /// </para>
 /// </summary>
-public sealed class OrderPlacing : IDisposable
+public sealed class OrderPlacing(SalesAtApplicationServiceLevel sales) : IClassFixture<SalesAtApplicationServiceLevel>
 {
     private static readonly Rule<PlaceOrder, OrderPlaced> OrderIsPlacedOnlyWithConfirmedPrices =
         Bdd.Rule(RuleKind.Validation).For(WholesaleOrderingServiceBehaviors.PlaceWholesaleOrder);
 
-    private readonly SalesTestHost _sales = SalesTestHost.Start();
-
     [Fact]
     public Task OrderWithConfirmedPricesIsPlaced() => Bdd.Scenario()
-        .Rule(OrderIsPlacedOnlyWithConfirmedPrices)
-        .Via(_sales.DriverAt(Level.Handler))
+        .Rule(OrderIsPlacedOnlyWithConfirmedPrices).Via(sales.Driver, TestContext.Current.CancellationToken)
         .Given("an order of a client", WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .And("ten boxes of paper in it",
             WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper.Value, 10, "Box"))
@@ -41,7 +39,7 @@ public sealed class OrderPlacing : IDisposable
 
     [Fact]
     public Task OrderWithoutConfirmedPricesIsNotPlaced() => Bdd.Scenario()
-        .Rule(OrderIsPlacedOnlyWithConfirmedPrices).Via(_sales.DriverAt(Level.Handler))
+        .Rule(OrderIsPlacedOnlyWithConfirmedPrices).Via(sales.Driver, TestContext.Current.CancellationToken)
         .Given("an order of a client", WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .And("ten boxes of paper in it",
             WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper.Value, 10, "Box"))
@@ -52,6 +50,4 @@ public sealed class OrderPlacing : IDisposable
         .And("the offer is for ten boxes of paper", offer.Quotes is [{ Amount: 10, UnitCode: "Box" }])
         .When("the client places the order again", new PlaceOrder(order.OrderId))
         .ThenThrows<DomainError>("placing the order is refused again");
-
-    public void Dispose() => _sales.Dispose();
 }

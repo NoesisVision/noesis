@@ -15,6 +15,7 @@
     ".agents/",
     "examples/*/",
     "code-parsers/dotnet/test/Noesis.Parser.Tests/golden/",
+    "toolkits/dotnet/**/AnalyzerReleases.*.md",
     "code-parsers/java/core/src/test/resources/golden/",
     "server/frontend/.design-sync/"
   ]
