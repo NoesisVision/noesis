@@ -35,7 +35,7 @@ const SHOWABLE = new Set([
   'manual_process',
 ]);
 
-/** The element a row stands for: a manual process is a row under each actor that performs it. */
+/** The element a row stands for; a row of none stands for its path. */
 const elementOf = (node: { path: string; elementId: string | null }) =>
   node.elementId ?? node.path;
 
@@ -117,8 +117,7 @@ export function ElementSearch({
       change: 'unchanged' as const,
     }));
     if (flat) {
-      // Each element once — a manual process is a row under every actor
-      // that performs it — at the top, by name. A behavior, with nothing
+      // Each element, at the top, by name. A behavior, with nothing
       // round it to say whose it is, is named with its block's name before
       // its own, and found by either.
       const parentOf = new Map(all.map((node) => [node.path, node]));
@@ -129,15 +128,8 @@ export function ElementSearch({
             : undefined;
         return owner === undefined ? node.name : `${owner.name}.${node.name}`;
       };
-      const seen = new Set<string>();
       return all
-        .filter((node) => {
-          if (!SHOWABLE.has(node.kind) || (only && !drawn(node))) return false;
-          const id = elementOf(node);
-          if (seen.has(id)) return false;
-          seen.add(id);
-          return true;
-        })
+        .filter((node) => SHOWABLE.has(node.kind) && (!only || drawn(node)))
         .map((node) => ({
           ...node,
           name: nameOf(node),

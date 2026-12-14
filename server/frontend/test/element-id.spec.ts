@@ -5,6 +5,8 @@ import {
   behaviorIdAt,
   blockIdAt,
   blockOfRef,
+  illustratedBy,
+  isWithin,
   kindOf,
   moduleOf,
   ownerOf,
@@ -14,6 +16,12 @@ import {
 const module = 'module|sales.orders';
 const block = 'building_block|sales.orders.Refund';
 const behavior = 'behavior|sales.orders.Refund.issue';
+const rule = 'rule|sales.orders.Refund never exceeds paid amount';
+const ruleScenario =
+  'scenario|sales.orders.Refund never exceeds paid amount.Refunding too much';
+const process = 'manual_process|Refund a returned order';
+const processScenario =
+  'scenario|Refund a returned order.Refunding part of a return';
 
 describe('kindOf', () => {
   it('reads the kind off the prefix', () => {
@@ -58,10 +66,54 @@ describe('ownerOf and parentOf', () => {
     expect(parentOf('module|sales')).toBeNull();
   });
 
+  it('hangs a scenario under the rule or the manual process it illustrates', () => {
+    expect(parentOf(ruleScenario) as string | null).toBe(rule);
+    expect(parentOf(processScenario) as string | null).toBe(process);
+  });
+
+  it('hangs an actor and a manual process under nothing', () => {
+    expect(parentOf(process)).toBeNull();
+    expect(parentOf('actor|Support agent')).toBeNull();
+  });
+
   it('takes no id branded as another kind', () => {
     const moduleId = moduleOf(block);
     // @ts-expect-error A ModuleId is not a behavior's id.
     expect(() => ownerOf(moduleId)).toThrow('Not a behavior id');
+  });
+});
+
+describe('illustratedBy', () => {
+  it('reads a manual process off a scenario whose id has one container', () => {
+    expect(illustratedBy(processScenario) as string).toBe(process);
+  });
+
+  it('reads a rule off a scenario whose id has two or more', () => {
+    expect(illustratedBy(ruleScenario) as string).toBe(rule);
+  });
+
+  it('puts a rule’s scenario in its rule’s module, a manual process’s in none', () => {
+    expect(moduleOf(ruleScenario) as string).toBe(module);
+    expect(() => moduleOf(processScenario)).toThrow('in no module');
+  });
+});
+
+describe('isWithin', () => {
+  it('lets a rule and a manual process hold their scenarios, and nothing else', () => {
+    expect(isWithin(ruleScenario, rule)).toBeTrue();
+    expect(isWithin(processScenario, process)).toBeTrue();
+    expect(isWithin(processScenario, rule)).toBeFalse();
+    expect(isWithin(behavior, process)).toBeFalse();
+    expect(isWithin(processScenario, module)).toBeFalse();
+  });
+
+  it('keeps a manual process’s scenario out of a module of the same name as the process', () => {
+    expect(
+      isWithin('scenario|Onboarding.A client signs up', 'module|Onboarding'),
+    ).toBeFalse();
+    expect(
+      isWithin('scenario|Onboarding.Signing up.Refused', 'module|Onboarding'),
+    ).toBeTrue();
   });
 });
 

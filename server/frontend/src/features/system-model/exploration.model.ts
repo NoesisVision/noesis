@@ -137,11 +137,11 @@ export function explorationOf(model: SystemModel): Exploration {
     const kind = DRAWN_OF_MODEL.get(relation.kind);
     if (kind === undefined || from === to || !known(from) || !known(to))
       continue;
-    if (
-      relation.kind === 'behavior_invokes_behavior' ||
-      relation.kind === 'process_invokes_behavior'
-    )
+    // A manual process invokes in no order: its calls are drawn by target.
+    if (relation.kind === 'behavior_invokes_behavior')
       calls.push({ from, to, order: relation.order });
+    else if (relation.kind === 'manual_process_invokes_behavior')
+      calls.push({ from, to, order: 0 });
     else pairs.get(kind)?.set(`${from}->${to}`, [from, to]);
     if ('cardinality' in relation) {
       const id = drawnIdOf(kind, from, to);
@@ -154,7 +154,12 @@ export function explorationOf(model: SystemModel): Exploration {
     ...(pairs.get(kind)?.values() ?? []),
   ]);
   edges.invokes = calls
-    .sort((a, b) => byCodeUnit(a.from, b.from) || a.order - b.order)
+    .sort(
+      (a, b) =>
+        byCodeUnit(a.from, b.from) ||
+        a.order - b.order ||
+        byCodeUnit(a.to, b.to),
+    )
     .map(({ from, to }): Pair => [from, to]);
   return { elements, edges, cardinalities, slots: slotsOf(model) };
 }

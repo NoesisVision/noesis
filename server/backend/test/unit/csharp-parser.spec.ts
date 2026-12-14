@@ -16,8 +16,6 @@ import { SystemModelBuilder } from '#backend/app/scanners/system-model-builder/s
 import { SystemModel } from '#backend/app/system-model/system-model';
 import { SystemModelId } from '#backend/app/system-model/system-model-id';
 import {
-  COLLABORATORS_OF,
-  COLLABORATORS_OUT_OF_REACH,
   DELEGATES,
   DTOS,
   EXCLUSIONS,
@@ -41,7 +39,6 @@ import { fixedClock } from '../support/fixed-clock';
 import {
   blocksOfLibrary,
   blocksUnder,
-  collaboratorsOf,
   copiedStateOf,
   extendsOf,
   inputOf,
@@ -51,6 +48,7 @@ import {
   modulesOfUnit,
   outputOf,
   stateOf,
+  workersHeldBy,
 } from '../support/relations';
 import { scannerOver } from '../support/test-scanner';
 import { NOW, type TestNoesis, testNoesis } from './test-noesis';
@@ -570,29 +568,21 @@ describe('Scanning through the C# parser', () => {
     ).toEqual(STATE_WITHOUT_A_WORD.map((message) => ['debug', message]));
   });
 
-  it('gives a block the collaborators it holds: the non-data blocks in its fields, properties and captured primary-constructor parameters', async () => {
+  it('gives a block no relation for a member typed by a block that does the work, and says nothing of it', async () => {
     const model = SystemModel.parse(await scanner.scan());
 
-    for (const [id, collaborators] of Object.entries(COLLABORATORS_OF))
-      expect<unknown>([id, collaboratorsOf(model, id)]).toEqual([
-        id,
-        [...collaborators].sort(([a], [b]) => a.localeCompare(b)),
-      ]);
-    // And no other in the whole fixture.
-    const held = model.relations.filter(
-      ({ kind }) => kind === 'has_collaborator',
-    );
-    expect<unknown>([...new Set(held.map(({ from }) => from))]).toEqual(
-      Object.keys(COLLABORATORS_OF)
-        .filter((id) => COLLABORATORS_OF[id]!.length > 0)
-        .sort(byCodeUnit),
-    );
-    expect<unknown>(held).toHaveLength(35);
+    expect<unknown>(workersHeldBy(model)).toEqual([]);
     expect<unknown>(
       (await buildDiagnosticsOfGolden())
-        .filter(({ message }) => message.endsWith('no collaborator'))
+        .filter(({ message }) => message.includes('.Projection.Collaborators.'))
         .map(({ level, message }) => [level, message]),
-    ).toEqual(COLLABORATORS_OUT_OF_REACH.map((message) => ['debug', message]));
+    ).toEqual([]);
+    expect(
+      (await buildDiagnosticsOfGolden()).filter(({ message }) =>
+        // The word, not the fixture's identifiers that carry it.
+        /\bcollaborators?\b/.test(message),
+      ),
+    ).toEqual([]);
   });
 
   it('drops every delegate: none is a block or has a behavior, whatever annotation it carries, and each marked one is reported', async () => {

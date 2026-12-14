@@ -331,11 +331,9 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
  * slowly; what a behavior takes as input, teal, and gives back as output,
  * orange, in the same short dots, the two sides of a signature told apart
  * by colour alone; what a block extends as a kinship standing: a grey in
- * longer dashes, slower still; what a block works with as a dependency
- * resting too, but held to work with rather than to be: cyan, in middling
- * dashes a little slower than state's; what a behavior invokes as a call going:
- * violet in long dashes moving fast; what an actor performs as work done
- * by hand: green in middling dashes at an easy pace; what the build ships,
+ * longer dashes, slower still; what a behavior or a manual process invokes
+ * as a call going: violet in long dashes moving fast; what an actor invokes
+ * as work done by hand: green in middling dashes at an easy pace; what the build ships,
  * provides and runs as its structure, quiet: grape in fine dots, slow; what
  * a layer places as a slice of the code, not an artifact: yellow in sparse
  * dots, slower still. A quiet line may have a word of a
@@ -343,7 +341,7 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
  * relation-colors.ts).
  */
 function relationEdges({
-  colors: { brand, gray, violet, teal, orange, green, cyan, grape, yellow },
+  colors: { brand, gray, violet, teal, orange, green, grape, yellow },
 }: MantineThemeOf) {
   return {
     state: {
@@ -374,13 +372,6 @@ function relationEdges({
       gap: 4,
       seconds: 1,
     },
-    collaborator: {
-      line: { light: cyan[6], dark: cyan[4] },
-      word: { light: cyan[8], dark: cyan[2] },
-      dash: 6,
-      gap: 4,
-      seconds: 0.9,
-    },
     invokes: {
       line: { light: violet[6], dark: violet[2] },
       word: { light: violet[6], dark: violet[2] },
@@ -388,7 +379,7 @@ function relationEdges({
       gap: 5,
       seconds: 0.35,
     },
-    performs: {
+    actorInvokes: {
       line: { light: green[6], dark: green[4] },
       word: { light: green[8], dark: green[2] },
       dash: 4,

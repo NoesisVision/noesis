@@ -291,24 +291,24 @@
           "description": "The time a invokes line's dash and gap take to move one length along: 0.35s, from `relationEdges` in `theme.ts`."
         },
         {
-          "name": "--noesis-diagram-edge-collaborator",
-          "description": "The line and arrow of a relation one block works with (`has_collaborator`) on the exploration. Cyan 6 / cyan 4, from `relationEdges` in `theme.ts`."
+          "name": "--noesis-diagram-edge-actorInvokes",
+          "description": "The line and arrow of a behavior an actor invokes (`actor_invokes_behavior`) on the exploration. Green 6 / green 4, from `relationEdges` in `theme.ts`."
         },
         {
-          "name": "--noesis-diagram-edge-collaborator-word",
-          "description": "The word on a works-with line. Cyan 8 / cyan 2, from `relationEdges` in `theme.ts`."
+          "name": "--noesis-diagram-edge-actorInvokes-word",
+          "description": "The word on a line of what an actor invokes. Green 8 / green 2, from `relationEdges` in `theme.ts`."
         },
         {
-          "name": "--noesis-diagram-edge-collaborator-dash",
-          "description": "The dash of a works-with line, from `relationEdges` in `theme.ts`."
+          "name": "--noesis-diagram-edge-actorInvokes-dash",
+          "description": "The length of the dash of a line of what an actor invokes when the edges run: 4px, from `relationEdges` in `theme.ts`."
         },
         {
-          "name": "--noesis-diagram-edge-collaborator-gap",
-          "description": "The gap between a works-with line's dashes, from `relationEdges` in `theme.ts`."
+          "name": "--noesis-diagram-edge-actorInvokes-gap",
+          "description": "The gap between the dashes of a line of what an actor invokes: 3px, from `relationEdges` in `theme.ts`."
         },
         {
-          "name": "--noesis-diagram-edge-collaborator-time",
-          "description": "How long a works-with line's dashes take to move one length along, from `relationEdges` in `theme.ts`."
+          "name": "--noesis-diagram-edge-actorInvokes-time",
+          "description": "The time the dash and gap of a line of what an actor invokes take to move one length along: 0.7s, from `relationEdges` in `theme.ts`."
         },
         {
           "name": "--noesis-diagram-edge-ships",

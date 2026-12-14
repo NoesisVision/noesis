@@ -38,10 +38,7 @@ export function ElementBody({
    */
   amongModel?: boolean;
 }) {
-  // A manual process is a row under each actor that performs it.
-  const node =
-    modelTree.byPath.get(id) ??
-    modelTree.nodes.find(({ elementId }) => elementId === id);
+  const node = modelTree.byPath.get(id);
   const owner = node === undefined ? undefined : ownerOfScenarios(node);
   // Shown with none yet where one can be added, as the Model view does.
   const addable = useNewScenarioOwner(owner) !== null;

@@ -2,7 +2,7 @@ using CSharpSyntax.Projection.Delegates;
 using NoesisVision.Annotations.Logical;
 
 // What a block holds through a field, a property or a captured primary-constructor parameter of any
-// visibility is a collaborator when it is a non-data block, state when a data block or a primitive.
+// visibility is state when it is a data block or a primitive, and nothing when a non-data block.
 namespace CSharpSyntax.Projection.Collaborators;
 
 [Repository]
@@ -39,7 +39,7 @@ public class NonDataHolder(
     private static readonly CollaboratorService StaticField = new();
 
     private readonly CollaboratorService _privateField = parameterInitializingFieldOnly;
-    // The compiler keeps both the field and the captured parameter: two collaborators.
+    // The compiler keeps both the field and the captured parameter: two held members.
     private readonly CollaboratorService _fieldInitializedByCapturedParameter = capturedParameterAlsoInitializingField;
     private readonly CollaboratorRepository _explicitBackingField = null!;
     private readonly IReadOnlyList<CollaboratorService> _manyInPrivateField = [];
@@ -53,10 +53,10 @@ public class NonDataHolder(
 
     private CollaboratorService? PrivateProperty { get; set; }
 
-    // Property and backing field are one collaborator, through the property.
+    // Property and backing field are one held member, through the property.
     public CollaboratorRepository PropertyWithExplicitBackingField => _explicitBackingField;
 
-    // Reads a field without exposing it: the field stays the collaborator.
+    // Reads a field without exposing it: the field stays the held member.
     public int CountReadsFieldButIsNoBackingProperty => _manyInPrivateField.Count;
 
     public CollaboratorService PropertyWithFieldKeyword
@@ -123,7 +123,7 @@ public abstract class AbstractHolder
 
 public interface ForeignGeneric<T>;
 
-// A collaborator is looked for through the collections and wrappers of the platform only,
+// A held block is looked for through the collections and wrappers of the platform only,
 // Lazy<T> and Func<T> among them: a generic type of the code that names a block holds none.
 [DomainService]
 public class WrapperHolder
@@ -139,7 +139,7 @@ public class WrapperHolder
 }
 
 // A property and the field or the captured parameter of its type that it is named after are one
-// collaborator, named after the property, static or not; under another type they are two.
+// held member, named after the property, static or not; under another type they are two.
 [DomainService]
 public class ExposingHolder(CollaboratorRepository repository, CollaboratorService service)
 {

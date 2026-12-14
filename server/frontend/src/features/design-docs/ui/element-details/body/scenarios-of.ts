@@ -68,10 +68,11 @@ export const scenarioEntriesOf = (
 };
 
 /**
- * The scenarios the design shows for an element: those of the rules shown
- * under it — a behavior's, or a module's for a rule it names no behavior
- * of — each with its rule's name, or a rule's own; none for anything else,
- * and none for an element the design removes.
+ * The scenarios the design shows for an element: a manual process's own,
+ * then those of the rules shown under it — a behavior's, a manual
+ * process's, or a module's for a rule it names no behavior of — each with
+ * its rule's name, or a rule's own; none for anything else, and none for an
+ * element the design removes.
  */
 export const scenariosOf = (
   node: OutlineNode,
@@ -80,16 +81,23 @@ export const scenariosOf = (
   if (node.change === 'removed') return [];
   if (node.elementId !== null) {
     const rules = rulesUnder(doc, node.elementId);
+    const own =
+      node.kind === 'manual_process'
+        ? scenarioEntriesOf(scenariosUnder(doc, node.elementId))
+        : [];
     return [
-      ...writtenIn(rules).map((rule) => rule.id),
-      ...(rules.removed ?? []),
-    ].flatMap((id) => {
-      const rule = findById(doc.rules, id);
-      return scenarioEntriesOf(scenariosUnder(doc, id), {
-        id,
-        name: rule === null ? nameOf(id) : ruleNameOf(rule),
-      });
-    });
+      ...own,
+      ...[
+        ...writtenIn(rules).map((rule) => rule.id),
+        ...(rules.removed ?? []),
+      ].flatMap((id) => {
+        const rule = findById(doc.rules, id);
+        return scenarioEntriesOf(scenariosUnder(doc, id), {
+          id,
+          name: rule === null ? nameOf(id) : ruleNameOf(rule),
+        });
+      }),
+    ];
   }
   if (node.kind !== 'rule') return [];
   const id = partKeyOf(node);

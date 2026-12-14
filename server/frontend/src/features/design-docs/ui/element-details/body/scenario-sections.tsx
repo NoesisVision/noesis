@@ -8,14 +8,14 @@ import { ScenarioStepsSection } from './sections/scenario-steps-section.tsx';
 export const scenarioSections = (
   owner: OwnerRef,
   scenario: DesignedScenarioInput,
-  /** The id of the rule the scenario illustrates. */
-  rule: string,
+  /** The id of the rule the scenario illustrates; none for a manual process's own. */
+  rule?: string,
 ): ReactElement[] => {
   const element: ElementRef = {
     owner,
     part: 'scenarios',
     name: scenario.id,
-    rule,
+    ...(rule === undefined ? {} : { rule }),
   };
   return [
     ...section(ScenarioStepsSection, 'steps', {

@@ -318,7 +318,7 @@ describe('the exploration of a system model', () => {
     ).toEqual(['building_block|shop.orders.Line']);
   });
 
-  it('draws what a block works with, once a pair, only between blocks it knows', () => {
+  it('draws nothing of what a block works with, which a model no longer holds', () => {
     const repository = {
       id: 'building_block|shop.orders.Orders',
       name: 'Orders',
@@ -326,37 +326,34 @@ describe('the exploration of a system model', () => {
       description: null,
       source,
     };
-    const collaborator = (name: string, to: string) => ({
-      ...slot('has_state', 'building_block|shop.orders.Order', name, to),
-      kind: 'has_collaborator',
-    });
+    // An older scan may still carry the relation.
     const read = explorationOf({
       ...model,
       buildingBlocks: [...model.buildingBlocks, repository],
       relations: [
         ...model.relations,
-        collaborator('orders', repository.id),
-        collaborator('archive', repository.id),
-        collaborator('payments', 'building_block|shop.payments.Payments'),
+        {
+          ...slot(
+            'has_state',
+            'building_block|shop.orders.Order',
+            'orders',
+            repository.id,
+          ),
+          kind: 'has_collaborator',
+        },
       ],
     } as unknown as SystemModel);
-    expect(read.edges.collaborator).toEqual([
-      ['building_block|shop.orders.Order', repository.id],
-    ]);
+    expect(Object.keys(read.edges)).not.toContain('collaborator');
     const graph = graphOf(read, {
       hidden: new Set(),
-      relations: new Set(['collaborator']),
+      relations: new Set(RELATIONS.map(({ kind }) => kind)),
     });
-    expect(graph.relations.map(({ id }) => id)).toEqual([
-      `collaborator:building_block|shop.orders.Order->${repository.id}`,
-    ]);
-    const neighbours = neighboursOf(read);
     expect(
-      neighbours.get('building_block|shop.orders.Order')!.worksWith,
-    ).toEqual([repository.id]);
-    expect(neighbours.get(repository.id)!.collaboratorOf).toEqual([
-      'building_block|shop.orders.Order',
-    ]);
+      graph.relations.filter(({ target }) => target === repository.id),
+    ).toEqual([]);
+    expect(
+      Object.keys(neighboursOf(read).get('building_block|shop.orders.Order')!),
+    ).not.toContain('worksWith');
   });
 
   describe('what the code is built into, runs on and is cut in', () => {
@@ -534,25 +531,27 @@ describe('the exploration of a system model', () => {
     ).toEqual(['behavior|shop.orders.Order.place']);
   });
 
-  it('draws an actor and a manual process, which performs and invokes join', () => {
+  it('draws an actor and a manual process, each invoking behaviors', () => {
     const ACTOR = 'actor|Customer';
     const PROCESS = 'manual_process|Place an order';
     const PLACE = 'behavior|shop.orders.Order.place';
+    const CHECK = 'behavior|shop.orders.Line.check';
     const people = explorationOf({
       ...model,
+      behaviors: [
+        ...model.behaviors,
+        { id: CHECK, name: 'check', description: null, source },
+      ],
       actors: [{ id: ACTOR, name: 'Customer', description: null, source }],
       manualProcesses: [
         { id: PROCESS, name: 'Place an order', description: null, source },
       ],
       relations: [
         ...model.relations,
-        { kind: 'performs', from: ACTOR, to: PROCESS },
-        {
-          kind: 'process_invokes_behavior',
-          from: PROCESS,
-          to: PLACE,
-          order: 1,
-        },
+        { kind: 'actor_invokes_behavior', from: ACTOR, to: PLACE },
+        // In no order: drawn by the behavior called.
+        { kind: 'manual_process_invokes_behavior', from: PROCESS, to: PLACE },
+        { kind: 'manual_process_invokes_behavior', from: PROCESS, to: CHECK },
       ],
     } as unknown as SystemModel);
     expect(
@@ -563,8 +562,11 @@ describe('the exploration of a system model', () => {
       [ACTOR, null],
       [PROCESS, null],
     ]);
-    expect(people.edges.performs).toEqual([[ACTOR, PROCESS]]);
-    expect(people.edges.invokes).toEqual([[PROCESS, PLACE]]);
+    expect(people.edges.actorInvokes).toEqual([[ACTOR, PLACE]]);
+    expect(people.edges.invokes).toEqual([
+      [PROCESS, CHECK],
+      [PROCESS, PLACE],
+    ]);
     expect(elementSectionsOf(people).map(({ title }) => title)).toEqual([
       'Modules',
       'Building Blocks',
@@ -572,45 +574,51 @@ describe('the exploration of a system model', () => {
       'Actors',
       'Manual Processes',
     ]);
-    expect(neighboursOf(people).get(PROCESS)!.performedBy).toEqual([ACTOR]);
+    const neighbours = neighboursOf(people);
+    expect(neighbours.get(ACTOR)!.actorInvokes).toEqual([PLACE]);
+    expect(neighbours.get(PLACE)!.invokedByActor).toEqual([ACTOR]);
+    expect(neighbours.get(PLACE)!.invokedBy).toEqual([PROCESS]);
+    const graph = graphOf(people, {
+      hidden: new Set(),
+      relations: new Set(['actorInvokes']),
+    });
+    expect(graph.relations.map(({ id }) => id)).toEqual([
+      `actorInvokes:${ACTOR}->${PLACE}`,
+    ]);
     expect(
       chainOf(
-        neighboursOf(people),
+        neighbours,
         new Map(people.elements.map((each) => [each.id, each])),
         PROCESS,
         'invokes',
       ),
-    ).toEqual([PLACE]);
+    ).toEqual([CHECK, PLACE]);
   });
 
   it('draws no edge between a card and the frame it is drawn inside', () => {
-    // Were the order's place to work with the block it belongs to.
+    // Were the order's place to extend the block it belongs to.
     const own = explorationOf({
       ...model,
       relations: [
         ...model.relations,
         {
-          ...slot(
-            'has_state',
-            'behavior|shop.orders.Order.place',
-            'order',
-            'building_block|shop.orders.Order',
-          ),
-          kind: 'has_collaborator',
+          kind: 'extends',
+          from: 'behavior|shop.orders.Order.place',
+          to: 'building_block|shop.orders.Order',
         },
       ],
     } as unknown as SystemModel);
     const id =
-      'collaborator:behavior|shop.orders.Order.place->building_block|shop.orders.Order';
+      'extends:behavior|shop.orders.Order.place->building_block|shop.orders.Order';
     const nested = graphOf(own, {
       hidden: new Set(),
-      relations: new Set(['contains', 'collaborator']),
+      relations: new Set(['contains', 'extends']),
     });
     expect(nested.relations.map(({ id }) => id)).not.toContain(id);
     // Not nested, the two are cards apart, and the edge is drawn.
     const apart = graphOf(own, {
       hidden: new Set(),
-      relations: new Set(['collaborator']),
+      relations: new Set(['extends']),
     });
     expect(apart.relations.map(({ id }) => id)).toContain(id);
   });
@@ -638,9 +646,8 @@ it('lays out every relation and every kind in the visibility panel', () => {
     'input',
     'output',
     'extends',
-    'collaborator',
     'invokes',
-    'performs',
+    'actorInvokes',
     'ships',
     'provides',
     'places',
@@ -672,7 +679,7 @@ it('lays out every relation and every kind in the visibility panel', () => {
     'Input and output',
     'Extends',
     'Invokes',
-    'Performs',
+    'Actor invokes',
   ])
     expect(html).toContain(`>${label}<`);
   expect(html).not.toContain('Not implemented');
@@ -1655,7 +1662,7 @@ describe('slots drawn on the cards that hold them', () => {
         ].every((reach) => isSlotReach(reach as never)),
       ).toBeTrue();
       expect(
-        ['invokes', 'worksWith', 'extends', 'contains', 'isPartOf'].some(
+        ['invokes', 'actorInvokes', 'extends', 'contains', 'isPartOf'].some(
           (reach) => isSlotReach(reach as never),
         ),
       ).toBeFalse();

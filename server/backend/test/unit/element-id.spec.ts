@@ -160,11 +160,14 @@ describe('RuleId', () => {
 });
 
 describe('ScenarioId', () => {
-  it('needs a rule before its name', () => {
+  it('needs what it illustrates before its name: a rule in a module, or a manual process', () => {
     expect(
       ScenarioId.safeParse('scenario|sales.Non-empty order.Refused').success,
     ).toBe(true);
-    expect(ScenarioId.safeParse('scenario|sales.Refused').success).toBe(false);
+    expect(
+      ScenarioId.safeParse('scenario|Refund a return.Refunded').success,
+    ).toBe(true);
+    expect(ScenarioId.safeParse('scenario|Refused').success).toBe(false);
   });
 
   it('is built on its rule', () => {
@@ -172,6 +175,26 @@ describe('ScenarioId', () => {
     expect(ScenarioId.within(rule, 'Refused')).toBe(
       ScenarioId.parse('scenario|sales.Non-empty order.Refused'),
     );
+  });
+
+  it('is built on its manual process', () => {
+    const process = ManualProcessId.of('Refund a return');
+    expect(ScenarioId.within(process, 'Refunded')).toBe(
+      ScenarioId.parse('scenario|Refund a return.Refunded'),
+    );
+  });
+
+  it('tells what it illustrates: a manual process by one container, a rule by two or more', () => {
+    expect(
+      ScenarioId.illustrated(
+        ScenarioId.parse('scenario|Refund a return.Refunded'),
+      ),
+    ).toBe(ManualProcessId.of('Refund a return'));
+    expect(
+      ScenarioId.illustrated(
+        ScenarioId.parse('scenario|sales.orders.Non-empty order.Refused'),
+      ),
+    ).toBe(RuleId.parse('rule|sales.orders.Non-empty order'));
   });
 });
 

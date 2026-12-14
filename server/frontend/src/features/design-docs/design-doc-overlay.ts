@@ -189,7 +189,6 @@ function relationOf(
         position: valueOf(designed.position) ?? was.position,
       } as Relation;
     case 'behavior_invokes_behavior':
-    case 'process_invokes_behavior':
       return {
         ...designed,
         order: valueOf(designed.order) ?? was.order ?? 0,

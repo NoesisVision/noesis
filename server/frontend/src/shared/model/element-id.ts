@@ -15,8 +15,9 @@ import type {
  * it is written with, a `|`, and a dotted address; a behavior hangs under
  * its building block, a building block and a submodule under their module,
  * a root module under nothing — and a rule under the module of the behavior
- * that governs it, a scenario under its rule. An actor and a manual process
- * hang under nothing: their address is their name.
+ * that governs it, a scenario under the rule or the manual process it
+ * illustrates. An actor and a manual process hang under nothing: their
+ * address is their name.
  *
  * The ids are the server's own value objects, imported as types only: the
  * page may not run backend code, so an id is told by its prefix here, the
@@ -86,13 +87,20 @@ export const ownerOf = <Given extends string>(
 
 /**
  * The module an element is in: a building block's, a behavior's building
- * block's — and a module's own, since it is the module it stands for.
+ * block's, a scenario's rule's — and a module's own, since it is the module
+ * it stands for. A manual process's scenario is in no module: it throws.
  */
 export function moduleOf(elementId: string): ModuleId {
   if (isModule(elementId)) return elementId;
   if (isBehavior(elementId)) return moduleOf(ownerOf(elementId));
-  if (isScenario(elementId))
-    return moduleOf(`${RULE}${parentAddressOf(elementId)}`);
+  if (isScenario(elementId)) {
+    const illustrated = illustratedBy(elementId);
+    if (isManualProcess(illustrated))
+      throw new Error(
+        `A scenario of a manual process is in no module: ${elementId}`,
+      );
+    return moduleOf(illustrated);
+  }
   if (isBuildingBlock(elementId) || isRule(elementId))
     return asModule(`${MODULE}${parentAddressOf(elementId)}`);
   throw new Error(`Not an element id: ${elementId}`);
@@ -113,11 +121,22 @@ export const moduleIdAt = (address: string): ModuleId =>
 /** What an element hangs under by its id; null for a root module, an actor or a manual process. */
 export function parentOf(
   id: string,
-): ModuleId | BuildingBlockId | RuleId | null {
+): ModuleId | BuildingBlockId | RuleId | ManualProcessId | null {
   if (!addressOf(id).includes('.') || isTopLevel(id)) return null;
   if (isBehavior(id)) return ownerOf(id);
-  if (isScenario(id)) return `${RULE}${parentAddressOf(id)}` as RuleId;
+  if (isScenario(id)) return illustratedBy(id);
   return asModule(`${MODULE}${parentAddressOf(id)}`);
+}
+
+/**
+ * What a scenario illustrates by its id: a manual process when its address
+ * has one container, else a rule, which is always in a module.
+ */
+export function illustratedBy(scenarioId: string): RuleId | ManualProcessId {
+  const parent = parentAddressOf(scenarioId);
+  return parent.includes('.')
+    ? (`${RULE}${parent}` as RuleId)
+    : (`${MANUAL_PROCESS}${parent}` as ManualProcessId);
 }
 
 /** Whether a string is an element id of any kind, rather than a name or a primitive. */
@@ -164,15 +183,17 @@ export const childIdOf = (
 
 /**
  * Whether `id` is `ancestor` itself or sits under it: a module holds every
- * kind, a building block only its behaviors, a rule only its scenarios.
+ * kind but a manual process's scenario, which is in no module whatever its
+ * address; a building block holds only its behaviors, a rule and a manual
+ * process only their scenarios.
  */
 export function isWithin(id: string, ancestor: string): boolean {
   if (id === ancestor) return true;
   if (!addressOf(id).startsWith(`${addressOf(ancestor)}.`)) return false;
   return (
-    isModule(ancestor) ||
+    (isModule(ancestor) && !isProcessScenario(id)) ||
     (isBuildingBlock(ancestor) && isBehavior(id)) ||
-    (isRule(ancestor) && isScenario(id))
+    ((isRule(ancestor) || isManualProcess(ancestor)) && isScenario(id))
   );
 }
 
@@ -205,6 +226,9 @@ function isRule(id: string): id is RuleId {
 function isScenario(id: string): id is ScenarioId {
   return id.startsWith(SCENARIO);
 }
+
+const isProcessScenario = (id: string): boolean =>
+  isScenario(id) && isManualProcess(illustratedBy(id));
 
 function isActor(id: string): id is ActorId {
   return id.startsWith(ACTOR);

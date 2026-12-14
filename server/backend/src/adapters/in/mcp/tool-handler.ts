@@ -90,7 +90,7 @@ const FIXES: Record<DesignDocViolation['reason'], string> = {
   unknownRelationEnd:
     'this end of the relation is no element of the design or the scanned model; add the element, or point the relation at one that exists',
   containmentOutsideIdPath:
-    'what holds what is in the ids too: a module\'s "to" must be "from"\'s path and its own name, an "illustrates"\' "from" must be "to"\'s path and its own name; point the relation at the element its id names',
+    'what holds what is in the ids too: a module\'s "to" must be "from"\'s path and its own name, a scenario\'s "from" must be the path of the rule or manual process it illustrates and its own name; point the relation at the element its id names',
 };
 
 function message(error: unknown): string {

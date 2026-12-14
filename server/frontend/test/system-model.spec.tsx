@@ -52,17 +52,6 @@ describe('The scanned model as a design', () => {
     expect(DesignDocument.safeParse(designOf(built)).success).toBeTrue();
   });
 
-  it('leaves out what a block works with, which a design does not hold yet', () => {
-    expect(
-      model.relations.some(({ kind }) => kind === 'has_collaborator'),
-    ).toBeTrue();
-    expect(
-      document.relations.added.some(
-        ({ kind }) => (kind as string) === 'has_collaborator',
-      ),
-    ).toBeFalse();
-  });
-
   it('holds every element the scan found', () => {
     expect(document.modules.added).toHaveLength(model.modules.length);
     expect(document.buildingBlocks.added).toHaveLength(
@@ -118,7 +107,7 @@ describe('ModelReader', () => {
           ...model.relations,
           { kind: 'behavior_governs_rule', from: APPLY, to: RULE },
           {
-            kind: 'illustrates',
+            kind: 'scenario_illustrates_rule',
             from: `scenario|${RULE.slice(5)}.A big discount`,
             to: RULE,
           },

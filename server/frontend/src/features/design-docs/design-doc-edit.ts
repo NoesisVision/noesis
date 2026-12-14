@@ -31,7 +31,7 @@ import {
  * owns it — and every operation is the same wherever it is, once it has
  * found that set. A rule is written under the behavior that governs it and
  * a scenario under its rule: adding one writes the `behavior_governs_rule`
- * or `illustrates` relation that joins them.
+ * or `scenario_illustrates_rule` relation that joins them.
  */
 
 export * from './design-doc-unit.ts';

@@ -41,6 +41,7 @@ const ONE_LINE = `scenario|sales.refunds.Refund never exceeds paid amount.Refund
 const STAYS_CANCELLED = 'rule|sales.orders.Cancelled orders stay cancelled';
 const SUPPORT_AGENT = 'actor|Support agent';
 const REFUND_A_RETURN = 'manual_process|Refund a returned order';
+const RETURN_REFUNDED = `scenario|Refund a returned order.A returned line is refunded`;
 
 /** The root module, which gains the refunds module: added in a green field, modified once scanned. */
 const salesRoot = {
@@ -91,14 +92,14 @@ const relationsWithinTheDesign = [
   },
   { kind: 'behavior_governs_rule', from: ISSUE, to: NOT_EXCEEDING },
   { kind: 'behavior_governs_rule', from: ISSUE, to: PAID_ONLY },
-  { kind: 'illustrates', from: ONE_LINE, to: NOT_EXCEEDING },
-  { kind: 'performs', from: SUPPORT_AGENT, to: REFUND_A_RETURN },
+  { kind: 'scenario_illustrates_rule', from: ONE_LINE, to: NOT_EXCEEDING },
   {
-    kind: 'process_invokes_behavior',
-    from: REFUND_A_RETURN,
-    to: ISSUE,
-    order: byAgent(1),
+    kind: 'scenario_illustrates_manual_process',
+    from: RETURN_REFUNDED,
+    to: REFUND_A_RETURN,
   },
+  { kind: 'actor_invokes_behavior', from: SUPPORT_AGENT, to: ISSUE },
+  { kind: 'manual_process_invokes_behavior', from: REFUND_A_RETURN, to: ISSUE },
   { kind: 'process_governs_rule', from: REFUND_A_RETURN, to: PAID_ONLY },
 ] as const;
 
@@ -285,6 +286,16 @@ export const designDocFixture = {
           { kind: 'given', text: 'a paid order with two lines' },
           { kind: 'when', text: 'support refunds the first line' },
           { kind: 'then', text: REFUND_OUTCOME },
+        ]),
+      },
+      {
+        id: RETURN_REFUNDED,
+        name: byAgent('A returned line is refunded'),
+        description: byAgent('Support refunds a line the client sent back.'),
+        steps: byAgent([
+          { kind: 'given', text: 'a paid order whose first line came back' },
+          { kind: 'when', text: 'support refunds the returned line' },
+          { kind: 'then', text: 'the client gets the line back as a refund' },
         ]),
       },
     ],

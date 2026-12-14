@@ -30,8 +30,8 @@ type EdgesOf = (
 ) => DerivedEdge[];
 
 /**
- * What a type holds, the members both its state and its collaborators are
- * read from, and which method reads a held member, so that the two are one.
+ * What a type holds, the members its state is read from, and which method
+ * reads a held member, so that the two are one.
  */
 interface Idioms {
   readonly holding: HoldingIdiom;

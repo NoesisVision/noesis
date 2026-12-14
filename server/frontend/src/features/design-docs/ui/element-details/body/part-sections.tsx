@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import type { OutlineNode } from '#/features/design-docs/ui/model-tree/model-outline.ts';
+import { kindOf } from '#/shared/model/element-id.ts';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import { findById, findByName } from '../../../change-set.ts';
 import { ownerOfPart, partKeyOf } from '../../../design-doc-outline.ts';
@@ -19,10 +20,8 @@ export const partSections = (
 ): ReactElement[] => {
   if (node.parentPath === null) return [];
   const { elementId: ownerId, rule: ruleId } = ownerOfPart(node.parentPath);
-  const block = findById(doc.buildingBlocks, ownerId);
-  const behavior = block ? null : findById(doc.behaviors, ownerId);
   const owner: OwnerRef = {
-    collection: block ? 'buildingBlocks' : behavior ? 'behaviors' : 'modules',
+    collection: collectionOf(doc, ownerId),
     id: ownerId,
   };
 
@@ -45,7 +44,20 @@ export const partSections = (
     return rule ? ruleSections(owner, rule, doc) : [];
   }
   const scenario = findById(doc.scenarios, partKeyOf(node));
-  return scenario && ruleId !== null
-    ? scenarioSections(owner, scenario, ruleId)
+  if (scenario === null) return [];
+  // A manual process's own scenario hangs under the process, not a rule.
+  if (ruleId !== null) return scenarioSections(owner, scenario, ruleId);
+  return kindOf(ownerId) === 'manual_process'
+    ? scenarioSections(owner, scenario)
     : [];
 };
+
+/** The collection the element a part hangs under is in, by its id. */
+function collectionOf(
+  doc: DesignDocumentInput,
+  ownerId: string,
+): OwnerRef['collection'] {
+  if (kindOf(ownerId) === 'manual_process') return 'manualProcesses';
+  if (findById(doc.buildingBlocks, ownerId)) return 'buildingBlocks';
+  return findById(doc.behaviors, ownerId) ? 'behaviors' : 'modules';
+}

@@ -21,7 +21,6 @@ import { SystemModelBuilder } from '#backend/app/scanners/system-model-builder/s
 import { SystemModel } from '#backend/app/system-model/system-model';
 import { NoesisDir } from '#backend/platform/files/noesis-dir';
 import {
-  COLLABORATORS_OF,
   DELEGATES,
   DTOS,
   EXCLUSIONS,
@@ -39,7 +38,6 @@ import {
 import {
   blocksOfLibrary,
   blocksUnder,
-  collaboratorsOf,
   copiedStateOf,
   extendsOf,
   inputOf,
@@ -48,6 +46,7 @@ import {
   modulesOfUnit,
   outputOf,
   stateOf,
+  workersHeldBy,
 } from '../support/relations';
 import { scannerOver } from '../support/test-scanner';
 
@@ -263,11 +262,8 @@ describe('the fixture solution through the C# parser (e2e)', () => {
           SOURCE_OF_TRUTH_FALSE[id] ?? [],
         ]);
       }
-      for (const [id, collaborators] of Object.entries(COLLABORATORS_OF))
-        expect<unknown>([id, collaboratorsOf(model, id)]).toEqual([
-          id,
-          [...collaborators].sort(([a], [b]) => a.localeCompare(b)),
-        ]);
+      // A block that does the work, held by a block, gives no relation.
+      expect<unknown>(workersHeldBy(model)).toEqual([]);
 
       // A delegate is no block and has no behavior, whatever it carries.
       expect<unknown>(blocksUnder(model, 'Projection.Delegates')).toEqual(

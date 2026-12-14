@@ -24,19 +24,18 @@ const DRAWN = {
   input: [['has_input'], 'has input', 'hasInput', 'inputOf'],
   output: [['has_output'], 'has output', 'hasOutput', 'outputOf'],
   extends: [['extends'], 'extends', 'extends', 'extendedBy'],
-  collaborator: [
-    ['has_collaborator'],
-    'works with',
-    'worksWith',
-    'collaboratorOf',
-  ],
   invokes: [
-    ['behavior_invokes_behavior', 'process_invokes_behavior'],
+    ['behavior_invokes_behavior', 'manual_process_invokes_behavior'],
     'invokes',
     'invokes',
     'invokedBy',
   ],
-  performs: [['performs'], 'performs', 'performs', 'performedBy'],
+  actorInvokes: [
+    ['actor_invokes_behavior'],
+    'invokes',
+    'actorInvokes',
+    'invokedByActor',
+  ],
   ships: [['unit_contains_module'], 'ships', 'ships', 'shippedIn'],
   provides: [['library_contains_block'], 'provides', 'provides', 'providedBy'],
   places: [['layer_contains_block'], 'places', 'places', 'placedIn'],
@@ -69,13 +68,18 @@ type DrawnRelationEntry = {
 /** The drawn relations' kinds, in the order the filter lists them. */
 export const DRAWN_KINDS = Object.keys(DRAWN) as DrawnRelationKind[];
 
+/** A label the filter reads that is not the kind titled. */
+const LABEL_OF: Partial<Record<DrawnRelationKind, string>> = {
+  actorInvokes: 'Actor invokes',
+};
+
 export const DRAWN_RELATIONS: readonly DrawnRelationEntry[] = DRAWN_KINDS.map(
   (kind): DrawnRelationEntry => {
     const [models, word, reach, back] = DRAWN[kind];
     return {
       kind,
       models,
-      label: titleCase(kind),
+      label: LABEL_OF[kind] ?? titleCase(kind),
       word,
       reach,
       back,

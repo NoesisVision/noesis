@@ -20,14 +20,15 @@ import {
   ExtendsRelation,
   HasInputRelation,
   HasOutputRelation,
+  ActorInvokesBehaviorRelation,
   HasStateRelation,
-  IllustratesRelation,
+  ManualProcessInvokesBehaviorRelation,
   ModuleContainsBlockRelation,
   ModuleContainsModuleRelation,
-  PerformsRelation,
   ProcessGovernsRuleRelation,
-  ProcessInvokesBehaviorRelation,
   RuleKind,
+  ScenarioIllustratesManualProcessRelation,
+  ScenarioIllustratesRuleRelation,
   ScenarioSteps,
   type SystemModel,
   TypeId,
@@ -55,7 +56,7 @@ export const DesignedScenario = z
     steps: DesignDocField(ScenarioSteps),
   })
   .describe(
-    "An example of a rule, as the Gherkin `Scenario:` under the rule's `Rule:` it becomes: its steps are the scenario's Given, When and Then steps. Its id is its rule's path and its name; an 'illustrates' relation joins it to the rule.",
+    "An example of a rule or a manual process, as the test of a spec it becomes: its steps are the test's Given, When and Then steps. Its id is the path of what it illustrates and its name: a rule's path, or a manual process's name. A 'scenario_illustrates_rule' or a 'scenario_illustrates_manual_process' relation joins it to what it illustrates.",
   );
 export type DesignedScenario = z.infer<typeof DesignedScenario>;
 
@@ -83,13 +84,12 @@ export const DesignedRelation = z.discriminatedUnion('kind', [
   BehaviorInvokesBehaviorRelation.extend({
     order: DesignDocField(BehaviorInvokesBehaviorRelation.shape.order),
   }),
-  ProcessInvokesBehaviorRelation.extend({
-    order: DesignDocField(ProcessInvokesBehaviorRelation.shape.order),
-  }),
+  ManualProcessInvokesBehaviorRelation,
+  ActorInvokesBehaviorRelation,
   BehaviorGovernsRuleRelation,
   ProcessGovernsRuleRelation,
-  IllustratesRelation,
-  PerformsRelation,
+  ScenarioIllustratesRuleRelation,
+  ScenarioIllustratesManualProcessRelation,
 ]);
 export type DesignedRelation = z.infer<typeof DesignedRelation>;
 
@@ -103,11 +103,20 @@ export const DesignedRelationKey = z
     HasInputRelation.pick({ kind: true, from: true, to: true, name: true }),
     HasOutputRelation.pick({ kind: true, from: true, to: true, name: true }),
     BehaviorInvokesBehaviorRelation.pick({ kind: true, from: true, to: true }),
-    ProcessInvokesBehaviorRelation.pick({ kind: true, from: true, to: true }),
+    ManualProcessInvokesBehaviorRelation.pick({
+      kind: true,
+      from: true,
+      to: true,
+    }),
+    ActorInvokesBehaviorRelation.pick({ kind: true, from: true, to: true }),
     BehaviorGovernsRuleRelation.pick({ kind: true, from: true, to: true }),
     ProcessGovernsRuleRelation.pick({ kind: true, from: true, to: true }),
-    IllustratesRelation.pick({ kind: true, from: true, to: true }),
-    PerformsRelation.pick({ kind: true, from: true, to: true }),
+    ScenarioIllustratesRuleRelation.pick({ kind: true, from: true, to: true }),
+    ScenarioIllustratesManualProcessRelation.pick({
+      kind: true,
+      from: true,
+      to: true,
+    }),
   ])
   .describe(
     "What a design removes a relation by: its kind and both ends, and for a named slot ('has_state', 'has_input', 'has_output') its name too, so the key says what was removed in full.",
@@ -166,7 +175,7 @@ export const DesignedActor = z
     definition: DesignDocField(z.string()),
   })
   .describe(
-    "A person or role outside the code who drives the system: a 'performs' relation names the manual processes they carry out.",
+    "A person or role outside the code who drives the system: 'actor_invokes_behavior' relations name the behaviors they invoke.",
   );
 export type DesignedActor = z.infer<typeof DesignedActor>;
 
@@ -177,7 +186,7 @@ export const DesignedManualProcess = z
     definition: DesignDocField(z.string()),
   })
   .describe(
-    "Work an actor does by hand, outside the code: its 'process_invokes_behavior' relations are the behaviors it calls, in order, its 'process_governs_rule' relations the rules the actor keeps by hand, and a 'performs' relation names who does it.",
+    "Work actors do by hand, outside the code: its 'manual_process_invokes_behavior' relations are the behaviors it invokes, its 'process_governs_rule' relations the rules the actors keep by hand, and its scenarios ('scenario_illustrates_manual_process') show how it goes.",
   );
 export type DesignedManualProcess = z.infer<typeof DesignedManualProcess>;
 
@@ -200,7 +209,7 @@ const designDocumentSchema = z.strictObject({
   actors: changeSet(DesignedActor, ActorId),
   manualProcesses: changeSet(DesignedManualProcess, ManualProcessId),
   relations: changeSet(DesignedRelation, DesignedRelationKey).describe(
-    "The relations the design adds, removes or changes between elements of the design or the model: what a module contains ('module_contains_module', 'module_contains_block'), what a block extends, holds ('has_state') and exposes, what a behavior takes ('has_input'), gives back ('has_output') and calls ('behavior_invokes_behavior'), which rules a behavior follows ('behavior_governs_rule') or a manual process keeps by hand ('process_governs_rule'), which scenarios illustrate a rule ('illustrates'), which manual processes an actor performs ('performs') and which behaviors a manual process calls, in order ('process_invokes_behavior'). Both ends of an added or modified relation exist, in the design or the model; a containment or an 'illustrates' agrees with the ids, whose paths already say what holds what; an added rule is governed by a behavior or a manual process.",
+    "The relations the design adds, removes or changes between elements of the design or the model: what a module contains ('module_contains_module', 'module_contains_block'), what a block extends, holds ('has_state') and exposes, what a behavior takes ('has_input'), gives back ('has_output') and calls ('behavior_invokes_behavior'), which rules a behavior follows ('behavior_governs_rule') or a manual process keeps by hand ('process_governs_rule'), which scenarios illustrate a rule ('scenario_illustrates_rule') or a manual process ('scenario_illustrates_manual_process'), which behaviors a manual process invokes ('manual_process_invokes_behavior') and which behaviors an actor invokes ('actor_invokes_behavior'). Both ends of an added or modified relation exist, in the design or the model; a containment or an illustration agrees with the ids, whose paths already say what holds what; an added rule is governed by a behavior or a manual process.",
   ),
   implemented: z
     .boolean()
@@ -509,7 +518,7 @@ const targetOf = (relation: DesignedRelation): string | undefined => {
 
 /**
  * What holds what is in the ids too: a module's holding has `to`'s path be
- * `from`'s path and its own name, an `illustrates` has `from`'s path be
+ * `from`'s path and its own name, an illustration has `from`'s path be
  * `to`'s path and its own name.
  */
 function containmentsOutsideIdPaths(
@@ -522,7 +531,10 @@ function containmentsOutsideIdPaths(
         relation.kind === 'module_contains_block'
       )
         return parentOf(relation.to) !== relation.from;
-      if (relation.kind === 'illustrates')
+      if (
+        relation.kind === 'scenario_illustrates_rule' ||
+        relation.kind === 'scenario_illustrates_manual_process'
+      )
         return parentOf(relation.from) !== relation.to;
       return false;
     })
@@ -538,9 +550,9 @@ const parentOf = (id: ElementId): ElementId | null =>
     module: (module) => ModuleId.parentOf(module),
     buildingBlock: (block) => ModuleId.containing(block),
     behavior: (behavior) => BuildingBlockId.containing(behavior),
-    // A rule is in the module of the behavior that governs it, a scenario in its rule.
+    // A rule is in the module of the behavior that governs it, a scenario in what it illustrates.
     rule: (rule) => ModuleId.parse(`module|${parentPathOf(rule)}`),
-    scenario: (scenario) => RuleId.parse(`rule|${parentPathOf(scenario)}`),
+    scenario: (scenario) => ScenarioId.illustrated(scenario),
     actor: () => null,
     manualProcess: () => null,
     deployableUnit: () => null,

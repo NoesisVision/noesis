@@ -31,7 +31,7 @@ const VIOLATION_MESSAGE: Record<DesignDocViolation['reason'], string> = {
   unknownRelationEnd:
     'Neither this design nor the scanned model has this element.',
   containmentOutsideIdPath:
-    'What holds what is in the ids: a module contains only what its id names under it, a scenario illustrates only the rule its id names.',
+    'What holds what is in the ids: a module contains only what its id names under it, a scenario illustrates only the rule or manual process its id names.',
 };
 
 export const violationsInWords = (

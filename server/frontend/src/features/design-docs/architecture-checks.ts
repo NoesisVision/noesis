@@ -10,8 +10,8 @@ import {
 
 /*
  * What a hexagonal architecture asks of a design, checked against what the
- * document holds: building block types, the calls its manual processes and
- * behaviors make, and the types its `has_state`, `has_input` and
+ * document holds: building block types, the calls its actors, manual
+ * processes and behaviors make, and the types its `has_state`, `has_input` and
  * `has_output` relations name. A design holds only the calls it changes, so
  * nothing here says which service uses which port beyond them and what the
  * types give away.
@@ -79,7 +79,7 @@ function onlyApplicationServicesArePublic({
       title,
       ports.length === 0
         ? 'The design has no behavior of an application service.'
-        : `No manual process and no other module calls a behavior of a block other than an application service; the driving ports are ${list(ports)}.`,
+        : `No actor, no manual process and no other module calls a behavior of a block other than an application service; the driving ports are ${list(ports)}.`,
       ports.map(({ id }) => id),
     );
   }
@@ -87,7 +87,7 @@ function onlyApplicationServicesArePublic({
     id: 'only-application-services-are-public',
     level: 'warning',
     title,
-    text: `${list(exposed)} ${plural(exposed.length, 'is', 'are')} called by a manual process or from another module, on a block that is not an application service: the core is exposed past its ports.`,
+    text: `${list(exposed)} ${plural(exposed.length, 'is', 'are')} called by an actor, a manual process or from another module, on a block that is not an application service: the core is exposed past its ports.`,
     elementIds: exposed.map(({ id }) => id),
   };
 }
@@ -128,7 +128,7 @@ function callerUnknown({ hexagons }: Placed): ArchitectureCheck {
     return pass(
       'caller-unknown',
       title,
-      'Every driving port is invoked by a manual process.',
+      'Every driving port is invoked by an actor or a manual process.',
       ports.map(({ behavior }) => behavior.id),
     );
   const behaviors = unknown.map(({ behavior }) => behavior);
@@ -136,7 +136,7 @@ function callerUnknown({ hexagons }: Placed): ArchitectureCheck {
     id: 'caller-unknown',
     level: 'note',
     title,
-    text: `${list(behaviors)} ${plural(behaviors.length, 'is', 'are')} invoked by no manual process, so another subsystem calls ${plural(behaviors.length, 'it', 'them')}. Which one is not in the design document.`,
+    text: `${list(behaviors)} ${plural(behaviors.length, 'is', 'are')} invoked by no actor and no manual process, so another subsystem calls ${plural(behaviors.length, 'it', 'them')}. Which one is not in the design document.`,
     elementIds: behaviors.map(({ id }) => id),
   };
 }

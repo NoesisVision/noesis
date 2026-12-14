@@ -103,8 +103,7 @@ step 6.
      `"*"` for any collection. An input's `position` counts from 1; adding,
      removing or moving one renumbers the inputs after it. A call's `order`
      (`behavior_invokes_behavior`) is its place among the behavior's calls,
-     counting from 1, and a step's (`process_invokes_behavior`) its place
-     among the manual process's steps.
+     counting from 1.
    - **Ids and names.** Ids spell the path (`building_block|sales.refunds.Refund`),
      so moving or renaming a module or a building block renames every
      element beneath it, and a name is always the last segment of its id.
@@ -112,7 +111,10 @@ step 6.
      (`rule|sales.refunds.Refund never exceeds paid amount`) and a
      scenario's is under its rule, so moving that behavior to another
      module, or renaming the module or the rule, renames the rule and its
-     scenarios. Follow the casing of the ids in the system model.
+     scenarios. A scenario of a manual process is under the process's name
+     (`scenario|Refund a returned order.A returned line is refunded`), so
+     renaming the process renames its scenarios. Follow the casing of the
+     ids in the system model.
    - **Diagrams.** Every diagram that draws a changed element: a module's
      flowchart, a behavior's sequence diagram, an aggregate's entity
      diagram.
@@ -127,9 +129,11 @@ step 6.
      changes, so does the step.
    - **Actors and manual processes.** A behavior says nothing about who
      calls it. When the revision changes what a person does by hand, it
-     changes the manual process (`manualProcesses`), its steps
-     (`process_invokes_behavior`) and who performs it (`performs`); a
-     removed or renamed behavior takes the steps that call it with it. A
+     changes the manual process (`manualProcesses`), its scenarios
+     (`scenario_illustrates_manual_process`), the behaviors it invokes
+     (`manual_process_invokes_behavior`, in no order) and the behaviors
+     each actor invokes (`actor_invokes_behavior`); a removed or renamed
+     behavior takes those relations, and the steps that run it, with it. A
      rule the actor keeps by hand is governed by the process
      (`process_governs_rule`).
    - **The description.** The design document's `description` says what
@@ -180,10 +184,11 @@ step 6.
      the model is a removal of the old id and an addition of the new one.
 
    Rules and scenarios are lists of their own, `rules` and `scenarios`,
-   joined to behaviors and rules by `behavior_governs_rule` and
-   `illustrates` in `relations`; every added rule has an added
-   `behavior_governs_rule` or `process_governs_rule` to it. Actors and
-   manual processes are lists of their own too, `actors` and
+   joined to behaviors, rules and manual processes by
+   `behavior_governs_rule`, `scenario_illustrates_rule` and
+   `scenario_illustrates_manual_process` in `relations`; every added rule
+   has an added `behavior_governs_rule` or `process_governs_rule` to it.
+   Actors and manual processes are lists of their own too, `actors` and
    `manualProcesses`, in no module.
 
    Write a field you change as `{ "value": … }`, without `author`: the
@@ -237,8 +242,9 @@ step 6.
   - _this end of the relation is no element of the design or the scanned
     model_: add the element, or point the relation at one that exists.
   - _what holds what is in the ids too_: a containment's `to` is `from`'s id
-    and its own name, an `illustrates`' `from` is the rule's id and the
-    scenario's own name; point the relation at the element its id names.
+    and its own name, a `scenario_illustrates_*`'s `from` is the id of the
+    rule or the manual process it illustrates and the scenario's own name;
+    point the relation at the element its id names.
 
   Fix every line, then call again; repeat until the tool accepts the file.
   An element the newest scan dropped since the design was written fails

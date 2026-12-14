@@ -124,8 +124,8 @@ interface Hexagon {
   module: { id: ModuleId; name: string };
   drivingPorts: {
     behavior: PlacedElement;
-    actors: string[]; // read through performs and process_invokes_behavior
-    callerKnown: boolean; // false: no manual process invokes it, so another subsystem calls it
+    actors: string[]; // read through actor_invokes_behavior
+    callerKnown: boolean; // false: no actor and no manual process invokes it, so another subsystem calls it
   }[];
   applicationServices: PlacedElement[];
   domainCore: PlacedElement[];

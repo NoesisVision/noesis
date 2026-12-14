@@ -112,14 +112,21 @@ export type RuleId = z.infer<typeof ruleIdSchema>;
 const SCENARIO_KIND = ElementKind.enum.scenario;
 const scenarioIdSchema = z
   .string()
-  .regex(idPattern(SCENARIO_KIND, 2), 'Invalid ScenarioId')
+  .regex(idPattern(SCENARIO_KIND, 1), 'Invalid ScenarioId')
   .describe(
-    "A scenario's id: 'scenario|', then its rule's path, then its name, e.g. 'scenario|sales.orders.Non-empty order.An order without lines is refused'.",
+    "A scenario's id: 'scenario|', then the path of what it illustrates, then its name. A scenario of a rule is under the rule's path, e.g. 'scenario|sales.orders.Non-empty order.An order without lines is refused'; a scenario of a manual process is under the process's name, e.g. 'scenario|Refund a returned order.A paid order is refunded'.",
   )
   .brand<'ScenarioId'>();
 export const ScenarioId = Object.assign(scenarioIdSchema, {
-  within: (rule: RuleId, name: string) =>
-    scenarioIdSchema.parse(`${SCENARIO_KIND}|${childPath(rule, name)}`),
+  within: (illustrated: RuleId | ManualProcessId, name: string) =>
+    scenarioIdSchema.parse(`${SCENARIO_KIND}|${childPath(illustrated, name)}`),
+  /** What a scenario illustrates by its id: a manual process when the id has one container, else a rule, which is always in a module. */
+  illustrated: (id: ScenarioId): RuleId | ManualProcessId => {
+    const parentPath = parentPathOf(id);
+    return parentPath.includes('.')
+      ? RuleId.parse(`${RULE_KIND}|${parentPath}`)
+      : ManualProcessId.parse(`${MANUAL_PROCESS_KIND}|${parentPath}`);
+  },
 });
 export type ScenarioId = z.infer<typeof scenarioIdSchema>;
 

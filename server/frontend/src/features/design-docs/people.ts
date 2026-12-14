@@ -1,90 +1,42 @@
 import type { OutlineChange } from '#/features/design-docs/ui/model-tree/model-outline.ts';
-import { nameOf } from '#/shared/model/element-id.ts';
+import { behaviorLabelOf } from '#/shared/model/element-id.ts';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
-import { named, pointingRelations } from './change-set.ts';
-import { valueOf } from './design-doc-field.ts';
+import { changed } from './change-set.ts';
 
 /*
- * Who drives the system, as a design reads it. An actor performs manual
- * processes, and a manual process invokes behaviors in order; nothing on a
- * behavior says who calls it. A manual process is shown under each actor that
- * performs it, and at the top when none does.
+ * Who drives the system, as a design reads it. An actor invokes behaviors,
+ * and so does a manual process, in no order; nothing on a behavior says who
+ * calls it. Actors and manual processes stand at the top of the tree, each
+ * on its own.
  */
 
-/** The actors the design says perform a manual process, by name. */
-export function performersOf(
-  doc: DesignDocumentInput,
-  processId: string,
-): string[] {
-  return byName(
-    pointingRelations(doc).flatMap((relation) =>
-      relation.kind === 'performs' && relation.to === processId
-        ? [relation.from]
-        : [],
-    ),
-  );
-}
-
-/** The manual processes the design says invoke a behavior, by name. */
-export function invokersOf(
-  doc: DesignDocumentInput,
-  behaviorId: string,
-): string[] {
-  return byName(
-    pointingRelations(doc).flatMap((relation) =>
-      relation.kind === 'process_invokes_behavior' && relation.to === behaviorId
-        ? [relation.from]
-        : [],
-    ),
-  );
-}
-
-/** One behavior a manual process calls, at its place in the process. */
-export interface ProcessStep {
+/** One behavior an actor or a manual process invokes, with what the design does to the relation. */
+interface Invocation {
   behavior: string;
-  /** Counting from 1; null where the design leaves the order unsaid. */
-  order: number | null;
   change: OutlineChange;
 }
 
-/** The behaviors a manual process invokes, in order; one the design removes last. */
-export function stepsOf(
+/** The relations by which an actor or a manual process invokes a behavior. */
+export type InvocationKind =
+  | 'actor_invokes_behavior'
+  | 'manual_process_invokes_behavior';
+
+/** The behaviors an actor or a manual process invokes, by block and name; one the design removes too. */
+export function invokedBy(
   doc: DesignDocumentInput,
-  processId: string,
-): ProcessStep[] {
-  const steps: ProcessStep[] = [];
-  for (const [relation, change] of named(doc.relations))
-    if (
-      relation.kind === 'process_invokes_behavior' &&
-      relation.from === processId
-    )
-      steps.push({
-        behavior: relation.to,
-        order: valueOf(relation.order),
-        change,
-      });
-  for (const key of doc.relations?.removed ?? [])
-    if (key.kind === 'process_invokes_behavior' && key.from === processId)
-      steps.push({ behavior: key.to, order: null, change: 'removed' });
-  return steps.sort(
-    (a, b) =>
-      (a.order ?? Number.MAX_SAFE_INTEGER) -
-      (b.order ?? Number.MAX_SAFE_INTEGER),
+  kind: InvocationKind,
+  invokerId: string,
+): Invocation[] {
+  const invocations: Invocation[] = [];
+  for (const [relation, change] of changed(doc.relations))
+    if (relation.kind === kind && relation.from === invokerId)
+      invocations.push({ behavior: relation.to, change });
+  return invocations.sort((a, b) =>
+    behaviorLabelOf(a.behavior).localeCompare(behaviorLabelOf(b.behavior)),
   );
 }
 
-/** Where the tree shows a manual process first: under its first actor, else at the top. */
-export function processPathOf(
-  doc: DesignDocumentInput,
-  processId: string,
-): string {
-  const [first] = performersOf(doc, processId);
-  return first === undefined ? processId : processPathUnder(first, processId);
-}
-
-/** The row of a manual process under one actor that performs it. */
-export const processPathUnder = (actorId: string, processId: string) =>
-  `${actorId}#manual_process:${processId}`;
-
-const byName = (ids: string[]) =>
-  [...new Set(ids)].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+/** Whether a relation is one by which an actor or a manual process invokes a behavior. */
+export const isInvocation = (relation: { kind: string }): boolean =>
+  relation.kind === 'actor_invokes_behavior' ||
+  relation.kind === 'manual_process_invokes_behavior';

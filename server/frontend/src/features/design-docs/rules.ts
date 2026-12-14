@@ -1,4 +1,10 @@
-import { moduleOf, nameOf, parentOf } from '#/shared/model/element-id.ts';
+import {
+  illustratedBy,
+  kindOf,
+  moduleOf,
+  nameOf,
+  parentOf,
+} from '#/shared/model/element-id.ts';
 import { modelWordOf } from '#/shared/ui/title-case.ts';
 import type {
   DesignDocumentInput,
@@ -26,7 +32,8 @@ export const RULE_KINDS = [
  * relations and to the manual processes that keep it by hand by
  * `process_governs_rule` relations; it is shown under each of them. A rule the design names no behavior for — one
  * the model has, whose governors the design leaves alone — is shown under
- * the module its id names. A scenario is shown under the rule its id names.
+ * the module its id names. A scenario is shown under the rule or the manual
+ * process its id names.
  */
 
 export type RuleSet = ChangeSetInput<DesignedRuleInput, string>;
@@ -64,12 +71,12 @@ export function rulesUnder(
   };
 }
 
-/** A rule's scenarios: those whose id names it. */
+/** A rule's or a manual process's scenarios: those whose id names it. */
 export function scenariosUnder(
   doc: DesignDocumentInput,
-  ruleId: string,
+  illustratedId: string,
 ): ScenarioSet {
-  const here = (id: string) => parentOf(id) === ruleId;
+  const here = (id: string) => parentOf(id) === illustratedId;
   return {
     added: doc.scenarios?.added?.filter(({ id }) => here(id)),
     modified: doc.scenarios?.modified?.filter(({ id }) => here(id)),
@@ -84,9 +91,26 @@ export function scenariosUnder(
 export function rulesNamedIn(doc: DesignDocumentInput): string[] {
   const ids = new Set<string>(idsIn(doc.rules));
   for (const id of idsIn(doc.scenarios)) {
-    const rule = parentOf(id);
-    if (rule !== null) ids.add(rule);
+    const illustrated = illustratedBy(id);
+    if (kindOf(illustrated) === 'rule') ids.add(illustrated);
   }
+  return [...ids];
+}
+
+/**
+ * Every manual process the design names: those it writes, and those it
+ * otherwise leaves alone that a scenario it writes or removes illustrates,
+ * or that an invocation it adds or removes starts at.
+ */
+export function processesNamedIn(doc: DesignDocumentInput): string[] {
+  const ids = new Set<string>(idsIn(doc.manualProcesses));
+  for (const id of idsIn(doc.scenarios)) {
+    const illustrated = illustratedBy(id);
+    if (kindOf(illustrated) === 'manual_process') ids.add(illustrated);
+  }
+  for (const relation of pointingRelations(doc))
+    if (relation.kind === 'manual_process_invokes_behavior')
+      ids.add(relation.from);
   return [...ids];
 }
 

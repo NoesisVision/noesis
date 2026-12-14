@@ -13,12 +13,12 @@ import type {
   DesignedBuildingBlockInput,
   DesignedDomainModuleInput,
 } from '#backend/app/design-docs/design-doc.ts';
-import { type ChangeSetInput, named } from './change-set.ts';
+import { type ChangeSetInput, named, pointingRelations } from './change-set.ts';
 import { type DesignDocFieldInput, valueOf } from './design-doc-field.ts';
-import { performersOf, processPathUnder } from './people.ts';
 import { slotLabelOf } from './relations.ts';
 import {
   placesOf,
+  processesNamedIn,
   ruleKindLabelOf,
   ruleNameOf,
   rulesNamedIn,
@@ -38,9 +38,9 @@ import {
  * field the writer left out is absent rather than defaulted.
  *
  * A rule is no part of what its id names: it hangs under each behavior that
- * governs it (rules.ts), its scenarios under it. A manual process hangs
- * under each actor that performs it (people.ts), at the top when none does;
- * a rule it keeps by hand hangs under each of its rows.
+ * governs it (rules.ts), its scenarios under it. An actor and a manual
+ * process stand at the top; a manual process holds its scenarios and the
+ * rules it keeps by hand.
  */
 
 export function outlineOf(document: DesignDocumentInput): OutlineNode[] {
@@ -86,6 +86,7 @@ function addBehaviors(
   for (const id of behaviors?.removed ?? []) put(nodes, element(id, 'removed'));
 }
 
+/** Every actor the design names; one only an invocation it adds or removes names is there unchanged. */
 function addActors(
   nodes: Map<string, OutlineNode>,
   document: DesignDocumentInput,
@@ -94,38 +95,30 @@ function addActors(
     put(nodes, element(actor.id, change));
   for (const id of document.actors?.removed ?? [])
     put(nodes, element(id, 'removed'));
+  for (const relation of pointingRelations(document))
+    if (relation.kind === 'actor_invokes_behavior')
+      put(nodes, element(relation.from, 'unchanged'));
 }
 
+/**
+ * Every manual process the design names, its scenarios under it; one only a
+ * scenario or an invocation names is there unchanged.
+ */
 function addManualProcesses(
   nodes: Map<string, OutlineNode>,
   document: DesignDocumentInput,
 ): void {
-  for (const [process, change] of named(document.manualProcesses))
-    placeProcess(nodes, document, process.id, change);
-  for (const id of document.manualProcesses?.removed ?? [])
-    placeProcess(nodes, document, id, 'removed');
-}
-
-/**
- * A manual process under every actor that performs it — an actor the design
- * leaves alone is implied — or at the top; the paths of its rows.
- */
-function placeProcess(
-  nodes: Map<string, OutlineNode>,
-  document: DesignDocumentInput,
-  id: string,
-  change: OutlineChange,
-): string[] {
-  const performers = performersOf(document, id);
-  if (performers.length === 0) {
-    put(nodes, element(id, change));
-    return [id];
+  const processes = document.manualProcesses;
+  const changes = new Map<string, OutlineChange>([
+    ...[...named(processes)].map(
+      ([process, change]) => [process.id, change] as const,
+    ),
+    ...(processes?.removed ?? []).map((id) => [id, 'removed'] as const),
+  ]);
+  for (const id of processesNamedIn(document)) {
+    put(nodes, element(id, changes.get(id) ?? 'unchanged'));
+    addScenarios(nodes, id, document, id);
   }
-  return performers.map((actor) => {
-    const path = processPathUnder(actor, id);
-    put(nodes, { ...element(id, change), path, parentPath: actor });
-    return path;
-  });
 }
 
 /**
@@ -173,13 +166,11 @@ function addRules(
     const found = written.get(id);
     const change: OutlineChange =
       found?.change ?? (removed.has(id) ? 'removed' : 'unchanged');
-    // A manual process the design leaves alone is there unchanged.
-    const rows = placesOf(document, id).flatMap((place) =>
-      kindOf(place) === 'manual_process'
-        ? placeProcess(nodes, document, place, 'unchanged')
-        : [place],
-    );
+    const rows = placesOf(document, id);
     for (const place of rows) {
+      // A manual process the design leaves alone is there unchanged.
+      if (kindOf(place) === 'manual_process')
+        put(nodes, element(place, 'unchanged'));
       const node = part(
         place,
         'rule',
@@ -199,9 +190,9 @@ function addScenarios(
   nodes: Map<string, OutlineNode>,
   owner: string,
   document: DesignDocumentInput,
-  ruleId: string,
+  illustratedId: string,
 ): void {
-  const scenarios = scenariosUnder(document, ruleId);
+  const scenarios = scenariosUnder(document, illustratedId);
   for (const [scenario, change] of named(scenarios))
     put(
       nodes,

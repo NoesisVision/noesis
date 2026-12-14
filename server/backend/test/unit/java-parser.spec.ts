@@ -6,11 +6,11 @@ import { SystemModel } from '#backend/app/system-model/system-model';
 import { SystemModelId } from '#backend/app/system-model/system-model-id';
 import { fixedClock } from '../support/fixed-clock';
 import {
-  collaboratorsOf,
   inputOf,
   invokesOf,
   outputOf,
   stateOf,
+  workersHeldBy,
 } from '../support/relations';
 import { settingsScanner } from '../support/test-scanner';
 import { NOW, type TestNoesis, testNoesis } from './test-noesis';
@@ -145,20 +145,15 @@ describe('A Java repository scanned through its Maven plugin', () => {
       ['product', 'building_block|shop.products.ProductId', '1'],
       ['quantity', 'primitive|integer', '1'],
     ]);
-    // The private fields that hold a block that does the work are
-    // collaborators; the data blocks hold none.
+    // The private fields that hold a block that does the work give no
+    // relation: neither state nor any other.
     expect<unknown>(
-      collaboratorsOf(model, 'building_block|shop.orders.PlaceOrderHandler'),
-    ).toEqual([
-      ['pricing', 'building_block|shop.pricing.PricingService', '1'],
-      ['repository', 'building_block|shop.orders.Order Repository', '1'],
-    ]);
+      stateOf(model, 'building_block|shop.orders.PlaceOrderHandler'),
+    ).toEqual([]);
     expect<unknown>(
-      collaboratorsOf(model, 'building_block|shop.pricing.PricingService'),
-    ).toEqual([['prices', 'building_block|shop.pricing.PriceRepository', '1']]);
-    expect<unknown>(
-      model.relations.filter(({ kind }) => kind === 'has_collaborator'),
-    ).toHaveLength(3);
+      stateOf(model, 'building_block|shop.pricing.PricingService'),
+    ).toEqual([]);
+    expect<unknown>(workersHeldBy(model)).toEqual([]);
     expect<unknown>(ids(model.behaviors)).not.toContain(
       'behavior|shop.orders.Money.amount',
     );

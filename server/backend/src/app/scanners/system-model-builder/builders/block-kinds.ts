@@ -1,4 +1,3 @@
-import type { BuildingBlockId } from '#backend/app/element-id';
 import {
   BUILDING_BLOCK_PURPOSES,
   type ScannedBuildingBlock,
@@ -18,14 +17,7 @@ export class BlockKinds {
   }
 
   isWorker(id: TypeId): boolean {
-    return this.workerOf(id) !== null;
-  }
-
-  /** The id as a block's, when it is a block that does work. */
-  workerOf(id: TypeId): BuildingBlockId | null {
-    const block = this.blocks.get(id);
-    if (block === undefined) return null;
-    return BUILDING_BLOCK_PURPOSES[block.type] === 'work' ? block.id : null;
+    return this.purposeOf(id) === 'work';
   }
 
   private purposeOf(id: TypeId): 'data' | 'work' | null {

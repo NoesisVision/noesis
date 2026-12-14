@@ -154,8 +154,12 @@ export const changedEverywhereFixture = {
     added: [
       { kind: 'behavior_governs_rule', from: ISSUE, to: NOT_EXCEEDING },
       { kind: 'behavior_governs_rule', from: ISSUE, to: PAID_ONLY },
-      { kind: 'illustrates', from: MORE_THAN_PAID, to: NOT_EXCEEDING },
-      { kind: 'illustrates', from: ONE_LINE, to: NOT_EXCEEDING },
+      {
+        kind: 'scenario_illustrates_rule',
+        from: MORE_THAN_PAID,
+        to: NOT_EXCEEDING,
+      },
+      { kind: 'scenario_illustrates_rule', from: ONE_LINE, to: NOT_EXCEEDING },
       {
         kind: 'has_state',
         from: 'building_block|sales.refunds.Refund',

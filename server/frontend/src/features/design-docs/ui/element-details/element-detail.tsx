@@ -21,9 +21,8 @@ import { ChangeBadge } from './change-badge.tsx';
 import {
   extendedItems,
   extenderItems,
+  invocationItems,
   invokerItems,
-  performedItems,
-  performerItems,
 } from './change-list-items.ts';
 import { OwnerChangeContext } from './change-marks-context.ts';
 import { DesignDocumentContext } from './design-document-context.ts';
@@ -72,8 +71,8 @@ export function ElementDetail({
     node.kind === 'building_block' && node.elementId
       ? extenderItems(doc, node.elementId)
       : [];
-  // Who drives the system: what an actor performs, who performs a manual
-  // process, and the processes that invoke a behavior.
+  // Who drives the system: what an actor invokes, and the actors and
+  // manual processes that invoke a behavior.
   const people = peopleRelationsOf(doc, node);
   // What the element is, under its name: a module's, a block's, a behavior's.
   const designed = designedOf(doc, node);
@@ -190,9 +189,12 @@ function peopleRelationsOf(doc: DesignDocumentInput, node: OutlineNode) {
   if (id === null) return [];
   switch (node.kind) {
     case 'actor':
-      return [{ label: 'Performs', items: performedItems(doc, id) }];
-    case 'manual_process':
-      return [{ label: 'Performed by', items: performerItems(doc, id) }];
+      return [
+        {
+          label: 'Invokes',
+          items: invocationItems(doc, 'actor_invokes_behavior', id),
+        },
+      ];
     case 'behavior':
       return [{ label: 'Invoked by', items: invokerItems(doc, id) }];
     default:

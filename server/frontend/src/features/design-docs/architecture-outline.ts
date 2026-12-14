@@ -31,7 +31,7 @@ export interface Hexagon {
   applicationServices: PlacedBlock[];
   domainCore: PlacedBlock[];
   drivenPorts: PlacedBlock[];
-  /** Behaviors of any block but an application service that a manual process or another module calls: the core reached past its ports. */
+  /** Behaviors of any block but an application service that an actor, a manual process or another module calls: the core reached past its ports. */
   exposed: PlacedBehavior[];
 }
 
@@ -39,9 +39,9 @@ interface DrivingPort {
   behavior: PlacedBehavior;
   /** The application service the behavior is on. */
   service: BuildingBlockId;
-  /** Who performs the manual processes that invoke it, by name. */
+  /** The actors that invoke it, by name. */
   actors: string[];
-  /** Whether a manual process invokes it; when none does, another subsystem calls it. */
+  /** Whether an actor or a manual process invokes it; when none does, another subsystem calls it. */
   callerKnown: boolean;
 }
 
@@ -170,8 +170,7 @@ export const ARCHITECTURE_KIND_META: Record<
     word: 'actor',
     about: {
       eyebrow: 'Actor',
-      text: () =>
-        'Performs a manual process that invokes this port, through an in adapter.',
+      text: () => 'Invokes this port, through an in adapter.',
     },
   },
   caller: {
@@ -181,7 +180,7 @@ export const ARCHITECTURE_KIND_META: Record<
     about: {
       eyebrow: 'Caller · unknown',
       text: (port) =>
-        `${port} is invoked by no manual process, so another subsystem calls it. Which one is not in the design document.`,
+        `${port} is invoked by no actor and no manual process, so another subsystem calls it. Which one is not in the design document.`,
       port: 'Calls',
     },
   },

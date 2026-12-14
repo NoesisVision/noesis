@@ -37,7 +37,7 @@ import { ruleNameOf, rulesUnder } from './rules.ts';
  * The design read on the assumption that the system it designs is built as
  * hexagons: each module that holds building blocks is one, its application
  * services' behaviors are the ports that drive it — their actors those who
- * perform the manual processes that invoke them — and its repositories and
+ * invoke them — and its repositories and
  * external integrations are the ports it drives. Nothing
  * here is stored — it is the same document, placed in rings by the building
  * block types it already names.
@@ -133,35 +133,30 @@ export function architectureOf(
 }
 
 /**
- * Who calls a behavior, as the design's relations say: a manual process,
- * through `process_invokes_behavior`, whose actors drive it; or a behavior
- * of another module, through `behavior_invokes_behavior`, reaching past that
- * module's ports.
+ * Who calls a behavior, as the design's relations say: an actor, through
+ * `actor_invokes_behavior`; a manual process, through
+ * `manual_process_invokes_behavior`; or a behavior of another module,
+ * through `behavior_invokes_behavior`, reaching past that module's ports.
  */
 function callersOf(document: DesignDocumentInput) {
+  const actors = new Map<string, string[]>();
   const processes = new Map<string, string[]>();
   const behaviors = new Map<string, string[]>();
-  const performers = new Map<string, string[]>();
   const add = (map: Map<string, string[]>, key: string, value: string) =>
     map.set(key, [...(map.get(key) ?? []), value]);
   for (const relation of writtenIn(document.relations))
-    if (relation.kind === 'process_invokes_behavior')
+    if (relation.kind === 'actor_invokes_behavior')
+      add(actors, relation.to, nameOf(relation.from));
+    else if (relation.kind === 'manual_process_invokes_behavior')
       add(processes, relation.to, relation.from);
     else if (relation.kind === 'behavior_invokes_behavior')
       add(behaviors, relation.to, relation.from);
-    else if (relation.kind === 'performs')
-      add(performers, relation.to, nameOf(relation.from));
   return {
     actorsOf: (id: string) =>
-      [
-        ...new Set(
-          (processes.get(id) ?? []).flatMap(
-            (process) => performers.get(process) ?? [],
-          ),
-        ),
-      ].sort((a, b) => a.localeCompare(b)),
-    isKnown: (id: string) => processes.has(id),
+      [...new Set(actors.get(id) ?? [])].sort((a, b) => a.localeCompare(b)),
+    isKnown: (id: string) => actors.has(id) || processes.has(id),
     reachesPast: (id: string) =>
+      actors.has(id) ||
       processes.has(id) ||
       (behaviors.get(id) ?? []).some(
         (caller) => moduleOf(caller) !== moduleOf(id),

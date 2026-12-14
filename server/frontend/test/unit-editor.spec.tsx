@@ -253,7 +253,7 @@ const parts: DesignDocumentInput = {
         cardinality: { value: '1' },
       },
       { kind: 'behavior_governs_rule', from: SETTLE, to: RULE },
-      { kind: 'illustrates', from: SCENARIO, to: RULE },
+      { kind: 'scenario_illustrates_rule', from: SCENARIO, to: RULE },
     ],
     modified: [
       {

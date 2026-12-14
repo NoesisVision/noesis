@@ -119,8 +119,8 @@ const document = {
     added: [
       { kind: 'behavior_governs_rule', from: PLACE, to: EXPIRES },
       { kind: 'behavior_governs_rule', from: PLACE, to: ONCE },
-      { kind: 'illustrates', from: LAPSES, to: EXPIRES },
-      { kind: 'illustrates', from: SETTLES, to: EXPIRES },
+      { kind: 'scenario_illustrates_rule', from: LAPSES, to: EXPIRES },
+      { kind: 'scenario_illustrates_rule', from: SETTLES, to: EXPIRES },
       {
         kind: 'extends',
         from: 'building_block|pay.Hold',

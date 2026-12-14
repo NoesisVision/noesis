@@ -42,8 +42,8 @@ each answer into the code model in one form.
 a value in: from the type, to the field or property, or to the constructor
 whose parameter the type keeps, with the parameter's name in `parameter`.
 Visibility and `static` play no part. These are the members the builder
-reads both state and collaborators from: the type of a member decides which
-it is (R5.9).
+reads state from: a member typed by a data block or a primitive is state,
+one typed by a block that does work gives no relation (R5.9).
 
 | Language | Holding idioms                                                                                                                           |
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -331,7 +331,6 @@ classDiagram
   class BlockKinds {
     +isData(id) bool
     +isWorker(id) bool
-    +workerOf(id) BuildingBlockId
   }
   class InvocationGraph {
     +behaviorsOfMethod(method) Set~BehaviorId~
@@ -429,14 +428,14 @@ classDiagram
 **Queries** (`queries/`) — the rules that need more than one lookup
 
 - `heldMembersOf` — what a type holds (R5.1, R15.2, R15.5), the one set of
-  members state and collaborators are both read from: what
+  members state is read from: what
   `CodeIndex.holdingsOf` returns, without what is generated, excluded or
   keeps no value, one member per name, the first in the code. A member is a
   property, a field, or a kept constructor parameter under the parameter's
   name. A function, with no cache and no language.
 - `holdsValue` — whether a property or a field keeps a value: not a
   generated one, an event, an indexer, an enum member or a constant. State
-  and collaborators share it.
+  reads it.
 - `TypeResolver` — turns a code `TypeRef` into a building block or a
   primitive with a cardinality (R7.1 to R7.7). Made by the building block
   builder, because it needs to know which types are blocks. It has one
@@ -472,7 +471,7 @@ classDiagram
   the overload that stands for it, whose signature the input and output
   builders read.
 - `BlockKinds` — which blocks of the scan hold data and which do work, by
-  id: `isData`, `isWorker`, `workerOf`. It reads `BUILDING_BLOCK_PURPOSES`,
+  id: `isData`, `isWorker`. It reads `BUILDING_BLOCK_PURPOSES`,
   the map beside `BuildingBlockKind` in `system-model.ts` that names every
   kind `data` or `work`.
 - `Layers`, `Libraries`, `DeployableUnits` — the records of each kind with
@@ -573,8 +572,7 @@ flowchart TD
   inLibrary --> relations
   inUnit --> relations
   ext --> relations
-  state --> relations
-  collaborators --> relations
+  members --> relations
   exposes --> relations
   input --> relations
   output --> relations
@@ -609,7 +607,7 @@ The order of the element builders follows what each reads:
 | `unitRelationsOf`     | `unit_contains_module`                            | `DeployableUnits.modulesByUnit`               |
 | `exposesRelationsOf`  | `exposes`                                         | behavior ids alone                            |
 | `extendsRelationsOf`  | `extends`                                         | `CodeIndex.supertypesOf`, `resolve`           |
-| `memberRelationsOf`   | `has_state`, `has_collaborator`                   | `heldMembersOf`, `TypeResolver`, `BlockKinds` |
+| `memberRelationsOf`   | `has_state`                                       | `heldMembersOf`, `TypeResolver`, `BlockKinds` |
 | `inputRelationsOf`    | `has_input`                                       | `Behaviors.chosen`, `TypeResolver`            |
 | `outputRelationsOf`   | `has_output`                                      | `Behaviors.chosen`, `TypeResolver`            |
 | `invokesRelationsOf`  | `behavior_invokes_behavior`                       | `InvocationGraph`                             |

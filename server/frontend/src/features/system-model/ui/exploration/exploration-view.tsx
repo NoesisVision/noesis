@@ -271,11 +271,10 @@ export function ExplorationView({
       new Set([
         'contains',
         'state',
-        'collaborator',
         'input',
         'output',
         'invokes',
-        'performs',
+        'actorInvokes',
       ]),
   );
   const [drawing, setDrawing] = useState<Drawing>({

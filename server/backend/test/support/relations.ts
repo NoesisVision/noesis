@@ -1,8 +1,9 @@
-import type {
-  Cardinality,
-  Relation,
-  SystemModel,
-  TypeId,
+import {
+  BUILDING_BLOCK_PURPOSES,
+  type Cardinality,
+  type Relation,
+  type SystemModel,
+  type TypeId,
 } from '#backend/app/system-model/system-model';
 
 /*
@@ -37,11 +38,22 @@ export const copiedStateOf = (model: Built, block: string): string[] =>
     .filter((r) => !r.sourceOfTruth)
     .map((r) => r.name);
 
-/** The `has_collaborator` of a block as `[name, to, cardinality]`, by name. */
-export const collaboratorsOf = (model: Built, block: string): Slot[] =>
-  from(model, 'has_collaborator', block)
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map((r) => [r.name, r.to, r.cardinality]);
+/** Every relation from a block to a block that does the work, `extends` aside, as `[kind, from, to]`: a worker a block holds gives none. */
+export const workersHeldBy = (
+  model: Built & Blocks,
+): [kind: Relation['kind'], from: string, to: string][] => {
+  const blocks = new Map<string, string>(
+    model.buildingBlocks.map(({ id, type }) => [
+      id,
+      BUILDING_BLOCK_PURPOSES[type],
+    ]),
+  );
+  return model.relations.flatMap((r) =>
+    r.kind !== 'extends' && blocks.has(r.from) && blocks.get(r.to) === 'work'
+      ? [[r.kind, r.from, r.to]]
+      : [],
+  );
+};
 
 /** The `has_input` of a behavior as `[name, to, cardinality]`, by position: as the signature reads. */
 export const inputOf = (model: Built, behavior: string): Slot[] =>

@@ -363,19 +363,19 @@ property is the member itself; in Java the accessor of a record component
 and the getter of a field. The normalizer knows those idioms; the edge says
 the result in one form, so a consumer asks no language: the method is one
 with the member, and no behavior. The edge keeps its name, but marks the
-method a member is read through whatever the member turns out to be, state
-or collaborator. A type may have several edges to one member, one per
+method a member is read through whether or not the member turns out to be
+state. A type may have several edges to one member, one per
 method it is read through.
 
 What a type holds differs by language too, and visibility plays no part in
-it: both its state and its collaborators are read from what it holds. In Java it is every field. In C# it is every field, every property, and
+it: its state is read from what it holds. In Java it is every field. In C# it is every field, every property, and
 every parameter of a primary constructor the parser marks `csharp.captured`
 (the `HOLDS` edge then points at the constructor method and names the
 parameter). A C# property and what it exposes are held once, through the
 property: a field or captured parameter of its type whose name is the
 property's up to convention (`_orders` and `Orders`), and a field of its
 type and staticness that it reads off its own object or type, get no edge.
-The system model builder reads `has_collaborator` from these edges.
+The system model builder reads `has_state` from these edges.
 
 The two edges are part of the schema, but adding them did not bump
 `schemaVersion`: every file a schema 1 parser writes is still read. The

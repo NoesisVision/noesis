@@ -74,9 +74,9 @@ const systemModel = {
   ],
   relations: [
     {
-      kind: 'performs',
+      kind: 'actor_invokes_behavior',
       from: 'actor|Customer',
-      to: 'manual_process|Pay at the till',
+      to: 'behavior|shop.Basket.checkOut',
     },
     {
       kind: 'module_contains_block',
@@ -184,11 +184,15 @@ describe('search', () => {
     });
   });
 
-  it('finds an actor, and a manual process under the first actor that performs it', () => {
+  it('finds an actor, and a manual process at its own row at the top', () => {
     const [actor] = matchingGroups(groups, 'customer');
     expect(actor?.entries.map((entry) => [entry.label, entry.context])).toEqual(
       [['Customer', 'Actor']],
     );
+    expect(actor?.entries[0]?.link).toEqual({
+      to: '/system-model',
+      search: { node: 'actor|Customer' },
+    });
     const [process] = matchingGroups(groups, 'till');
     expect(
       process?.entries.map((entry) => [entry.label, entry.context]),
@@ -196,7 +200,7 @@ describe('search', () => {
     expect(process?.entries[0]?.link).toEqual({
       to: '/system-model',
       search: {
-        node: 'actor|Customer#manual_process:manual_process|Pay at the till',
+        node: 'manual_process|Pay at the till',
       },
     });
   });

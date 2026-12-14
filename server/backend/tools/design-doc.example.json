@@ -356,22 +356,19 @@
         "to": "rule|sales.refunds.Only paid orders are refundable"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|sales.refunds.Refund never exceeds paid amount.Refunding one line of a paid order",
         "to": "rule|sales.refunds.Refund never exceeds paid amount"
       },
       {
-        "kind": "performs",
+        "kind": "actor_invokes_behavior",
         "from": "actor|Support agent",
-        "to": "manual_process|Refund a returned order"
+        "to": "behavior|sales.refunds.Refund.issue"
       },
       {
-        "kind": "process_invokes_behavior",
+        "kind": "manual_process_invokes_behavior",
         "from": "manual_process|Refund a returned order",
-        "to": "behavior|sales.refunds.Refund.issue",
-        "order": {
-          "value": 1
-        }
+        "to": "behavior|sales.refunds.Refund.issue"
       }
     ],
     "removed": [

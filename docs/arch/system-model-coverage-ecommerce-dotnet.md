@@ -49,7 +49,7 @@ Result, beside the scan of 2026-12-09 at `9ba86491`, before the tasks:
 | Libraries              | 0                   | 0   |
 | Deployable units       | 0                   | 1   |
 | Actors                 | 0                   | 0   |
-| Relations              | 545                 | 806 |
+| Relations              | 545                 | 773 |
 | Parser compiler errors | 57                  | 0   |
 | Warning diagnostics    | 0                   | 0   |
 | Info diagnostics       | 0                   | 0   |
@@ -84,7 +84,7 @@ Sources read:
 | building_block       | Yes. A class, struct, interface or enum with a building-block attribute from `NoesisVision.Annotations.Logical`, unless `[ExcludeFromScan]` reaches it. A delegate is never a block (see [Delegates](#delegates)). A C# 15 `union` declaration reaches the builder as a struct, a `[Union]` class as a class; the builder does not read the `csharp.union` flag. If a type has two block attributes, the first wins (info). | Yes, 108 annotated types                                                                                                                                                                                               | 110                 |
 | behavior             | Yes. Public methods of a block that are not readers of a member or technical members (`Equals`, `ToString`, …), and any method of a block marked `[Behavior]`; not an excluded method. Overloads with the same behavior name are merged; the first overload with most parameters wins.                                                                                                                                      | Yes, 10 `[Behavior("…")]` on handler methods                                                                                                                                                                           | 90                  |
 | actor                | No. The builder always returns `[]`. `NoesisVision.Annotations` 0.2.3 has no actor attribute.                                                                                                                                                                                                                                                                                                                               | No                                                                                                                                                                                                                     | 0                   |
-| rule                 | No. The builder always returns `[]`. The schema expects `Rule:` in feature files.                                                                                                                                                                                                                                                                                                                                           | No `.feature` files                                                                                                                                                                                                    | 0                   |
+| rule                 | No. The builder always returns `[]`. The schema expects a rule from a spec (BDD toolkit).                                                                                                                                                                                                                                                                                                                                   | No `.feature` files                                                                                                                                                                                                    | 0                   |
 | scenario             | No. The builder always returns `[]`.                                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                                                                                                                                     | 0                   |
 | manual_process       | No. The builder always returns `[]`.                                                                                                                                                                                                                                                                                                                                                                                        | No. The annotation package has no process attribute.                                                                                                                                                                   | 0                   |
 | deployable_unit      | Yes. A project with `[assembly: DeployableUnit]`, see [Libraries and deployable units](#libraries-and-deployable-units).                                                                                                                                                                                                                                                                                                    | Yes. `Startup` is the only executable project (`executable=true`) and has `[assembly: DeployableUnit("Main Monolith")]`.                                                                                               | 1 (`Main Monolith`) |
@@ -127,8 +127,8 @@ the modules of their ports, for example `module|Sales.Clients` holds
 
 ### definition
 
-Elements have a `definition`; rules and scenarios have a Gherkin
-`description` and no `definition`.
+Elements have a `definition`; rules and scenarios have a `description`
+and no `definition`.
 
 - Building blocks and behaviors take it from `[Definition(markdownText)]`
   or, if they have none, from an XML doc comment. A behavior takes the first
@@ -207,66 +207,38 @@ library comes from the annotation, else from the assembly name.
 
 ## Relations
 
-| Relation                  | C# scanner                                                                                                                                                                                                                                                                                                                                                                | In example code                                                                                    | Scan result |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------- |
-| module_contains_module    | Yes                                                                                                                                                                                                                                                                                                                                                                       | Yes                                                                                                | 19          |
-| module_contains_block     | Yes                                                                                                                                                                                                                                                                                                                                                                       | Yes                                                                                                | 110         |
-| extends                   | Yes. `EXTENDS` and `IMPLEMENTS` edges where both ends are blocks.                                                                                                                                                                                                                                                                                                         | Yes, including the 12 adapters implementing their ports and the 6 events implementing `OrderEvent` | 29          |
-| has_state                 | Yes, from blocks of any kind, from the `HOLDS` edges: what a block holds that is typed by a data block or a primitive, in a field, a property or a captured primary-constructor parameter of any visibility, static or not; not generated, constant, event, indexer or enum members, and one per name. See [State and IsNotSourceOfTruth](#state-and-isnotsourceoftruth). | Yes                                                                                                | 133         |
-| has_collaborator          | Yes, from the same `HOLDS` edges: what a block holds that is typed by a block that does work. See [has_collaborator](#has_collaborator).                                                                                                                                                                                                                                  | Yes (see below)                                                                                    | 33          |
-| exposes                   | Yes                                                                                                                                                                                                                                                                                                                                                                       | Yes                                                                                                | 90          |
-| has_input                 | Yes, from the chosen overload.                                                                                                                                                                                                                                                                                                                                            | Yes                                                                                                | 104         |
-| has_output                | Yes, from the chosen overload. `Task<T>` is unwrapped; `void` and `Task` give no output.                                                                                                                                                                                                                                                                                  | Yes                                                                                                | 73          |
-| behavior_invokes_behavior | Yes. Follows calls through methods that are not behaviors, excluded ones too, but not through constructors. A delegate call gives none.                                                                                                                                                                                                                                   | Yes                                                                                                | 85          |
-| unit_contains_module      | Yes. See [Libraries and deployable units](#libraries-and-deployable-units).                                                                                                                                                                                                                                                                                               | Yes (Startup references all projects)                                                              | 20          |
-| library_contains_block    | Yes. See [Libraries and deployable units](#libraries-and-deployable-units).                                                                                                                                                                                                                                                                                               | No. The one library holds no block.                                                                | 0           |
-| layer_contains_block      | Yes. See [Layers](#layers).                                                                                                                                                                                                                                                                                                                                               | Yes                                                                                                | 110         |
-| process_invokes_behavior  | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
-| behavior_governs_rule     | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
-| process_governs_rule      | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
-| illustrates               | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
-| performs                  | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
-| container_contains_unit   | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
-
-Collaborators in the scan, 33 relations from 14 blocks:
-
-- `CalculatePrices`: `exchangeRates` (`ExchangeRateProvider`),
-  `offerModifiers` (`OfferModifiers`), `priceLists` (`PriceListRepository`)
-- `OfferModifiers`: `discountsRepository` (`DiscountsRepository`)
-- `PriceChangesPolicies`: `clients` (`ClientRepository`), `allowAny`
-  (`AllowAnyPriceChanges`), `allowIfTotalPriceIsLower`
-  (`AllowPriceChangesIfTotalPriceIsLower`)
-- `IndividualSalesConditions`: `clientLevelDiscounts`
-  (`ClientLevelDiscounts`), `productLevelDiscounts`
-  (`ProductLevelDiscounts`)
-- `Order Factory`: `riskManagement` (`RiskManagementIntegration`)
-- `SpecialOffer`: `_fallbackModifier` (`OfferModifier`), a private field
-- 8 of the 9 handlers, 22 relations, for example `AddToOrderHandler`:
-  `orders` (`Order Repository`), `eventsOutbox` (`OrderEventsOutbox`).
-  `CreateOrderHandler` holds its factory in the field `_orderFactory`.
-  `OrderPlacedHandler` has none.
-
-The adapters have no collaborators: all their members throw
-`NotImplementedException`.
-
-Most of these are captured primary-constructor parameters. The parser
-writes a primary constructor as a constructor method with
-`languageSpecific: { "csharp.primaryConstructor": true }` and marks each
-parameter the compiler captures with `csharp.captured`. The code normalizer
-writes a `HOLDS` edge for each of them, and for each field and property.
+| Relation                            | C# scanner                                                                                                                                                                                                                                                                                                                                                                | In example code                                                                                    | Scan result |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------- |
+| module_contains_module              | Yes                                                                                                                                                                                                                                                                                                                                                                       | Yes                                                                                                | 19          |
+| module_contains_block               | Yes                                                                                                                                                                                                                                                                                                                                                                       | Yes                                                                                                | 110         |
+| extends                             | Yes. `EXTENDS` and `IMPLEMENTS` edges where both ends are blocks.                                                                                                                                                                                                                                                                                                         | Yes, including the 12 adapters implementing their ports and the 6 events implementing `OrderEvent` | 29          |
+| has_state                           | Yes, from blocks of any kind, from the `HOLDS` edges: what a block holds that is typed by a data block or a primitive, in a field, a property or a captured primary-constructor parameter of any visibility, static or not; not generated, constant, event, indexer or enum members, and one per name. See [State and IsNotSourceOfTruth](#state-and-isnotsourceoftruth). | Yes                                                                                                | 133         |
+| exposes                             | Yes                                                                                                                                                                                                                                                                                                                                                                       | Yes                                                                                                | 90          |
+| has_input                           | Yes, from the chosen overload.                                                                                                                                                                                                                                                                                                                                            | Yes                                                                                                | 104         |
+| has_output                          | Yes, from the chosen overload. `Task<T>` is unwrapped; `void` and `Task` give no output.                                                                                                                                                                                                                                                                                  | Yes                                                                                                | 73          |
+| behavior_invokes_behavior           | Yes. Follows calls through methods that are not behaviors, excluded ones too, but not through constructors. A delegate call gives none.                                                                                                                                                                                                                                   | Yes                                                                                                | 85          |
+| unit_contains_module                | Yes. See [Libraries and deployable units](#libraries-and-deployable-units).                                                                                                                                                                                                                                                                                               | Yes (Startup references all projects)                                                              | 20          |
+| library_contains_block              | Yes. See [Libraries and deployable units](#libraries-and-deployable-units).                                                                                                                                                                                                                                                                                               | No. The one library holds no block.                                                                | 0           |
+| layer_contains_block                | Yes. See [Layers](#layers).                                                                                                                                                                                                                                                                                                                                               | Yes                                                                                                | 110         |
+| manual_process_invokes_behavior     | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
+| actor_invokes_behavior              | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
+| behavior_governs_rule               | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
+| process_governs_rule                | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
+| scenario_illustrates_rule           | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
+| scenario_illustrates_manual_process | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
+| container_contains_unit             | No                                                                                                                                                                                                                                                                                                                                                                        | No                                                                                                 | 0           |
 
 ## Relation properties
 
-| Property      | Relations                                          | Supported values                                  | In the example scan          |
-| ------------- | -------------------------------------------------- | ------------------------------------------------- | ---------------------------- |
-| name          | has_state, has_collaborator, has_input, has_output | has_output is always `result`                     | Yes                          |
-| cardinality   | has_state                                          | `1`, `0..1`, `*`                                  | `1` ×116, `0..1` ×3, `*` ×14 |
-| cardinality   | has_collaborator                                   | `1`, `0..1`, `*`                                  | `1` ×33 only                 |
-| cardinality   | has_input                                          | `1`, `0..1` (nullable or optional parameter), `*` | `1` ×92, `0..1` ×1, `*` ×11  |
-| cardinality   | has_output                                         | `1`, `0..1`, `*`                                  | `1` ×73 only                 |
-| sourceOfTruth | has_state                                          | `true` (default), `false`                         | `true` ×127, `false` ×8      |
-| position      | has_input                                          | from 1                                            | Yes                          |
-| order         | behavior_invokes_behavior                          | from 1                                            | Yes                          |
+| Property      | Relations                        | Supported values                                  | In the example scan          |
+| ------------- | -------------------------------- | ------------------------------------------------- | ---------------------------- |
+| name          | has_state, has_input, has_output | has_output is always `result`                     | Yes                          |
+| cardinality   | has_state                        | `1`, `0..1`, `*`                                  | `1` ×116, `0..1` ×3, `*` ×14 |
+| cardinality   | has_input                        | `1`, `0..1` (nullable or optional parameter), `*` | `1` ×92, `0..1` ×1, `*` ×11  |
+| cardinality   | has_output                       | `1`, `0..1`, `*`                                  | `1` ×73 only                 |
+| sourceOfTruth | has_state                        | `true` (default), `false`                         | `true` ×127, `false` ×8      |
+| position      | has_input                        | from 1                                            | Yes                          |
+| order         | behavior_invokes_behavior        | from 1                                            | Yes                          |
 
 The 8 pieces of state with `sourceOfTruth: false` are the 7 of
 `AllOrderDetails` (the type carries the mark) and
@@ -293,9 +265,6 @@ Sources and targets of slot relations:
   11, query 7, aggregate 3, and from blocks that do work 2
   (application_service and domain_service, 1 each); to value_object 50, dto
   7, entity 3, primitives 73
-- has_collaborator: from application_service 22, domain_service 6, factory
-  5; to domain_service 10, repository 9, publisher 5, factory 4, provider
-  3, gateway 2
 - has_input: value_object 77, command 6, entity 4, event 4, domain_service
   3, aggregate 2, query 2, primitives 6
 - has_output: value_object 37, event 8, domain_service 7, aggregate 6,
@@ -361,9 +330,9 @@ numbers. The decisions behind them are listed in [Decisions](#decisions).
 ### Data blocks and blocks that do work
 
 One rule below splits the building block kinds in two (R5.9): what a block
-holds is its state when it is a data block or a primitive, its collaborator
-when it is a block that does work. The split says nothing of the holder: a
-block of either purpose has both. The split
+holds is its state when it is a data block or a primitive; one that is a
+block that does work gives no relation. The split says nothing of the
+holder: a block of either purpose has state. The split
 is `BUILDING_BLOCK_PURPOSES`, a map beside `BuildingBlockKind` in
 `system-model.ts` that has to name every kind; the builders ask it through
 `BlockKinds`.
@@ -435,8 +404,9 @@ enums, interfaces and delegates, and has the properties `Name` and
 ### State and IsNotSourceOfTruth
 
 - A block of any kind has state (R5.9, Q10, Q28): what it holds that is
-  typed by a data block or a primitive. State and collaborators are read
-  from one set of members; the type of a member decides which it is. In the
+  typed by a data block or a primitive. It is read from what the block
+  holds (see [What a block holds](#what-a-block-holds)); the type of a
+  member decides whether it is state. In the
   example, `ConfirmOfferHandler._offerExpirationTime`, a private `TimeSpan`,
   is state of the handler.
 - A state member is a field, a property or a captured primary-constructor
@@ -445,11 +415,11 @@ enums, interfaces and delegates, and has the properties `Name` and
   state. A constant and an enum member do not count, nor a generated or an
   excluded member, nor a member of a base type.
 - A property and what it exposes are one piece of state, named after the
-  property, by the fold described under [has_collaborator](#has_collaborator)
-  (Q19).
+  property, by the fold described under
+  [What a block holds](#what-a-block-holds) (Q19).
 - Its type must resolve to a primitive or a data block, through the
   platform's collection and wrapper types only (Q18). A member typed by a
-  block that does work is a collaborator instead, without a diagnostic. A
+  block that does work gives no relation and no diagnostic (D23). A
   member whose type resolves to nothing makes no relation; a data block is
   told so at debug level, a block that does work is not.
 - `HasStateRelation` has the property `sourceOfTruth: boolean`, `true` by
@@ -466,29 +436,32 @@ enums, interfaces and delegates, and has the properties `Name` and
   `IsNotSourceOfTruthAttribute` 0.2.3 is valid on classes, structs,
   properties and fields.
 
-### has_collaborator
+#### What a block holds
 
-A collaborator is a block that does work that a building block holds (R15;
-Q7, Q8). Any block has collaborators, a data block too. What a block holds
-is read once, for collaborators and for state alike.
+What a block holds is read once, from the `HOLDS` edges (R15), and its
+state is read from it. A member typed by a block that does work gives no
+relation and no diagnostic: D23 of
+`examples/ecommerce-dotnet/Sales/Sales.Specs/PRODUCTION-READINESS.md` removed the
+`has_collaborator` relation it gave before.
 
 - The member can be a field, a property or a captured primary-constructor
   parameter, of any visibility, static or not. The property of an interface
   and an abstract property count. Members of a base type do not.
-- Its type must resolve to a block that does work, through the platform's
-  collection and wrapper types only (`List<T>`, `Lazy<T>`, `Func<T>`, …;
-  Q18). A generic type of the code that names a block does not hold one:
-  `ILogger<Handler>` does not make a handler its own collaborator. State
-  resolves the same way; only inputs and outputs keep the wider look
-  through any generic type with one resolving argument.
-- A member typed by a data block or a primitive is no collaborator: it is
-  state (for example `ConfirmOfferHandler._offerExpirationTime`, a private
-  `TimeSpan`). A member typed by no block makes no relation.
 - A primary-constructor parameter counts only when the compiler captures
   it. A parameter that only initializes a field or a property counts once,
   through that member (Q9). A captured parameter that also initializes a
-  field gives two members: the compiler keeps both.
-- A property and what it exposes are one relation, named after the property
+  field gives two members: the compiler keeps both. The parser writes a
+  primary constructor as a constructor method with
+  `languageSpecific: { "csharp.primaryConstructor": true }` and marks each
+  parameter the compiler captures with `csharp.captured`. The code
+  normalizer writes a `HOLDS` edge for each of them, and for each field and
+  property.
+- Its type resolves through the platform's collection and wrapper types
+  only (`List<T>`, `Lazy<T>`, `Func<T>`, …; Q18). A generic type of the code
+  that names a block does not hold one: `IValidator<PlaceOrder>` gives a
+  handler no state. Only inputs and outputs keep the wider look through any
+  generic type with one resolving argument.
+- A property and what it exposes are one member, named after the property
   (Q19): a field and a property of the same type whose names are equal up
   to convention (`_orders`, `Orders`), whatever their staticness; a field
   that a property of the same type and the same staticness reads off its
@@ -500,17 +473,11 @@ is read once, for collaborators and for state alike.
   `Line Last` stay two. Only a property that can back a
   value folds: not a generated one, one with a custom event (`add` and
   `remove`) or an indexer.
-- One relation per member name; of two members of one name the first in
-  the code is kept. `name` is the member name, the parameter's for a
-  captured parameter; `cardinality` comes from the type, as for has_state.
-- An excluded field, property or captured parameter is no collaborator and
-  no state. A
-  field folded into an excluded property disappears with it.
-- A block that does work and holds another one inside a type the model has
-  no word for (a dictionary, a generic type of the code) gets a debug
-  diagnostic and no collaborator. A type that names only the holder itself
-  is not reported. A data block gets the debug diagnostic of a member whose
-  type has no word instead.
+- One member per name; of two members of one name the first in the code is
+  kept. `name` is the member name, the parameter's for a captured
+  parameter.
+- An excluded field, property or captured parameter is no member. A field
+  folded into an excluded property disappears with it.
 - Known limit: the code model cannot tell a property that has storage of
   its own. A property that only reads a field of its type in its
   initializer therefore folds that field, although the type keeps two
@@ -531,7 +498,7 @@ annotation it carries (R4.1).
   delegate with both attributes gets both lines.
 - An excluded delegate declares nothing, so nothing is said of it.
 - A parameter, a return, a property or a field typed by a delegate is
-  typed by no block: no input, no output, no state, no collaborator.
+  typed by no block: no input, no output, no state.
 - A `[Layer]` on a delegate reaches no block, so it writes no layer.
 - A call of a delegate value is no call of a behavior: the parser writes
   no `INVOKES` edge for it.
@@ -574,10 +541,10 @@ Both come from assembly annotations, through one shared step
 attribute is valid on every target.
 
 - On a type it drops the type with all it declares: no block, no behavior,
-  no state, no collaborator, no relation. A block nested in an excluded
+  no state, no relation. A block nested in an excluded
   type is dropped too. Exclusion is not inherited from a base type.
 - On a method, property or field it drops that member: no behavior, no
-  state, no collaborator.
+  state.
 - With `ApplyOnNamespace = true` it drops every type of the namespace and
   of the namespaces below it, in the project that declares the marker only
   (Q20). The flag counts only on a top-level type; on a nested type the
@@ -608,17 +575,17 @@ attribute is valid on every target.
 
 ### Scanner
 
-| Id  | Task                                                                                                                                                                                              | Fixes                | Status                                                                                                             |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| S1  | Move the parser to a Roslyn version that knows `union`. Check the code model of a union and of its case records, and add a union to the C# scanner fixture.                                       | Defect 1             | Done. Roslyn 5.12.0; a union carries `csharp.union`.                                                               |
-| S2  | `ExcludeFromScan` as in [ExcludeFromScan](#excludefromscan).                                                                                                                                      | Defect 3             | Done                                                                                                               |
-| S3  | Layers as in [Layers](#layers): `layers` and `layer_contains_block`.                                                                                                                              | Layer gap            | Done                                                                                                               |
-| S4  | State as in [State and IsNotSourceOfTruth](#state-and-isnotsourceoftruth): first from data blocks only, now from any block (Q28), and `sourceOfTruth` on `HasStateRelation`.                      | Defect 5             | Done                                                                                                               |
-| S5  | has_collaborator as in [has_collaborator](#has_collaborator): the parser marks captured primary-constructor parameters, the code normalizer writes `HOLDS` edges, `memberRelationsOf` reads them. | Collaborator gap     | Done                                                                                                               |
-| S6  | Delegates as in [Delegates](#delegates): a delegate with a block attribute is dropped with a diagnostic.                                                                                          | Defect 2             | Done. First built as a block with one behavior; dropped since (Q11).                                               |
-| S7  | Libraries and deployable units as in [Libraries and deployable units](#libraries-and-deployable-units).                                                                                           | Library and unit gap | Done                                                                                                               |
-| S8  | `NoesisVision.Annotations`: allow `[Event]` and `[ValueObject]` on interfaces (Q13), and release the package.                                                                                     | Needed by E2, E3     | Done: 0.2.2 is on nuget.org, with `Event` and `ValueObject` allowed on interfaces. 0.2.3 adds the `Dto` attribute. |
-| S9  | Bring `docs/arch/system-model-builder.md` and `docs/plans/code-model-to-system-model.md` in line with S2 to S7.                                                                                   | —                    | Done, with `docs/arch/code-model.md` and `docs/plans/parser-compatibility.md`.                                     |
+| Id  | Task                                                                                                                                                                                                  | Fixes                | Status                                                                                                             |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| S1  | Move the parser to a Roslyn version that knows `union`. Check the code model of a union and of its case records, and add a union to the C# scanner fixture.                                           | Defect 1             | Done. Roslyn 5.12.0; a union carries `csharp.union`.                                                               |
+| S2  | `ExcludeFromScan` as in [ExcludeFromScan](#excludefromscan).                                                                                                                                          | Defect 3             | Done                                                                                                               |
+| S3  | Layers as in [Layers](#layers): `layers` and `layer_contains_block`.                                                                                                                                  | Layer gap            | Done                                                                                                               |
+| S4  | State as in [State and IsNotSourceOfTruth](#state-and-isnotsourceoftruth): first from data blocks only, now from any block (Q28), and `sourceOfTruth` on `HasStateRelation`.                          | Defect 5             | Done                                                                                                               |
+| S5  | has_collaborator as in [What a block holds](#what-a-block-holds): the parser marks captured primary-constructor parameters, the code normalizer writes `HOLDS` edges, `memberRelationsOf` reads them. | Collaborator gap     | Done. The relation is withdrawn by D23; the `HOLDS` edges stay, for state.                                         |
+| S6  | Delegates as in [Delegates](#delegates): a delegate with a block attribute is dropped with a diagnostic.                                                                                              | Defect 2             | Done. First built as a block with one behavior; dropped since (Q11).                                               |
+| S7  | Libraries and deployable units as in [Libraries and deployable units](#libraries-and-deployable-units).                                                                                               | Library and unit gap | Done                                                                                                               |
+| S8  | `NoesisVision.Annotations`: allow `[Event]` and `[ValueObject]` on interfaces (Q13), and release the package.                                                                                         | Needed by E2, E3     | Done: 0.2.2 is on nuget.org, with `Event` and `ValueObject` allowed on interfaces. 0.2.3 adds the `Dto` attribute. |
+| S9  | Bring `docs/arch/system-model-builder.md` and `docs/plans/code-model-to-system-model.md` in line with S2 to S7.                                                                                       | —                    | Done, with `docs/arch/code-model.md` and `docs/plans/parser-compatibility.md`.                                     |
 
 ### Example
 
@@ -635,6 +602,9 @@ dictionary fields are the only members the scan reports as left out.
 
 ## Decisions
 
+D23 of `examples/ecommerce-dotnet/Sales/Sales.Specs/PRODUCTION-READINESS.md` later removed
+`has_collaborator` from the system model. The rows it touches say so.
+
 | Question | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Q1       | A namespace layer reaches sub-namespaces, in the project that declares it only; the nearest namespace with one wins.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -643,18 +613,18 @@ dictionary fields are the only members the scan reports as left out.
 | Q4       | A layer is identified by its name across projects; its source is the first annotation that names it and takes effect, in scan order. A layer that reaches no block is not written.                                                                                                                                                                                                                                                                                                                                                                      |
 | Q5       | has_state gets `sourceOfTruth: boolean`, `true` by default.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Q6       | `IsNotSourceOfTruth` on a type marks every has_state of that type. It is never inherited, and `[field: …]` is not read.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Q7, Q8   | Collaborators are the blocks that do work a block holds, whatever the member form (field, property, primary-constructor parameter) and visibility. All such kinds count, adapters and application services included. Any block can hold them.                                                                                                                                                                                                                                                                                                           |
-| Q9       | A primary-constructor parameter counts only when captured; one that initializes a member counts through the member. One that is captured and also initializes a field gives two collaborators.                                                                                                                                                                                                                                                                                                                                                          |
-| Q10      | A target that is a block that does work makes a collaborator, not state. (First decided with "a block that does work has no state at all"; withdrawn by Q28.)                                                                                                                                                                                                                                                                                                                                                                                           |
+| Q7, Q8   | Collaborators are the blocks that do work a block holds, whatever the member form (field, property, primary-constructor parameter) and visibility. All such kinds count, adapters and application services included. Any block can hold them. Withdrawn by D23: a member typed by a block that does work gives no relation.                                                                                                                                                                                                                             |
+| Q9       | A primary-constructor parameter counts only when captured; one that initializes a member counts through the member. One that is captured and also initializes a field gives two collaborators. Since D23 this says what a block holds, for state; it gives no collaborator.                                                                                                                                                                                                                                                                             |
+| Q10      | A target that is a block that does work makes a collaborator, not state. (First decided with "a block that does work has no state at all"; withdrawn by Q28.) Withdrawn by D23: such a target gives no relation.                                                                                                                                                                                                                                                                                                                                        |
 | Q11      | A delegate is never a building block and has no behavior, whatever annotation it carries; one with a block attribute is dropped with an info diagnostic. (First decided the other way: a block for the kinds the package allows on a delegate.)                                                                                                                                                                                                                                                                                                         |
 | Q12      | A library or deployable unit only where `[assembly: Library]` or `[assembly: DeployableUnit]` says so. A library with no block is not written.                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Q13      | `AllOrderDetails`, `OnlineOrdering.OrderDetails`, the DTOs and `Order.Data` become `[ValueObject]`; `OrderEvent` becomes `[Event]`. The two interfaces carry them since the package allows the attributes on interfaces (0.2.2). With 0.2.3, which has `[Dto]`, the types of Sales.Application that only carry data are `[Dto]` (both `QuoteDto`, `CartItemDto`, `OnlineOrdering.OrderDetails`), and `CartPriced`, `OfferCalculated` and `QuickQuoteCalculated` are `[Event]`; `AllOrderDetails` and `Order.Data`, in Sales.Domain, stay value objects. |
 | Q14      | Withdrawn with Q11: a delegate has no behavior. `[Behavior]` on a delegate is reported as a behavior on something that is no block.                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Q15      | A library or unit takes the attribute's `Name` when given, else the assembly name. An invalid `Name` falls back to the assembly name. Of two projects with one id the later is dropped.                                                                                                                                                                                                                                                                                                                                                                 |
 | Q16      | A unit contains the modules of its project and of every project in its transitive dependency closure, with their ancestor modules; a unit with no module is still written.                                                                                                                                                                                                                                                                                                                                                                              |
-| Q17      | A static member counts exactly like an instance one, for state and for collaborators. A constant and an enum member do not count.                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Q18      | A collaborator's type resolves only through the platform's collection and wrapper types, `System.Lazy<T>`, `System.Func<T>` and `java.util.function.Supplier<T>` among them. State resolves the same way (Q28); inputs and outputs keep the wider look-through.                                                                                                                                                                                                                                                                                         |
-| Q19      | A property and what it exposes (a field or captured parameter of its type and folded name, a field of its type and staticness that it reads) are one member, named after the property, for state and for a collaborator; types are the same up to nullability and the collection or wrapper of the platform. Of two members of one name the first in the code is kept.                                                                                                                                                                                  |
+| Q17      | A static member counts exactly like an instance one, for state and for collaborators. A constant and an enum member do not count. Collaborators are withdrawn by D23.                                                                                                                                                                                                                                                                                                                                                                                   |
+| Q18      | A collaborator's type resolves only through the platform's collection and wrapper types, `System.Lazy<T>`, `System.Func<T>` and `java.util.function.Supplier<T>` among them. State resolves the same way (Q28); inputs and outputs keep the wider look-through. Collaborators are withdrawn by D23; state keeps the rule.                                                                                                                                                                                                                               |
+| Q19      | A property and what it exposes (a field or captured parameter of its type and folded name, a field of its type and staticness that it reads) are one member, named after the property, for state and for a collaborator; types are the same up to nullability and the collection or wrapper of the platform. Of two members of one name the first in the code is kept. Collaborators are withdrawn by D23; state keeps the rule.                                                                                                                        |
 | Q20      | An exclusion or a layer for a namespace reaches sub-namespaces, in the declaring project only. `ApplyOnNamespace` counts only on a top-level type: on a nested type the exclusion or the layer is ignored whole, with a warning diagnostic. A marker in the global namespace is ignored, with an info diagnostic.                                                                                                                                                                                                                                       |
 | Q21      | `[assembly: ExcludeFromScan]` excludes the whole project: no block, library, unit or layer of it. A unit's dependency walk still passes through it.                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Q22      | An excluded element declares nothing: no role, layer, definition or copy mark. The rule lives in `CodeIndex`.                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -662,8 +632,8 @@ dictionary fields are the only members the scan reports as left out.
 | Q24      | An excluded parameter drops its `has_input` and the other inputs keep their positions; `[return: ExcludeFromScan]` drops the `has_output`. A positional record property is excluded through its primary-constructor parameter.                                                                                                                                                                                                                                                                                                                          |
 | Q25      | The source of a library, a unit or an assembly layer is the project directory with null lines: the repository root is `.`, and a project without a root directory gives the path `''`. Nothing is guessed.                                                                                                                                                                                                                                                                                                                                              |
 | Q26      | A design document does not carry `sourceOfTruth`. The frontend overlay keeps it on a state a design modifies and sets `true` on a state it adds.                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Q28      | One rule decides between has_state and has_collaborator. The holder is any block; the members are what it holds (fields, properties, captured primary-constructor parameters, of any visibility, static or not); the target decides: a data block or a primitive is state, a block that does work a collaborator. `sourceOfTruth` stays on has_state. In Java every field is a member once, and a getter is one with its field.                                                                                                                         |
-| Q27      | The `EXPOSES_STATE` and `HOLDS` edges are derived by the code normalizer. `HOLDS` gives the members of both relations; `EXPOSES_STATE` says only which method reads a member. No parser writes them and no golden model holds them, so adding them did not bump the code model schema version.                                                                                                                                                                                                                                                          |
+| Q28      | One rule decides between has_state and has_collaborator. The holder is any block; the members are what it holds (fields, properties, captured primary-constructor parameters, of any visibility, static or not); the target decides: a data block or a primitive is state, a block that does work a collaborator. `sourceOfTruth` stays on has_state. In Java every field is a member once, and a getter is one with its field. The collaborator half is withdrawn by D23: a block that does work gives no relation.                                    |
+| Q27      | The `EXPOSES_STATE` and `HOLDS` edges are derived by the code normalizer. `HOLDS` gives the members of both relations; `EXPOSES_STATE` says only which method reads a member. No parser writes them and no golden model holds them, so adding them did not bump the code model schema version. Since D23 only has_state reads `HOLDS`.                                                                                                                                                                                                                  |
 
 ## Open points
 
@@ -681,11 +651,9 @@ dictionary fields are the only members the scan reports as left out.
   `examples/discounts-java` model state on blocks that do work, which the
   rule of Q28 produces again. The fixture
   `server/frontend/test/fixtures/discounts-java.system-model.json` and the
-  stored example scans were written before it and before the collaborator
-  and layer rules: they hold only the state of public members and of
+  stored example scans were written before it and before the layer rules: they hold only the state of public members and of
   fields behind getters, and the stored scan of `examples/ecommerce-dotnet`
-  (`2026-12-07_17-44_4a47049c.json`, 72 blocks) has no layer, unit or
-  collaborator. No script regenerates them.
+  (`2026-12-07_17-44_4a47049c.json`, 72 blocks) has no layer or unit. No script regenerates them.
 - **A property with storage of its own.** The parser does not say whether a
   property has its own storage, so the fold of a field into the property
   that reads it also fires for a property that only reads the field in its

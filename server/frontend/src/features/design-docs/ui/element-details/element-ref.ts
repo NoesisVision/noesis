@@ -7,7 +7,7 @@ import type { PartOwner } from '../../design-doc-edit.ts';
  * write from it can name exactly what it changes.
  */
 export type OwnerRef = {
-  collection: 'modules' | 'buildingBlocks' | 'behaviors';
+  collection: 'modules' | 'buildingBlocks' | 'behaviors' | 'manualProcesses';
   id: string;
 };
 

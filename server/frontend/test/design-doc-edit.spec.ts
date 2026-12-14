@@ -514,7 +514,7 @@ describe('a part', () => {
     });
     expect(unitStateOf(next, ref)).toBe('added');
     expect(next.relations?.added).toContainEqual({
-      kind: 'illustrates',
+      kind: 'scenario_illustrates_rule',
       from: SCENARIO,
       to: HELD_ONCE,
     });

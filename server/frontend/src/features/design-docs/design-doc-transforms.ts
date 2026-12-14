@@ -144,7 +144,7 @@ export function joined<Doc extends DesignDocumentInput>(
         : null
       : owner.rule === undefined
         ? null
-        : { kind: 'illustrates', from: ref.id, to: owner.rule };
+        : { kind: 'scenario_illustrates_rule', from: ref.id, to: owner.rule };
   if (relation === null) return doc;
   const relations = (doc.relations ?? {}) as LooseSet;
   const key = relationKeyOf(relation as RelationLike);

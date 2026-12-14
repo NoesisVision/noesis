@@ -63,7 +63,6 @@ function relation(found: Relation): DesignedRelation | null {
     case 'library_contains_block':
     case 'layer_contains_block':
     case 'container_contains_unit':
-    case 'has_collaborator':
       return null;
     case 'has_state':
       // A design holds no `sourceOfTruth`: only a scan reads it from the code.
@@ -88,7 +87,6 @@ function relation(found: Relation): DesignedRelation | null {
         position: field(found.position),
       };
     case 'behavior_invokes_behavior':
-    case 'process_invokes_behavior':
       return { ...found, order: field(found.order) };
     default:
       return found;

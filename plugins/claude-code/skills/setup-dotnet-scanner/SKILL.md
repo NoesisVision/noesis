@@ -148,6 +148,7 @@ copy. `[ExcludeFromScan]` (`NoesisVision.Annotations`) leaves out the type,
 member, parameter, namespace or project it is on. `[assembly: Library]` and
 `[assembly: DeployableUnit]`
 (`NoesisVision.Annotations.Infrastructure`) make a project a library or a
-deployable unit. The scanner reads no actor, rule or scenario from the
-code: who performs a manual process, and
-which behaviors that process invokes, a design document says.
+deployable unit. The scanner reads no actor, manual process, rule or
+scenario from the code: which behaviors an actor invokes, which behaviors a
+manual process invokes and the scenarios that illustrate it, a design
+document says.

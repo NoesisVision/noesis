@@ -14,7 +14,7 @@ platform types are the model's primitives, which are collections.
 Between the two runs the **code normalizer**
 (`server/backend/src/app/scanners/code-normalizer/`). It writes into the code
 model, as `HOLDS` edges, what each type holds (R15.2 to R15.4), the members
-both its state and its collaborators are read from; as `EXPOSES_STATE`
+its state is read from; as `EXPOSES_STATE`
 edges, which method a held member is read through, so that a getter is one
 with its field (R5.7, R5.8); and, as the manifest's `platformTypes`, what
 each platform type is (R7.1 to R7.3). This stage therefore reads held
@@ -33,7 +33,7 @@ decisions taken on the first draft, section 13 the implementation. The old
 source of the general rules on generics and invocations; it is not followed
 where a decision in section 12 says otherwise (annotation inheritance).
 Sections 16 to 18 hold the rules of layers (R13), libraries and deployable
-units (R14) and collaborators (R15).
+units (R14) and what a block holds (R15).
 
 ## 1. Inputs and output
 
@@ -115,11 +115,11 @@ every concrete attribute.
   stage could read. A stub takes part only in type resolution (section 7).
 - **R3.6 Excluded element.** The exclusion annotation (`[ExcludeFromScan]`)
   on a type leaves out the type with everything it declares: it is no
-  block, its methods are no behaviors, it has no state and no collaborator,
+  block, its methods are no behaviors, it has no state,
   no relation names it, and it makes no module it alone would make. A type
   nested in an excluded type is excluded too, at any depth. On a method,
   property or field the annotation leaves out that member: no behavior, no
-  state, no collaborator, without a diagnostic. Exclusion is not inherited:
+  state, without a diagnostic. Exclusion is not inherited:
   a block that derives from an excluded type is kept, and has no `extends`
   to it.
 - **R3.7 Excluded namespace by annotation.** With `ApplyOnNamespace = true`
@@ -157,7 +157,7 @@ every concrete attribute.
   the positions they have in the code (R9.6), and nothing is reported for
   the parameter's type. On the return (`[return: ExcludeFromScan]`) it
   leaves out the `has_output`. On a captured primary-constructor parameter it leaves out
-  the collaborator (R15.5). A C# positional record property is excluded
+  the member (R15.5). A C# positional record property is excluded
   through the primary-constructor parameter it is written as. An excluded
   overload is no candidate, so the longest of the other overloads stands
   for the behavior (R9.3).
@@ -187,7 +187,7 @@ every concrete attribute.
   building block and has no behavior, whatever annotation it carries: one
   with a `buildingBlock` role is dropped with an info diagnostic
   (`<type> is a delegate, which is no building block; dropped`), so a slot
-  typed by it is a lost slot and a member typed by it is no collaborator.
+  typed by it is a lost slot and a member typed by it is no state.
   An excluded delegate declares nothing and is not reported (R3.9). A C# 15
   union is a block like any other: the parser writes a `union` declaration
   as a `struct` with `csharp.union` in its `languageSpecific` bag, and a
@@ -237,9 +237,8 @@ the block or primitive its type resolves to, `cardinality` (R5.4) and
 
 - **R5.1 Candidates.** What the block holds (R15.2 to R15.5), whatever the
   kind of the block: its fields, its properties and, in C#, its captured
-  primary-constructor parameters, of any visibility. State and collaborators
-  are read from the same members; the type of a member decides which it is
-  (R5.9). A static member is a candidate exactly like an instance one:
+  primary-constructor parameters, of any visibility. The type of a member
+  decides whether it is state (R5.9). A static member is a candidate exactly like an instance one:
   `static` says how the code reaches the data, not what the data is, so a
   well-known instance of the block itself (`Money.Zero`) is state. Not a
   candidate: a generated member, an event (accessors `add`/`remove`), an
@@ -257,11 +256,9 @@ the block or primitive its type resolves to, `cardinality` (R5.4) and
   holder is a data block that is a diagnostic at debug level,
   `<member>: its type has no word in the system model; left out`
   (`parameter <name>` for a captured parameter); a block that does work is
-  told nothing, since most of what it holds has no word in the model, except
-  by R15.8. A member whose name is no `ElementName` is left out with a debug
-  diagnostic:
-  `<member>: the state member name "<name>" is no element name; left out`
-  (R15.7 has the collaborator's wording).
+  told nothing, since most of what it holds has no word in the model. A
+  member whose name is no `ElementName` is left out with a debug diagnostic:
+  `<member>: the state member name "<name>" is no element name; left out`.
 - **R5.4 Cardinality.** `*` when the type is a collection (R7.3), whether
   or not it may be empty; else `0..1` when the type reference is
   `nullable` or an optional wrapper (`Nullable<T>`, Java's `Optional<T>`)
@@ -304,14 +301,15 @@ the block or primitive its type resolves to, `cardinality` (R5.4) and
   `dto`. Every other kind **does work**: `domain_service`, `application_service`,
   `repository`, `factory`, `gateway`, `provider`, `publisher`, `in_adapter`,
   `out_adapter`, `technical_service`. The split says nothing of the holder:
-  a block of either purpose has state and has collaborators. It says what a
-  held member is: one whose type resolves to a data block or a primitive is
-  state (`has_state`), one whose type resolves to a block that does work is
-  a collaborator (`has_collaborator`, R15), one or many, without a
-  diagnostic. So `has_state` goes from any block to a data block or a
-  primitive, and the private `TimeSpan` of a handler is its state. One
-  builder, `memberRelationsOf`, writes both relations; it asks `BlockKinds`
-  (`isData`, `isWorker`, `workerOf`).
+  a block of either purpose has state. It says what a held member is: one
+  whose type resolves to a data block or a primitive is state
+  (`has_state`); one whose type resolves to a block that does work gives no
+  relation and no diagnostic (D23 of
+  `examples/ecommerce-dotnet/Sales/Sales.Specs/PRODUCTION-READINESS.md`; it gave
+  `has_collaborator`, R15, before). So `has_state` goes from any block to a
+  data block or a primitive, and the private `TimeSpan` of a handler is its
+  state. `memberRelationsOf` writes it; it asks `BlockKinds` (`isData`,
+  `isWorker`).
 - **R5.10 Source of truth.** `sourceOfTruth` is `true` unless the copy mark
   (`[IsNotSourceOfTruth]`) is on the member or on the type that declares
   it; then it is `false`, for the state of a block of any kind. The mark
@@ -408,7 +406,7 @@ first that fits decides.
   (`Func<decimal, decimal>`, `KeyValuePair<ClientId, Money>`) it resolves to
   nothing. This generalises the old scanner's walk over generic arguments to
   the one slot the model offers. Inputs and outputs use this rule; what a
-  block holds, state or collaborator, does not (R15.6):
+  block holds does not (R15.6):
   `TypeResolver.resolve` takes the choice as its `lookThrough` argument,
   `anyGeneric` here and `platformTypes` there.
 - **R7.7 Everything else** (`tuple`, `function`, `pointer`, `unresolved`, an
@@ -497,8 +495,7 @@ projects is one module.
   written where it cannot count, `ApplyOnNamespace` on a nested type, R3.7
   and R13.2; `info` for a dropped or ignored element, annotation or
   override; `debug` for something the model has no word for: a member whose
-  type resolves to nothing, a library with no block, a collaborator out of
-  reach; in severity, warning is above info, info above debug), and nothing
+  type resolves to nothing, a library with no block; in severity, warning is above info, info above debug), and nothing
   is written into the
   system model, which has no slot for them. A diagnostic about a node is
   sourced at the node's first location; one about an artifact at the
@@ -558,10 +555,10 @@ them.
 3. **No annotation inheritance.** Every block is annotated itself. The old
    scanner's walk over base types and interfaces is not implemented.
 4. **Public methods only** are behaviors.
-5. **Members of any visibility** are state or collaborators (first
-   written as "public members only are state"): what a block holds is
-   state when it is a data block or a primitive, a collaborator when it is
-   a block that does work (R5.9, R15). In Java a getter is one with the
+5. **Members of any visibility** are state (first written as "public
+   members only are state"): what a block holds is state when it is a data
+   block or a primitive (R5.9). A block that does work was a collaborator
+   (R15) until D23 withdrew it. In Java a getter is one with the
    field it reads (R5.8), since Java state sits behind getters, often
    Lombok's.
 6. **A behavior has no type** (`docs/plans/message-blocks.md`; first
@@ -592,9 +589,9 @@ them.
     namespace, so the flag on a type is how the package marks one. On a
     nested type the annotation is ignored whole, with a warning.
 14. **Data and work.** The target decides: what a block of any kind holds
-    of data blocks and primitives is its state (R5.9), what it holds of
-    blocks that do work is its collaborators (R15). A static member counts
-    like an instance one for both. State went from data blocks only for a
+    of data blocks and primitives is its state (R5.9); what it holds of
+    blocks that do work was its collaborators (R15), and gives no relation
+    since D23. A static member counts like an instance one. State went from data blocks only for a
     while; a handler's private settings and a repository's cache were then
     in no relation.
 15. **Libraries and deployable units come from annotations alone** (R14):
@@ -658,31 +655,39 @@ and behaviors (step 2 of `new-system-model.md` on the
 | Was                                                           | Is                                                                                               |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `rules` on modules, blocks, behaviors, `category`, `ruleType` | a `rules` list of its own, `kind` the one classification, `behavior_governs_rule` from behaviors |
-| `scenarios` on blocks, behaviors, rules, from `[Scenario]`    | a `scenarios` list of its own, `illustrates` to their rule                                       |
+| `scenarios` on blocks, behaviors, rules, from `[Scenario]`    | a `scenarios` list of its own, `scenario_illustrates_rule` to their rule                         |
 | the `scenario` role                                           | no role                                                                                          |
 
 **R12 Rules and scenarios are not built yet.** The builder leaves `rules`
-and `scenarios` empty and adds no `behavior_governs_rule` or `illustrates`. The system
-model is a projection of the code model alone: the scan reads no file on
-the side. Rules and scenarios will come from feature files once a parser
-reads them into the code model; `rules-and-scenarios-from-feature-files.md`
-keeps the design of reading and binding them.
+and `scenarios` empty and adds no `behavior_governs_rule` or
+`scenario_illustrates_rule`. The system model is a projection of the code
+model alone: the scan reads no file on the side. Rules and scenarios will
+come from specs (the BDD toolkit) once a parser reads them into the code
+model; `examples/ecommerce-dotnet/Sales/Sales.Specs/PRODUCTION-READINESS.md` keeps the design.
+`illustrates` was renamed `scenario_illustrates_rule` by D22 there.
 
 ## 15. Actors and manual processes (November 2026)
 
 A behavior no longer says who may call it
 (`docs/plans/actors-and-manual-processes.md`). An actor and a manual
-process are elements of their own: an actor `performs` a manual process,
-which invokes behaviors in order. What changed, in short:
+process are elements of their own: an actor invokes behaviors
+(`actor_invokes_behavior`), and a manual process invokes behaviors
+(`manual_process_invokes_behavior`) and is illustrated by scenarios
+(`scenario_illustrates_manual_process`). What changed, in short:
 
-| Was                                                 | Is                                                                  |
-| --------------------------------------------------- | ------------------------------------------------------------------- |
-| `ScannedBehavior.visibility`, `public` or `private` | gone, from the design document too                                  |
-| actors as names in `visibility.actors`              | an `actors` list of its own, never scanned yet (R9.5)               |
-| nothing                                             | a `manualProcesses` list, never scanned yet: a design authors it    |
-| nothing                                             | `performs` (actor to process), `process_invokes_behavior` (`order`) |
-| `governs` from a behavior                           | `behavior_governs_rule`, and `process_governs_rule` from a process  |
-| Java: an "Actors:" line in a Javadoc                | `@Actor("<name>")`, repeatable; the scan does not read it yet       |
+| Was                                                 | Is                                                                 |
+| --------------------------------------------------- | ------------------------------------------------------------------ |
+| `ScannedBehavior.visibility`, `public` or `private` | gone, from the design document too                                 |
+| actors as names in `visibility.actors`              | an `actors` list of its own, never scanned yet (R9.5)              |
+| nothing                                             | a `manualProcesses` list, never scanned yet: a design authors it   |
+| nothing                                             | `actor_invokes_behavior`, `manual_process_invokes_behavior`        |
+| `governs` from a behavior                           | `behavior_governs_rule`, and `process_governs_rule` from a process |
+| Java: an "Actors:" line in a Javadoc                | `@Actor("<name>")`, repeatable; the scan does not read it yet      |
+
+The first version had `performs` (actor to process) and
+`process_invokes_behavior` with an `order`. D5 and D6 of
+`examples/ecommerce-dotnet/Sales/Sales.Specs/PRODUCTION-READINESS.md` replaced them: an
+actor invokes behaviors itself, and a process's steps have no order.
 
 ## 16. Layers
 
@@ -785,23 +790,21 @@ holds.
   into it), through a cycle, and through an excluded artifact, which
   contributes no block itself.
 
-## 18. Collaborators
+## 18. What a block holds
 
-Numbered R15. A collaborator is one `has_collaborator` relation: `from` any
-block, `to` a block that does work (R5.9), `name` and `cardinality`. It is
-read from what the block holds, as its state is (section 5):
-`memberRelationsOf` writes both relations from `heldMembersOf`, one per
-member.
+Numbered R15. This section first stated collaborators: a `has_collaborator`
+relation from any block to a block that does work it holds. D23 of
+`examples/ecommerce-dotnet/Sales/Sales.Specs/PRODUCTION-READINESS.md` withdrew the
+relation: a member typed by a block that does work gives no relation and no
+diagnostic. R15.1, R15.7 and R15.8 are withdrawn with it. The rest still
+says what a block holds, which its state is read from (section 5):
+`memberRelationsOf` writes `has_state` from `heldMembersOf`, one per member.
 
-- **R15.1 Who and whom.** Any block has collaborators, a data block too. The
-  target is a block that does work, and may be the holder itself. A member
-  typed by a data block or a primitive is state instead (R5.9), whatever
-  the kind of the holder and the visibility of the member; a member typed
-  by no block makes no relation.
+- **R15.1 Who and whom.** Withdrawn by D23.
 - **R15.2 What a block holds.** The `HOLDS` edges of its type: the code
   normalizer writes one per field, per property and per captured
   primary-constructor parameter (`csharp.captured`) in C#, and one per
-  field in Java. State and collaborators are both read from these members.
+  field in Java. State is read from these members.
   Visibility plays no part, and a static member counts
   exactly like an instance one. The property of an interface and an
   abstract property count. A parameter of a primary constructor that is not
@@ -840,25 +843,16 @@ member.
   the property is excluded, the field does not come back.
 - **R15.6 Type.** The member's type resolves through the platform's
   collection and wrapper types only (`lookThrough: 'platformTypes'`):
-  `List<Repository>` is `*` of the repository, `Lazy<Repository>` and
-  `Func<Repository>` are the repository. A generic type of the code that
-  names a block does not hold one: `ILogger<Handler>` makes a handler no
-  collaborator of itself, and `IValidator<PlaceOrder>` gives a handler no
-  state. State resolves the same way: one resolution, then the target
-  decides (R5.9). A collection
+  `List<Line>` is `*` of the line, `Lazy<Line>` and `Func<Line>` are the
+  line. A generic type of the code that
+  names a block does not hold one: `IValidator<PlaceOrder>` gives a handler
+  no state. One resolution, then the target decides (R5.9). A collection
   of collections is one collection, with the info diagnostic of R7.3, once
   for a member.
-- **R15.7 Name and cardinality.** `name` is the member's name, the
-  parameter's for a kept parameter; `cardinality` as R5.4. A name that is
-  no `ElementName` leaves the collaborator out, with a debug diagnostic
-  (`<member>: the collaborator name "<name>" is no element name; left out`).
-- **R15.8 Out of reach.** A block that does work and holds another such
-  block inside a type the model has no word for (a dictionary, a generic
-  type of the code) gets no collaborator and a debug diagnostic
-  (`<member>: <name> holds <block> inside a type that is no collection or wrapper of the platform; no collaborator`).
-  A type that names only the holder itself (`ILogger<Handler>` in
-  `Handler`) is not reported. A data block is told of every member whose
-  type has no word (R5.3), this one among them.
+- **R15.7 Name and cardinality.** Withdrawn by D23. State names a member
+  and counts it as R5.3 and R5.4 say.
+- **R15.8 Out of reach.** Withdrawn by D23, with its diagnostic. A data
+  block is still told of every member whose type has no word (R5.3).
 - **R15.9 Known limit.** The code model does not say whether a property has
   storage of its own. A property that only reads a field of its type and
   staticness, in an initializer or a computed body, therefore folds that

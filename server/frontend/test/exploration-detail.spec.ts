@@ -31,11 +31,11 @@ const graph = drawingOf(
   [
     relation('invokes', 'place', 'pay'),
     relation('invokes', 'place', 'run'),
-    relation('collaborator', 'Order', 'Payments'),
-    relation('collaborator', 'Order', 'Payments'),
-    relation('collaborator', 'Order', 'Catalog'),
+    relation('state', 'Order', 'Payments'),
+    relation('state', 'Order', 'Payments'),
+    relation('state', 'Order', 'Catalog'),
     relation('extends', 'Catalog', 'Payments'),
-    relation('performs', 'Clerk', 'alone'),
+    relation('actorInvokes', 'Clerk', 'alone'),
   ],
 );
 const lines = (detail: Parameters<typeof graphInDetail>[1]) =>
@@ -91,11 +91,11 @@ describe('how much of the diagram is read from how far off', () => {
       'invokes:Order->Payments',
       'invokes:Order->Loose',
       // Twice in the model, once on the diagram.
-      'collaborator:Order->Payments',
-      'collaborator:Order->Catalog',
+      'state:Order->Payments',
+      'state:Order->Catalog',
       'extends:Catalog->Payments',
       // Seen, and in no frame: where they stand.
-      'performs:Clerk->alone',
+      'actorInvokes:Clerk->alone',
     ]);
   });
 
@@ -104,10 +104,10 @@ describe('how much of the diagram is read from how far off', () => {
       'invokes:orders->payments',
       // In no module, Loose has not stepped back: the line ends on it.
       'invokes:orders->Loose',
-      'collaborator:orders->payments',
+      'state:orders->payments',
       // Order and Catalog are both in sales, orders inside it: not drawn.
       'extends:sales->payments',
-      'performs:Clerk->alone',
+      'actorInvokes:Clerk->alone',
     ]);
   });
 

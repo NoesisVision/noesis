@@ -425,9 +425,9 @@ const layeredInOther = blockIn('OtherProject.Projection.Layers');
 /**
  * S2, CSharpSyntax/Projection/Exclusions: an excluded type is no block and
  * declares nothing, the blocks nested in it are dropped, and an excluded
- * member is no state, collaborator or behavior, though calls still pass
- * through an excluded method. A namespace exclusion reaches the declaring
- * project only, and no exclusion is inherited.
+ * member is no state or behavior, though calls still pass through an
+ * excluded method. A namespace exclusion reaches the declaring project only,
+ * and no exclusion is inherited.
  */
 export const EXCLUSIONS = {
   /**
@@ -757,10 +757,11 @@ const VALUE_OBJECT = 'building_block|Projection.Blocks.ValueObjectBlock';
  * S4, CSharpSyntax/Projection/State and Collaborators: the `has_state` of the
  * blocks there, in the model's order. A block of any kind has state: what it
  * holds, in a property, a field or a captured parameter of any visibility,
- * static like instance, that is typed by a primitive or a data block. A
- * constant never is, a member counts for the type that declares it only, a
- * backing field is one with its property, and a generic type of the code or
- * a dictionary holds none.
+ * static like instance, that is typed by a primitive or a data block; one
+ * typed by a block that does the work gives no relation. A constant never
+ * is, a member counts for the type that declares it only, a backing field is
+ * one with its property, and a generic type of the code or a dictionary
+ * holds none.
  */
 export const STATE: Record<
   string,
@@ -853,127 +854,6 @@ export const SOURCE_OF_TRUTH_FALSE: Record<string, string[]> = {
 /** S4: what the scan says, at debug level, of the members of a data block whose type has no word in the model, under Projection.State. */
 export const STATE_WITHOUT_A_WORD = [
   'F:CSharpSyntax.Projection.State.DataBlockWithPrivateState._foreignGenericIsNoState: its type has no word in the system model; left out',
-];
-
-/**
- * S5: by block, its `has_collaborator` as `[name, to, cardinality]`, in no
- * order: every `has_collaborator` of the fixture, and the blocks of the
- * Collaborators, State and Exclusions cases that have none. A collaborator is a non-data block held through a field, a
- * property or a captured primary-constructor parameter, of any visibility,
- * static or not, declared by the block itself.
- */
-export const COLLABORATORS_OF: Record<
-  string,
-  [name: string, to: string, cardinality: string][]
-> = {
-  // Nothing for the parameters that only initialize a member, are passed on
-  // or never used, nor for the data, primitive and non-block members.
-  [held('NonDataHolder')]: [
-    ['capturedParameter', held('CollaboratorRepository'), '1'],
-    ['capturedManyParameter', held('CollaboratorService'), '*'],
-    // Nothing for `_delegateBlockInPrivateField`: a delegate is no block.
-    // Captured and also copied into a field: the compiler keeps both.
-    [
-      'capturedParameterAlsoInitializingField',
-      held('CollaboratorService'),
-      '1',
-    ],
-    ['_fieldInitializedByCapturedParameter', held('CollaboratorService'), '1'],
-    ['StaticField', held('CollaboratorService'), '1'],
-    ['_privateField', held('CollaboratorService'), '1'],
-    // The property that only reads it does not take its place.
-    ['_manyInPrivateField', held('CollaboratorService'), '*'],
-    ['_optionalInPrivateField', held('CollaboratorGateway'), '0..1'],
-    ['PublicProperty', held('CollaboratorGateway'), '1'],
-    ['PrivateProperty', held('CollaboratorService'), '0..1'],
-    // Once, through the property, not also through _explicitBackingField.
-    ['PropertyWithExplicitBackingField', held('CollaboratorRepository'), '1'],
-    ['PropertyWithFieldKeyword', held('CollaboratorService'), '1'],
-  ],
-  [held('DataHolder')]: [
-    ['capturedParameter', held('CollaboratorService'), '1'],
-    ['_privateField', held('CollaboratorRepository'), '0..1'],
-    [
-      'PublicPropertyIsCollaboratorNotState',
-      held('CollaboratorGateway'),
-      '0..1',
-    ],
-    [
-      'StaticPropertyIsCollaboratorNotState',
-      held('CollaboratorGateway'),
-      '0..1',
-    ],
-  ],
-  // A positional parameter is a property, never captured.
-  [held('RecordHolder')]: [
-    ['PositionalCollaborator', held('CollaboratorService'), '1'],
-  ],
-  [held('BaseHolder')]: [
-    ['capturedByBase', held('CollaboratorRepository'), '1'],
-    ['HeldByBase', held('CollaboratorService'), '1'],
-  ],
-  // None of the base's, although it uses the base's field.
-  [held('DerivedHolderHasNoneOfTheBaseCollaborators')]: [
-    ['_ownCollaborator', held('CollaboratorGateway'), '0..1'],
-  ],
-  [stated('DataBlockHoldingNonDataBlock')]: [
-    [
-      'NonDataBlockIsCollaboratorNotState',
-      stated('NonDataBlockWithPublicMembers'),
-      '1',
-    ],
-    [
-      'OptionalNonDataBlockIsCollaboratorNotState',
-      stated('ProviderWithPublicProperty'),
-      '0..1',
-    ],
-    [
-      'ManyNonDataBlocksAreCollaboratorsNotState',
-      stated('NonDataBlockWithPublicMembers'),
-      '*',
-    ],
-  ],
-  [stated('NonDataBlockWithPublicMembers')]: [],
-  // `_excludedCollaborator` is marked, and the type of
-  // `_collaboratorTypedByExcludedBlock` is no block.
-  [excluded('BlockWithExcludedMembers')]: [
-    ['_keptCollaborator', excluded('KeptCollaborator'), '1'],
-  ],
-  // `excludedCapturedParameter` is marked.
-  [excluded('BlockWithExcludedCapturedParameter')]: [
-    ['keptCapturedParameter', excluded('KeptCollaborator'), '1'],
-  ],
-  [held('InterfaceHolder')]: [
-    ['InterfacePropertyIsCollaborator', held('CollaboratorService'), '1'],
-  ],
-  [held('AbstractHolder')]: [
-    ['AbstractPropertyIsCollaborator', held('CollaboratorRepository'), '1'],
-  ],
-  // Through Lazy<T> and Func<T>, and through no generic type of the code nor
-  // a dictionary; the block holds itself in a static field.
-  [held('WrapperHolder')]: [
-    ['SelfReferenceIsCollaborator', held('WrapperHolder'), '1'],
-    ['_lazy', held('CollaboratorService'), '1'],
-    ['_factory', held('CollaboratorRepository'), '0..1'],
-  ],
-  // `repository` is folded into `Repository` and `_gateway` into the two
-  // properties that read it; `service` and `Service` differ in type.
-  [held('ExposingHolder')]: [
-    ['Repository', held('CollaboratorRepository'), '1'],
-    ['Gateway', held('CollaboratorGateway'), '0..1'],
-    ['Service', held('CollaboratorGateway'), '0..1'],
-    ['service', held('CollaboratorService'), '1'],
-  ],
-  // The one collaborator outside the cases above.
-  ['building_block|Projection.Invocations.CallsThroughBlockInterface']: [
-    ['_field', 'building_block|Projection.Invocations.BlockInterface', '1'],
-  ],
-};
-
-/** S5: what the scan says, at debug level, of a block held inside a type no collaborator is looked for through. */
-export const COLLABORATORS_OUT_OF_REACH = [
-  'F:CSharpSyntax.Projection.Collaborators.WrapperHolder._foreignGenericIsNoCollaborator: _foreignGenericIsNoCollaborator holds building_block|Projection.Collaborators.CollaboratorService inside a type that is no collection or wrapper of the platform; no collaborator',
-  'F:CSharpSyntax.Projection.Collaborators.WrapperHolder._dictionaryIsNoCollaborator: _dictionaryIsNoCollaborator holds building_block|Projection.Collaborators.CollaboratorService inside a type that is no collection or wrapper of the platform; no collaborator',
 ];
 
 const DELEGATE_TYPE = 'T:CSharpSyntax.Projection.Delegates';
