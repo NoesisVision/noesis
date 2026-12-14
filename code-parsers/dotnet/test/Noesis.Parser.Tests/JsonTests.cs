@@ -35,7 +35,7 @@ public class JsonTests(ParsedFixture parsed)
     {
         using var document = JsonDocument.Parse(CodeModelJson.Serialize(parsed.Main));
         var root = document.RootElement;
-        Assert.Equal(1, root.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(2, root.GetProperty("schemaVersion").GetInt32());
         Assert.False(root.TryGetProperty("language", out _));
         Assert.Equal("source", root.GetProperty("artifact").GetProperty("kind").GetString());
         var type = root.GetProperty("nodes").EnumerateArray().First(node => node.GetProperty("id").GetString() == "T:CSharpSyntax.Types.OuterClassWithNestedTypes+ProtectedInternalNestedClass");

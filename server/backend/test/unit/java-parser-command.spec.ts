@@ -247,14 +247,14 @@ describe('The java parser configured in .noesis/settings.json', () => {
 
   it('refuses a code model schema it does not read, before reading the rest, naming the parser that wrote it', async () => {
     const source = await shopWithManifest((manifest) => {
-      manifest.schemaVersion = 2;
-      manifest.generator = { name: 'noesis-parse-java', version: '2.0.0' };
-      manifest.addedInSchema2 = true;
+      manifest.schemaVersion = 3;
+      manifest.generator = { name: 'noesis-parse-java', version: '3.0.0' };
+      manifest.addedInSchema3 = true;
     });
     await configure({ command: gradleLike(source) });
 
     await expect<unknown>(scanner.scan()).rejects.toThrow(
-      'noesis-parse-java 2.0.0 wrote code model schema 2; this Noesis plugin reads schema 1. Update the plugin',
+      'noesis-parse-java 3.0.0 wrote code model schema 3; this Noesis plugin reads schemas 1 and 2. Update the plugin',
     );
   });
 

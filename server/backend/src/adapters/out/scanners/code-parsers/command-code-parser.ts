@@ -3,7 +3,7 @@ import { readdir, rm } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { checkCodeModelSchema } from '#backend/app/scanners/code-parsers/check-code-model-schema';
 import {
-  CODE_MODEL_SCHEMA_VERSION,
+  READ_CODE_MODEL_SCHEMA_VERSIONS,
   type CodeModelFile,
   CodeModelFile as CodeModelFileSchema,
   type Diagnostic,
@@ -230,7 +230,7 @@ async function readCodeModel(manifestPath: string): Promise<ParsedCode> {
     (value) => value,
     unreadable,
   );
-  const refusal = checkCodeModelSchema(header, CODE_MODEL_SCHEMA_VERSION);
+  const refusal = checkCodeModelSchema(header, READ_CODE_MODEL_SCHEMA_VERSIONS);
   if (refusal !== null) throw new Error(refusal);
   const manifest = (await readJsonFile(manifestPath, ParseManifest)).match(
     (value) => value,

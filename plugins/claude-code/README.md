@@ -223,8 +223,9 @@ git tag -a v0.2.0 -m "Release 0.2.0" && git push origin main v0.2.0
 ```
 
 The plugin and the parsers meet only at the code model schema
-(`CODE_MODEL_SCHEMA_VERSION` in `server/backend`; "Versions" in
-`docs/arch/code-model.md`). A plugin release that changes it needs a parser
-release writing that schema on Maven Central first, or every scan refuses
-until one exists; its release note names the schema it reads. A release
-that keeps the schema needs nothing from the parsers.
+(`READ_CODE_MODEL_SCHEMA_VERSIONS`, the schemas the service reads, in
+`server/backend`; "Versions" in `docs/arch/code-model.md`). A plugin release
+that stops reading a schema needs a release of each parser writing one it
+reads first, or every scan with the older parser refuses; a release that
+reads a new schema needs nothing first. Its release note names the schemas
+it reads.

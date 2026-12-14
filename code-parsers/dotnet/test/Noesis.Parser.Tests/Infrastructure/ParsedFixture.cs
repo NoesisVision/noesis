@@ -35,6 +35,7 @@ public sealed class ParsedFixture : IAsyncLifetime
             RepositoryName = "noesis",
             Revision = "0123456789abcdef",
             NoRestore = true,
+            ExcludeProjects = ["NoesisVision.*"],
         };
         Result = await CSharpParser.ParseAsync(request, ParseLog.Silent, TestContext.Current.CancellationToken);
     }

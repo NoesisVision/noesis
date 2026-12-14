@@ -301,6 +301,13 @@ describe('Scanning through the C# parser', () => {
       ],
       [form('TaskOutputIsVoid'), [], []],
       [form('TaskOutputUnwrapped'), [], [[block('ValueObjectBlock'), '1']]],
+      // Known gap: a behavior that returns its use case gets the use case's
+      // input and output in phase 4 (section 3.6 of the BDD toolkit's guide).
+      [
+        'behavior|Projection.Behaviors.UseCaseService.Describe a number',
+        [],
+        [],
+      ],
     ]);
     expect<unknown>(
       model.behaviors.find((b) => b.id === form('Named behavior')),

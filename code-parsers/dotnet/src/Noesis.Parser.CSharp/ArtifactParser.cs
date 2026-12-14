@@ -5,6 +5,7 @@ using Noesis.Parser.CSharp.Bodies;
 using Noesis.Parser.CSharp.Declarations;
 using Noesis.Parser.CSharp.Loading;
 using Noesis.Parser.CSharp.Mapping;
+using Noesis.Parser.CSharp.Specs;
 using Noesis.Parser.Model;
 using Diagnostic = Noesis.Parser.Model.Diagnostic;
 using DiagnosticSource = Noesis.Parser.Model.DiagnosticSource;
@@ -44,7 +45,9 @@ internal sealed class ArtifactParser(Generator generator, string repositoryRoot,
         var artifact = ArtifactOf(project, compilation, context);
         var declarations = new DeclarationWalker(context, cancellationToken);
         declarations.Walk(artifact.Id);
-        var (bodyEdges, bodyDiagnostics) = WalkBodies(compilation, context, cancellationToken);
+        var specs = SpecsReader.For(context);
+        var (bodyEdges, bodyDiagnostics) = WalkBodies(compilation, context, specs, cancellationToken);
+        var (specsSection, specDiagnostics) = specs?.Build() ?? (SpecsSection.Empty, []);
         var stubs = context.Stubs.Build();
 
         var model = CodeModelFile.Sorted(
@@ -53,7 +56,8 @@ internal sealed class ArtifactParser(Generator generator, string repositoryRoot,
             declarations.Nodes,
             declarations.Edges.Concat(bodyEdges).Concat(stubs.Edges),
             stubs.Stubs,
-            loadProblems.Concat(CompilerDiagnostics(compilation, cancellationToken)).Concat(bodyDiagnostics));
+            specsSection,
+            loadProblems.Concat(CompilerDiagnostics(compilation, cancellationToken)).Concat(bodyDiagnostics).Concat(specDiagnostics));
         log.Info($"{project.Name}: {model.Nodes.Count} nodes, {model.Edges.Count} edges, {model.Stubs.Count} stubs, {model.Diagnostics.Count} diagnostics");
         return new ArtifactParse(model, Loaded: true, Cached: false);
     }
@@ -62,7 +66,8 @@ internal sealed class ArtifactParser(Generator generator, string repositoryRoot,
     private static bool FailedToLoad(Project project, IReadOnlyList<Diagnostic> loadProblems) =>
         project.Documents.All(document => document.FilePath is null) && loadProblems.Any(problem => problem.Severity == DiagnosticSeverity.Error);
 
-    private (IReadOnlyList<Edge> Edges, IReadOnlyList<Diagnostic> Diagnostics) WalkBodies(Compilation compilation, ParseContext context, CancellationToken cancellationToken)
+    /// <summary>The bodies of each tree, and its specs when the project references the BDD toolkit, while the tree's semantic model is held.</summary>
+    private (IReadOnlyList<Edge> Edges, IReadOnlyList<Diagnostic> Diagnostics) WalkBodies(Compilation compilation, ParseContext context, SpecsReader? specs, CancellationToken cancellationToken)
     {
         var entryPoint = compilation.GetEntryPoint(cancellationToken);
         var edgesPerTree = new ConcurrentBag<List<Edge>>();
@@ -74,6 +79,7 @@ internal sealed class ArtifactParser(Generator generator, string repositoryRoot,
             var model = context.SemanticModelOf(tree);
             foreach (var root in BodyRoots.Of(tree, model, entryPoint, cancellationToken))
                 BodyWalker.Walk(context, root, edges, diagnostics);
+            specs?.Read(model, cancellationToken);
             context.ReleaseSemanticModelOf(tree);
             edgesPerTree.Add(edges);
             diagnosticsPerTree.Add(diagnostics);
@@ -95,7 +101,7 @@ internal sealed class ArtifactParser(Generator generator, string repositoryRoot,
             [],
             [],
             LanguageBag.Of(ProjectBag(project)));
-        return CodeModelFile.Sorted(generator, artifact, [], [], [], diagnostics);
+        return CodeModelFile.Sorted(generator, artifact, [], [], [], SpecsSection.Empty, diagnostics);
     }
 
     private ArtifactNode ArtifactOf(Project project, Compilation compilation, ParseContext context)

@@ -58,12 +58,13 @@ classDiagram
         nodes : DeclarationNode[]
         edges : Edge[]
         stubs : StubNode[]
+        specs : Specs
         diagnostics : Diagnostic[]
     }
     ParseManifest "1" --> "*" CodeModelFile : artifacts[].file
 ```
 
-Each model file has five parts, and the rest of this page takes them in turn:
+Each model file has six parts, and the rest of this page takes them in turn:
 
 | Part          | What it holds                                                                        |
 | ------------- | ------------------------------------------------------------------------------------ |
@@ -71,6 +72,7 @@ Each model file has five parts, and the rest of this page takes them in turn:
 | `nodes`       | Every declaration the artifact makes: namespaces, types, methods, properties, fields |
 | `edges`       | Relations between nodes: nesting, inheritance, calls, accesses, annotations          |
 | `stubs`       | Minimal placeholders for external symbols the artifact reaches                       |
+| `specs`       | What the BDD specs of the artifact declare: rules, processes, actors, scenarios      |
 | `diagnostics` | Compiler and parser problems, with locations                                         |
 
 Every list is sorted, so two parses of the same code produce byte-identical
@@ -86,17 +88,26 @@ only one: the service knows no parser version.
   `CurrentSchemaVersion` in the .NET one's. A parser release that moves to a
   new schema is a major release, and its README's compatibility table says
   which schema each release writes.
-- The **service** reads one schema version, `CODE_MODEL_SCHEMA_VERSION` in
-  `code-model.ts`. Any change to the shape of what a parser writes bumps
-  it: the schemas are strict, so even an added field is one an older
-  service refuses. A derived fact that no parser writes does not (section
-  6): the service adds it after it has read the files, so every file a
-  parser writes is still read. A unit test keeps the three declarations
-  equal while the parsers live in this repository.
+
+  | Parser              | Writes   | Since                            |
+  | ------------------- | -------- | -------------------------------- |
+  | noesis-parse-java   | schema 1 | its first release                |
+  | noesis-parse-csharp | schema 2 | the section `specs` (section 11) |
+
+- The **service** reads every schema in `READ_CODE_MODEL_SCHEMA_VERSIONS`
+  in `code-model.ts`, today 1 and 2; `CODE_MODEL_SCHEMA_VERSION` is the
+  newest. Any change to the shape of what a parser writes is a new schema:
+  the schemas are strict, so even an added field is one an older service
+  refuses. The service keeps reading an older schema while a parser still
+  writes it: a model file of schema 1 is one of schema 2 without `specs`,
+  and the reader takes a missing `specs` as empty (`specsOf`). A derived
+  fact that no parser writes is no new schema (section 6): the service adds
+  it after it has read the files. A unit test checks, while the parsers live
+  in this repository, that each writes a schema the service reads.
 - A **scan** reads the manifest's `schemaVersion` and `generator` first,
   before the rest of it, and refuses a schema the service does not read,
-  naming both sides and the side to update:
-  `noesis-parse-java 2.0.0 wrote code model schema 2; this Noesis plugin reads schema 1. Update the plugin …`
+  naming the schemas it reads and the side to update:
+  `noesis-parse-java 3.0.0 wrote code model schema 3; this Noesis plugin reads schemas 1 and 2. Update the plugin …`
   for a parser ahead, `… Update the parser with the setup-java-scanner skill.`
   for one behind.
 
@@ -601,7 +612,8 @@ generated member).
 **Diagnostics.** Severity, a code (`CS0246` from the compiler, `NS1003` from
 the parser), a message, an optional location and a `source` of `compiler`
 or `parser`. A parser diagnostic is how an unbound site is reported
-instead of a guessed edge.
+instead of a guessed edge. The parser's own codes are `NS10xx` for the code
+and `NS20xx` for specs (section 11).
 
 ## 9. Reading a file
 
@@ -666,4 +678,91 @@ its type and its namespace.
 No call counts, no transitive closures, no inferred relations, no inherited
 members copied down, no local variables, no control flow. Everything here is
 one hop and one site, and the consumer composes the rest. Candidate edges
-for unbound sites and argument-level facts are deferred.
+for unbound sites and argument-level facts are deferred. The one exception
+is `specs` (section 11): the parser reads the arguments of a spec's calls,
+its texts and the fields and methods it names, because the edges cannot say
+which argument is which. It reads only what the source says: no run-time
+value, no level, no driver.
+
+## 11. Specs
+
+A project that references the BDD toolkit (`NoesisVision.BddToolkit`) has
+specs: static readonly fields that declare rules, manual processes, actors
+and behaviors, and test methods that return a scenario. The C# parser reads
+them into the section `specs` of the project's model file (schema 2); for
+any other project the section is empty. A reference is always a node id of
+the scan: the field, the test method, the method of a behavior. Only the
+system model builder turns these into elements.
+
+```ts
+specs: {
+  rules: { node; name; kind; behavior }[]; // node: the field; behavior: the method, or null
+  manualProcesses: { node; name }[];
+  actors: { node; name }[];
+  scenarios: {
+    node; // the test method
+    name;
+    illustrates: { element: 'rule' | 'manualProcess'; node }; // node: the field
+    steps: { kind: 'given' | 'when' | 'then'; text; actor; behavior; location }[];
+    examples: { header: string[]; rows: string[][] } | null;
+  }[];
+}
+```
+
+- **Names.** A name is the identifier as a sentence
+  (`PricesOfPlacedOrderAreFinal` gives "Prices of placed order are final"),
+  or the string the spec gives as the argument `name`. The toolkit and the
+  parser share the one implementation.
+- **Kinds.** `kind` is the system model's: `validation`, `state_change`,
+  `post`, `computation`, `coordination` or `configuration`.
+- **Behaviors.** A behavior is its method. A field initialized by
+  `Bdd.Behavior(method group)` names the method of an application service; a
+  method group gives no edge in the code model, so the parser reads it from
+  the call. A field initialized by `Bdd.Behavior(lambda)` names the one method
+  the lambda calls on its first parameter. Two fields of one method name one
+  method. The `When` of a rule scenario has the behavior of the rule.
+- **Steps.** In the order they are written; an `And` has the kind of its
+  stage. A text is a constant or an interpolated string: a hole that is a
+  parameter of the test method becomes `<name>`, a constant its value, a
+  static member (an enum member among them) its name as lower-case words.
+  `actor` is the field of the actor, `behavior` the method; both are null
+  for a step without one. `location` runs from the name of the step's method
+  to the end of its call.
+- **Scenarios.** A scenario is the value an xunit test method (`[Fact]` or
+  `[Theory]`) returns. Its rule, manual process and actors are fields that
+  declare them; a field that copies one is not read.
+- **Examples.** The `[InlineData]` rows of an xunit theory, under the names
+  of the test method's parameters, each value as text (`null`, `[1, 2]` for
+  an array, the member of an enum, the name of a type); null for a fact.
+
+The parser knows the toolkit by its grammar attributes (`[Declares]`,
+`[ScenarioStart]`, `[Illustrates]`, `[Step]`), not by the names of its
+methods, and finds the parts of a call by parameter. The reader is one set
+of source files in the toolkit (`toolkits/dotnet/bdd/src/Shared/Specs/`),
+linked into the parser and the toolkit's analyzers.
+
+A spec the parser cannot read is a warning of the model file, at the code it
+cannot read, and is left out. A behavior it cannot resolve is null: warned
+of where it is declared when the declaration cannot be read (`NS2008`,
+`NS2009`), where it is named when that is not a behavior field (`NS2009`),
+and not at all when its field is declared outside the parsed projects. A
+rule whose behavior is null keeps it, and so does the `When` of its
+scenarios. Code the reader fails on leaves the specs of its file out
+(`NS2000`), and the parse goes on.
+
+| Code     | What cannot be read                                                                     | Left out                    |
+| -------- | --------------------------------------------------------------------------------------- | --------------------------- |
+| `NS2000` | A file whose specs the reader failed on                                                 | The file's specs            |
+| `NS2001` | A scenario that is not the value its test method returns                                | The scenario                |
+| `NS2002` | A step text that is neither a constant nor an interpolated string with readable holes   | The scenario                |
+| `NS2003` | The rule or manual process of a scenario, not named by a field that declares it         | The scenario                |
+| `NS2004` | The actor of a step, not named by a field that declares it                              | The scenario                |
+| `NS2005` | A declaration that is not the initializer of a static readonly field                    | The declaration             |
+| `NS2006` | A given name or the kind of a rule that is not a constant, or a kind the model lacks    | The declaration or scenario |
+| `NS2007` | A rule field without `For(behavior)`                                                    | The rule                    |
+| `NS2008` | The lambda of `Bdd.Behavior` that is not one call on its first parameter                | The behavior: null          |
+| `NS2009` | A behavior neither a method group nor a lambda, or named other than by a behavior field | The behavior: null          |
+| `NS2010` | A theory with a source of rows other than `[InlineData]`                                | The examples: null          |
+| `NS2011` | A call in a scenario chain that is not a method of the toolkit, or does not compile     | The scenario                |
+| `NS2012` | A second scenario returned by one test method                                           | The second scenario         |
+| `NS2013` | A method that returns a scenario but is no xunit test                                   | The scenario                |

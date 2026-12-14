@@ -67,6 +67,12 @@ const BUILD_BUDGET_MS = 2_000;
 
 let command: string[];
 
+/**
+ * The fixture's specs reference the BDD and tech toolkits by path; the parse
+ * skips them, so they are stubs as they will be once released as packages.
+ */
+const SKIP_TOOLKITS = ['--exclude-projects', 'NoesisVision.*'];
+
 async function run(
   cmd: string[],
   cwd: string,
@@ -127,7 +133,15 @@ describe('the fixture solution through the C# parser (e2e)', () => {
       try {
         const firstStart = performance.now();
         await run(
-          [...command, FIXTURE, '--out', outDir, '--repository-root', FIXTURE],
+          [
+            ...command,
+            FIXTURE,
+            '--out',
+            outDir,
+            '--repository-root',
+            FIXTURE,
+            ...SKIP_TOOLKITS,
+          ],
           FIXTURE,
         );
         firstStage = performance.now() - firstStart;
@@ -154,6 +168,7 @@ describe('the fixture solution through the C# parser (e2e)', () => {
           FIXTURE,
           '--cache',
           cacheDir,
+          ...SKIP_TOOLKITS,
         ];
         const filled = await run(cached, FIXTURE);
         expect<unknown>(filled.err).toContain('Cache: 0 of 6 model(s) reused');

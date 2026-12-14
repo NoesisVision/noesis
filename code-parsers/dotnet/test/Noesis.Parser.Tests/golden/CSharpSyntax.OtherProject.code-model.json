@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "generator": {
     "name": "noesis-parse-csharp",
     "version": "1.0.0"
@@ -100,6 +100,16 @@
           "id": "NoesisVision.Annotations",
           "version": "0.2.3"
         }
+      },
+      {
+        "id": "A:NoesisVision.BddToolkit@1.0.0.0",
+        "kind": "source",
+        "package": null
+      },
+      {
+        "id": "A:NoesisVision.TechToolkit@1.0.0.0",
+        "kind": "source",
+        "package": null
       },
       {
         "id": "A:System.AppContext@11.0.0.0",
@@ -1199,6 +1209,102 @@
           "startColumn": 5,
           "endLine": 56,
           "endColumn": 27
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "field",
+      "fieldKind": "field",
+      "visibility": "public",
+      "modifiers": [
+        "static",
+        "readonly"
+      ],
+      "type": {
+        "kind": "named",
+        "type": "T:NoesisVision.BddToolkit.Behavior`2",
+        "typeArguments": [
+          {
+            "kind": "named",
+            "type": "T:NoesisVision.BddToolkit.Nothing",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          {
+            "kind": "named",
+            "type": "T:NoesisVision.BddToolkit.Nothing",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          }
+        ],
+        "unbound": false,
+        "nullable": false
+      },
+      "passing": "value",
+      "constantValue": null,
+      "id": "F:CSharpSyntax.OtherProject.Specs.SpecsInOtherProject.Target",
+      "name": "Target",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/SpecsInOtherProject.cs",
+          "startLine": 9,
+          "startColumn": 55,
+          "endLine": 9,
+          "endColumn": 125
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "field",
+      "fieldKind": "field",
+      "visibility": "public",
+      "modifiers": [
+        "static",
+        "readonly"
+      ],
+      "type": {
+        "kind": "named",
+        "type": "T:NoesisVision.BddToolkit.Rule`2",
+        "typeArguments": [
+          {
+            "kind": "named",
+            "type": "T:NoesisVision.BddToolkit.Nothing",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          {
+            "kind": "named",
+            "type": "T:NoesisVision.BddToolkit.Nothing",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          }
+        ],
+        "unbound": false,
+        "nullable": false
+      },
+      "passing": "value",
+      "constantValue": null,
+      "id": "F:CSharpSyntax.OtherProject.Specs.SpecsInOtherProject.TargetsAreReached",
+      "name": "TargetsAreReached",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/SpecsInOtherProject.cs",
+          "startLine": 11,
+          "startColumn": 51,
+          "endLine": 11,
+          "endColumn": 114
         }
       ],
       "annotations": [],
@@ -3585,6 +3691,13 @@
           "endColumn": 1
         },
         {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/SpecsInOtherProject.cs",
+          "startLine": 1,
+          "startColumn": 1,
+          "endLine": 13,
+          "endColumn": 1
+        },
+        {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/TypesFromOtherProject.cs",
           "startLine": 1,
           "startColumn": 1,
@@ -3687,6 +3800,13 @@
           "endColumn": 23
         },
         {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/SpecsInOtherProject.cs",
+          "startLine": 5,
+          "startColumn": 11,
+          "endLine": 5,
+          "endColumn": 23
+        },
+        {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/TypesFromOtherProject.cs",
           "startLine": 6,
           "startColumn": 11,
@@ -3730,6 +3850,13 @@
           "startLine": 4,
           "startColumn": 24,
           "endLine": 4,
+          "endColumn": 36
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/SpecsInOtherProject.cs",
+          "startLine": 5,
+          "startColumn": 24,
+          "endLine": 5,
           "endColumn": 36
         },
         {
@@ -3831,6 +3958,24 @@
           "startColumn": 55,
           "endLine": 15,
           "endColumn": 73
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "namespace",
+      "id": "N:CSharpSyntax.OtherProject.Specs",
+      "name": "Specs",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/SpecsInOtherProject.cs",
+          "startLine": 5,
+          "startColumn": 37,
+          "endLine": 5,
+          "endColumn": 42
         }
       ],
       "annotations": [],
@@ -5275,6 +5420,33 @@
       "underlyingType": null,
       "delegateSignature": null,
       "aliasOf": null,
+      "id": "T:CSharpSyntax.OtherProject.Specs.SpecsInOtherProject",
+      "name": "SpecsInOtherProject",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/SpecsInOtherProject.cs",
+          "startLine": 7,
+          "startColumn": 1,
+          "endLine": 12,
+          "endColumn": 2
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "type",
+      "typeKind": "class",
+      "visibility": "public",
+      "modifiers": [
+        "static"
+      ],
+      "typeParameters": [],
+      "underlyingType": null,
+      "delegateSignature": null,
+      "aliasOf": null,
       "id": "T:CSharpSyntax.OtherProject.StaticClassFromOtherProject",
       "name": "StaticClassFromOtherProject",
       "origin": "declared",
@@ -5597,6 +5769,42 @@
   "edges": [
     {
       "kind": "ACCESSES",
+      "to": "F:CSharpSyntax.OtherProject.Specs.SpecsInOtherProject.Target",
+      "access": "read",
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/SpecsInOtherProject.cs",
+          "startLine": 11,
+          "startColumn": 107,
+          "endLine": 11,
+          "endColumn": 113
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "receiver": "type",
+      "from": "F:CSharpSyntax.OtherProject.Specs.SpecsInOtherProject.TargetsAreReached"
+    },
+    {
+      "kind": "ACCESSES",
+      "to": "F:NoesisVision.BddToolkit.RuleKind.Coordination",
+      "access": "read",
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/SpecsInOtherProject.cs",
+          "startLine": 11,
+          "startColumn": 80,
+          "endLine": 11,
+          "endColumn": 101
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "receiver": "type",
+      "from": "F:CSharpSyntax.OtherProject.Specs.SpecsInOtherProject.TargetsAreReached"
+    },
+    {
+      "kind": "ACCESSES",
       "to": "F:CSharpSyntax.OtherProject.StaticClassFromOtherProject.ConstantFromOtherProject",
       "access": "read",
       "site": {
@@ -5646,6 +5854,11 @@
     {
       "kind": "CONTAINS",
       "to": "N:CSharpSyntax.OtherProject.Projection",
+      "from": "N:CSharpSyntax.OtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "N:CSharpSyntax.OtherProject.Specs",
       "from": "N:CSharpSyntax.OtherProject"
     },
     {
@@ -5782,6 +5995,11 @@
       "kind": "CONTAINS",
       "to": "T:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer.NamespaceBeatsAssemblyLayer",
       "from": "N:CSharpSyntax.OtherProject.Projection.Layers.WithNamespaceLayer"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "T:CSharpSyntax.OtherProject.Specs.SpecsInOtherProject",
+      "from": "N:CSharpSyntax.OtherProject.Specs"
     },
     {
       "kind": "CONTAINS",
@@ -6180,6 +6398,16 @@
     },
     {
       "kind": "CONTAINS",
+      "to": "F:CSharpSyntax.OtherProject.Specs.SpecsInOtherProject.Target",
+      "from": "T:CSharpSyntax.OtherProject.Specs.SpecsInOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "F:CSharpSyntax.OtherProject.Specs.SpecsInOtherProject.TargetsAreReached",
+      "from": "T:CSharpSyntax.OtherProject.Specs.SpecsInOtherProject"
+    },
+    {
+      "kind": "CONTAINS",
       "to": "F:CSharpSyntax.OtherProject.StaticClassFromOtherProject.ConstantFromOtherProject",
       "from": "T:CSharpSyntax.OtherProject.StaticClassFromOtherProject"
     },
@@ -6325,6 +6553,28 @@
         "nullable": false
       },
       "from": "T:System.AttributeUsageAttribute"
+    },
+    {
+      "kind": "EXTENDS",
+      "to": {
+        "kind": "named",
+        "type": "T:System.Linq.Expressions.LambdaExpression",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      },
+      "from": "T:System.Linq.Expressions.Expression`1"
+    },
+    {
+      "kind": "EXTENDS",
+      "to": {
+        "kind": "named",
+        "type": "T:System.Linq.Expressions.Expression",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      },
+      "from": "T:System.Linq.Expressions.LambdaExpression"
     },
     {
       "kind": "EXTENDS",
@@ -6511,6 +6761,57 @@
       "kind": "IMPLEMENTS",
       "to": {
         "kind": "named",
+        "type": "T:System.IEquatable`1",
+        "typeArguments": [
+          {
+            "kind": "named",
+            "type": "T:NoesisVision.BddToolkit.Nothing",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          }
+        ],
+        "unbound": false,
+        "nullable": false
+      },
+      "from": "T:NoesisVision.BddToolkit.Nothing"
+    },
+    {
+      "kind": "IMPLEMENTS",
+      "to": {
+        "kind": "named",
+        "type": "T:System.IEquatable`1",
+        "typeArguments": [
+          {
+            "kind": "named",
+            "type": "T:NoesisVision.BddToolkit.Rule`2",
+            "typeArguments": [
+              {
+                "kind": "typeParameter",
+                "owner": "T:NoesisVision.BddToolkit.Rule`2",
+                "ordinal": 0,
+                "nullable": false
+              },
+              {
+                "kind": "typeParameter",
+                "owner": "T:NoesisVision.BddToolkit.Rule`2",
+                "ordinal": 1,
+                "nullable": false
+              }
+            ],
+            "unbound": false,
+            "nullable": false
+          }
+        ],
+        "unbound": false,
+        "nullable": false
+      },
+      "from": "T:NoesisVision.BddToolkit.Rule`2"
+    },
+    {
+      "kind": "IMPLEMENTS",
+      "to": {
+        "kind": "named",
         "type": "T:System.Runtime.Serialization.ISerializable",
         "typeArguments": [],
         "unbound": false,
@@ -6634,6 +6935,105 @@
     },
     {
       "kind": "INVOKES",
+      "to": "M:CSharpSyntax.OtherProject.Projection.BlockFromOtherProject#Target()",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/SpecsInOtherProject.cs",
+          "startLine": 9,
+          "startColumn": 110,
+          "endLine": 9,
+          "endColumn": 124
+        },
+        "viaClosure": true,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "parameter",
+      "from": "F:CSharpSyntax.OtherProject.Specs.SpecsInOtherProject.Target"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.Bdd#Behavior`1(System.Linq.Expressions.Expression`1[System.Action`1[!!0]],string)",
+      "typeArguments": [
+        {
+          "kind": "named",
+          "type": "T:CSharpSyntax.OtherProject.Projection.BlockFromOtherProject",
+          "typeArguments": [],
+          "unbound": false,
+          "nullable": false
+        }
+      ],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/SpecsInOtherProject.cs",
+          "startLine": 9,
+          "startColumn": 64,
+          "endLine": 9,
+          "endColumn": 125
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "F:CSharpSyntax.OtherProject.Specs.SpecsInOtherProject.Target"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.Bdd#Rule(NoesisVision.BddToolkit.RuleKind,string,string)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/SpecsInOtherProject.cs",
+          "startLine": 11,
+          "startColumn": 71,
+          "endLine": 11,
+          "endColumn": 102
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "F:CSharpSyntax.OtherProject.Specs.SpecsInOtherProject.TargetsAreReached"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleBuilder#For`2(NoesisVision.BddToolkit.Behavior`2[!!0,!!1])",
+      "typeArguments": [
+        {
+          "kind": "named",
+          "type": "T:NoesisVision.BddToolkit.Nothing",
+          "typeArguments": [],
+          "unbound": false,
+          "nullable": false
+        },
+        {
+          "kind": "named",
+          "type": "T:NoesisVision.BddToolkit.Nothing",
+          "typeArguments": [],
+          "unbound": false,
+          "nullable": false
+        }
+      ],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax.OtherProject/SpecsInOtherProject.cs",
+          "startLine": 11,
+          "startColumn": 71,
+          "endLine": 11,
+          "endColumn": 114
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "returnValue",
+      "from": "F:CSharpSyntax.OtherProject.Specs.SpecsInOtherProject.TargetsAreReached"
+    },
+    {
+      "kind": "INVOKES",
       "to": "M:CSharpSyntax.OtherProject.Projection.BlockFromOtherProject#.ctor()",
       "typeArguments": [],
       "site": {
@@ -6724,6 +7124,34 @@
   ],
   "stubs": [
     {
+      "id": "F:NoesisVision.BddToolkit.RuleKind.Coordination",
+      "kind": "field",
+      "name": "Coordination",
+      "typeKind": null,
+      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+    },
+    {
+      "id": "M:NoesisVision.BddToolkit.Bdd#Behavior`1(System.Linq.Expressions.Expression`1[System.Action`1[!!0]],string)",
+      "kind": "method",
+      "name": "Behavior",
+      "typeKind": null,
+      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+    },
+    {
+      "id": "M:NoesisVision.BddToolkit.Bdd#Rule(NoesisVision.BddToolkit.RuleKind,string,string)",
+      "kind": "method",
+      "name": "Rule",
+      "typeKind": null,
+      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+    },
+    {
+      "id": "M:NoesisVision.BddToolkit.RuleBuilder#For`2(NoesisVision.BddToolkit.Behavior`2[!!0,!!1])",
+      "kind": "method",
+      "name": "For",
+      "typeKind": null,
+      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+    },
+    {
       "id": "M:System.Exception#GetObjectData(System.Runtime.Serialization.SerializationInfo,System.Runtime.Serialization.StreamingContext)",
       "kind": "method",
       "name": "GetObjectData",
@@ -6794,11 +7222,32 @@
       "artifact": "A:NoesisVision.Annotations@0.2.3.0"
     },
     {
+      "id": "N:NoesisVision.BddToolkit",
+      "kind": "namespace",
+      "name": "BddToolkit",
+      "typeKind": null,
+      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+    },
+    {
       "id": "N:System",
       "kind": "namespace",
       "name": "System",
       "typeKind": null,
-      "artifact": "A:System.Runtime@11.0.0.0"
+      "artifact": "A:System.Linq.Expressions@11.0.0.0"
+    },
+    {
+      "id": "N:System.Linq",
+      "kind": "namespace",
+      "name": "Linq",
+      "typeKind": null,
+      "artifact": "A:System.Linq.Expressions@11.0.0.0"
+    },
+    {
+      "id": "N:System.Linq.Expressions",
+      "kind": "namespace",
+      "name": "Expressions",
+      "typeKind": null,
+      "artifact": "A:System.Linq.Expressions@11.0.0.0"
     },
     {
       "id": "N:System.Reflection",
@@ -6885,6 +7334,55 @@
       "artifact": "A:NoesisVision.Annotations@0.2.3.0"
     },
     {
+      "id": "T:NoesisVision.BddToolkit.Bdd",
+      "kind": "type",
+      "name": "Bdd",
+      "typeKind": "class",
+      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+    },
+    {
+      "id": "T:NoesisVision.BddToolkit.Behavior`2",
+      "kind": "type",
+      "name": "Behavior",
+      "typeKind": "class",
+      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+    },
+    {
+      "id": "T:NoesisVision.BddToolkit.Nothing",
+      "kind": "type",
+      "name": "Nothing",
+      "typeKind": "struct",
+      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+    },
+    {
+      "id": "T:NoesisVision.BddToolkit.RuleBuilder",
+      "kind": "type",
+      "name": "RuleBuilder",
+      "typeKind": "struct",
+      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+    },
+    {
+      "id": "T:NoesisVision.BddToolkit.RuleKind",
+      "kind": "type",
+      "name": "RuleKind",
+      "typeKind": "enum",
+      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+    },
+    {
+      "id": "T:NoesisVision.BddToolkit.Rule`2",
+      "kind": "type",
+      "name": "Rule",
+      "typeKind": "class",
+      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+    },
+    {
+      "id": "T:System.Action`1",
+      "kind": "type",
+      "name": "Action",
+      "typeKind": "delegate",
+      "artifact": "A:System.Runtime@11.0.0.0"
+    },
+    {
       "id": "T:System.AsyncCallback",
       "kind": "type",
       "name": "AsyncCallback",
@@ -6946,6 +7444,27 @@
       "name": "IEquatable",
       "typeKind": "interface",
       "artifact": "A:System.Runtime@11.0.0.0"
+    },
+    {
+      "id": "T:System.Linq.Expressions.Expression",
+      "kind": "type",
+      "name": "Expression",
+      "typeKind": "class",
+      "artifact": "A:System.Linq.Expressions@11.0.0.0"
+    },
+    {
+      "id": "T:System.Linq.Expressions.Expression`1",
+      "kind": "type",
+      "name": "Expression",
+      "typeKind": "class",
+      "artifact": "A:System.Linq.Expressions@11.0.0.0"
+    },
+    {
+      "id": "T:System.Linq.Expressions.LambdaExpression",
+      "kind": "type",
+      "name": "LambdaExpression",
+      "typeKind": "class",
+      "artifact": "A:System.Linq.Expressions@11.0.0.0"
     },
     {
       "id": "T:System.Object",
@@ -7081,5 +7600,18 @@
       "artifact": "A:System.Runtime@11.0.0.0"
     }
   ],
+  "specs": {
+    "rules": [
+      {
+        "node": "F:CSharpSyntax.OtherProject.Specs.SpecsInOtherProject.TargetsAreReached",
+        "name": "Targets are reached",
+        "kind": "coordination",
+        "behavior": "M:CSharpSyntax.OtherProject.Projection.BlockFromOtherProject#Target()"
+      }
+    ],
+    "manualProcesses": [],
+    "actors": [],
+    "scenarios": []
+  },
   "diagnostics": []
 }

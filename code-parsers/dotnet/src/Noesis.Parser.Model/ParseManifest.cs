@@ -10,5 +10,5 @@ public sealed record ParseManifest(
     IReadOnlyList<ManifestArtifact> Artifacts,
     IReadOnlyList<Diagnostic> Diagnostics)
 {
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
 }

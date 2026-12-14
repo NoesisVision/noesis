@@ -660,10 +660,15 @@ Work:
 
 - `code-parsers/dotnet/src/Noesis.Parser.Model/`: the records;
   `ParseManifest.CurrentSchemaVersion` is 2.
-- `code-parsers/dotnet/src/Noesis.Parser.CSharp/Specs/`: the reader of
-  section 3.5, run for a project that references the toolkit. A spec it
-  cannot read is a diagnostic of the model file, with its location, and is
-  left out.
+- The reader of section 3.5 in `toolkits/dotnet/bdd/src/Shared/Specs/`, as
+  `netstandard2.0` sources linked into the parser and the analyzer project
+  (which compiles them already); `code-parsers/dotnet/src/Noesis.Parser.CSharp/Specs/`
+  runs it for a project that references the toolkit, while the body pass
+  holds each tree's semantic model, and maps its shapes to node ids. A spec
+  it cannot read is a warning of the model file (`NS2001` to `NS2010`, listed
+  in `docs/arch/code-model.md`, section 11), with its location, and is left
+  out; a behavior it cannot resolve is null. Code the reader fails on is
+  `NS2000` for its file, never the end of the parse.
 - Examples: `[InlineData]` only (D16). A `[Theory]` with another data source
   gives a scenario without `examples` and a diagnostic.
 - `server/backend/src/app/scanners/code-parsers/code-model.ts`:
@@ -680,11 +685,19 @@ Work:
   process, a theory, a given name, an interpolated text with each kind of
   hole, two rounds, a use case and a lambda behavior, and each unreadable
   shape.
-- The reader of a declaration: what the code model holds for a method group
-  passed to `Bdd.Behavior(Delegate)`. If the method group gives no edge to
-  the method, the reader of section 3.5 reads it from the syntax.
-- Regenerate the golden models (`NOESIS_UPDATE_GOLDEN=1`) and the committed
-  code models under `server/backend/test/fixtures/{java,csharp}/shop/code-model/`.
+- The reader of a declaration: a method group passed to
+  `Bdd.Behavior(Delegate)` gives no edge to the method (the field's only edge
+  invokes `Bdd.Behavior`), so the reader takes the method from the call's
+  method reference. A lambda gives an `INVOKES` edge with `viaClosure`, but
+  the reader takes the lambda's one call the same way.
+- The fixture's project references the toolkits by path; the parser's tests
+  and the e2e test skip them (`--exclude-projects 'NoesisVision.*'`), so the
+  toolkits are stubs as after their release and the fixture has six
+  artifacts. A skipped project is still a source dependency of the artifact,
+  under a versioned id.
+- Regenerate the golden models (`NOESIS_UPDATE_GOLDEN=1`). The committed
+  code model under `server/backend/test/fixtures/java/shop/code-model/` stays
+  schema 1, as the Java parser writes it; there is no C# one.
 
 Done when the parser's tests pass and the golden file of the fixture shows
 every element of the fixture's specs.
@@ -855,6 +868,12 @@ Each has a test for the code it accepts and the code it reports. A fixture of
 the parser and a test of an analyzer use the same unreadable shapes, so the
 two cannot drift.
 
+The shape reader asks for the semantic model of a tree that declares a field
+a spec names (`SpecShapeReader`'s `semanticModelOf`). Inside an analyzer that
+is `Compilation.GetSemanticModel`, which RS1030 reports; suppress it there
+with the reason, or give the reader the models the analysis context already
+has.
+
 ### Phase 7: drivers
 
 - `ContainerDriver` and `ApiDriver`, moved from `Support/` into
@@ -981,6 +1000,12 @@ Sources:
 - This example moves to package references. `nuget.config` here allows
   nuget.org only, so the packages have to be published first.
 - The stored system model of this example, scanned with the released parts.
+- The grammar generator goes once the syntax is settled (after the review at
+  the end of phase 4 and the drivers of phase 7), at the latest before this
+  release: delete `toolkits/dotnet/bdd/tools/GenerateGrammar.cs` and its CI
+  step, keep its output as plain source (`Generated/*.g.cs` renamed to
+  `.cs`, without the auto-generated header), and simplify those files
+  where hand-written code reads better.
 
 ## 5. Not in version 1
 
