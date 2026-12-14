@@ -78,18 +78,26 @@ internal sealed class ProjectAssets
         return libraries;
     }
 
-    /// <summary>`project.frameworks.*.frameworkReferences` names (`Microsoft.NETCore.App`, `Microsoft.AspNetCore.App`), as targeting pack directory segments.</summary>
+    /// <summary>
+    /// The frameworks the project references (`Microsoft.NETCore.App`, `Microsoft.AspNetCore.App`), as targeting pack
+    /// directory segments: its own, `project.frameworks.*.frameworkReferences`, and those a project it references brings,
+    /// `targets.*.*.frameworkReferences`, which reach the compilation too.
+    /// </summary>
     private static List<string> FrameworkPackSegments(JsonElement root)
     {
-        var segments = new List<string>();
-        if (!root.TryGetProperty("project", out var project) || !project.TryGetProperty("frameworks", out var frameworks)) return segments;
-        foreach (var framework in frameworks.EnumerateObject())
-        {
-            if (!framework.Value.TryGetProperty("frameworkReferences", out var references)) continue;
-            foreach (var reference in references.EnumerateObject())
-                segments.Add(DirectorySegment(reference.Name + ".Ref"));
-        }
-        return segments;
+        var names = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (root.TryGetProperty("project", out var project) && project.TryGetProperty("frameworks", out var frameworks))
+            foreach (var framework in frameworks.EnumerateObject())
+                if (framework.Value.TryGetProperty("frameworkReferences", out var references))
+                    foreach (var reference in references.EnumerateObject())
+                        names.Add(reference.Name);
+        if (root.TryGetProperty("targets", out var targets))
+            foreach (var target in targets.EnumerateObject())
+                foreach (var library in target.Value.EnumerateObject())
+                    if (library.Value.TryGetProperty("frameworkReferences", out var brought) && brought.ValueKind == JsonValueKind.Array)
+                        foreach (var reference in brought.EnumerateArray())
+                            if (reference.GetString() is { } name) names.Add(name);
+        return [.. names.Select(name => DirectorySegment(name + ".Ref"))];
     }
 
     private static string DirectorySegment(string name) => "/" + name.ToLowerInvariant().Trim('/') + "/";

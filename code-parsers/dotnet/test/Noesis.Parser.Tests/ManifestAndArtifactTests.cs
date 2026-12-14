@@ -118,6 +118,16 @@ public class ManifestAndArtifactTests(ParsedFixture parsed)
         Assert.Equal(new PackageReference("NoesisVision.Annotations", "0.2.3"), annotations.Package);
     }
 
+    /// <summary>The tech toolkit brings the framework `Microsoft.AspNetCore.App` along: its assemblies are platform too.</summary>
+    [Fact]
+    public void AFrameworkThatAReferencedProjectBringsIsPlatform()
+    {
+        var aspNetCore = parsed.Other.Artifact.Dependencies
+            .Where(dependency => dependency.Id.Value.StartsWith("A:Microsoft.AspNetCore.", StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(aspNetCore);
+        Assert.All(aspNetCore, dependency => Assert.Equal(ArtifactKind.Platform, dependency.Kind));
+    }
+
     /// <summary>MSBuild flattens a project reference into its dependents, unless it is private: a reader that wants every project a unit reaches walks the dependencies transitively.</summary>
     [Fact]
     public void SourceDependenciesAreTheProjectReferencesMSBuildResolved()

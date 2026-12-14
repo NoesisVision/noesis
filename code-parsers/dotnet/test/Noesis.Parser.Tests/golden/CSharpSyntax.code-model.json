@@ -32,6 +32,441 @@
         }
       },
       {
+        "id": "A:Microsoft.AspNetCore.Antiforgery@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Authentication.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Authentication.BearerToken@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Authentication.Cookies@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Authentication.Core@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Authentication.OAuth@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Authentication@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Authorization.Policy@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Authorization@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Components.Authorization@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Components.Endpoints@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Components.Forms@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Components.Server@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Components.Web@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Components@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Connections.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.CookiePolicy@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Cors@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Cryptography.Internal@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Cryptography.KeyDerivation@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.DataProtection.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.DataProtection.Extensions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.DataProtection@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Diagnostics.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Diagnostics.HealthChecks@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Diagnostics@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.HostFiltering@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Hosting.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Hosting.Server.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Hosting@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Html.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Http.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Http.Connections.Common@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Http.Connections@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Http.Extensions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Http.Features@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Http.Results@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Http@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.HttpLogging@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.HttpOverrides@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.HttpsPolicy@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Identity@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Localization.Routing@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Localization@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Metadata@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Mvc.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Mvc.ApiExplorer@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Mvc.Core@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Mvc.Cors@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Mvc.DataAnnotations@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Mvc.Formatters.Json@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Mvc.Formatters.Xml@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Mvc.Localization@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Mvc.Razor@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Mvc.RazorPages@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Mvc.TagHelpers@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Mvc.ViewFeatures@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Mvc@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.OutputCaching@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.RateLimiting@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Razor.Runtime@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Razor@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.RequestDecompression@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.ResponseCaching.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.ResponseCaching@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.ResponseCompression@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Rewrite@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Routing.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Routing@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Server.HttpSys@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Server.IIS@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Server.IISIntegration@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Server.Kestrel.Core@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Server.Kestrel.Transport.NamedPipes@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Server.Kestrel.Transport.Quic@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Server.Kestrel@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.Session@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.SignalR.Common@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.SignalR.Core@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.SignalR.Protocols.Json@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.SignalR@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.StaticAssets@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.StaticFiles@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.WebSockets@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore.WebUtilities@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.AspNetCore@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
         "id": "A:Microsoft.Bcl.AsyncInterfaces@6.0.0.0",
         "kind": "library",
         "package": {
@@ -50,7 +485,62 @@
         "package": null
       },
       {
+        "id": "A:Microsoft.Extensions.Caching.Memory@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
         "id": "A:Microsoft.Extensions.Configuration.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Configuration.Binder@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Configuration.CommandLine@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Configuration.EnvironmentVariables@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Configuration.FileExtensions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Configuration.Ini@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Configuration.Json@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Configuration.KeyPerFile@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Configuration.UserSecrets@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Configuration.Xml@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Configuration@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -60,7 +550,32 @@
         "package": null
       },
       {
+        "id": "A:Microsoft.Extensions.DependencyInjection@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
         "id": "A:Microsoft.Extensions.Diagnostics.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Diagnostics.HealthChecks@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Diagnostics@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Features@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -70,12 +585,112 @@
         "package": null
       },
       {
+        "id": "A:Microsoft.Extensions.FileProviders.Composite@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.FileProviders.Embedded@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.FileProviders.Physical@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.FileSystemGlobbing@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
         "id": "A:Microsoft.Extensions.Hosting.Abstractions@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
+        "id": "A:Microsoft.Extensions.Hosting@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Http@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Identity.Core@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Identity.Stores@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Localization.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Localization@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
         "id": "A:Microsoft.Extensions.Logging.Abstractions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Logging.Configuration@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Logging.Console@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Logging.Debug@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Logging.EventLog@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Logging.EventSource@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Logging.TraceSource@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Logging@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.ObjectPool@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Options.ConfigurationExtensions@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Options.DataAnnotations@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -86,6 +701,26 @@
       },
       {
         "id": "A:Microsoft.Extensions.Primitives@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.Validation@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Extensions.WebEncoders@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.JSInterop@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:Microsoft.Net.Http.Headers@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -246,6 +881,11 @@
         "package": null
       },
       {
+        "id": "A:System.Diagnostics.EventLog@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
         "id": "A:System.Diagnostics.FileVersionInfo@11.0.0.0",
         "kind": "platform",
         "package": null
@@ -297,6 +937,11 @@
       },
       {
         "id": "A:System.Formats.Asn1@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:System.Formats.Cbor@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -721,12 +1366,22 @@
         "package": null
       },
       {
+        "id": "A:System.Security.Cryptography.Pkcs@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
         "id": "A:System.Security.Cryptography.Primitives@11.0.0.0",
         "kind": "platform",
         "package": null
       },
       {
         "id": "A:System.Security.Cryptography.X509Certificates@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:System.Security.Cryptography.Xml@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -807,6 +1462,11 @@
       },
       {
         "id": "A:System.Threading.Overlapped@11.0.0.0",
+        "kind": "platform",
+        "package": null
+      },
+      {
+        "id": "A:System.Threading.RateLimiting@11.0.0.0",
         "kind": "platform",
         "package": null
       },
@@ -7574,7 +8234,7 @@
         }
       ],
       "annotations": [],
-      "documentation": "Not initialized by Bdd.Actor, so a scenario with it is not read (NS2004).",
+      "documentation": "Not initialized by Bdd.Actor, so a scenario with it is not read: ActorIsACopy.",
       "languageSpecific": {}
     },
     {
@@ -7622,7 +8282,7 @@
         }
       ],
       "annotations": [],
-      "documentation": "Not initialized by Bdd.Rule, so a scenario of it is not read (NS2003).",
+      "documentation": "Not initialized by Bdd.Rule, so a scenario of it is not read: RuleIsACopy.",
       "languageSpecific": {}
     },
     {

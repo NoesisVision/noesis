@@ -34,10 +34,10 @@ public sealed class UnreadableDeclarations
     /// <summary>Not initialized by Bdd.Behavior, so a step that names it has no behavior.</summary>
     public static readonly Behavior<int, string> Copied = SpecBehaviors.Describe;
 
-    /// <summary>Not initialized by Bdd.Rule, so a scenario of it is not read (NS2003).</summary>
+    /// <summary>Not initialized by Bdd.Rule, so a scenario of it is not read: RuleIsACopy.</summary>
     public static readonly Rule<Nothing, Nothing> CopiedRule = SpecDeclarations.CommandsAreAccepted;
 
-    /// <summary>Not initialized by Bdd.Actor, so a scenario with it is not read (NS2004).</summary>
+    /// <summary>Not initialized by Bdd.Actor, so a scenario with it is not read: ActorIsACopy.</summary>
     public static readonly Actor CopiedActor = SpecDeclarations.Clerk;
 
     /// <summary>A rule kept, its behavior null (NS2009): the behavior is not named by a field.</summary>
