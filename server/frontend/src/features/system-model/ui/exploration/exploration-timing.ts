@@ -20,7 +20,7 @@ export const focusOn = (alone: boolean): FitViewOptions => ({
 });
 
 /** Whether a diagram switched to fades in, coming up to its size; off, it is there at once. */
-export const ENTRY_ANIMATION: boolean = false;
+export const ENTRY_ANIMATION: boolean = true;
 
 /** How a diagram is fitted under what its corner holds: clear of it, with the usual room elsewhere. */
 export const FIT_UNDER_CORNER = {
