@@ -362,6 +362,11 @@ export function ExplorationView({
     setFlow,
   } = usePlacement(graph, opening, selection, fitting);
   const zoom = useCanvasZoom(flow, fitting);
+  // No relation is drawn before the canvas is fitted to the first cards:
+  // which are, and how, goes by how far off they are looked at from, and all
+  // would be drawn close up first for nothing. Fitting is a move; where none
+  // was needed, the canvas has started (onInit).
+  const [fitted, setFitted] = useState(false);
   // Where a point of the page is on the canvas, once the canvas is there.
   const toCanvas = useMemo(
     () => (flow === null ? null : flow.screenToFlowPosition),
@@ -1380,7 +1385,7 @@ export function ExplorationView({
                     <CardContextMenu toCanvas={toCanvas}>
                       <ReactFlow
                         nodes={visibleNodes}
-                        edges={edges}
+                        edges={fitted ? edges : undefined}
                         nodeTypes={NODE_TYPES}
                         edgeTypes={EDGE_TYPES}
                         onNodesChange={onNodesChange}
@@ -1397,8 +1402,12 @@ export function ExplorationView({
                         onInit={(instance) => {
                           setFlow(instance);
                           zoom.readZoom(instance);
+                          setFitted(true);
                         }}
-                        onMove={zoom.onMove}
+                        onMove={(event, viewport) => {
+                          zoom.onMove(event, viewport);
+                          setFitted(true);
+                        }}
                         onMoveStart={zoom.onMoveStart}
                         onMoveEnd={zoom.onMoveEnd}
                         onPaneClick={() => {

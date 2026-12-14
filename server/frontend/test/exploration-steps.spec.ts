@@ -1,5 +1,8 @@
 import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
-import { nodeOf } from '../src/features/system-model/ui/exploration/exploration-nodes';
+import {
+  measuredOf,
+  nodeOf,
+} from '../src/features/system-model/ui/exploration/exploration-nodes';
 import {
   type DiagramStep,
   recallSteps,
@@ -105,6 +108,21 @@ describe('the steps the diagram took, kept on the machine', () => {
       ['contains'],
     ]);
     expect(recalled?.at).toBe(1);
+  });
+
+  it('draws a card new to the canvas at the size it was placed at, its edges with it', () => {
+    const node = measuredOf(
+      nodeOf({
+        element: { ...ELEMENTS.get(ORDERS)!, parent: null },
+        holds: false,
+        x: 10,
+        y: 20,
+        width: 180,
+        height: 56,
+      }),
+    );
+    expect(node.measured).toEqual({ width: 180, height: 56 });
+    expect(node.handles?.map(({ type }) => type)).toEqual(['target', 'source']);
   });
 
   it('keeps where each card stands, not its element, and builds the card again from the model', () => {

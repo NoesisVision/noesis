@@ -24,6 +24,7 @@ import {
   absoluteOf,
   descendantsOf,
   type HeldCard,
+  measuredOf,
   nodeOf,
   standingOf,
   standsAsBefore,
@@ -260,7 +261,8 @@ export function usePlacement(
           // A frame, saved before frames were taken by their top, is too.
           const node = withHandle(given);
           const was = before.get(node.id);
-          return was !== undefined && standsAsBefore(was, node) ? was : node;
+          if (was === undefined) return measuredOf(node);
+          return standsAsBefore(was, node) ? was : node;
         });
         return [...landed, ...leaving];
       });

@@ -362,17 +362,19 @@ function packedWithin(boxes: readonly Box[], limit: number) {
     // The line now runs under the box, and the room round it.
     const from = spot.x;
     const to = from + box.width + SPACING;
-    line = [
-      ...line.flatMap((stretch) => [
-        ...(stretch.from < from
-          ? [{ ...stretch, to: Math.min(stretch.to, from) }]
-          : []),
-        ...(stretch.to > to
-          ? [{ ...stretch, from: Math.max(stretch.from, to) }]
-          : []),
-      ]),
-      { from, to, down: under + SPACING },
-    ].toSorted((a, b) => a.from - b.from);
+    // Built from the left, as it is read: a placing sets out thousands of
+    // these, and sorting each was most of its time.
+    const lowered: typeof line = [];
+    let added = false;
+    for (const stretch of line) {
+      if (stretch.from < from)
+        lowered.push(stretch.to <= from ? stretch : { ...stretch, to: from });
+      if (stretch.to <= to) continue;
+      if (!added) lowered.push({ from, to, down: under + SPACING });
+      added = true;
+      lowered.push(stretch.from >= to ? stretch : { ...stretch, from: to });
+    }
+    line = lowered;
   }
   return { at, width, height, next };
 }
