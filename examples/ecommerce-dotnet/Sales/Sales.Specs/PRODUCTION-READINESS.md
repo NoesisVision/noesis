@@ -1160,10 +1160,11 @@ As built:
   The CI job of the toolkits packs both and checks that the analyzers are
   in the BDD package and not a dependency of it. `BDD101` to `BDD107` are
   shipped in release 0.1.0 of `AnalyzerReleases.Shipped.md`.
-- Until they are on nuget.org, this example references the projects, and
-  the stored system model is not rescanned. After the publication: switch
-  `Sales.Specs` and `Sales.Application` to `PackageReference`, drop the
-  analyzer's project reference, and scan.
+- Both are on nuget.org. `Sales.Application` references
+  `NoesisVision.TechToolkit` and `Sales.Specs` references
+  `NoesisVision.BddToolkit` as packages, the analyzers coming with the
+  latter; no project of the example references the toolkits by path. The
+  stored system model is scanned with them.
 - The generator is gone. Its output is plain source: `Bdd.Behaviors.cs` and
   `RuleInputs.cs`, and one folder for each family of stages
   (`RuleOnSubject/`, `RuleViaDriver/`, `ManualProcessViaDriver/`) with one

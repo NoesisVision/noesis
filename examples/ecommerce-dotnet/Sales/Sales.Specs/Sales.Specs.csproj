@@ -14,14 +14,11 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.6.0" />
     <PackageReference Include="xunit.v3" Version="3.2.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageReference Include="NoesisVision.BddToolkit" Version="0.1.0" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\Startup\Startup.csproj" />
-    <ProjectReference Include="..\..\..\..\toolkits\dotnet\bdd\src\NoesisVision.BddToolkit\NoesisVision.BddToolkit.csproj" />
-    <!-- The analyzers that the toolkit's package will ship with it: a spec the scan cannot read, or that fails as soon as it runs, does not compile. -->
-    <ProjectReference Include="..\..\..\..\toolkits\dotnet\bdd\src\NoesisVision.BddToolkit.Analyzers\NoesisVision.BddToolkit.Analyzers.csproj"
-                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>
