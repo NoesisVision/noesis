@@ -219,11 +219,17 @@ manual processes, rules, scenarios. Read it at step 5.
    one the system model has, or a need the design states.
 9. **Save it.** Call `create_design_doc_in_change` with the change's id and
    the working file's `path`.
-10. **Report** the id the tool answered with, what the design adds, modifies
+10. **Read its dependencies.** Call `get_design_doc_dependencies_in_change`
+    with the change's id and the id the tool answered with. It compares the
+    design done with the newest scan. Note each module dependency it marks
+    `added` or `removed`.
+11. **Report** the id the tool answered with, what the design adds, modifies
     and removes (counted per modules, building blocks, behaviors, rules and
-    scenarios), the needs no rule answers, the rules no need asks for, the
-    requirements left to the documents because no behavior follows them,
-    and every assumption you made that no source stated.
+    scenarios), the module dependencies it adds and removes, the needs no
+    rule answers, the rules no need asks for, the requirements left to the
+    documents because no behavior follows them, and every assumption you
+    made that no source stated. Report the dependencies; do not change the
+    design for them on your own.
 
 ## Several designs
 
@@ -250,7 +256,8 @@ results.
    one message so they run in parallel. Do not design an option yourself,
    and do not edit or save one a subagent wrote.
 5. **Compare and report** once every subagent has answered: a table of the
-   options with id, direction and what each adds, modifies and removes;
+   options with id, direction, what each adds, modifies and removes, and the
+   module dependencies each adds and removes;
    then, per option, its trade-offs and assumptions; then the one you would
    pick and why. Name an option that failed, with its reason, and offer to
    run it again. Every saved option stays in the change.

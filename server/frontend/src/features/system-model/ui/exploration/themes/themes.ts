@@ -21,7 +21,7 @@ import { isometric } from './isometric/index.ts';
  *    custom properties reach every part: `--edge-state`, `--edge-input`,
  *    `--edge-output`, `--edge-extends`,
  *    `--edge-invokes`, `--edge-actorInvokes`, `--edge-ships`, `--edge-provides`,
- *    `--edge-places`, `--edge-runs` and
+ *    `--edge-places`, `--edge-runs`, `--edge-dependsOn` and
  *    `--edge-highlight` recolour the relations and their arrows.
  * 3. Add it to the list below.
  *

@@ -1,6 +1,7 @@
 import { recordOf } from '#/shared/collections.ts';
 import { kindLabelOf } from '#/shared/model/element-words.ts';
 import { modelWordOf } from '#/shared/ui/title-case.ts';
+import type { Dependency } from '#backend/app/system-model/dependencies.ts';
 import type {
   BuildingBlockKind,
   Cardinality,
@@ -61,7 +62,15 @@ export interface Exploration {
   slots: ModelSlots;
 }
 
-export function explorationOf(model: SystemModel): Exploration {
+/**
+ * The model read as a graph, with what depends on what in it: the
+ * dependencies the backend works out for this model, drawn as its own
+ * relations are. None given, none drawn.
+ */
+export function explorationOf(
+  model: SystemModel,
+  dependencies: readonly Dependency[] = [],
+): Exploration {
   // What contains each element, as the containment relations say.
   const containerOf = new Map<string, string>();
   for (const relation of model.relations)
@@ -132,7 +141,7 @@ export function explorationOf(model: SystemModel): Exploration {
   );
   const calls: { from: string; to: string; order: number }[] = [];
   const cardinalities = new Map<string, Cardinality[]>();
-  for (const relation of model.relations) {
+  for (const relation of [...model.relations, ...dependencies]) {
     const { from, to } = relation;
     const kind = DRAWN_OF_MODEL.get(relation.kind);
     if (kind === undefined || from === to || !known(from) || !known(to))

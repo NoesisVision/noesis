@@ -47,6 +47,8 @@ Where this brief says otherwise, the brief wins:
   with the direction it takes.
 - Call `create_design_doc_in_change` once the file is ready, and fix and call
   again while it refuses. Never call `update_design_doc_in_change`.
+- Then call `get_design_doc_dependencies_in_change` with the change's id and
+  the id the tool answered with.
 
 **Report back** in this shape and nothing else:
 
@@ -54,6 +56,8 @@ Where this brief says otherwise, the brief wins:
   path of your working file.
 - `counts`: what the design adds, modifies and removes, per modules,
   building blocks and behaviors.
+- `dependencies`: the module dependencies the design adds and removes, as
+  `get_design_doc_dependencies_in_change` marks them.
 - `design`: three to five lines on what the design does.
 - `trade-offs`: what it gains and what it costs against the other
   directions.

@@ -66,4 +66,6 @@ export const REACH_ACTION = {
   placedIn: 'Placed in',
   runs: 'Runs',
   runsOn: 'Runs on',
+  dependsOn: 'Depends on',
+  dependedOnBy: 'Depended on by',
 } as const satisfies Record<Reach, string>;

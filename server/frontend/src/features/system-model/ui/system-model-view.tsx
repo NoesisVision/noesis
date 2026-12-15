@@ -23,7 +23,11 @@ import { LoadingPanel } from '#/shared/ui/loading-panel.tsx';
 import { PageHeading } from '#/shared/ui/page-heading.tsx';
 import { StatusPanel } from '#/shared/ui/status-panel.tsx';
 import type { SystemModel } from '#backend/app/system-model/system-model.ts';
-import { newestSystemModel, useScanSystemModel } from '../system-model.api.ts';
+import {
+  newestDependencies,
+  newestSystemModel,
+  useScanSystemModel,
+} from '../system-model.api.ts';
 import {
   designOf,
   isSystemModelView,
@@ -137,13 +141,23 @@ function ScannedModel({
   const document = useMemo(() => designOf(model), [model]);
   const place = usePlace();
   return view === 'exploration' ? (
-    <ExplorationView
+    <ScannedExploration
       // Afresh for each scan: its diagram and its steps are its own.
       key={model.id}
       model={model}
     />
   ) : (
     <ModelReader document={document} {...place} />
+  );
+}
+
+/** The scan explored, with what depends on what in it as the backend works it out. */
+function ScannedExploration({ model }: { model: SystemModel }) {
+  const dependencies = useQuery(newestDependencies(model.id));
+  if (dependencies.data === undefined)
+    return <LoadingPanel label="Loading the dependencies…" />;
+  return (
+    <ExplorationView model={model} dependencies={dependencies.data ?? []} />
   );
 }
 

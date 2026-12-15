@@ -1,6 +1,7 @@
 import { CONTAINMENT_KINDS } from '#/features/design-docs/relations.ts';
 import { recordOf } from '#/shared/collections.ts';
 import { titleCase } from '#/shared/ui/title-case.ts';
+import type { Dependency } from '#backend/app/system-model/dependencies.ts';
 import type { Relation } from '#backend/app/system-model/system-model.ts';
 
 /*
@@ -17,7 +18,9 @@ export type Pair = [string, string];
  * filter names it: the model's relations it reads, the word its edges carry,
  * and its two ways of reaching — from the source, and read back from the
  * target. Its label is its key, titled. Containment is drawn as cards inside
- * cards, never as an edge, and reads `CONTAINMENT`.
+ * cards, never as an edge, and reads `CONTAINMENT`. What depends on what is
+ * no relation of the scan's but one the backend infers from them: it is
+ * drawn as the others are, from the dependencies the page is given.
  */
 const DRAWN = {
   state: [['has_state'], 'has state', 'hasState', 'stateOf'],
@@ -40,10 +43,16 @@ const DRAWN = {
   provides: [['library_contains_block'], 'provides', 'provides', 'providedBy'],
   places: [['layer_contains_block'], 'places', 'places', 'placedIn'],
   runs: [['container_contains_unit'], 'runs', 'runs', 'runsOn'],
+  dependsOn: [
+    ['building_block_depends_on_building_block', 'module_depends_on_module'],
+    'depends on',
+    'dependsOn',
+    'dependedOnBy',
+  ],
 } as const satisfies Record<
   string,
   readonly [
-    models: readonly Relation['kind'][],
+    models: readonly (Relation['kind'] | Dependency['kind'])[],
     word: string,
     reach: string,
     back: string,
@@ -71,6 +80,7 @@ export const DRAWN_KINDS = Object.keys(DRAWN) as DrawnRelationKind[];
 /** A label the filter reads that is not the kind titled. */
 const LABEL_OF: Partial<Record<DrawnRelationKind, string>> = {
   actorInvokes: 'Actor invokes',
+  dependsOn: 'Depends on',
 };
 
 export const DRAWN_RELATIONS: readonly DrawnRelationEntry[] = DRAWN_KINDS.map(

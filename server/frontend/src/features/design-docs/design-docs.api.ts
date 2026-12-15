@@ -42,6 +42,53 @@ export const designDocById = (change: string, id: string) =>
     retry: false,
   });
 
+/**
+ * The document applied to the newest scan, as the backend merges them: the
+ * model with the design done, what it does to each element, and what it
+ * speaks of. Keyed by the scan it was read over, so a new scan reads it
+ * again; an edit to the document refreshes it with the document.
+ */
+export const designDocOverlay = (
+  change: string,
+  id: string,
+  scan: string | null,
+) =>
+  queryOptions({
+    queryKey: ['changes', change, 'design-docs', id, 'overlay', scan] as const,
+    queryFn: async ({ signal }) => {
+      const data = await api.changes[':change']['design-docs'][
+        ':id'
+      ].overlay.$get({ param: { change, id } }, { init: { signal } });
+      return data.overlay;
+    },
+  });
+
+/**
+ * What the design does to the dependencies, as the backend works them out:
+ * each of the model with the design done, marked against the newest scan's.
+ */
+export const designDocDependencies = (
+  change: string,
+  id: string,
+  scan: string | null,
+) =>
+  queryOptions({
+    queryKey: [
+      'changes',
+      change,
+      'design-docs',
+      id,
+      'dependencies',
+      scan,
+    ] as const,
+    queryFn: async ({ signal }) => {
+      const data = await api.changes[':change']['design-docs'][
+        ':id'
+      ].dependencies.$get({ param: { change, id } }, { init: { signal } });
+      return data.dependencies;
+    },
+  });
+
 /** The document as the route answers it, with the outline rebuilt beside it. */
 export type DesignDocDetail = Awaited<
   ReturnType<NonNullable<ReturnType<typeof designDocById>['queryFn']>>

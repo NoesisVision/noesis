@@ -32,6 +32,12 @@ already has.
 
 ## How the pieces fit
 
+**Since 2026-12-15** the merge is no longer the page's: the backend's
+`applyDesignDoc` (`server/backend/src/app/design-docs/apply-design-doc.ts`)
+applies the design to the newest scan, and the page reads it from
+`GET /ui/changes/:change/design-docs/:id/overlay`. `overlayOf` only reads that
+answer. See `inferred-depends-on.md`. The sketch below is the original one.
+
 ```
 newestSystemModel ─┐
                    ├─ overlayOf(model, doc) ─► { model: SystemModel, changes: Map<id, OutlineChange> }

@@ -202,14 +202,19 @@ step 6.
 8. **Save it.** Call `update_design_doc_in_change` with the change's id, the
    design document's id and the working file's `path`. The id stays as it
    was, even when the name changes.
-9. **Report** what the revision changed, counted per needs, modules,
-   building blocks, behaviors, rules and scenarios added, modified and
-   removed by this
-   revision (not by the whole design); the accepted fields the user let you
-   change, which now wait to be accepted again, and the ones kept because
-   the user said no; the needs no rule answers and the rules no need asks
-   for that the revision introduced; and every assumption you made that no
-   source stated.
+9. **Read its dependencies.** Call `get_design_doc_dependencies_in_change`
+   with the change's id and the design document's id. It compares the
+   design done with the newest scan. Note each module dependency it marks
+   `added` or `removed`.
+10. **Report** what the revision changed, counted per needs, modules,
+    building blocks, behaviors, rules and scenarios added, modified and
+    removed by this
+    revision (not by the whole design); the module dependencies the design
+    adds and removes, without changing the design for them on your own; the accepted fields the user let you
+    change, which now wait to be accepted again, and the ones kept because
+    the user said no; the needs no rule answers and the rules no need asks
+    for that the revision introduced; and every assumption you made that no
+    source stated.
 
 ## When the tool refuses
 

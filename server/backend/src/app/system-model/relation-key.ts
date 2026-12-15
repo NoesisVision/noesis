@@ -1,4 +1,4 @@
-import { Relation } from '#backend/app/system-model/system-model';
+import { Relation } from './system-model';
 
 /** What a relation is keyed by: its kind and holder, then its `to` for an edge, or its name for a named slot. */
 export type RelationKey =

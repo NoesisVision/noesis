@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
+import { applyDesignDoc } from '#backend/app/design-docs/apply-design-doc.ts';
+import {
+  DesignDocument,
+  type DesignDocumentInput,
+} from '#backend/app/design-docs/design-doc.ts';
 import { SystemModel } from '#backend/app/system-model/system-model.ts';
 import { outlineOf } from '../src/features/design-docs/design-doc-outline';
 import {
   opensOnOf,
-  overlayOf,
+  overlayOf as overlayOfApplied,
   readingOf,
 } from '../src/features/design-docs/design-doc-overlay';
 import { ElementPanel } from '../src/features/design-docs/ui/architecture/element-panel';
@@ -28,12 +32,21 @@ const WEATHER = 'building_block|discounts.weather.Weather';
 const GET_CURRENT = 'behavior|discounts.weather.WeatherProvider.getCurrent';
 const PROVIDER = 'building_block|discounts.weather.WeatherProvider';
 
+/** The design applied as the backend applies it, read as the page reads the answer. */
+const overlayOf = (under: SystemModel, doc: DesignDocumentInput) =>
+  overlayOfApplied(applyDesignDoc(under, DesignDocument.parse(doc)));
+
 const blockOf = (overlaid: SystemModel, id: string) =>
   overlaid.buildingBlocks.find((block) => block.id === id);
 
 /** A design that writes only what a case needs. */
 const designOf = (content: Partial<DesignDocumentInput>): DesignDocumentInput =>
-  ({ id: 'd', name: 'd', description: '', ...content }) as DesignDocumentInput;
+  ({
+    id: '2026-12-15-d',
+    name: 'd',
+    description: '',
+    ...content,
+  }) as DesignDocumentInput;
 
 describe('A design laid over the model', () => {
   const overlay = overlayOf(model, design);
@@ -65,20 +78,6 @@ describe('A design laid over the model', () => {
     expect(elements.get(GET_CURRENT)?.container).toBe(PROVIDER);
   });
 
-  it('writes the fields a modification gives over the model’s', () => {
-    const { model: overlaid } = overlayOf(
-      model,
-      designOf({
-        buildingBlocks: {
-          modified: [{ id: CONDITIONS, type: { value: 'entity' } }] as never,
-        },
-      }),
-    );
-    const block = blockOf(overlaid, CONDITIONS);
-    expect(block?.type).toBe('entity');
-    expect(block?.name).toBe(blockOf(model, CONDITIONS)?.name ?? '');
-  });
-
   it('keeps what the design removes, marked removed', () => {
     const { model: overlaid, changes } = overlayOf(
       model,
@@ -86,77 +85,6 @@ describe('A design laid over the model', () => {
     );
     expect(blockOf(overlaid, DISCOUNT)).toEqual(blockOf(model, DISCOUNT));
     expect(changes.get(DISCOUNT)).toBe('removed');
-  });
-
-  it('drops a relation the design removes, by its key', () => {
-    const state = model.relations.find(
-      (relation) => relation.kind === 'has_state',
-    );
-    if (state?.kind !== 'has_state') throw new Error('No state in the model');
-    const { from, to, name } = state;
-    const { model: overlaid } = overlayOf(
-      model,
-      designOf({
-        relations: { removed: [{ kind: 'has_state', from, to, name }] },
-      }),
-    );
-    const sameSlot = (relation: (typeof model.relations)[number]) =>
-      relation.kind === 'has_state' &&
-      relation.from === from &&
-      relation.name === name;
-    expect(overlaid.relations.some(sameSlot)).toBe(false);
-    expect(overlaid.relations).toHaveLength(model.relations.length - 1);
-  });
-
-  it('keeps whether a state it modifies is the source of truth, and makes one it adds its own', () => {
-    const state = model.relations.find(
-      (relation) => relation.kind === 'has_state',
-    );
-    if (state?.kind !== 'has_state') throw new Error('No state in the model');
-    const { from, name } = state;
-    const copied: SystemModel = {
-      ...model,
-      relations: model.relations.map((relation) =>
-        relation === state ? { ...state, sourceOfTruth: false } : relation,
-      ),
-    };
-    const { model: overlaid } = overlayOf(
-      copied,
-      designOf({
-        relations: {
-          modified: [
-            { kind: 'has_state', from, name, cardinality: { value: '*' } },
-          ],
-          added: [
-            {
-              kind: 'has_state',
-              from,
-              name: 'addedByTheDesign',
-              to: { value: 'primitive|string' },
-              cardinality: { value: '1' },
-            },
-          ],
-        } as never,
-      }),
-    );
-    const stateNamed = (wanted: string) =>
-      overlaid.relations.find(
-        (relation) =>
-          relation.kind === 'has_state' &&
-          relation.from === from &&
-          relation.name === wanted,
-      );
-
-    expect(stateNamed(name)).toEqual({
-      ...state,
-      cardinality: '*',
-      sourceOfTruth: false,
-    });
-    expect(stateNamed('addedByTheDesign')).toMatchObject({
-      to: 'primitive|string',
-      sourceOfTruth: true,
-    });
-    expect(SystemModel.safeParse(overlaid).success).toBe(true);
   });
 
   it('keeps a removed element on its parent, as its id says', () => {

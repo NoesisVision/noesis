@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { ReactFlowProvider } from '@xyflow/react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import type { Dependency } from '#backend/app/system-model/dependencies.ts';
 import type { SystemModel } from '#backend/app/system-model/system-model.ts';
 import {
   DesignDocumentContext,
@@ -623,6 +624,24 @@ describe('the exploration of a system model', () => {
     expect(apart.relations.map(({ id }) => id)).toContain(id);
   });
 
+  it('draws what depends on what from the dependencies it is given, not asked for by default', () => {
+    const ORDER = 'building_block|shop.orders.Order';
+    const LINE = 'building_block|shop.orders.Line';
+    const depending = explorationOf(model, [
+      {
+        kind: 'building_block_depends_on_building_block',
+        from: ORDER,
+        to: LINE,
+        via: [`has_state|${ORDER}|#lines`],
+      },
+    ] as unknown as Dependency[]);
+    expect(depending.edges.dependsOn).toEqual([[ORDER, LINE]]);
+    expect(exploration.edges.dependsOn).toEqual([]);
+    expect(
+      draw(['dependsOn'], [], depending).relations.map(({ id }) => id),
+    ).toEqual([`dependsOn:${ORDER}->${LINE}`]);
+  });
+
   it('groups what may be hidden by kind of element', () => {
     expect(elementSectionsOf(exploration)).toEqual([
       { title: 'Modules', groups: [{ group: 'module', count: 2 }] },
@@ -652,6 +671,7 @@ it('lays out every relation and every kind in the visibility panel', () => {
     'provides',
     'places',
     'runs',
+    'dependsOn',
   ]);
   const html = renderToStaticMarkup(
     <MantineProvider>
@@ -680,6 +700,7 @@ it('lays out every relation and every kind in the visibility panel', () => {
     'Extends',
     'Invokes',
     'Actor invokes',
+    'Depends on',
   ])
     expect(html).toContain(`>${label}<`);
   expect(html).not.toContain('Not implemented');

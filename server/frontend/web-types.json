@@ -311,6 +311,26 @@
           "description": "The time the dash and gap of a line of what an actor invokes take to move one length along: 0.7s, from `relationEdges` in `theme.ts`."
         },
         {
+          "name": "--noesis-diagram-edge-dependsOn",
+          "description": "The line and arrow of what an element depends on (`building_block_depends_on_building_block`, `module_depends_on_module`, inferred by the backend) on the exploration. Pink 5 / pink 4, from `relationEdges` in `theme.ts`."
+        },
+        {
+          "name": "--noesis-diagram-edge-dependsOn-word",
+          "description": "The word on a line of what an element depends on. Pink 8 / pink 2, from `relationEdges` in `theme.ts`."
+        },
+        {
+          "name": "--noesis-diagram-edge-dependsOn-dash",
+          "description": "The dash of a line of what an element depends on: 12px, from `relationEdges` in `theme.ts`."
+        },
+        {
+          "name": "--noesis-diagram-edge-dependsOn-gap",
+          "description": "The gap between the dashes of a line of what an element depends on: 0px, so the line is solid, from `relationEdges` in `theme.ts`."
+        },
+        {
+          "name": "--noesis-diagram-edge-dependsOn-time",
+          "description": "The time the dash of a line of what an element depends on takes to move one length along: 1s, from `relationEdges` in `theme.ts`."
+        },
+        {
           "name": "--noesis-diagram-edge-ships",
           "description": "The line and arrow where a deployable unit ships a module (`unit_contains_module`) on the exploration. Grape 5 / grape 4, from `relationEdges` in `theme.ts`."
         },

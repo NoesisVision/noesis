@@ -7,7 +7,10 @@ import { createMcpServer } from '#backend/adapters/in/mcp/mcp-server';
 import { SessionDir } from '#backend/adapters/in/mcp/session-dir';
 import type { SessionFiles } from '#backend/adapters/in/mcp/session-files';
 import { SystemModelsFileRepository } from '#backend/adapters/out/store/system-models.repository';
-import { DesignDocument } from '#backend/app/design-docs/design-doc';
+import {
+  DesignDocument,
+  type DesignDocumentInput,
+} from '#backend/app/design-docs/design-doc';
 import { DesignDocId } from '#backend/app/design-docs/design-doc-id';
 import { DocumentId } from '#backend/app/information-sources/document-id';
 import { scanSystemModelHandler } from '#backend/app/scanners/scan-system-model';
@@ -19,6 +22,7 @@ import {
   greenFieldDesignDocFixture,
 } from '../fixtures/design-doc.fixture';
 import { textOf } from '../support/service-process';
+import { modelOf, state } from '../support/system-model-of';
 import { scannerFinding } from '../support/test-scanner';
 import { type TestNoesis, testNoesis } from './test-noesis';
 
@@ -98,6 +102,8 @@ describe('the MCP surface', () => {
           'get_design_doc_in_change',
           'scan_system_model',
           'get_newest_system_model',
+          'get_newest_dependencies',
+          'get_design_doc_dependencies_in_change',
         ].includes(tool.name),
     );
     expect(writers).toHaveLength(6);
@@ -125,15 +131,17 @@ describe('the MCP surface', () => {
     }
   });
 
-  it('offers exactly the fourteen tools, each with an input and an output schema', async () => {
+  it('offers exactly the sixteen tools, each with an input and an output schema', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       'create_change',
       'create_design_doc_in_change',
       'create_document_in_change',
       'delete_change',
+      'get_design_doc_dependencies_in_change',
       'get_design_doc_in_change',
       'get_document_in_change',
+      'get_newest_dependencies',
       'get_newest_system_model',
       'list_changes',
       'list_design_docs_in_change',
@@ -447,6 +455,120 @@ describe('get_newest_system_model', () => {
   it('is advertised as read-only', async () => {
     const { tools } = await client.listTools();
     const get = tools.find((tool) => tool.name === 'get_newest_system_model');
+    expect(get?.annotations?.readOnlyHint).toBe(true);
+  });
+});
+
+describe('get_newest_dependencies', () => {
+  const ORDER = 'building_block|sales.orders.Order';
+  const PRICE = 'building_block|sales.pricing.Price';
+
+  it('answers null, pointing to the scan, when nothing is scanned yet', async () => {
+    const result = await client.callTool({ name: 'get_newest_dependencies' });
+
+    expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).toEqual({ dependencies: null });
+    expect(textOf(result)).toContain('scan_system_model');
+  });
+
+  it('answers what depends on what in the model scanned last', async () => {
+    await new SystemModelsFileRepository(noesis.noesis).save(
+      modelOf([ORDER, PRICE], [], [state(ORDER, PRICE)]),
+    );
+
+    const result = await client.callTool({ name: 'get_newest_dependencies' });
+
+    expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).toEqual({
+      dependencies: [
+        {
+          kind: 'building_block_depends_on_building_block',
+          from: ORDER,
+          to: PRICE,
+          via: [`has_state|${ORDER}|#Price`],
+        },
+        {
+          kind: 'module_depends_on_module',
+          from: 'module|sales.orders',
+          to: 'module|sales.pricing',
+          via: [`building_block_depends_on_building_block|${ORDER}|${PRICE}`],
+        },
+      ],
+    });
+    expect(textOf(result)).toContain(
+      '1 between building blocks, 1 between modules',
+    );
+  });
+
+  it('is advertised as read-only', async () => {
+    const { tools } = await client.listTools();
+    const get = tools.find((tool) => tool.name === 'get_newest_dependencies');
+    expect(get?.annotations?.readOnlyHint).toBe(true);
+  });
+});
+
+describe('get_design_doc_dependencies_in_change', () => {
+  const ORDER = 'building_block|sales.orders.Order';
+  const PRICE = 'building_block|sales.pricing.Price';
+  const ID = DesignDocId.parse('2026-12-15-priced-orders');
+
+  it('answers what the design does to the dependencies of the newest scan', async () => {
+    const change = await noesis.writeChange(CHANGE);
+    await new SystemModelsFileRepository(noesis.noesis).save(
+      modelOf([ORDER, PRICE], [], []),
+    );
+    await noesis.writeDesignDoc(change, {
+      id: ID,
+      name: 'Priced orders',
+      description: '',
+      relations: {
+        added: [
+          {
+            kind: 'has_state',
+            from: ORDER,
+            name: 'price',
+            to: { value: PRICE },
+            cardinality: { value: '1' },
+          },
+        ],
+      },
+    } as DesignDocumentInput);
+
+    const result = await call('get_design_doc_dependencies_in_change', {
+      change,
+      id: ID,
+    });
+
+    expect(result.isError).toBeFalsy();
+    const { dependencies } = result.structuredContent as {
+      dependencies: { kind: string; status: string }[];
+    };
+    expect(dependencies.map(({ kind, status }) => [kind, status])).toEqual([
+      ['building_block_depends_on_building_block', 'added'],
+      ['module_depends_on_module', 'added'],
+    ]);
+    expect(textOf(result)).toContain(
+      'adds 1 module dependency: sales.orders → sales.pricing',
+    );
+    expect(textOf(result)).toContain('removes no module dependency');
+  });
+
+  it('answers a missing design document in-band', async () => {
+    const change = await noesis.writeChange(CHANGE);
+
+    const result = await call('get_design_doc_dependencies_in_change', {
+      change,
+      id: ID,
+    });
+
+    expect(result.isError).toBe(true);
+  });
+
+  it('is advertised as read-only', async () => {
+    const { tools } = await client.listTools();
+    const get = tools.find(
+      (tool) => tool.name === 'get_design_doc_dependencies_in_change',
+    );
     expect(get?.annotations?.readOnlyHint).toBe(true);
   });
 });

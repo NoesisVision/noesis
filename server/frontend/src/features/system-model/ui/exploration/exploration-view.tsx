@@ -48,6 +48,7 @@ import type { Rect } from '#/shared/ui/diagram-canvas/geometry.ts';
 import { useEvenCtrlZoom } from '#/shared/ui/diagram-canvas/use-even-ctrl-zoom.ts';
 import { ZoomControls } from '#/shared/ui/zoom-controls.tsx';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
+import type { Dependency } from '#backend/app/system-model/dependencies.ts';
 import type { SystemModel } from '#backend/app/system-model/system-model.ts';
 import { callIndexOf, hasCalls } from '../../call-sequence.ts';
 import {
@@ -204,6 +205,8 @@ export interface ExplorationViewProps {
    * does to them, and an element it speaks of is read from it.
    */
   design?: ExploredDesign;
+  /** What depends on what in the model, as the backend works it out; none when not given. */
+  dependencies?: readonly Dependency[];
 }
 
 /** A design document drawn among the model it changes. */
@@ -217,17 +220,22 @@ interface ExploredDesign {
 }
 
 const NO_CHANGES: ReadonlyMap<string, OutlineChange> = new Map();
+const NO_DEPENDENCIES: readonly Dependency[] = [];
 
 export function ExplorationView({
   model,
   diagramId = model.id,
   opensOn,
   design,
+  dependencies = NO_DEPENDENCIES,
 }: ExplorationViewProps) {
   const {
     features: { animateEdgesWhileDragging },
   } = useDevToolsContext();
-  const exploration = useMemo(() => explorationOf(model), [model]);
+  const exploration = useMemo(
+    () => explorationOf(model, dependencies),
+    [model, dependencies],
+  );
   // The card whose calls are read as a sequence, over the canvas.
   const [sequenceFrom, setSequenceFrom] = useState<string | null>(null);
   const neighbours = useMemo(() => neighboursOf(exploration), [exploration]);

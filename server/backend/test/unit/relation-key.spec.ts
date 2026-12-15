@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
   NAMED_SLOT_KINDS,
   relationKeyOf,
-} from '#backend/app/design-docs/relation-key';
+} from '#backend/app/system-model/relation-key';
 
 const ORDER = 'building_block|sales.orders.Order';
 const PLACE = 'behavior|sales.orders.Order.place';

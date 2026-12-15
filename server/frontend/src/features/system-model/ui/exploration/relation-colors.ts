@@ -44,7 +44,8 @@ export const edgeDashOf = (kind: DrawnRelationKind) => ({
  * as a dependency is drawn; what it extends, an open one too, as inheritance
  * is; what it invokes, a solid one, as a call is, and what an actor
  * invokes, a solid one too; what a unit ships, a library provides, a layer
- * places and a container runs, an open one, as what holds a thing loosely. The canvas draws it from a
+ * places and a container runs, an open one, as what holds a thing loosely;
+ * what an element depends on, an open one, as a dependency is. The canvas draws it from a
  * name, not a style, so it cannot be a token.
  */
 export const EDGE_ARROW = {
@@ -58,4 +59,5 @@ export const EDGE_ARROW = {
   provides: MarkerType.Arrow,
   places: MarkerType.Arrow,
   runs: MarkerType.Arrow,
+  dependsOn: MarkerType.Arrow,
 } as const satisfies Record<DrawnRelationKind, MarkerType>;

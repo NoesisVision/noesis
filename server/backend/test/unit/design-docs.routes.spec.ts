@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { createUiApp } from '#backend/adapters/in/ui/ui.routes';
+import { SystemModelsFileRepository } from '#backend/adapters/out/store/system-models.repository';
 import type { ChangeId } from '#backend/app/changes/change-id';
+import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc';
 import { DesignDocId } from '#backend/app/design-docs/design-doc-id';
 import {
   decodedDesignDocFixture,
@@ -8,6 +10,7 @@ import {
   greenFieldDesignDocFixture,
   humanEditedDesignDocFixture,
 } from '../fixtures/design-doc.fixture';
+import { modelOf } from '../support/system-model-of';
 import { type TestNoesis, testNoesis } from './test-noesis';
 
 // Through the ui app rather than the sub-app alone: the change comes from the
@@ -176,5 +179,56 @@ describe('ui design-docs routes', () => {
       expect(res.status).toBe(404);
       expect(await res.json()).toEqual({ error: 'change_not_found' });
     }
+  });
+
+  it('serves a document applied to the newest scan, and what it does to the dependencies', async () => {
+    const ORDER = 'building_block|sales.orders.Order';
+    const PRICE = 'building_block|sales.pricing.Price';
+    await new SystemModelsFileRepository(t.noesis).save(
+      modelOf([ORDER, PRICE], [], []),
+    );
+    const id = DesignDocId.parse('2026-12-15-priced-orders');
+    await t.writeDesignDoc(change, {
+      id,
+      name: 'Priced orders',
+      description: '',
+      relations: {
+        added: [
+          {
+            kind: 'has_state',
+            from: ORDER,
+            name: 'price',
+            to: { value: PRICE },
+            cardinality: { value: '1' },
+          },
+        ],
+      },
+    } as DesignDocumentInput);
+
+    const overlaid = await app.request(`${BASE}/${id}/overlay`);
+    expect(overlaid.status).toBe(200);
+    const { overlay } = (await overlaid.json()) as {
+      overlay: { designed: string[]; model: { relations: unknown[] } };
+    };
+    expect(overlay.designed).toEqual([ORDER]);
+    expect(overlay.model.relations).toContainEqual(
+      expect.objectContaining({ kind: 'has_state', from: ORDER, to: PRICE }),
+    );
+
+    const answered = await app.request(`${BASE}/${id}/dependencies`);
+    expect(answered.status).toBe(200);
+    const { dependencies } = (await answered.json()) as {
+      dependencies: { kind: string; status: string }[];
+    };
+    expect(dependencies.map(({ kind, status }) => [kind, status])).toEqual([
+      ['building_block_depends_on_building_block', 'added'],
+      ['module_depends_on_module', 'added'],
+    ]);
+  });
+
+  it('404s the overlay and the dependencies of a missing document', async () => {
+    const missing = `${BASE}/2026-12-15-missing`;
+    expect((await app.request(`${missing}/overlay`)).status).toBe(404);
+    expect((await app.request(`${missing}/dependencies`)).status).toBe(404);
   });
 });

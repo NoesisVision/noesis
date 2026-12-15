@@ -12,6 +12,10 @@ import {
   ScenarioId,
 } from '#backend/app/element-id';
 import {
+  type RelationKey,
+  relationKeyOf,
+} from '#backend/app/system-model/relation-key';
+import {
   BehaviorGovernsRuleRelation,
   BehaviorInvokesBehaviorRelation,
   BuildingBlockKind,
@@ -37,7 +41,6 @@ import { type ChangedDesignDocField, DesignDocField } from './design-doc-field';
 import { DesignDocId } from './design-doc-id';
 import { MermaidSource } from './mermaid-source';
 import { NeedId } from './need-id';
-import { type RelationKey, relationKeyOf } from './relation-key';
 
 /** A stakeholder goal the design answers: who needs what, never a solution. */
 export const DesignedNeed = z.strictObject({

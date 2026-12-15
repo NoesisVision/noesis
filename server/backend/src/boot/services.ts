@@ -15,6 +15,8 @@ import { updateChangeHandler } from '#backend/app/changes/update-change';
 import { type Clock, systemClock } from '#backend/app/clock';
 import { createDesignDocInChangeHandler } from '#backend/app/design-docs/create-design-doc-in-change';
 import { findDesignDocHandler } from '#backend/app/design-docs/find-design-doc';
+import { findDesignDocDependenciesHandler } from '#backend/app/design-docs/find-design-doc-dependencies';
+import { findDesignDocOverlayHandler } from '#backend/app/design-docs/find-design-doc-overlay';
 import { listDesignDocsInChangeHandler } from '#backend/app/design-docs/list-design-docs-in-change';
 import { updateDesignDocInChangeHandler } from '#backend/app/design-docs/update-design-doc-in-change';
 import { createDocumentInChangeHandler } from '#backend/app/information-sources/create-document-in-change';
@@ -25,6 +27,7 @@ import { updateDocumentInChangeHandler } from '#backend/app/information-sources/
 import { scanSystemModelHandler } from '#backend/app/scanners/scan-system-model';
 import { ScannerFactory } from '#backend/app/scanners/scanner-factory';
 import { searchHandler } from '#backend/app/search/search';
+import { findNewestDependenciesHandler } from '#backend/app/system-model/find-newest-dependencies';
 import { findNewestSystemModelHandler } from '#backend/app/system-model/find-newest-system-model';
 import type { NoesisDir } from '#backend/platform/files/noesis-dir';
 import { codeParserFor } from './code-parsers';
@@ -65,6 +68,16 @@ export function createServices(noesis: NoesisDir, clock: Clock = systemClock) {
     ),
     listDesignDocsInChange: listDesignDocsInChangeHandler(designDocs, changes),
     findDesignDoc: findDesignDocHandler(designDocs, changes),
+    findDesignDocOverlay: findDesignDocOverlayHandler(
+      designDocs,
+      changes,
+      systemModels,
+    ),
+    findDesignDocDependencies: findDesignDocDependenciesHandler(
+      designDocs,
+      changes,
+      systemModels,
+    ),
     createDocumentInChange: createDocumentInChangeHandler(
       documents,
       changes,
@@ -89,6 +102,7 @@ export function createServices(noesis: NoesisDir, clock: Clock = systemClock) {
       systemModels,
     ),
     findNewestSystemModel: findNewestSystemModelHandler(systemModels),
+    findNewestDependencies: findNewestDependenciesHandler(systemModels),
   };
 }
 
