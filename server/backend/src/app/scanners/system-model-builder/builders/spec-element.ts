@@ -5,7 +5,7 @@ import type {
   NodeId,
   Specs,
 } from '../../code-parsers/code-model';
-import type { CodeArtifact } from '../code/code-index';
+import { type CodeArtifact, enclosingOf } from '../code/code-index';
 import { byCodeUnit } from '../shared/ordering';
 import { sentenceOf } from '../shared/sentence';
 import { locationOrNull, locationOrUnknown } from '../shared/source-location';
@@ -21,8 +21,9 @@ export interface SpecEntry<Entry> {
 /**
  * The entries of one list of every artifact's specs, in node id order, so
  * the first of two is always the same. An entry whose field or method is
- * excluded from the scan declares nothing (R12.1): it is reported at debug
- * and recorded in `dropped`, so what names it can say why it is missing.
+ * excluded from the scan, by a mark or by a namespace of the settings (R3.2),
+ * declares nothing (R12.1): it is reported at debug and recorded in
+ * `dropped`, so what names it can say why it is missing.
  */
 export function specEntriesOf<Entry extends { readonly node: NodeId }>(
   list: (specs: Specs) => readonly Entry[],
@@ -45,7 +46,13 @@ export function specEntriesOf<Entry extends { readonly node: NodeId }>(
         byCodeUnit(a.artifact.id, b.artifact.id),
     );
   return entries.filter(({ entry, declaration }) => {
-    if (declaration === null || !context.code.isExcluded(declaration)) {
+    if (
+      declaration === null ||
+      !(
+        context.code.isExcluded(declaration) ||
+        inExcludedNamespace(declaration, context)
+      )
+    ) {
       return true;
     }
     dropped.add(entry.node, 'which is excluded from the scan');
@@ -55,6 +62,14 @@ export function specEntriesOf<Entry extends { readonly node: NodeId }>(
     );
     return false;
   });
+}
+
+function inExcludedNamespace(
+  node: DeclarationNode,
+  context: BuildContext,
+): boolean {
+  const { namespace } = enclosingOf(context.code, node);
+  return namespace !== null && context.config.namespaces.excludes(namespace);
 }
 
 /** Why a declaration of a spec gave no element, by its node. */

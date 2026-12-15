@@ -706,8 +706,9 @@ The system model stays a projection of the code model alone.
 - **R12.1 Source.** The `specs` of every artifact that is not excluded, in
   node id order whatever order a file lists them in. A file of schema 1
   (the Java parser's) has none, so a Java scan has no rules, scenarios,
-  manual processes or actors. A field or test method that is excluded
-  declares nothing, reported at debug:
+  manual processes or actors. A field or test method that is excluded, by
+  a mark or by a namespace of the settings (R3.2), declares nothing,
+  reported at debug:
   `<node> is excluded from the scan; its <element> is dropped`.
   What names a declaration that gave no element says why, by a phrase
   after its node id: `which is excluded from the scan`, `which has no

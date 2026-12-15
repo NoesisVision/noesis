@@ -16,7 +16,8 @@ namespace NoesisVision.BddToolkit.Shared.Specs;
 /// attributes and finds the parts of a call by parameter. A spec it cannot read is a
 /// <see cref="SpecProblem"/> and is left out; a behavior it cannot resolve is null.
 /// <para>
-/// One set of netstandard2.0 source files, linked into the C# parser and the toolkit's analyzers.
+/// One set of netstandard2.0 source files, imported with Specs.props by the C# parser and the
+/// toolkit's analyzers.
 /// Safe to use from several threads. Reading a behavior never reads another field, so no chain
 /// of fields, however it refers to itself, makes the reader recurse.
 /// </para>

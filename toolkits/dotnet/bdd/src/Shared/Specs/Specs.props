@@ -1,0 +1,9 @@
+<Project>
+
+  <!-- The shape reader of specs, compiled into the analyzers and the parser, which read a spec the
+       same way. It needs Sentence.props, or the toolkit's internals, and Roslyn. -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" LinkBase="Shared\Specs" />
+  </ItemGroup>
+
+</Project>

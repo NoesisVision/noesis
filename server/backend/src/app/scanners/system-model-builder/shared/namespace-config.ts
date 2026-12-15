@@ -27,12 +27,15 @@ export class NamespaceConfig {
   }
 
   modulePathOf(namespace: string): string[] | null {
-    const parts = namespace.split('.');
-    if (this.patternsToExclude.some((pattern) => matches(pattern, parts))) {
-      return null;
-    }
-    const kept = this.partsToSkip.reduce(withoutSequence, parts);
+    if (this.excludes(namespace)) return null;
+    const kept = this.partsToSkip.reduce(withoutSequence, namespace.split('.'));
     return kept.length === 0 ? null : kept;
+  }
+
+  /** Whether a pattern of `namespacesToExclude` matches the namespace (R3.2). */
+  excludes(namespace: string): boolean {
+    const parts = namespace.split('.');
+    return this.patternsToExclude.some((pattern) => matches(pattern, parts));
   }
 }
 

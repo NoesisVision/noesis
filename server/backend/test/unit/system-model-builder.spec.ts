@@ -6158,6 +6158,29 @@ describe('12. rules, scenarios, manual processes and actors', () => {
     ]);
   });
 
+  it('R12.1 drops the specs of a namespace the settings exclude (R3.2), and says why where they are named', () => {
+    const built = buildFrom(
+      [
+        salesWithBehaviors(),
+        specsOf({
+          rules: [ruleEntry('OrdersArePlaced', 'Orders are placed')],
+          scenarios: [
+            ruleScenario('APlacedOrder', 'A placed order', 'OrdersArePlaced'),
+          ],
+        }),
+      ],
+      { namespacesToExclude: ['*.Specs'] },
+    );
+    expect<unknown>(built.model.rules).toEqual([]);
+    expect<unknown>(built.model.scenarios).toEqual([]);
+    expect<unknown>(messages(built, 'debug')).toEqual(
+      expect.arrayContaining([
+        `${specField('OrdersArePlaced')} is excluded from the scan; its rule is dropped`,
+        `${specTest('APlacedOrder')} is excluded from the scan; its scenario is dropped`,
+      ]),
+    );
+  });
+
   it('R10.1 builds the same specs whatever order they are listed in', () => {
     const section: Specs = {
       rules: [

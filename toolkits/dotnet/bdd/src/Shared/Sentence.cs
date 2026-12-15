@@ -8,8 +8,8 @@ namespace NoesisVision.BddToolkit.Shared;
 /// The name of a rule, manual process, actor or scenario, from the identifier that declares it:
 /// <c>PricesOfPlacedOrderAreFinal</c> gives "Prices of placed order are final".
 /// <para>
-/// One source file, linked into the toolkit, its analyzers and the C# parser, so a name shown in
-/// test output is the name in the system model. Its cases are in <c>Sentence.cases.json</c>.
+/// One source file, imported with Sentence.props by the toolkit, its analyzers and the C# parser,
+/// so a name shown in test output is the name in the system model. Its cases are in <c>Sentence.cases.json</c>.
 /// </para>
 /// </summary>
 internal static class Sentence

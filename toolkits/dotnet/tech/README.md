@@ -3,8 +3,9 @@
 Implementation patterns that a Noesis skill writes .NET code with: one
 package, which needs the framework reference `Microsoft.AspNetCore.App`.
 
-Until the first release a project references it by path:
-`toolkits/dotnet/tech/src/NoesisVision.TechToolkit/NoesisVision.TechToolkit.csproj`.
+```bash
+dotnet add package NoesisVision.TechToolkit
+```
 
 ## A behavior of an application service is a use case
 
@@ -52,7 +53,7 @@ orders.MapPost<PlaceOrder, OrderPlaced>("/placements");
   client, so a refusal's message must be fit to show. A refusal without a
   message of its own has no `detail`.
 
-## Build and test
+## In the Noesis repository
 
 ```bash
 dotnet test toolkits/dotnet/tech/NoesisVision.TechToolkit.slnx

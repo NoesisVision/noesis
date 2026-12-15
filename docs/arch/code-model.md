@@ -739,7 +739,7 @@ The parser knows the toolkit by its grammar attributes (`[Declares]`,
 `[ScenarioStart]`, `[Illustrates]`, `[Step]`), not by the names of its
 methods, and finds the parts of a call by parameter. The reader is one set
 of source files in the toolkit (`toolkits/dotnet/bdd/src/Shared/Specs/`),
-linked into the parser and the toolkit's analyzers.
+which the parser and the toolkit's analyzers import with `Specs.props`.
 
 A spec the parser cannot read is a warning of the model file, at the code it
 cannot read, and is left out. A behavior it cannot resolve is null: warned

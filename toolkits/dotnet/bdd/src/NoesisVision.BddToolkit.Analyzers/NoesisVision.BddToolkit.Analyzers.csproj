@@ -20,10 +20,8 @@
     <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Compile Include="..\Shared\Sentence.cs" Link="Shared\Sentence.cs" />
-    <Compile Include="..\Shared\Specs\*.cs" Link="Shared\Specs\%(Filename)%(Extension)" />
-  </ItemGroup>
+  <Import Project="..\Shared\Sentence.props" />
+  <Import Project="..\Shared\Specs\Specs.props" />
 
   <ItemGroup>
     <InternalsVisibleTo Include="NoesisVision.BddToolkit.Analyzers.Tests" />

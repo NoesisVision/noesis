@@ -21,6 +21,7 @@ Ask before editing any project file, and show the user what you changed.
 | What                       | Where                                                                                                                     |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `NoesisVision.Annotations` | nuget.org                                                                                                                 |
+| `NoesisVision.BddToolkit`  | nuget.org; brings `NoesisVision.TechToolkit` and the analyzers of specs                                                   |
 | `noesis-parse-csharp` tool | not on nuget.org yet: packed from `code-parsers/dotnet` in the Noesis repository and installed globally from that package |
 
 The Noesis repository is `https://github.com/NoesisVision/noesis`.
@@ -97,6 +98,8 @@ The Noesis repository is `https://github.com/NoesisVision/noesis`.
    - `namespacesToExclude`: patterns of namespaces to leave out of the
      model, where `*` stands for any number of parts. Propose the test
      projects (`*.Tests.*`) and purely technical ones the user names.
+     Never exclude a specs project: the scan drops the rules, scenarios,
+     manual processes and actors declared in an excluded namespace.
 
 7. **Prove it.** Call `scan_system_model`. The first scan restores the
    projects' packages and loads MSBuild, so it takes a while; later ones
@@ -108,8 +111,31 @@ The Noesis repository is `https://github.com/NoesisVision/noesis`.
    end of the tool's output, so fix what it names and scan again.
 8. **Tell the user what is next.** The scanner turns attributed types into
    building blocks: list the [attributes](#attributes) and offer to
-   annotate the existing domain code. Do not annotate it as part of this
-   setup.
+   annotate the existing domain code, and to add [specs](#specs). Do not
+   annotate the code or add specs as part of this setup.
+
+## Specs
+
+Rules, scenarios, manual processes and actors come from specs written with
+the BDD toolkit: xunit v3 test classes whose static fields declare them and
+whose test methods are their scenarios. The scan reads them from the code,
+without running a test. The `write-dotnet-specs` skill writes them.
+
+A specs project is an xunit v3 test project that references the toolkit:
+
+```sh
+dotnet add <path/to/Specs.csproj> package NoesisVision.BddToolkit
+```
+
+- The application project that holds the application services references
+  `NoesisVision.TechToolkit`: a behavior of an application service is a
+  public static method that returns its `UseCase<TInput, TOutput>`.
+- The specs project is part of the solution the scan loads, and its
+  namespace is not in `namespacesToExclude`.
+- The toolkit's analyzers, `BDD101` to `BDD107`, make a spec the scan
+  cannot read a compile error, so a specs project that builds is one the
+  scan reads whole. A scenario or a step that names a declaration the scan
+  dropped gets a diagnostic that says why.
 
 ## Attributes
 
@@ -148,7 +174,5 @@ copy. `[ExcludeFromScan]` (`NoesisVision.Annotations`) leaves out the type,
 member, parameter, namespace or project it is on. `[assembly: Library]` and
 `[assembly: DeployableUnit]`
 (`NoesisVision.Annotations.Infrastructure`) make a project a library or a
-deployable unit. The scanner reads no actor, manual process, rule or
-scenario from the code: which behaviors an actor invokes, which behaviors a
-manual process invokes and the scenarios that illustrate it, a design
-document says.
+deployable unit. Actors, manual processes, rules and scenarios come from
+[specs](#specs), not from attributes.

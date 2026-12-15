@@ -15,10 +15,8 @@
   </ItemGroup>
 
   <!-- The names and the shape reader of specs, shared with the BDD toolkit and its analyzers. -->
-  <ItemGroup>
-    <Compile Include="../../../../toolkits/dotnet/bdd/src/Shared/Sentence.cs" Link="Specs/Shared/Sentence.cs" />
-    <Compile Include="../../../../toolkits/dotnet/bdd/src/Shared/Specs/*.cs" Link="Specs/Shared/%(Filename)%(Extension)" />
-  </ItemGroup>
+  <Import Project="../../../../toolkits/dotnet/bdd/src/Shared/Sentence.props" />
+  <Import Project="../../../../toolkits/dotnet/bdd/src/Shared/Specs/Specs.props" />
 
   <ItemGroup>
     <InternalsVisibleTo Include="Noesis.Parser.Tests" />

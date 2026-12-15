@@ -13,17 +13,14 @@ code statically and the scan turns it into rules, scenarios, manual
 processes and actors of the system model. So the shape of a spec is fixed:
 write it as below, or the scan cannot read it.
 
-Until their first release the toolkits are referenced by path from a
-checkout of `https://github.com/NoesisVision/noesis`:
+The packages are on nuget.org:
 
-- the specs project references the BDD toolkit,
-  `toolkits/dotnet/bdd/src/NoesisVision.BddToolkit`;
-- the application project references the tech toolkit,
-  `toolkits/dotnet/tech/src/NoesisVision.TechToolkit`, for `UseCase` and
-  `AddBehaviorsOf`;
+- the specs project references `NoesisVision.BddToolkit`, which brings the
+  analyzers;
+- the application project references `NoesisVision.TechToolkit`, for
+  `UseCase` and `AddBehaviorsOf`;
 - the domain and application projects take `[ApplicationService]`,
-  `[Behavior]` and the other annotations from the `NoesisVision.Annotations`
-  package on nuget.org.
+  `[Behavior]` and the other annotations from `NoesisVision.Annotations`.
 
 ## What a spec declares
 

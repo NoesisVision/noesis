@@ -737,12 +737,12 @@
         }
       },
       {
-        "id": "A:NoesisVision.BddToolkit@1.0.0.0",
+        "id": "A:NoesisVision.BddToolkit@0.0.0.0",
         "kind": "source",
         "package": null
       },
       {
-        "id": "A:NoesisVision.TechToolkit@1.0.0.0",
+        "id": "A:NoesisVision.TechToolkit@0.0.0.0",
         "kind": "source",
         "package": null
       },
@@ -7788,28 +7788,28 @@
       "kind": "field",
       "name": "Coordination",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.Bdd#Behavior`1(System.Linq.Expressions.Expression`1[System.Action`1[!!0]],string)",
       "kind": "method",
       "name": "Behavior",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.Bdd#Rule(NoesisVision.BddToolkit.RuleKind,string,string)",
       "kind": "method",
       "name": "Rule",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.RuleBuilder#For`2(NoesisVision.BddToolkit.Behavior`2[!!0,!!1])",
       "kind": "method",
       "name": "For",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:System.Exception#GetObjectData(System.Runtime.Serialization.SerializationInfo,System.Runtime.Serialization.StreamingContext)",
@@ -7886,7 +7886,7 @@
       "kind": "namespace",
       "name": "BddToolkit",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "N:System",
@@ -7998,42 +7998,42 @@
       "kind": "type",
       "name": "Bdd",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.Behavior`2",
       "kind": "type",
       "name": "Behavior",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.Nothing",
       "kind": "type",
       "name": "Nothing",
       "typeKind": "struct",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.RuleBuilder",
       "kind": "type",
       "name": "RuleBuilder",
       "typeKind": "struct",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.RuleKind",
       "kind": "type",
       "name": "RuleKind",
       "typeKind": "enum",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.Rule`2",
       "kind": "type",
       "name": "Rule",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:System.Action`1",

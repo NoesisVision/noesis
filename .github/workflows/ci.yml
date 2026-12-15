@@ -201,18 +201,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # The toolkits target net10.0; their tests and the generator roll forward to the runtime
+      # The toolkits target net10.0; their tests roll forward to the runtime
       # of this SDK. The example targets net11.0.
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           dotnet-version: '11.0.x'
-
-      - name: Generated grammar is up to date
-        run: |
-          dotnet run bdd/tools/GenerateGrammar.cs
-          git status --porcelain -- bdd/src/NoesisVision.BddToolkit/Generated
-          test -z "$(git status --porcelain -- bdd/src/NoesisVision.BddToolkit/Generated)"
-        working-directory: toolkits/dotnet
 
       - name: Build and test the tech toolkit
         run: dotnet test tech/NoesisVision.TechToolkit.slnx
@@ -220,6 +213,18 @@ jobs:
 
       - name: Build and test the BDD toolkit
         run: dotnet test bdd/NoesisVision.BddToolkit.slnx
+        working-directory: toolkits/dotnet
+
+      # Published by hand; this checks that both pack, that the analyzers are in the BDD package,
+      # and that the package does not depend on them as a package of their own.
+      - name: Pack the toolkits
+        run: |
+          dotnet pack tech/src/NoesisVision.TechToolkit -c Release -o "$RUNNER_TEMP/packages"
+          dotnet pack bdd/src/NoesisVision.BddToolkit -c Release -o "$RUNNER_TEMP/packages"
+          package=$(ls "$RUNNER_TEMP"/packages/NoesisVision.BddToolkit.[0-9]*.nupkg)
+          unzip -l "$package" analyzers/dotnet/cs/NoesisVision.BddToolkit.Analyzers.dll > /dev/null
+          unzip -p "$package" NoesisVision.BddToolkit.nuspec > "$RUNNER_TEMP/BddToolkit.nuspec"
+          ! grep -q NoesisVision.BddToolkit.Analyzers "$RUNNER_TEMP/BddToolkit.nuspec"
         working-directory: toolkits/dotnet
 
       - name: Run the specs of the example

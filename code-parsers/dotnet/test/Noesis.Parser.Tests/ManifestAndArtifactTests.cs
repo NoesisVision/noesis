@@ -12,8 +12,8 @@ public class ManifestAndArtifactTests(ParsedFixture parsed)
     private const string TransitiveLibrary = "A:CSharpSyntax.TransitiveLibrary";
     private const string UnitWithoutModules = "A:CSharpSyntax.UnitWithoutModules";
     private const string UnreferencedExecutable = "A:CSharpSyntax.UnreferencedExecutable";
-    private const string BddToolkit = "A:NoesisVision.BddToolkit@1.0.0.0";
-    private const string TechToolkit = "A:NoesisVision.TechToolkit@1.0.0.0";
+    private const string BddToolkit = "A:NoesisVision.BddToolkit@0.0.0.0";
+    private const string TechToolkit = "A:NoesisVision.TechToolkit@0.0.0.0";
 
     [Fact]
     public void ParseSucceedsAndWritesEveryFileTheManifestLists()

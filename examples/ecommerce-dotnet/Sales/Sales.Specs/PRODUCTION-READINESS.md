@@ -23,6 +23,7 @@ target design, and the work in order.
 | Actors that every manual process shares | `Actors.cs` | Two |
 | Test host on `WebApplicationFactory`, one class fixture for each level, the API mapping, fakes | `Support/` | Specific to this example; the shape the skill recommends (phase 7) |
 | A UI driver, as a spike | `examples/ecommerce-dotnet-ui-spike/` | One scenario through Playwright; not in the solution or CI (phase 7) |
+| Packages `NoesisVision.TechToolkit` and `NoesisVision.BddToolkit` 0.1.0, the analyzers inside the BDD package | `toolkits/dotnet/` | Phase 8: they pack, and CI checks it; not published, so this example still references the projects |
 | Rules, scenarios, actors, manual processes in the system model, the design document and the application | `server/` | Built; a scan fills them from the specs since phase 4 |
 | Reading specs in a scan | `code-parsers/dotnet` (code model schema 2), `server/backend` (R12) | Phases 3 and 4 |
 
@@ -124,7 +125,7 @@ model, has to be written by the Java parser too, and moves C# idioms
 
 Why D8. The types give a compile error and correct IntelliSense, make "a
 scenario ends with a `Then`" true by construction, and remove the ambiguity of
-`And`. The overloads are generated anyway. The fallback, if the compile errors
+`And`. The overloads are written out anyway. The fallback, if the compile errors
 prove unreadable, is one scenario type with a run-time guard and an analyzer.
 
 Why D11. Eager execution is what makes an `out var` output a plain value in
@@ -291,7 +292,8 @@ its test method. The name is the identifier as a sentence:
   `[CallerMemberName]` parameter of its own (`field`, or `method` for a
   scenario), so a given name is never turned into a sentence.
 - The toolkit (the `Name` shown in test output) and the parser use one
-  implementation: one source file, linked into both projects, with one table
+  implementation: one source file, `Shared/Sentence.cs`, which the toolkit,
+  its analyzers and the parser import with `Sentence.props`, with one table
   of test cases.
 - A name must be a valid `ElementName` (no `.`, no `|`). The builder replaces
   an invalid given name with the name from the identifier and reports it, as
@@ -358,7 +360,7 @@ names or the number of overloads. The toolkit marks its own API:
 - `[ScenarioStart]` on `Bdd.Scenario`, `[Illustrates]` on `.Rule(...)` and
   `.ManualProcess(...)`.
 - `[Step(StepKind.Given | When | Then | Same)]` on every step method,
-  generated overloads included. `Same` is `And`.
+  every overload included. `Same` is `And`.
 
 Within a marked call the parser finds the parts by parameter: the argument
 of `text` is the text, the argument of the parameter typed `Actor` is the
@@ -376,8 +378,8 @@ method's node id is all a spec keeps of a behavior; the builder finds the
 behavior through it (D21).
 
 The same shape reader serves the analyzers (phase 6). It is one set of
-`netstandard2.0` source files, linked into the parser and into the analyzer
-project.
+`netstandard2.0` source files, `Shared/Specs/`, which the parser and the
+analyzer project import with `Specs.props`.
 
 ### 3.6 Behaviors of application services as delegates
 
@@ -1131,6 +1133,54 @@ Sources:
   step, keep its output as plain source (`Generated/*.g.cs` renamed to
   `.cs`, without the auto-generated header), and simplify those files
   where hand-written code reads better.
+
+As built:
+
+- Both toolkits pack, version 0.1.0 for both from
+  `toolkits/dotnet/Directory.Build.props`, with a README each, XML
+  documentation and symbols, the analyzer's included. The assembly version
+  is 0.0.0.0 and moves with a breaking major only, so an upgrade keeps the
+  id of the library in a scanned model. A Release build is a
+  `ContinuousIntegrationBuild`: its symbols map the sources to the commit. `NoesisVision.BddToolkit` depends on
+  `NoesisVision.TechToolkit` and carries `NoesisVision.BddToolkit.Analyzers.dll`
+  in `analyzers/dotnet/cs`; the analyzer project is not a package of its
+  own. A project that references the package from a local folder gets
+  `BDD102` for an actor in a field that is not `readonly`.
+- No release workflow: the packages are published by hand, from a clean
+  commit that is pushed, so the symbols point at sources that exist:
+
+  ```bash
+  dotnet pack toolkits/dotnet/tech/src/NoesisVision.TechToolkit -c Release -o packages
+  dotnet pack toolkits/dotnet/bdd/src/NoesisVision.BddToolkit -c Release -o packages
+  dotnet nuget push "packages/*.nupkg" --source https://api.nuget.org/v3/index.json --api-key <key>
+  ```
+
+  The CI job of the toolkits packs both and checks that the analyzers are
+  in the BDD package and not a dependency of it. `BDD101` to `BDD107` are
+  shipped in release 0.1.0 of `AnalyzerReleases.Shipped.md`.
+- Until they are on nuget.org, this example references the projects, and
+  the stored system model is not rescanned. After the publication: switch
+  `Sales.Specs` and `Sales.Application` to `PackageReference`, drop the
+  analyzer's project reference, and scan.
+- The generator is gone. Its output is plain source: `Bdd.Behaviors.cs` and
+  `RuleInputs.cs`, and one folder for each family of stages
+  (`RuleOnSubject/`, `RuleViaDriver/`, `ManualProcessViaDriver/`) with one
+  file for each stage, a partial of the family's class. The comment of the
+  template on the grammar is on `NewScenario`. The code is the generator's
+  word for word: the overloads are as plain as hand-written ones, so there
+  was nothing to simplify. One change reaches users: the generated files
+  compiled without nullable annotations, so their string parameters were
+  oblivious, and now they are non-nullable, like the rest of the API.
+- `Sentence.cs` and the shape reader in `src/Shared/` are imported with one
+  `<Import>` of `Sentence.props` or `Specs/Specs.props`, not linked
+  file by file, path by path. The toolkit imports the first, its tests the second, the
+  analyzers and the parser both.
+- `toolkits/dotnet/bdd/README.md` is the guide for writing specs, and the
+  README of the package. `setup-dotnet-scanner` has a section on specs, and
+  no longer says that the scanner reads no rule or scenario.
+- Found in the review: a namespace that `namespacesToExclude` names kept its
+  specs, against R3.2. The builder now drops them as it drops an excluded
+  field (R12.1).
 
 ## 5. Not in version 1
 

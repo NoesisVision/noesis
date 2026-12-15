@@ -17,9 +17,7 @@
   </ItemGroup>
 
   <!-- The shape reader of specs, tested on its own; Sentence comes from the toolkit. -->
-  <ItemGroup>
-    <Compile Include="../../src/Shared/Specs/*.cs" Link="Shared/Specs/%(Filename)%(Extension)" />
-  </ItemGroup>
+  <Import Project="../../src/Shared/Specs/Specs.props" />
 
   <ItemGroup>
     <None Include="../../src/Shared/Sentence.cases.json" Link="Sentence.cases.json" CopyToOutputDirectory="PreserveNewest" />

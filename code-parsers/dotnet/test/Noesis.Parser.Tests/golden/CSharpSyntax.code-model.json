@@ -761,12 +761,12 @@
         }
       },
       {
-        "id": "A:NoesisVision.BddToolkit@1.0.0.0",
+        "id": "A:NoesisVision.BddToolkit@0.0.0.0",
         "kind": "source",
         "package": null
       },
       {
-        "id": "A:NoesisVision.TechToolkit@1.0.0.0",
+        "id": "A:NoesisVision.TechToolkit@0.0.0.0",
         "kind": "source",
         "package": null
       },
@@ -249192,35 +249192,35 @@
       "kind": "field",
       "name": "Computation",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "F:NoesisVision.BddToolkit.RuleKind.Configuration",
       "kind": "field",
       "name": "Configuration",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "F:NoesisVision.BddToolkit.RuleKind.Post",
       "kind": "field",
       "name": "Post",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "F:NoesisVision.BddToolkit.RuleKind.StateChange",
       "kind": "field",
       "name": "StateChange",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "F:NoesisVision.BddToolkit.RuleKind.Validation",
       "kind": "field",
       "name": "Validation",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "F:System.EventArgs.Empty",
@@ -249423,273 +249423,273 @@
       "kind": "method",
       "name": ".ctor",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.Bdd#Actor(string,string)",
       "kind": "method",
       "name": "Actor",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.Bdd#Behavior(System.Delegate)",
       "kind": "method",
       "name": "Behavior",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.Bdd#Behavior`1(System.Linq.Expressions.Expression`1[System.Action`1[!!0]],string)",
       "kind": "method",
       "name": "Behavior",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.Bdd#Behavior`2(System.Linq.Expressions.Expression`1[System.Func`2[!!0,!!1]],string)",
       "kind": "method",
       "name": "Behavior",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.Bdd#Behavior`3(System.Linq.Expressions.Expression`1[System.Func`3[!!0,!!1,!!2]],string)",
       "kind": "method",
       "name": "Behavior",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.Bdd#ManualProcess(string,string)",
       "kind": "method",
       "name": "ManualProcess",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.Bdd#Rule(NoesisVision.BddToolkit.RuleKind,string,string)",
       "kind": "method",
       "name": "Rule",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.Bdd#Scenario(string,string)",
       "kind": "method",
       "name": "Scenario",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.ManualProcessScenario#Via(NoesisVision.BddToolkit.Driver,System.Threading.CancellationToken)",
       "kind": "method",
       "name": "Via",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+GivenStage#When`1(string,NoesisVision.BddToolkit.Actor,NoesisVision.BddToolkit.Behavior`2[NoesisVision.BddToolkit.Nothing,!!0])",
       "kind": "method",
       "name": "When",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+StartStage#Given`2(string,NoesisVision.BddToolkit.Actor,NoesisVision.BddToolkit.Behavior`2[!!0,!!1],!!0)",
       "kind": "method",
       "name": "Given",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+StartStage#When`1(string,NoesisVision.BddToolkit.Actor,NoesisVision.BddToolkit.Behavior`2[NoesisVision.BddToolkit.Nothing,!!0])",
       "kind": "method",
       "name": "When",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+StartStage#When`1(string,NoesisVision.BddToolkit.Actor,NoesisVision.BddToolkit.Behavior`2[NoesisVision.BddToolkit.Nothing,!!0],!!0)",
       "kind": "method",
       "name": "When",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+StartStage#When`2(string,NoesisVision.BddToolkit.Actor,NoesisVision.BddToolkit.Behavior`2[!!0,!!1],!!0)",
       "kind": "method",
       "name": "When",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+WhenStage#And`2(string,NoesisVision.BddToolkit.Actor,NoesisVision.BddToolkit.Behavior`2[!!0,!!1],!!0,!!1)",
       "kind": "method",
       "name": "And",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+WhenStage#Then`2(string,NoesisVision.BddToolkit.Actor,NoesisVision.BddToolkit.Behavior`2[!!0,!!1],!!0)",
       "kind": "method",
       "name": "Then",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+WhenWithOutputStage#Then(string,bool,string)",
       "kind": "method",
       "name": "Then",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+WhenWithOutputStage#Then`2(string,NoesisVision.BddToolkit.Actor,NoesisVision.BddToolkit.Behavior`2[!!0,!!1],!!0)",
       "kind": "method",
       "name": "Then",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.NewScenario#ManualProcess(NoesisVision.BddToolkit.ManualProcess)",
       "kind": "method",
       "name": "ManualProcess",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.NewScenario#Rule`2(NoesisVision.BddToolkit.Rule`2[!!0,!!1])",
       "kind": "method",
       "name": "Rule",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.RuleBuilder#For`2(NoesisVision.BddToolkit.Behavior`2[!!0,!!1])",
       "kind": "method",
       "name": "For",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.RuleInputs#When`1(string)",
       "kind": "method",
       "name": "When",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.RuleInputs#When`1(string,!!0)",
       "kind": "method",
       "name": "When",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.RuleOnSubject`2+GivenStage#And`2(string,NoesisVision.BddToolkit.Behavior`2[!!0,!!1],!!0)",
       "kind": "method",
       "name": "And",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.RuleOnSubject`2+GivenStage#When(string,!0)",
       "kind": "method",
       "name": "When",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.RuleOnSubject`2+StartStage#Given(string,System.Action)",
       "kind": "method",
       "name": "Given",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.RuleOnSubject`2+StartStage#Given`1(string,NoesisVision.BddToolkit.Behavior`2[NoesisVision.BddToolkit.Nothing,!!0])",
       "kind": "method",
       "name": "Given",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.RuleOnSubject`2+StartStage#Given`2(string,NoesisVision.BddToolkit.Behavior`2[!!0,!!1],!!0,!!1)",
       "kind": "method",
       "name": "Given",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage#And(string,System.Action)",
       "kind": "method",
       "name": "And",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage#When(string,!0)",
       "kind": "method",
       "name": "When",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.RuleOnSubject`2+WhenStage#Then(string,bool,string)",
       "kind": "method",
       "name": "Then",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.RuleOnSubject`2+WhenStage#ThenThrows`1(string)",
       "kind": "method",
       "name": "ThenThrows",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.RuleScenario`2#On(object)",
       "kind": "method",
       "name": "On",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.RuleScenario`2#Via(NoesisVision.BddToolkit.Driver,System.Threading.CancellationToken)",
       "kind": "method",
       "name": "Via",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.RuleViaDriver`2+StartStage#When(string,!0)",
       "kind": "method",
       "name": "When",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.RuleViaDriver`2+StartStage#When(string,!0,!1)",
       "kind": "method",
       "name": "When",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.RuleViaDriver`2+WhenStage#Then(string,bool,string)",
       "kind": "method",
       "name": "Then",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.RuleViaDriver`2+WhenWithOutputStage#Then(string,bool,string)",
       "kind": "method",
       "name": "Then",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "M:System.Activator#CreateInstance`1()",
@@ -250879,14 +250879,14 @@
       "kind": "namespace",
       "name": "BddToolkit",
       "typeKind": null,
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "N:NoesisVision.TechToolkit",
       "kind": "namespace",
       "name": "TechToolkit",
       "typeKind": null,
-      "artifact": "A:NoesisVision.TechToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.TechToolkit@0.0.0.0"
     },
     {
       "id": "N:System",
@@ -252041,196 +252041,196 @@
       "kind": "type",
       "name": "Actor",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.Bdd",
       "kind": "type",
       "name": "Bdd",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.Behavior`2",
       "kind": "type",
       "name": "Behavior",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.Driver",
       "kind": "type",
       "name": "Driver",
       "typeKind": "interface",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.ManualProcess",
       "kind": "type",
       "name": "ManualProcess",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.ManualProcessScenario",
       "kind": "type",
       "name": "ManualProcessScenario",
       "typeKind": "struct",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.ManualProcessViaDriver",
       "kind": "type",
       "name": "ManualProcessViaDriver",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.ManualProcessViaDriver+GivenStage",
       "kind": "type",
       "name": "GivenStage",
       "typeKind": "struct",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.ManualProcessViaDriver+StartStage",
       "kind": "type",
       "name": "StartStage",
       "typeKind": "struct",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.ManualProcessViaDriver+WhenStage",
       "kind": "type",
       "name": "WhenStage",
       "typeKind": "struct",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.ManualProcessViaDriver+WhenWithOutputStage",
       "kind": "type",
       "name": "WhenWithOutputStage",
       "typeKind": "struct",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.NewScenario",
       "kind": "type",
       "name": "NewScenario",
       "typeKind": "struct",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.Nothing",
       "kind": "type",
       "name": "Nothing",
       "typeKind": "struct",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.RuleBuilder",
       "kind": "type",
       "name": "RuleBuilder",
       "typeKind": "struct",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.RuleInputs",
       "kind": "type",
       "name": "RuleInputs",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.RuleKind",
       "kind": "type",
       "name": "RuleKind",
       "typeKind": "enum",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.RuleOnSubject`2",
       "kind": "type",
       "name": "RuleOnSubject",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.RuleOnSubject`2+GivenStage",
       "kind": "type",
       "name": "GivenStage",
       "typeKind": "struct",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.RuleOnSubject`2+StartStage",
       "kind": "type",
       "name": "StartStage",
       "typeKind": "struct",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage",
       "kind": "type",
       "name": "ThenStage",
       "typeKind": "struct",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.RuleOnSubject`2+WhenStage",
       "kind": "type",
       "name": "WhenStage",
       "typeKind": "struct",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.RuleScenario`2",
       "kind": "type",
       "name": "RuleScenario",
       "typeKind": "struct",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.RuleViaDriver`2",
       "kind": "type",
       "name": "RuleViaDriver",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.RuleViaDriver`2+StartStage",
       "kind": "type",
       "name": "StartStage",
       "typeKind": "struct",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.RuleViaDriver`2+WhenStage",
       "kind": "type",
       "name": "WhenStage",
       "typeKind": "struct",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.RuleViaDriver`2+WhenWithOutputStage",
       "kind": "type",
       "name": "WhenWithOutputStage",
       "typeKind": "struct",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.BddToolkit.Rule`2",
       "kind": "type",
       "name": "Rule",
       "typeKind": "class",
-      "artifact": "A:NoesisVision.BddToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
       "id": "T:NoesisVision.TechToolkit.UseCase`2",
       "kind": "type",
       "name": "UseCase",
       "typeKind": "delegate",
-      "artifact": "A:NoesisVision.TechToolkit@1.0.0.0"
+      "artifact": "A:NoesisVision.TechToolkit@0.0.0.0"
     },
     {
       "id": "T:System.Action",
