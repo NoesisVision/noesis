@@ -74,6 +74,8 @@ describe('the slices of a system model', () => {
           slice="layer|Domain"
           onSlice={() => {}}
           focused={false}
+          expanded
+          onExpanded={() => {}}
         />
       </MantineProvider>,
     );
@@ -85,6 +87,29 @@ describe('the slices of a system model', () => {
     ]);
     const checked = values.filter(([input]) => input.includes('checked'));
     expect(checked.map(([, value]) => value)).toEqual(['layer|Domain']);
+  });
+
+  it('are folded behind the layers’ icon until asked for', () => {
+    const drawn = (expanded: boolean) =>
+      renderToStaticMarkup(
+        <MantineProvider>
+          <SliceSwitch
+            slices={slices}
+            slice={null}
+            onSlice={() => {}}
+            focused={false}
+            expanded={expanded}
+            onExpanded={() => {}}
+          />
+        </MantineProvider>,
+      );
+    const folded = drawn(false);
+    expect(folded).toMatch(/aria-label="Show layers" aria-expanded="false"/);
+    expect(folded).toContain('tabler-icon-stack-2');
+    expect(folded).toContain(' inert=""');
+    const open = drawn(true);
+    expect(open).toMatch(/aria-label="Collapse layers" aria-expanded="true"/);
+    expect(open).not.toContain(' inert=""');
   });
 
   it('are named in the address, the whole model by none', () => {

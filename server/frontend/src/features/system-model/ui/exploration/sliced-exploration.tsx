@@ -24,6 +24,9 @@ export function SlicedExploration({
   const shown = slices.find(({ id }) => id === slice) ?? null;
   // How the reader last switched: the diagram it brought comes in moving.
   const [switched, setSwitched] = useState<'keys' | 'pointer' | null>(null);
+  // Kept here, as the switch is drawn anew with each diagram: choosing one
+  // does not fold it.
+  const [expanded, setExpanded] = useState(false);
   return (
     <ExplorationView
       key={shown?.id ?? ''}
@@ -37,6 +40,8 @@ export function SlicedExploration({
             slices={slices}
             slice={shown?.id ?? null}
             focused={switched === 'keys'}
+            expanded={expanded}
+            onExpanded={setExpanded}
             onSlice={(next, byKeys) => {
               setSwitched(byKeys ? 'keys' : 'pointer');
               onSlice(next);

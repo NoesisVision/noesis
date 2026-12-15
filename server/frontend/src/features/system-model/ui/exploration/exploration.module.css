@@ -1299,14 +1299,53 @@
   }
 }
 
-/* Which diagram is shown, over the canvas: lifted off it as the panels are, scrolled along where it does not fit. */
+/* Which diagram is shown, over the canvas: lifted off it as the panels are. */
 .slices {
   flex: none;
+  display: flex;
+  align-items: center;
   max-width: 100%;
-  overflow-x: auto;
-  /* As its control's own (theme.module.css), for the shadow to follow. */
+  /* As its control's own (theme.module.css), which it carries on. */
   border-radius: 14px;
+  background-color: light-dark(
+    var(--mantine-color-gray-1),
+    var(--mantine-color-dark-6)
+  );
   box-shadow: 0 4px 14px rgba(16, 24, 40, 0.12);
+}
+
+/*
+ * The choices beside the button: folded, of no width; open, as wide as they
+ * are, scrolled along where they do not fit. The choices themselves keep
+ * their width and their place on the way: only the edge over them moves.
+ */
+.sliceChoices {
+  display: grid;
+  grid-template-columns: minmax(0, 0fr);
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  opacity: 0;
+
+  .slices[data-expanded] & {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-x: auto;
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      grid-template-columns 200ms ease,
+      opacity 200ms ease;
+
+    /* It scrolls once it is open, or a scrollbar would show on the way. */
+    .slices[data-expanded] & {
+      transition:
+        grid-template-columns 200ms ease,
+        opacity 200ms ease,
+        overflow 0s 200ms allow-discrete;
+    }
+  }
 }
 
 /*
