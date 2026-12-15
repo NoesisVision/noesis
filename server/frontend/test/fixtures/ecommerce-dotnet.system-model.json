@@ -1,8 +1,8 @@
 {
-  "id": "01a26094-5171-7215-9264-c2fbe3407fd6",
+  "id": "01a2763e-5ed8-73a2-b985-2a69e177d831",
   "name": "ecommerce-dotnet",
-  "scanned_at": "2026-12-10T15:31:02.642Z",
-  "commit": "b366a548",
+  "scanned_at": "2026-12-14T20:28:48.729Z",
+  "commit": "7d3acbea",
   "modules": [
     {
       "id": "module|Sales",
@@ -449,6 +449,17 @@
       "type": "event"
     },
     {
+      "id": "building_block|Sales.OnlineOrdering.OnlineOrderingService",
+      "name": "OnlineOrderingService",
+      "definition": "The use cases of online ordering. Each behavior is a static method that takes the dependencies of the behavior and returns its <see cref=\"T:NoesisVision.TechToolkit.UseCase`2\"/>. The DI container registers every behavior on its own, so an endpoint that asks for one behavior creates only the dependencies of that behavior.",
+      "source": {
+        "path": "Sales/Sales.Application/OnlineOrdering/OnlineOrderingService.cs",
+        "startLine": 20,
+        "endLine": 61
+      },
+      "type": "application_service"
+    },
+    {
       "id": "building_block|Sales.OnlineOrdering.OrderDetails",
       "name": "OrderDetails",
       "definition": null,
@@ -493,17 +504,6 @@
       "type": "command"
     },
     {
-      "id": "building_block|Sales.OnlineOrdering.PlaceOrderHandler",
-      "name": "PlaceOrderHandler",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Application/OnlineOrdering/PlaceOrderHandler.cs",
-        "startLine": 14,
-        "endLine": 54
-      },
-      "type": "application_service"
-    },
-    {
       "id": "building_block|Sales.OnlineOrdering.PriceCart",
       "name": "PriceCart",
       "definition": null,
@@ -513,17 +513,6 @@
         "endLine": 11
       },
       "type": "command"
-    },
-    {
-      "id": "building_block|Sales.OnlineOrdering.PriceCartHandler",
-      "name": "PriceCartHandler",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Application/OnlineOrdering/PriceCartHandler.cs",
-        "startLine": 14,
-        "endLine": 37
-      },
-      "type": "application_service"
     },
     {
       "id": "building_block|Sales.OnlineOrdering.QuoteDto",
@@ -596,22 +585,11 @@
       "name": "Order",
       "definition": "*An order is a request for products.* It is placed by a customer and contains a list of products with their amounts. The order is placed when the customer confirms the prices of the products.",
       "source": {
-        "path": "Sales/Sales.Domain/Orders/Order.Data.cs",
-        "startLine": 8,
-        "endLine": 39
+        "path": "Sales/Sales.Domain/Orders/Order.Factory.cs",
+        "startLine": 9,
+        "endLine": 31
       },
       "type": "aggregate"
-    },
-    {
-      "id": "building_block|Sales.Orders.Order Data",
-      "name": "Order Data",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Domain/Orders/Order.Data.cs",
-        "startLine": 16,
-        "endLine": 38
-      },
-      "type": "value_object"
     },
     {
       "id": "building_block|Sales.Orders.Order Factory",
@@ -620,7 +598,7 @@
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.Factory.cs",
         "startLine": 11,
-        "endLine": 39
+        "endLine": 30
       },
       "type": "factory"
     },
@@ -730,7 +708,7 @@
       "source": {
         "path": "Sales/Sales.Domain/Orders/OrderHeader.cs",
         "startLine": 6,
-        "endLine": 13
+        "endLine": 17
       },
       "type": "entity"
     },
@@ -763,7 +741,7 @@
       "source": {
         "path": "Sales/Sales.Domain/Orders/OrderNote.cs",
         "startLine": 5,
-        "endLine": 14
+        "endLine": 20
       },
       "type": "entity"
     },
@@ -939,7 +917,7 @@
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Offer.cs",
         "startLine": 10,
-        "endLine": 62
+        "endLine": 65
       },
       "type": "value_object"
     },
@@ -1197,17 +1175,6 @@
       "type": "command"
     },
     {
-      "id": "building_block|Sales.WholesaleOrdering.AddToOrderHandler",
-      "name": "AddToOrderHandler",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Application/WholesaleOrdering/AddToOrderHandler.cs",
-        "startLine": 10,
-        "endLine": 41
-      },
-      "type": "application_service"
-    },
-    {
       "id": "building_block|Sales.WholesaleOrdering.AddedToOrder",
       "name": "AddedToOrder",
       "definition": null,
@@ -1230,17 +1197,6 @@
       "type": "command"
     },
     {
-      "id": "building_block|Sales.WholesaleOrdering.ConfirmOfferHandler",
-      "name": "ConfirmOfferHandler",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Application/WholesaleOrdering/ConfirmOfferHandler.cs",
-        "startLine": 16,
-        "endLine": 60
-      },
-      "type": "application_service"
-    },
-    {
       "id": "building_block|Sales.WholesaleOrdering.CreateOrder",
       "name": "CreateOrder",
       "definition": null,
@@ -1250,17 +1206,6 @@
         "endLine": 8
       },
       "type": "command"
-    },
-    {
-      "id": "building_block|Sales.WholesaleOrdering.CreateOrderHandler",
-      "name": "CreateOrderHandler",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Application/WholesaleOrdering/CreateOrderHandler.cs",
-        "startLine": 10,
-        "endLine": 33
-      },
-      "type": "application_service"
     },
     {
       "id": "building_block|Sales.WholesaleOrdering.GetOffer",
@@ -1274,17 +1219,6 @@
       "type": "query"
     },
     {
-      "id": "building_block|Sales.WholesaleOrdering.GetOfferHandler",
-      "name": "GetOfferHandler",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Application/WholesaleOrdering/GetOfferHandler.cs",
-        "startLine": 14,
-        "endLine": 41
-      },
-      "type": "application_service"
-    },
-    {
       "id": "building_block|Sales.WholesaleOrdering.GetQuickQuote",
       "name": "GetQuickQuote",
       "definition": null,
@@ -1294,17 +1228,6 @@
         "endLine": 12
       },
       "type": "query"
-    },
-    {
-      "id": "building_block|Sales.WholesaleOrdering.GetQuickQuoteHandler",
-      "name": "GetQuickQuoteHandler",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Application/WholesaleOrdering/GetQuickQuoteHandler.cs",
-        "startLine": 13,
-        "endLine": 34
-      },
-      "type": "application_service"
     },
     {
       "id": "building_block|Sales.WholesaleOrdering.OfferCalculated",
@@ -1373,17 +1296,6 @@
       "type": "command"
     },
     {
-      "id": "building_block|Sales.WholesaleOrdering.PlaceOrderHandler",
-      "name": "PlaceOrderHandler",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Application/WholesaleOrdering/PlaceOrderHandler.cs",
-        "startLine": 8,
-        "endLine": 35
-      },
-      "type": "application_service"
-    },
-    {
       "id": "building_block|Sales.WholesaleOrdering.QuickQuoteCalculated",
       "name": "QuickQuoteCalculated",
       "definition": null,
@@ -1415,6 +1327,17 @@
         "endLine": 11
       },
       "type": "out_adapter"
+    },
+    {
+      "id": "building_block|Sales.WholesaleOrdering.WholesaleOrderingService",
+      "name": "WholesaleOrderingService",
+      "definition": "The use cases of wholesale ordering. Each behavior is a static method that takes the dependencies of the behavior and returns its <see cref=\"T:NoesisVision.TechToolkit.UseCase`2\"/>. The DI container registers every behavior on its own, so an endpoint that asks for one behavior creates only the dependencies of that behavior.",
+      "source": {
+        "path": "Sales/Sales.Application/WholesaleOrdering/WholesaleOrderingService.cs",
+        "startLine": 22,
+        "endLine": 145
+      },
+      "type": "application_service"
     }
   ],
   "behaviors": [
@@ -1579,6 +1502,26 @@
       }
     },
     {
+      "id": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Place online order",
+      "name": "Place online order",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Application/OnlineOrdering/OnlineOrderingService.cs",
+        "startLine": 37,
+        "endLine": 60
+      }
+    },
+    {
+      "id": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Price cart",
+      "name": "Price cart",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Application/OnlineOrdering/OnlineOrderingService.cs",
+        "startLine": 23,
+        "endLine": 35
+      }
+    },
+    {
       "id": "behavior|Sales.OnlineOrdering.OrderDetailsFinder.GetBy",
       "name": "GetBy",
       "definition": null,
@@ -1586,26 +1529,6 @@
         "path": "Sales/Sales.Application/OnlineOrdering/OrderDetailsFinder.cs",
         "startLine": 8,
         "endLine": 8
-      }
-    },
-    {
-      "id": "behavior|Sales.OnlineOrdering.PlaceOrderHandler.Place online order",
-      "name": "Place online order",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Application/OnlineOrdering/PlaceOrderHandler.cs",
-        "startLine": 23,
-        "endLine": 45
-      }
-    },
-    {
-      "id": "behavior|Sales.OnlineOrdering.PriceCartHandler.Price cart",
-      "name": "Price cart",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Application/OnlineOrdering/PriceCartHandler.cs",
-        "startLine": 17,
-        "endLine": 24
       }
     },
     {
@@ -1629,43 +1552,13 @@
       }
     },
     {
-      "id": "behavior|Sales.Orders.Order Data.Add",
-      "name": "Add",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Domain/Orders/Order.Data.cs",
-        "startLine": 30,
-        "endLine": 30
-      }
-    },
-    {
-      "id": "behavior|Sales.Orders.Order Data.Remove",
-      "name": "Remove",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Domain/Orders/Order.Data.cs",
-        "startLine": 31,
-        "endLine": 31
-      }
-    },
-    {
-      "id": "behavior|Sales.Orders.Order Data.TryGetItem",
-      "name": "TryGetItem",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Domain/Orders/Order.Data.cs",
-        "startLine": 24,
-        "endLine": 28
-      }
-    },
-    {
       "id": "behavior|Sales.Orders.Order Factory.ImmediatelyPlacedBasedOn",
       "name": "ImmediatelyPlacedBasedOn",
       "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.Factory.cs",
-        "startLine": 27,
-        "endLine": 36
+        "startLine": 25,
+        "endLine": 29
       }
     },
     {
@@ -1675,7 +1568,7 @@
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.Factory.cs",
         "startLine": 20,
-        "endLine": 25
+        "endLine": 23
       }
     },
     {
@@ -1686,26 +1579,6 @@
         "path": "Sales/Sales.Domain/Orders/Order.Factory.cs",
         "startLine": 14,
         "endLine": 18
-      }
-    },
-    {
-      "id": "behavior|Sales.Orders.Order Item.Add",
-      "name": "Add",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Domain/Orders/Order.Item.cs",
-        "startLine": 19,
-        "endLine": 23
-      }
-    },
-    {
-      "id": "behavior|Sales.Orders.Order Item.ConfirmPrice",
-      "name": "ConfirmPrice",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Domain/Orders/Order.Item.cs",
-        "startLine": 25,
-        "endLine": 26
       }
     },
     {
@@ -1779,8 +1652,8 @@
       }
     },
     {
-      "id": "behavior|Sales.Orders.Order Repository.Save",
-      "name": "Save",
+      "id": "behavior|Sales.Orders.Order Repository.Save(Order)",
+      "name": "Save(Order)",
       "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.Repository.cs",
@@ -1789,23 +1662,43 @@
       }
     },
     {
+      "id": "behavior|Sales.Orders.Order Repository.Save(OrderHeader)",
+      "name": "Save(OrderHeader)",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Domain/Orders/Order.Repository.cs",
+        "startLine": 13,
+        "endLine": 13
+      }
+    },
+    {
       "id": "behavior|Sales.Orders.Order.Add",
       "name": "Add",
       "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.cs",
-        "startLine": 22,
-        "endLine": 30
+        "startLine": 38,
+        "endLine": 46
       }
     },
     {
-      "id": "behavior|Sales.Orders.Order.ConfirmPrices",
-      "name": "ConfirmPrices",
+      "id": "behavior|Sales.Orders.Order.ConfirmPrices(Offer, PriceChangesPolicy)",
+      "name": "ConfirmPrices(Offer, PriceChangesPolicy)",
       "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.cs",
-        "startLine": 35,
-        "endLine": 36
+        "startLine": 48,
+        "endLine": 49
+      }
+    },
+    {
+      "id": "behavior|Sales.Orders.Order.ConfirmPrices(Offer, PriceChangesPolicy, DateTime)",
+      "name": "ConfirmPrices(Offer, PriceChangesPolicy, DateTime)",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Domain/Orders/Order.cs",
+        "startLine": 51,
+        "endLine": 52
       }
     },
     {
@@ -1814,8 +1707,8 @@
       "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Orders/Order.cs",
-        "startLine": 75,
-        "endLine": 80
+        "startLine": 91,
+        "endLine": 96
       }
     },
     {
@@ -1823,9 +1716,9 @@
       "name": "RestoreFrom",
       "definition": null,
       "source": {
-        "path": "Sales/Sales.Domain/Orders/Order.Data.cs",
-        "startLine": 14,
-        "endLine": 14
+        "path": "Sales/Sales.Domain/Orders/Order.cs",
+        "startLine": 35,
+        "endLine": 36
       }
     },
     {
@@ -1909,8 +1802,8 @@
       }
     },
     {
-      "id": "behavior|Sales.Orders.SqlOrderRepository.Save",
-      "name": "Save",
+      "id": "behavior|Sales.Orders.SqlOrderRepository.Save(Order)",
+      "name": "Save(Order)",
       "definition": null,
       "source": {
         "path": "Sales/Sales.Adapters/Orders/SqlOrderRepository.cs",
@@ -1919,8 +1812,38 @@
       }
     },
     {
-      "id": "behavior|Sales.Pricing.CalculatePrices.For",
-      "name": "For",
+      "id": "behavior|Sales.Orders.SqlOrderRepository.Save(OrderHeader)",
+      "name": "Save(OrderHeader)",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Adapters/Orders/SqlOrderRepository.cs",
+        "startLine": 15,
+        "endLine": 15
+      }
+    },
+    {
+      "id": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, IEnumerable<ProductAmount>, Currency)",
+      "name": "For(ClientId, SalesChannel, IEnumerable<ProductAmount>, Currency)",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Domain/Pricing/CalculatePrices.cs",
+        "startLine": 22,
+        "endLine": 24
+      }
+    },
+    {
+      "id": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ImmutableArray<ProductAmount>, Currency)",
+      "name": "For(ClientId, SalesChannel, ImmutableArray<ProductAmount>, Currency)",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Domain/Pricing/CalculatePrices.cs",
+        "startLine": 26,
+        "endLine": 38
+      }
+    },
+    {
+      "id": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ProductAmount, Currency)",
+      "name": "For(ClientId, SalesChannel, ProductAmount, Currency)",
       "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/CalculatePrices.cs",
@@ -1929,13 +1852,23 @@
       }
     },
     {
-      "id": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn",
-      "name": "ApplyOn",
+      "id": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn(Offer)",
+      "name": "ApplyOn(Offer)",
       "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Discounts/ClientLevelDiscounts.cs",
         "startLine": 16,
         "endLine": 16
+      }
+    },
+    {
+      "id": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn(Quote)",
+      "name": "ApplyOn(Quote)",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Domain/Pricing/Discounts/ClientLevelDiscounts.cs",
+        "startLine": 18,
+        "endLine": 24
       }
     },
     {
@@ -1949,13 +1882,23 @@
       }
     },
     {
-      "id": "behavior|Sales.Pricing.Discounts.DiscountsRepository.GetFor",
-      "name": "GetFor",
+      "id": "behavior|Sales.Pricing.Discounts.DiscountsRepository.GetFor(ClientId)",
+      "name": "GetFor(ClientId)",
       "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Discounts/DiscountsRepository.cs",
         "startLine": 11,
         "endLine": 11
+      }
+    },
+    {
+      "id": "behavior|Sales.Pricing.Discounts.DiscountsRepository.GetFor(ImmutableArray<ProductAmount>)",
+      "name": "GetFor(ImmutableArray<ProductAmount>)",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Domain/Pricing/Discounts/DiscountsRepository.cs",
+        "startLine": 12,
+        "endLine": 12
       }
     },
     {
@@ -1969,13 +1912,23 @@
       }
     },
     {
-      "id": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn",
-      "name": "ApplyOn",
+      "id": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn(Offer)",
+      "name": "ApplyOn(Offer)",
       "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Discounts/ProductLevelDiscounts.cs",
         "startLine": 20,
         "endLine": 20
+      }
+    },
+    {
+      "id": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn(Quote)",
+      "name": "ApplyOn(Quote)",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Domain/Pricing/Discounts/ProductLevelDiscounts.cs",
+        "startLine": 22,
+        "endLine": 28
       }
     },
     {
@@ -1999,13 +1952,23 @@
       }
     },
     {
-      "id": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn",
-      "name": "ApplyOn",
+      "id": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn(Offer)",
+      "name": "ApplyOn(Offer)",
       "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/IndividualSalesConditions.cs",
         "startLine": 12,
         "endLine": 12
+      }
+    },
+    {
+      "id": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn(Quote)",
+      "name": "ApplyOn(Quote)",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Domain/Pricing/IndividualSalesConditions.cs",
+        "startLine": 14,
+        "endLine": 20
       }
     },
     {
@@ -2019,8 +1982,18 @@
       }
     },
     {
-      "id": "behavior|Sales.Pricing.Offer.FromQuotes",
-      "name": "FromQuotes",
+      "id": "behavior|Sales.Pricing.Offer.FromQuotes(Currency, IEnumerable<Quote>)",
+      "name": "FromQuotes(Currency, IEnumerable<Quote>)",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Domain/Pricing/Offer.cs",
+        "startLine": 26,
+        "endLine": 26
+      }
+    },
+    {
+      "id": "behavior|Sales.Pricing.Offer.FromQuotes(Currency, Quote[])",
+      "name": "FromQuotes(Currency, Quote[])",
       "definition": null,
       "source": {
         "path": "Sales/Sales.Domain/Pricing/Offer.cs",
@@ -2159,13 +2132,23 @@
       }
     },
     {
-      "id": "behavior|Sales.Pricing.SqlDiscountsRepository.GetFor",
-      "name": "GetFor",
+      "id": "behavior|Sales.Pricing.SqlDiscountsRepository.GetFor(ClientId)",
+      "name": "GetFor(ClientId)",
       "definition": null,
       "source": {
         "path": "Sales/Sales.Adapters/Pricing/SqlDiscountsRepository.cs",
         "startLine": 13,
         "endLine": 13
+      }
+    },
+    {
+      "id": "behavior|Sales.Pricing.SqlDiscountsRepository.GetFor(ImmutableArray<ProductAmount>)",
+      "name": "GetFor(ImmutableArray<ProductAmount>)",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Adapters/Pricing/SqlDiscountsRepository.cs",
+        "startLine": 15,
+        "endLine": 16
       }
     },
     {
@@ -2239,56 +2222,6 @@
       }
     },
     {
-      "id": "behavior|Sales.WholesaleOrdering.AddToOrderHandler.Add product to wholesale order",
-      "name": "Add product to wholesale order",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Application/WholesaleOrdering/AddToOrderHandler.cs",
-        "startLine": 14,
-        "endLine": 27
-      }
-    },
-    {
-      "id": "behavior|Sales.WholesaleOrdering.ConfirmOfferHandler.Confirm offer",
-      "name": "Confirm offer",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Application/WholesaleOrdering/ConfirmOfferHandler.cs",
-        "startLine": 26,
-        "endLine": 45
-      }
-    },
-    {
-      "id": "behavior|Sales.WholesaleOrdering.CreateOrderHandler.Create wholesale order",
-      "name": "Create wholesale order",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Application/WholesaleOrdering/CreateOrderHandler.cs",
-        "startLine": 18,
-        "endLine": 29
-      }
-    },
-    {
-      "id": "behavior|Sales.WholesaleOrdering.GetOfferHandler.Calculate offer",
-      "name": "Calculate offer",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Application/WholesaleOrdering/GetOfferHandler.cs",
-        "startLine": 20,
-        "endLine": 28
-      }
-    },
-    {
-      "id": "behavior|Sales.WholesaleOrdering.GetQuickQuoteHandler.Calculate quick quote",
-      "name": "Calculate quick quote",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Application/WholesaleOrdering/GetQuickQuoteHandler.cs",
-        "startLine": 16,
-        "endLine": 22
-      }
-    },
-    {
       "id": "behavior|Sales.WholesaleOrdering.OrderDetailsFinder.GetBy",
       "name": "GetBy",
       "definition": null,
@@ -2296,16 +2229,6 @@
         "path": "Sales/Sales.Application/WholesaleOrdering/OrderDetailsFinder.cs",
         "startLine": 9,
         "endLine": 9
-      }
-    },
-    {
-      "id": "behavior|Sales.WholesaleOrdering.PlaceOrderHandler.Place wholesale order",
-      "name": "Place wholesale order",
-      "definition": null,
-      "source": {
-        "path": "Sales/Sales.Application/WholesaleOrdering/PlaceOrderHandler.cs",
-        "startLine": 15,
-        "endLine": 26
       }
     },
     {
@@ -2317,12 +2240,452 @@
         "startLine": 10,
         "endLine": 10
       }
+    },
+    {
+      "id": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Add product to wholesale order",
+      "name": "Add product to wholesale order",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Application/WholesaleOrdering/WholesaleOrderingService.cs",
+        "startLine": 43,
+        "endLine": 66
+      }
+    },
+    {
+      "id": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Calculate offer",
+      "name": "Calculate offer",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Application/WholesaleOrdering/WholesaleOrderingService.cs",
+        "startLine": 68,
+        "endLine": 79
+      }
+    },
+    {
+      "id": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Calculate quick quote",
+      "name": "Calculate quick quote",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Application/WholesaleOrdering/WholesaleOrderingService.cs",
+        "startLine": 81,
+        "endLine": 93
+      }
+    },
+    {
+      "id": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Confirm offer",
+      "name": "Confirm offer",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Application/WholesaleOrdering/WholesaleOrderingService.cs",
+        "startLine": 95,
+        "endLine": 121
+      }
+    },
+    {
+      "id": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Create wholesale order",
+      "name": "Create wholesale order",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Application/WholesaleOrdering/WholesaleOrderingService.cs",
+        "startLine": 27,
+        "endLine": 41
+      }
+    },
+    {
+      "id": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Place wholesale order",
+      "name": "Place wholesale order",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Application/WholesaleOrdering/WholesaleOrderingService.cs",
+        "startLine": 123,
+        "endLine": 138
+      }
     }
   ],
-  "rules": [],
-  "scenarios": [],
-  "actors": [],
-  "manualProcesses": [],
+  "rules": [
+    {
+      "id": "rule|Sales.Orders.Offer must match the order",
+      "name": "Offer must match the order",
+      "source": {
+        "path": "Sales/Sales.Specs/Orders/PriceConfirmation.cs",
+        "startLine": 27,
+        "endLine": 28
+      },
+      "description": null,
+      "kind": "validation"
+    },
+    {
+      "id": "rule|Sales.Orders.Prices of placed order are final",
+      "name": "Prices of placed order are final",
+      "source": {
+        "path": "Sales/Sales.Specs/Orders/PriceConfirmation.cs",
+        "startLine": 24,
+        "endLine": 25
+      },
+      "description": null,
+      "kind": "validation"
+    },
+    {
+      "id": "rule|Sales.WholesaleOrdering.Order is placed only with confirmed prices",
+      "name": "Order is placed only with confirmed prices",
+      "source": {
+        "path": "Sales/Sales.Specs/WholesaleOrdering/OrderPlacing.cs",
+        "startLine": 24,
+        "endLine": 25
+      },
+      "description": null,
+      "kind": "validation"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "scenario|Online ordering.Client places an order for the priced cart",
+      "name": "Client places an order for the priced cart",
+      "source": {
+        "path": "Sales/Sales.Specs/OnlineOrdering/OnlineOrderingProcess.cs",
+        "startLine": 27,
+        "endLine": 37
+      },
+      "description": null,
+      "steps": [
+        {
+          "kind": "given",
+          "text": "the client priced a cart with two units of paper"
+        },
+        {
+          "kind": "when",
+          "text": "the client places an order for the cart"
+        },
+        {
+          "kind": "then",
+          "text": "the order of the client is placed today"
+        }
+      ],
+      "examples": null
+    },
+    {
+      "id": "scenario|Online ordering.Order for other prices than the current ones is refused",
+      "name": "Order for other prices than the current ones is refused",
+      "source": {
+        "path": "Sales/Sales.Specs/OnlineOrdering/OnlineOrderingProcess.cs",
+        "startLine": 39,
+        "endLine": 48
+      },
+      "description": null,
+      "steps": [
+        {
+          "kind": "given",
+          "text": "the client priced a cart with two units of paper"
+        },
+        {
+          "kind": "when",
+          "text": "the client places an order for the cart at a lower price"
+        },
+        {
+          "kind": "then",
+          "text": "placing the order is refused"
+        }
+      ],
+      "examples": null
+    },
+    {
+      "id": "scenario|Sales.Orders.Offer must match the order.Offer for another amount is refused",
+      "name": "Offer for another amount is refused",
+      "source": {
+        "path": "Sales/Sales.Specs/Orders/PriceConfirmation.cs",
+        "startLine": 49,
+        "endLine": 57
+      },
+      "description": null,
+      "steps": [
+        {
+          "kind": "given",
+          "text": "an order with <ordered> boxes of paper"
+        },
+        {
+          "kind": "when",
+          "text": "the client confirms an offer for <offered> boxes of paper"
+        },
+        {
+          "kind": "then",
+          "text": "the confirmation is refused"
+        }
+      ],
+      "examples": {
+        "header": ["ordered", "offered"],
+        "rows": [
+          ["10", "5"],
+          ["10", "20"]
+        ]
+      }
+    },
+    {
+      "id": "scenario|Sales.Orders.Prices of placed order are final.Prices can be confirmed before order is placed",
+      "name": "Prices can be confirmed before order is placed",
+      "source": {
+        "path": "Sales/Sales.Specs/Orders/PriceConfirmation.cs",
+        "startLine": 32,
+        "endLine": 37
+      },
+      "description": null,
+      "steps": [
+        {
+          "kind": "given",
+          "text": "an order with ten boxes of paper"
+        },
+        {
+          "kind": "when",
+          "text": "the client confirms a better offer"
+        },
+        {
+          "kind": "then",
+          "text": "the order can be placed"
+        }
+      ],
+      "examples": null
+    },
+    {
+      "id": "scenario|Sales.Orders.Prices of placed order are final.Prices can not be confirmed after order is placed",
+      "name": "Prices can not be confirmed after order is placed",
+      "source": {
+        "path": "Sales/Sales.Specs/Orders/PriceConfirmation.cs",
+        "startLine": 39,
+        "endLine": 47
+      },
+      "description": null,
+      "steps": [
+        {
+          "kind": "given",
+          "text": "an order with ten boxes of paper"
+        },
+        {
+          "kind": "given",
+          "text": "the client confirmed the standard offer"
+        },
+        {
+          "kind": "given",
+          "text": "the order was placed"
+        },
+        {
+          "kind": "when",
+          "text": "the client confirms a better offer"
+        },
+        {
+          "kind": "then",
+          "text": "the confirmation is refused"
+        }
+      ],
+      "examples": null
+    },
+    {
+      "id": "scenario|Sales.WholesaleOrdering.Order is placed only with confirmed prices.Order with confirmed prices is placed",
+      "name": "Order with confirmed prices is placed",
+      "source": {
+        "path": "Sales/Sales.Specs/WholesaleOrdering/OrderPlacing.cs",
+        "startLine": 29,
+        "endLine": 40
+      },
+      "description": null,
+      "steps": [
+        {
+          "kind": "given",
+          "text": "an order of a client"
+        },
+        {
+          "kind": "given",
+          "text": "ten boxes of paper in it"
+        },
+        {
+          "kind": "given",
+          "text": "an offer for the order"
+        },
+        {
+          "kind": "given",
+          "text": "the offer confirmed by the client"
+        },
+        {
+          "kind": "when",
+          "text": "the client places the order"
+        },
+        {
+          "kind": "then",
+          "text": "the order is placed today"
+        }
+      ],
+      "examples": null
+    },
+    {
+      "id": "scenario|Sales.WholesaleOrdering.Order is placed only with confirmed prices.Order without confirmed prices is not placed",
+      "name": "Order without confirmed prices is not placed",
+      "source": {
+        "path": "Sales/Sales.Specs/WholesaleOrdering/OrderPlacing.cs",
+        "startLine": 42,
+        "endLine": 54
+      },
+      "description": null,
+      "steps": [
+        {
+          "kind": "given",
+          "text": "an order of a client"
+        },
+        {
+          "kind": "given",
+          "text": "ten boxes of paper in it"
+        },
+        {
+          "kind": "when",
+          "text": "the client places the order"
+        },
+        {
+          "kind": "then",
+          "text": "placing the order is refused"
+        },
+        {
+          "kind": "then",
+          "text": "the order still waits for an offer"
+        },
+        {
+          "kind": "then",
+          "text": "the offer is for ten boxes of paper"
+        },
+        {
+          "kind": "when",
+          "text": "the client places the order again"
+        },
+        {
+          "kind": "then",
+          "text": "placing the order is refused again"
+        }
+      ],
+      "examples": null
+    },
+    {
+      "id": "scenario|Wholesale ordering.Client places an order after confirming the offer",
+      "name": "Client places an order after confirming the offer",
+      "source": {
+        "path": "Sales/Sales.Specs/WholesaleOrdering/WholesaleOrderingProcess.cs",
+        "startLine": 30,
+        "endLine": 46
+      },
+      "description": null,
+      "steps": [
+        {
+          "kind": "given",
+          "text": "the sales representative created an order for a client"
+        },
+        {
+          "kind": "given",
+          "text": "added ten boxes of paper to it"
+        },
+        {
+          "kind": "when",
+          "text": "the client asks for an offer"
+        },
+        {
+          "kind": "then",
+          "text": "the offer is 1000 PLN for ten boxes of paper"
+        },
+        {
+          "kind": "when",
+          "text": "the client confirms the offer"
+        },
+        {
+          "kind": "then",
+          "text": "the confirmed prices are the offered ones"
+        },
+        {
+          "kind": "when",
+          "text": "the client places the order"
+        },
+        {
+          "kind": "then",
+          "text": "the order is placed today"
+        }
+      ],
+      "examples": null
+    },
+    {
+      "id": "scenario|Wholesale ordering.Order can not be placed before the offer is confirmed",
+      "name": "Order can not be placed before the offer is confirmed",
+      "source": {
+        "path": "Sales/Sales.Specs/WholesaleOrdering/WholesaleOrderingProcess.cs",
+        "startLine": 48,
+        "endLine": 59
+      },
+      "description": null,
+      "steps": [
+        {
+          "kind": "given",
+          "text": "the sales representative created an order for a client"
+        },
+        {
+          "kind": "given",
+          "text": "added ten boxes of paper to it"
+        },
+        {
+          "kind": "when",
+          "text": "the client places the order"
+        },
+        {
+          "kind": "then",
+          "text": "placing the order is refused"
+        },
+        {
+          "kind": "then",
+          "text": "the client can still ask for an offer"
+        },
+        {
+          "kind": "then",
+          "text": "the offer is for ten boxes of paper"
+        }
+      ],
+      "examples": null
+    }
+  ],
+  "actors": [
+    {
+      "id": "actor|Client",
+      "name": "Client",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Specs/Actors.cs",
+        "startLine": 12,
+        "endLine": 12
+      }
+    },
+    {
+      "id": "actor|Sales representative",
+      "name": "Sales representative",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Specs/Actors.cs",
+        "startLine": 11,
+        "endLine": 11
+      }
+    }
+  ],
+  "manualProcesses": [
+    {
+      "id": "manual_process|Online ordering",
+      "name": "Online ordering",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Specs/OnlineOrdering/OnlineOrderingProcess.cs",
+        "startLine": 19,
+        "endLine": 19
+      }
+    },
+    {
+      "id": "manual_process|Wholesale ordering",
+      "name": "Wholesale ordering",
+      "definition": null,
+      "source": {
+        "path": "Sales/Sales.Specs/WholesaleOrdering/WholesaleOrderingProcess.cs",
+        "startLine": 24,
+        "endLine": 24
+      }
+    }
+  ],
   "deployableUnits": [
     {
       "id": "deployable_unit|Main Monolith",
@@ -2371,64 +2734,114 @@
   "deploymentContainers": [],
   "relations": [
     {
-      "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.OnlineOrdering.PlaceOrderHandler.Place online order",
-      "to": "behavior|Sales.OrderEventsOutbox.Add",
-      "order": 7
+      "kind": "actor_invokes_behavior",
+      "from": "actor|Client",
+      "to": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Place online order"
+    },
+    {
+      "kind": "actor_invokes_behavior",
+      "from": "actor|Client",
+      "to": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Price cart"
+    },
+    {
+      "kind": "actor_invokes_behavior",
+      "from": "actor|Client",
+      "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Calculate offer"
+    },
+    {
+      "kind": "actor_invokes_behavior",
+      "from": "actor|Client",
+      "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Confirm offer"
+    },
+    {
+      "kind": "actor_invokes_behavior",
+      "from": "actor|Client",
+      "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Place wholesale order"
+    },
+    {
+      "kind": "actor_invokes_behavior",
+      "from": "actor|Sales representative",
+      "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Add product to wholesale order"
+    },
+    {
+      "kind": "actor_invokes_behavior",
+      "from": "actor|Sales representative",
+      "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Create wholesale order"
+    },
+    {
+      "kind": "behavior_governs_rule",
+      "from": "behavior|Sales.Orders.Order.ConfirmPrices(Offer, PriceChangesPolicy)",
+      "to": "rule|Sales.Orders.Offer must match the order"
+    },
+    {
+      "kind": "behavior_governs_rule",
+      "from": "behavior|Sales.Orders.Order.ConfirmPrices(Offer, PriceChangesPolicy)",
+      "to": "rule|Sales.Orders.Prices of placed order are final"
+    },
+    {
+      "kind": "behavior_governs_rule",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Place wholesale order",
+      "to": "rule|Sales.WholesaleOrdering.Order is placed only with confirmed prices"
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.OnlineOrdering.PlaceOrderHandler.Place online order",
+      "from": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Place online order",
+      "to": "behavior|Sales.OrderEventsOutbox.Add",
+      "order": 8
+    },
+    {
+      "kind": "behavior_invokes_behavior",
+      "from": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Place online order",
       "to": "behavior|Sales.Orders.Order Factory.ImmediatelyPlacedBasedOn",
       "order": 4
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.OnlineOrdering.PlaceOrderHandler.Place online order",
-      "to": "behavior|Sales.Orders.Order Repository.Save",
+      "from": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Place online order",
+      "to": "behavior|Sales.Orders.Order Repository.Save(Order)",
       "order": 5
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.OnlineOrdering.PlaceOrderHandler.Place online order",
-      "to": "behavior|Sales.Pricing.CalculatePrices.For",
-      "order": 3
-    },
-    {
-      "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.OnlineOrdering.PlaceOrderHandler.Place online order",
-      "to": "behavior|Sales.Pricing.Offer.FromQuotes",
-      "order": 1
-    },
-    {
-      "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.OnlineOrdering.PlaceOrderHandler.Place online order",
-      "to": "behavior|Sales.Products.ProductAmount.Of",
-      "order": 2
-    },
-    {
-      "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.OnlineOrdering.PlaceOrderHandler.Place online order",
-      "to": "behavior|Sales.Time.Clock.Now",
+      "from": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Place online order",
+      "to": "behavior|Sales.Orders.Order Repository.Save(OrderHeader)",
       "order": 6
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.OnlineOrdering.PriceCartHandler.Price cart",
-      "to": "behavior|Sales.Pricing.CalculatePrices.For",
-      "order": 2
+      "from": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Place online order",
+      "to": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ImmutableArray<ProductAmount>, Currency)",
+      "order": 3
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.OnlineOrdering.PriceCartHandler.Price cart",
-      "to": "behavior|Sales.Products.ProductAmount.Of",
+      "from": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Place online order",
+      "to": "behavior|Sales.Pricing.Offer.FromQuotes(Currency, IEnumerable<Quote>)",
       "order": 1
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Orders.Order Factory.ImmediatelyPlacedBasedOn",
-      "to": "behavior|Sales.Orders.Order Data.Add",
+      "from": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Place online order",
+      "to": "behavior|Sales.Products.ProductAmount.Of",
       "order": 2
+    },
+    {
+      "kind": "behavior_invokes_behavior",
+      "from": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Place online order",
+      "to": "behavior|Sales.Time.Clock.Now",
+      "order": 7
+    },
+    {
+      "kind": "behavior_invokes_behavior",
+      "from": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Price cart",
+      "to": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, IEnumerable<ProductAmount>, Currency)",
+      "order": 2
+    },
+    {
+      "kind": "behavior_invokes_behavior",
+      "from": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Price cart",
+      "to": "behavior|Sales.Products.ProductAmount.Of",
+      "order": 1
     },
     {
       "kind": "behavior_invokes_behavior",
@@ -2456,57 +2869,45 @@
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Orders.Order Item.ConfirmPrice",
-      "to": "behavior|Sales.Orders.Order PriceConfirmation.AgreementFor",
-      "order": 1
-    },
-    {
-      "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Orders.Order.Add",
-      "to": "behavior|Sales.Orders.Order Data.Add",
-      "order": 3
-    },
-    {
-      "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Orders.Order.Add",
-      "to": "behavior|Sales.Orders.Order Data.TryGetItem",
-      "order": 1
-    },
-    {
-      "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Orders.Order.Add",
-      "to": "behavior|Sales.Orders.Order Item.Add",
-      "order": 2
-    },
-    {
-      "kind": "behavior_invokes_behavior",
       "from": "behavior|Sales.Orders.Order.Add",
       "to": "behavior|Sales.Orders.Order Item.For",
-      "order": 4
-    },
-    {
-      "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Orders.Order.ConfirmPrices",
-      "to": "behavior|Sales.Orders.Order Data.TryGetItem",
       "order": 1
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Orders.Order.ConfirmPrices",
-      "to": "behavior|Sales.Orders.Order Item.ConfirmPrice",
+      "from": "behavior|Sales.Orders.Order.ConfirmPrices(Offer, PriceChangesPolicy)",
+      "to": "behavior|Sales.Orders.Order PriceAgreement.CanChangePrice",
+      "order": 1
+    },
+    {
+      "kind": "behavior_invokes_behavior",
+      "from": "behavior|Sales.Orders.Order.ConfirmPrices(Offer, PriceChangesPolicy)",
+      "to": "behavior|Sales.Orders.Order PriceConfirmation.AgreementFor",
       "order": 2
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Orders.Order.ConfirmPrices",
-      "to": "behavior|Sales.Orders.Order PriceAgreement.CanChangePrice",
+      "from": "behavior|Sales.Orders.Order.ConfirmPrices(Offer, PriceChangesPolicy)",
+      "to": "behavior|Sales.Orders.PriceChanges.PriceChangesPolicy.CanChangePrices",
       "order": 3
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Orders.Order.ConfirmPrices",
+      "from": "behavior|Sales.Orders.Order.ConfirmPrices(Offer, PriceChangesPolicy, DateTime)",
+      "to": "behavior|Sales.Orders.Order PriceAgreement.CanChangePrice",
+      "order": 1
+    },
+    {
+      "kind": "behavior_invokes_behavior",
+      "from": "behavior|Sales.Orders.Order.ConfirmPrices(Offer, PriceChangesPolicy, DateTime)",
+      "to": "behavior|Sales.Orders.Order PriceConfirmation.AgreementFor",
+      "order": 2
+    },
+    {
+      "kind": "behavior_invokes_behavior",
+      "from": "behavior|Sales.Orders.Order.ConfirmPrices(Offer, PriceChangesPolicy, DateTime)",
       "to": "behavior|Sales.Orders.PriceChanges.PriceChangesPolicy.CanChangePrices",
-      "order": 4
+      "order": 3
     },
     {
       "kind": "behavior_invokes_behavior",
@@ -2522,49 +2923,61 @@
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Pricing.CalculatePrices.For",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, IEnumerable<ProductAmount>, Currency)",
+      "to": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ImmutableArray<ProductAmount>, Currency)",
+      "order": 1
+    },
+    {
+      "kind": "behavior_invokes_behavior",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ImmutableArray<ProductAmount>, Currency)",
       "to": "behavior|Sales.ExchangeRates.ExchangeRateProvider.GetFor",
       "order": 3
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Pricing.CalculatePrices.For",
-      "to": "behavior|Sales.Pricing.Offer.FromQuotes",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ImmutableArray<ProductAmount>, Currency)",
+      "to": "behavior|Sales.Pricing.Offer.FromQuotes(Currency, IEnumerable<Quote>)",
       "order": 5
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Pricing.CalculatePrices.For",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ImmutableArray<ProductAmount>, Currency)",
       "to": "behavior|Sales.Pricing.OfferModifier.ApplyOn",
       "order": 4
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Pricing.CalculatePrices.For",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ImmutableArray<ProductAmount>, Currency)",
       "to": "behavior|Sales.Pricing.OfferModifiers.ChooseFor",
       "order": 2
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Pricing.CalculatePrices.For",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ImmutableArray<ProductAmount>, Currency)",
       "to": "behavior|Sales.Pricing.PriceLists.BasePrices.GetFor",
       "order": 6
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Pricing.CalculatePrices.For",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ImmutableArray<ProductAmount>, Currency)",
       "to": "behavior|Sales.Pricing.PriceLists.PriceListRepository.GetBasePricesFor",
       "order": 1
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn",
-      "to": "behavior|Sales.Pricing.Offer.FromQuotes",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ProductAmount, Currency)",
+      "to": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ImmutableArray<ProductAmount>, Currency)",
       "order": 1
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn",
+      "from": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn(Offer)",
+      "to": "behavior|Sales.Pricing.Offer.FromQuotes(Currency, IEnumerable<Quote>)",
+      "order": 1
+    },
+    {
+      "kind": "behavior_invokes_behavior",
+      "from": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn(Offer)",
       "to": "behavior|Sales.Pricing.QuoteModifier.ApplyOn",
       "order": 2
     },
@@ -2582,13 +2995,19 @@
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn",
-      "to": "behavior|Sales.Pricing.Offer.FromQuotes",
+      "from": "behavior|Sales.Pricing.Discounts.DiscountsRepository.GetFor(ImmutableArray<ProductAmount>)",
+      "to": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.Of",
       "order": 1
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn",
+      "from": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn(Offer)",
+      "to": "behavior|Sales.Pricing.Offer.FromQuotes(Currency, IEnumerable<Quote>)",
+      "order": 1
+    },
+    {
+      "kind": "behavior_invokes_behavior",
+      "from": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn(Offer)",
       "to": "behavior|Sales.Pricing.QuoteModifier.ApplyOn",
       "order": 2
     },
@@ -2606,32 +3025,38 @@
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn",
-      "to": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn",
-      "order": 3
-    },
-    {
-      "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn",
-      "to": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn",
-      "order": 4
-    },
-    {
-      "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn",
-      "to": "behavior|Sales.Pricing.Offer.FromQuotes",
+      "from": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn(Offer)",
+      "to": "behavior|Sales.Pricing.Offer.FromQuotes(Currency, IEnumerable<Quote>)",
       "order": 1
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn",
+      "from": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn(Offer)",
+      "to": "behavior|Sales.Pricing.QuoteModifier.ApplyOn",
+      "order": 2
+    },
+    {
+      "kind": "behavior_invokes_behavior",
+      "from": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn(Quote)",
+      "to": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn(Quote)",
+      "order": 1
+    },
+    {
+      "kind": "behavior_invokes_behavior",
+      "from": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn(Quote)",
+      "to": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn(Quote)",
+      "order": 3
+    },
+    {
+      "kind": "behavior_invokes_behavior",
+      "from": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn(Quote)",
       "to": "behavior|Sales.Pricing.QuoteModifier.ApplyOn",
       "order": 2
     },
     {
       "kind": "behavior_invokes_behavior",
       "from": "behavior|Sales.Pricing.OfferModifier.ApplyOn",
-      "to": "behavior|Sales.Pricing.Offer.FromQuotes",
+      "to": "behavior|Sales.Pricing.Offer.FromQuotes(Currency, IEnumerable<Quote>)",
       "order": 1
     },
     {
@@ -2649,8 +3074,14 @@
     {
       "kind": "behavior_invokes_behavior",
       "from": "behavior|Sales.Pricing.OfferModifiers.ChooseFor",
-      "to": "behavior|Sales.Pricing.Discounts.DiscountsRepository.GetFor",
+      "to": "behavior|Sales.Pricing.Discounts.DiscountsRepository.GetFor(ClientId)",
       "order": 3
+    },
+    {
+      "kind": "behavior_invokes_behavior",
+      "from": "behavior|Sales.Pricing.OfferModifiers.ChooseFor",
+      "to": "behavior|Sales.Pricing.Discounts.DiscountsRepository.GetFor(ImmutableArray<ProductAmount>)",
+      "order": 4
     },
     {
       "kind": "behavior_invokes_behavior",
@@ -2666,14 +3097,20 @@
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.Pricing.QuoteModifier.ApplyOn",
-      "to": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn",
+      "from": "behavior|Sales.Pricing.PriceLists.PriceListRepository.GetBasePricesFor",
+      "to": "behavior|Sales.Pricing.PriceLists.BasePrices.Of",
       "order": 1
     },
     {
       "kind": "behavior_invokes_behavior",
       "from": "behavior|Sales.Pricing.QuoteModifier.ApplyOn",
-      "to": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn",
+      "to": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn(Quote)",
+      "order": 1
+    },
+    {
+      "kind": "behavior_invokes_behavior",
+      "from": "behavior|Sales.Pricing.QuoteModifier.ApplyOn",
+      "to": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn(Quote)",
       "order": 2
     },
     {
@@ -2708,175 +3145,181 @@
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.AddToOrderHandler.Add product to wholesale order",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Add product to wholesale order",
       "to": "behavior|Sales.OrderEventsOutbox.Add",
       "order": 5
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.AddToOrderHandler.Add product to wholesale order",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Add product to wholesale order",
       "to": "behavior|Sales.Orders.Order Repository.GetBy",
       "order": 2
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.AddToOrderHandler.Add product to wholesale order",
-      "to": "behavior|Sales.Orders.Order Repository.Save",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Add product to wholesale order",
+      "to": "behavior|Sales.Orders.Order Repository.Save(Order)",
       "order": 4
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.AddToOrderHandler.Add product to wholesale order",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Add product to wholesale order",
       "to": "behavior|Sales.Orders.Order.Add",
       "order": 3
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.AddToOrderHandler.Add product to wholesale order",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Add product to wholesale order",
       "to": "behavior|Sales.Products.ProductAmount.Of",
       "order": 1
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.ConfirmOfferHandler.Confirm offer",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Calculate offer",
+      "to": "behavior|Sales.Orders.Order Repository.GetBy",
+      "order": 1
+    },
+    {
+      "kind": "behavior_invokes_behavior",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Calculate offer",
+      "to": "behavior|Sales.Orders.Order Repository.GetHeaderBy",
+      "order": 2
+    },
+    {
+      "kind": "behavior_invokes_behavior",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Calculate offer",
+      "to": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, IEnumerable<ProductAmount>, Currency)",
+      "order": 3
+    },
+    {
+      "kind": "behavior_invokes_behavior",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Calculate quick quote",
+      "to": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ProductAmount, Currency)",
+      "order": 2
+    },
+    {
+      "kind": "behavior_invokes_behavior",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Calculate quick quote",
+      "to": "behavior|Sales.Products.ProductAmount.Of",
+      "order": 1
+    },
+    {
+      "kind": "behavior_invokes_behavior",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Confirm offer",
       "to": "behavior|Sales.OrderEventsOutbox.Add",
       "order": 10
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.ConfirmOfferHandler.Confirm offer",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Confirm offer",
       "to": "behavior|Sales.Orders.Order Repository.GetBy",
       "order": 3
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.ConfirmOfferHandler.Confirm offer",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Confirm offer",
       "to": "behavior|Sales.Orders.Order Repository.GetHeaderBy",
       "order": 4
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.ConfirmOfferHandler.Confirm offer",
-      "to": "behavior|Sales.Orders.Order Repository.Save",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Confirm offer",
+      "to": "behavior|Sales.Orders.Order Repository.Save(Order)",
       "order": 9
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.ConfirmOfferHandler.Confirm offer",
-      "to": "behavior|Sales.Orders.Order.ConfirmPrices",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Confirm offer",
+      "to": "behavior|Sales.Orders.Order.ConfirmPrices(Offer, PriceChangesPolicy, DateTime)",
       "order": 8
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.ConfirmOfferHandler.Confirm offer",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Confirm offer",
       "to": "behavior|Sales.Orders.PriceChanges.PriceChangesPolicies.ChooseFor",
       "order": 6
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.ConfirmOfferHandler.Confirm offer",
-      "to": "behavior|Sales.Pricing.CalculatePrices.For",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Confirm offer",
+      "to": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ImmutableArray<ProductAmount>, Currency)",
       "order": 5
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.ConfirmOfferHandler.Confirm offer",
-      "to": "behavior|Sales.Pricing.Offer.FromQuotes",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Confirm offer",
+      "to": "behavior|Sales.Pricing.Offer.FromQuotes(Currency, IEnumerable<Quote>)",
       "order": 1
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.ConfirmOfferHandler.Confirm offer",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Confirm offer",
       "to": "behavior|Sales.Products.ProductAmount.Of",
       "order": 2
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.ConfirmOfferHandler.Confirm offer",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Confirm offer",
       "to": "behavior|Sales.Time.Clock.Now",
       "order": 7
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.CreateOrderHandler.Create wholesale order",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Create wholesale order",
       "to": "behavior|Sales.OrderEventsOutbox.Add",
-      "order": 3
+      "order": 4
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.CreateOrderHandler.Create wholesale order",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Create wholesale order",
       "to": "behavior|Sales.Orders.Order Factory.NewWithMaxTotalCostFor",
       "order": 1
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.CreateOrderHandler.Create wholesale order",
-      "to": "behavior|Sales.Orders.Order Repository.Save",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Create wholesale order",
+      "to": "behavior|Sales.Orders.Order Repository.Save(Order)",
       "order": 2
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.GetOfferHandler.Calculate offer",
-      "to": "behavior|Sales.Orders.Order Repository.GetBy",
-      "order": 1
-    },
-    {
-      "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.GetOfferHandler.Calculate offer",
-      "to": "behavior|Sales.Orders.Order Repository.GetHeaderBy",
-      "order": 2
-    },
-    {
-      "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.GetOfferHandler.Calculate offer",
-      "to": "behavior|Sales.Pricing.CalculatePrices.For",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Create wholesale order",
+      "to": "behavior|Sales.Orders.Order Repository.Save(OrderHeader)",
       "order": 3
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.GetQuickQuoteHandler.Calculate quick quote",
-      "to": "behavior|Sales.Pricing.CalculatePrices.For",
-      "order": 2
-    },
-    {
-      "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.GetQuickQuoteHandler.Calculate quick quote",
-      "to": "behavior|Sales.Products.ProductAmount.Of",
-      "order": 1
-    },
-    {
-      "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.PlaceOrderHandler.Place wholesale order",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Place wholesale order",
       "to": "behavior|Sales.OrderEventsOutbox.Add",
       "order": 6
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.PlaceOrderHandler.Place wholesale order",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Place wholesale order",
       "to": "behavior|Sales.Orders.Order Repository.GetBy",
       "order": 1
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.PlaceOrderHandler.Place wholesale order",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Place wholesale order",
       "to": "behavior|Sales.Orders.Order Repository.GetHeaderBy",
       "order": 5
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.PlaceOrderHandler.Place wholesale order",
-      "to": "behavior|Sales.Orders.Order Repository.Save",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Place wholesale order",
+      "to": "behavior|Sales.Orders.Order Repository.Save(Order)",
       "order": 4
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.PlaceOrderHandler.Place wholesale order",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Place wholesale order",
       "to": "behavior|Sales.Orders.Order.Place",
       "order": 3
     },
     {
       "kind": "behavior_invokes_behavior",
-      "from": "behavior|Sales.WholesaleOrdering.PlaceOrderHandler.Place wholesale order",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Place wholesale order",
       "to": "behavior|Sales.Time.Clock.Now",
       "order": 2
     },
@@ -2962,18 +3405,18 @@
     },
     {
       "kind": "exposes",
+      "from": "building_block|Sales.OnlineOrdering.OnlineOrderingService",
+      "to": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Place online order"
+    },
+    {
+      "kind": "exposes",
+      "from": "building_block|Sales.OnlineOrdering.OnlineOrderingService",
+      "to": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Price cart"
+    },
+    {
+      "kind": "exposes",
       "from": "building_block|Sales.OnlineOrdering.OrderDetailsFinder",
       "to": "behavior|Sales.OnlineOrdering.OrderDetailsFinder.GetBy"
-    },
-    {
-      "kind": "exposes",
-      "from": "building_block|Sales.OnlineOrdering.PlaceOrderHandler",
-      "to": "behavior|Sales.OnlineOrdering.PlaceOrderHandler.Place online order"
-    },
-    {
-      "kind": "exposes",
-      "from": "building_block|Sales.OnlineOrdering.PriceCartHandler",
-      "to": "behavior|Sales.OnlineOrdering.PriceCartHandler.Price cart"
     },
     {
       "kind": "exposes",
@@ -2993,7 +3436,12 @@
     {
       "kind": "exposes",
       "from": "building_block|Sales.Orders.Order",
-      "to": "behavior|Sales.Orders.Order.ConfirmPrices"
+      "to": "behavior|Sales.Orders.Order.ConfirmPrices(Offer, PriceChangesPolicy)"
+    },
+    {
+      "kind": "exposes",
+      "from": "building_block|Sales.Orders.Order",
+      "to": "behavior|Sales.Orders.Order.ConfirmPrices(Offer, PriceChangesPolicy, DateTime)"
     },
     {
       "kind": "exposes",
@@ -3004,21 +3452,6 @@
       "kind": "exposes",
       "from": "building_block|Sales.Orders.Order",
       "to": "behavior|Sales.Orders.Order.RestoreFrom"
-    },
-    {
-      "kind": "exposes",
-      "from": "building_block|Sales.Orders.Order Data",
-      "to": "behavior|Sales.Orders.Order Data.Add"
-    },
-    {
-      "kind": "exposes",
-      "from": "building_block|Sales.Orders.Order Data",
-      "to": "behavior|Sales.Orders.Order Data.Remove"
-    },
-    {
-      "kind": "exposes",
-      "from": "building_block|Sales.Orders.Order Data",
-      "to": "behavior|Sales.Orders.Order Data.TryGetItem"
     },
     {
       "kind": "exposes",
@@ -3034,16 +3467,6 @@
       "kind": "exposes",
       "from": "building_block|Sales.Orders.Order Factory",
       "to": "behavior|Sales.Orders.Order Factory.NewWithMaxTotalCostFor"
-    },
-    {
-      "kind": "exposes",
-      "from": "building_block|Sales.Orders.Order Item",
-      "to": "behavior|Sales.Orders.Order Item.Add"
-    },
-    {
-      "kind": "exposes",
-      "from": "building_block|Sales.Orders.Order Item",
-      "to": "behavior|Sales.Orders.Order Item.ConfirmPrice"
     },
     {
       "kind": "exposes",
@@ -3083,7 +3506,12 @@
     {
       "kind": "exposes",
       "from": "building_block|Sales.Orders.Order Repository",
-      "to": "behavior|Sales.Orders.Order Repository.Save"
+      "to": "behavior|Sales.Orders.Order Repository.Save(Order)"
+    },
+    {
+      "kind": "exposes",
+      "from": "building_block|Sales.Orders.Order Repository",
+      "to": "behavior|Sales.Orders.Order Repository.Save(OrderHeader)"
     },
     {
       "kind": "exposes",
@@ -3128,17 +3556,37 @@
     {
       "kind": "exposes",
       "from": "building_block|Sales.Orders.SqlOrderRepository",
-      "to": "behavior|Sales.Orders.SqlOrderRepository.Save"
+      "to": "behavior|Sales.Orders.SqlOrderRepository.Save(Order)"
+    },
+    {
+      "kind": "exposes",
+      "from": "building_block|Sales.Orders.SqlOrderRepository",
+      "to": "behavior|Sales.Orders.SqlOrderRepository.Save(OrderHeader)"
     },
     {
       "kind": "exposes",
       "from": "building_block|Sales.Pricing.CalculatePrices",
-      "to": "behavior|Sales.Pricing.CalculatePrices.For"
+      "to": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, IEnumerable<ProductAmount>, Currency)"
+    },
+    {
+      "kind": "exposes",
+      "from": "building_block|Sales.Pricing.CalculatePrices",
+      "to": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ImmutableArray<ProductAmount>, Currency)"
+    },
+    {
+      "kind": "exposes",
+      "from": "building_block|Sales.Pricing.CalculatePrices",
+      "to": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ProductAmount, Currency)"
     },
     {
       "kind": "exposes",
       "from": "building_block|Sales.Pricing.Discounts.ClientLevelDiscounts",
-      "to": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn"
+      "to": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn(Offer)"
+    },
+    {
+      "kind": "exposes",
+      "from": "building_block|Sales.Pricing.Discounts.ClientLevelDiscounts",
+      "to": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn(Quote)"
     },
     {
       "kind": "exposes",
@@ -3148,7 +3596,12 @@
     {
       "kind": "exposes",
       "from": "building_block|Sales.Pricing.Discounts.DiscountsRepository",
-      "to": "behavior|Sales.Pricing.Discounts.DiscountsRepository.GetFor"
+      "to": "behavior|Sales.Pricing.Discounts.DiscountsRepository.GetFor(ClientId)"
+    },
+    {
+      "kind": "exposes",
+      "from": "building_block|Sales.Pricing.Discounts.DiscountsRepository",
+      "to": "behavior|Sales.Pricing.Discounts.DiscountsRepository.GetFor(ImmutableArray<ProductAmount>)"
     },
     {
       "kind": "exposes",
@@ -3158,7 +3611,12 @@
     {
       "kind": "exposes",
       "from": "building_block|Sales.Pricing.Discounts.ProductLevelDiscounts",
-      "to": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn"
+      "to": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn(Offer)"
+    },
+    {
+      "kind": "exposes",
+      "from": "building_block|Sales.Pricing.Discounts.ProductLevelDiscounts",
+      "to": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn(Quote)"
     },
     {
       "kind": "exposes",
@@ -3173,7 +3631,12 @@
     {
       "kind": "exposes",
       "from": "building_block|Sales.Pricing.IndividualSalesConditions",
-      "to": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn"
+      "to": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn(Offer)"
+    },
+    {
+      "kind": "exposes",
+      "from": "building_block|Sales.Pricing.IndividualSalesConditions",
+      "to": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn(Quote)"
     },
     {
       "kind": "exposes",
@@ -3183,7 +3646,12 @@
     {
       "kind": "exposes",
       "from": "building_block|Sales.Pricing.Offer",
-      "to": "behavior|Sales.Pricing.Offer.FromQuotes"
+      "to": "behavior|Sales.Pricing.Offer.FromQuotes(Currency, IEnumerable<Quote>)"
+    },
+    {
+      "kind": "exposes",
+      "from": "building_block|Sales.Pricing.Offer",
+      "to": "behavior|Sales.Pricing.Offer.FromQuotes(Currency, Quote[])"
     },
     {
       "kind": "exposes",
@@ -3253,7 +3721,12 @@
     {
       "kind": "exposes",
       "from": "building_block|Sales.Pricing.SqlDiscountsRepository",
-      "to": "behavior|Sales.Pricing.SqlDiscountsRepository.GetFor"
+      "to": "behavior|Sales.Pricing.SqlDiscountsRepository.GetFor(ClientId)"
+    },
+    {
+      "kind": "exposes",
+      "from": "building_block|Sales.Pricing.SqlDiscountsRepository",
+      "to": "behavior|Sales.Pricing.SqlDiscountsRepository.GetFor(ImmutableArray<ProductAmount>)"
     },
     {
       "kind": "exposes",
@@ -3292,43 +3765,43 @@
     },
     {
       "kind": "exposes",
-      "from": "building_block|Sales.WholesaleOrdering.AddToOrderHandler",
-      "to": "behavior|Sales.WholesaleOrdering.AddToOrderHandler.Add product to wholesale order"
-    },
-    {
-      "kind": "exposes",
-      "from": "building_block|Sales.WholesaleOrdering.ConfirmOfferHandler",
-      "to": "behavior|Sales.WholesaleOrdering.ConfirmOfferHandler.Confirm offer"
-    },
-    {
-      "kind": "exposes",
-      "from": "building_block|Sales.WholesaleOrdering.CreateOrderHandler",
-      "to": "behavior|Sales.WholesaleOrdering.CreateOrderHandler.Create wholesale order"
-    },
-    {
-      "kind": "exposes",
-      "from": "building_block|Sales.WholesaleOrdering.GetOfferHandler",
-      "to": "behavior|Sales.WholesaleOrdering.GetOfferHandler.Calculate offer"
-    },
-    {
-      "kind": "exposes",
-      "from": "building_block|Sales.WholesaleOrdering.GetQuickQuoteHandler",
-      "to": "behavior|Sales.WholesaleOrdering.GetQuickQuoteHandler.Calculate quick quote"
-    },
-    {
-      "kind": "exposes",
       "from": "building_block|Sales.WholesaleOrdering.OrderDetailsFinder",
       "to": "behavior|Sales.WholesaleOrdering.OrderDetailsFinder.GetBy"
     },
     {
       "kind": "exposes",
-      "from": "building_block|Sales.WholesaleOrdering.PlaceOrderHandler",
-      "to": "behavior|Sales.WholesaleOrdering.PlaceOrderHandler.Place wholesale order"
+      "from": "building_block|Sales.WholesaleOrdering.SqlOrderDetailsFinder",
+      "to": "behavior|Sales.WholesaleOrdering.SqlOrderDetailsFinder.GetBy"
     },
     {
       "kind": "exposes",
-      "from": "building_block|Sales.WholesaleOrdering.SqlOrderDetailsFinder",
-      "to": "behavior|Sales.WholesaleOrdering.SqlOrderDetailsFinder.GetBy"
+      "from": "building_block|Sales.WholesaleOrdering.WholesaleOrderingService",
+      "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Add product to wholesale order"
+    },
+    {
+      "kind": "exposes",
+      "from": "building_block|Sales.WholesaleOrdering.WholesaleOrderingService",
+      "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Calculate offer"
+    },
+    {
+      "kind": "exposes",
+      "from": "building_block|Sales.WholesaleOrdering.WholesaleOrderingService",
+      "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Calculate quick quote"
+    },
+    {
+      "kind": "exposes",
+      "from": "building_block|Sales.WholesaleOrdering.WholesaleOrderingService",
+      "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Confirm offer"
+    },
+    {
+      "kind": "exposes",
+      "from": "building_block|Sales.WholesaleOrdering.WholesaleOrderingService",
+      "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Create wholesale order"
+    },
+    {
+      "kind": "exposes",
+      "from": "building_block|Sales.WholesaleOrdering.WholesaleOrderingService",
+      "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Place wholesale order"
     },
     {
       "kind": "extends",
@@ -3476,237 +3949,6 @@
       "to": "building_block|Sales.WholesaleOrdering.OrderDetailsFinder"
     },
     {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.OnlineOrdering.PlaceOrderHandler",
-      "to": "building_block|Sales.OrderEventsOutbox",
-      "name": "eventsOutbox",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.OnlineOrdering.PlaceOrderHandler",
-      "to": "building_block|Sales.Orders.Order Factory",
-      "name": "factory",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.OnlineOrdering.PlaceOrderHandler",
-      "to": "building_block|Sales.Orders.Order Repository",
-      "name": "repository",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.OnlineOrdering.PlaceOrderHandler",
-      "to": "building_block|Sales.Pricing.CalculatePrices",
-      "name": "calculatePrices",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.OnlineOrdering.PlaceOrderHandler",
-      "to": "building_block|Sales.Time.Clock",
-      "name": "clock",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.OnlineOrdering.PriceCartHandler",
-      "to": "building_block|Sales.Pricing.CalculatePrices",
-      "name": "calculatePrices",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.Orders.Order Factory",
-      "to": "building_block|Sales.Integrations.RiskManagement.RiskManagementIntegration",
-      "name": "riskManagement",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.Orders.PriceChanges.PriceChangesPolicies",
-      "to": "building_block|Sales.Clients.ClientRepository",
-      "name": "clients",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.Orders.PriceChanges.PriceChangesPolicies",
-      "to": "building_block|Sales.Orders.PriceChanges.AllowAnyPriceChanges",
-      "name": "allowAny",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.Orders.PriceChanges.PriceChangesPolicies",
-      "to": "building_block|Sales.Orders.PriceChanges.AllowPriceChangesIfTotalPriceIsLower",
-      "name": "allowIfTotalPriceIsLower",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.Pricing.CalculatePrices",
-      "to": "building_block|Sales.ExchangeRates.ExchangeRateProvider",
-      "name": "exchangeRates",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.Pricing.CalculatePrices",
-      "to": "building_block|Sales.Pricing.OfferModifiers",
-      "name": "offerModifiers",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.Pricing.CalculatePrices",
-      "to": "building_block|Sales.Pricing.PriceLists.PriceListRepository",
-      "name": "priceLists",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.Pricing.IndividualSalesConditions",
-      "to": "building_block|Sales.Pricing.Discounts.ClientLevelDiscounts",
-      "name": "clientLevelDiscounts",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.Pricing.IndividualSalesConditions",
-      "to": "building_block|Sales.Pricing.Discounts.ProductLevelDiscounts",
-      "name": "productLevelDiscounts",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.Pricing.OfferModifiers",
-      "to": "building_block|Sales.Pricing.Discounts.DiscountsRepository",
-      "name": "discountsRepository",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.Pricing.SpecialOffers.SpecialOffer",
-      "to": "building_block|Sales.Pricing.OfferModifier",
-      "name": "_fallbackModifier",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.WholesaleOrdering.AddToOrderHandler",
-      "to": "building_block|Sales.OrderEventsOutbox",
-      "name": "eventsOutbox",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.WholesaleOrdering.AddToOrderHandler",
-      "to": "building_block|Sales.Orders.Order Repository",
-      "name": "orders",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.WholesaleOrdering.ConfirmOfferHandler",
-      "to": "building_block|Sales.OrderEventsOutbox",
-      "name": "eventsOutbox",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.WholesaleOrdering.ConfirmOfferHandler",
-      "to": "building_block|Sales.Orders.Order Repository",
-      "name": "orders",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.WholesaleOrdering.ConfirmOfferHandler",
-      "to": "building_block|Sales.Orders.PriceChanges.PriceChangesPolicies",
-      "name": "priceChangesPolicies",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.WholesaleOrdering.ConfirmOfferHandler",
-      "to": "building_block|Sales.Pricing.CalculatePrices",
-      "name": "calculatePrices",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.WholesaleOrdering.ConfirmOfferHandler",
-      "to": "building_block|Sales.Time.Clock",
-      "name": "clock",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.WholesaleOrdering.CreateOrderHandler",
-      "to": "building_block|Sales.OrderEventsOutbox",
-      "name": "eventsOutbox",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.WholesaleOrdering.CreateOrderHandler",
-      "to": "building_block|Sales.Orders.Order Factory",
-      "name": "_orderFactory",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.WholesaleOrdering.CreateOrderHandler",
-      "to": "building_block|Sales.Orders.Order Repository",
-      "name": "orders",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.WholesaleOrdering.GetOfferHandler",
-      "to": "building_block|Sales.Orders.Order Repository",
-      "name": "orders",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.WholesaleOrdering.GetOfferHandler",
-      "to": "building_block|Sales.Pricing.CalculatePrices",
-      "name": "calculatePrices",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.WholesaleOrdering.GetQuickQuoteHandler",
-      "to": "building_block|Sales.Pricing.CalculatePrices",
-      "name": "calculatePrices",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.WholesaleOrdering.PlaceOrderHandler",
-      "to": "building_block|Sales.OrderEventsOutbox",
-      "name": "eventsOutbox",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.WholesaleOrdering.PlaceOrderHandler",
-      "to": "building_block|Sales.Orders.Order Repository",
-      "name": "orders",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_collaborator",
-      "from": "building_block|Sales.WholesaleOrdering.PlaceOrderHandler",
-      "to": "building_block|Sales.Time.Clock",
-      "name": "clock",
-      "cardinality": "1"
-    },
-    {
       "kind": "has_input",
       "from": "behavior|Sales.Clients.ClientRepository.GetStatusFor",
       "to": "building_block|Sales.Clients.ClientId",
@@ -3852,25 +4094,25 @@
     },
     {
       "kind": "has_input",
+      "from": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Place online order",
+      "to": "building_block|Sales.OnlineOrdering.PlaceOrder",
+      "name": "input",
+      "cardinality": "1",
+      "position": 1
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Price cart",
+      "to": "building_block|Sales.OnlineOrdering.PriceCart",
+      "name": "input",
+      "cardinality": "1",
+      "position": 1
+    },
+    {
+      "kind": "has_input",
       "from": "behavior|Sales.OnlineOrdering.OrderDetailsFinder.GetBy",
       "to": "primitive|uuid",
       "name": "id",
-      "cardinality": "1",
-      "position": 1
-    },
-    {
-      "kind": "has_input",
-      "from": "behavior|Sales.OnlineOrdering.PlaceOrderHandler.Place online order",
-      "to": "building_block|Sales.OnlineOrdering.PlaceOrder",
-      "name": "command",
-      "cardinality": "1",
-      "position": 1
-    },
-    {
-      "kind": "has_input",
-      "from": "behavior|Sales.OnlineOrdering.PriceCartHandler.Price cart",
-      "to": "building_block|Sales.OnlineOrdering.PriceCart",
-      "name": "command",
       "cardinality": "1",
       "position": 1
     },
@@ -3889,38 +4131,6 @@
       "name": "orderEvent",
       "cardinality": "1",
       "position": 1
-    },
-    {
-      "kind": "has_input",
-      "from": "behavior|Sales.Orders.Order Data.Add",
-      "to": "building_block|Sales.Orders.Order Item",
-      "name": "item",
-      "cardinality": "1",
-      "position": 1
-    },
-    {
-      "kind": "has_input",
-      "from": "behavior|Sales.Orders.Order Data.Remove",
-      "to": "building_block|Sales.Orders.Order Item",
-      "name": "item",
-      "cardinality": "1",
-      "position": 1
-    },
-    {
-      "kind": "has_input",
-      "from": "behavior|Sales.Orders.Order Data.TryGetItem",
-      "to": "building_block|Sales.Products.ProductUnit",
-      "name": "productUnit",
-      "cardinality": "1",
-      "position": 1
-    },
-    {
-      "kind": "has_input",
-      "from": "behavior|Sales.Orders.Order Data.TryGetItem",
-      "to": "building_block|Sales.Orders.Order Item",
-      "name": "item",
-      "cardinality": "0..1",
-      "position": 2
     },
     {
       "kind": "has_input",
@@ -3945,30 +4155,6 @@
       "name": "clientId",
       "cardinality": "1",
       "position": 1
-    },
-    {
-      "kind": "has_input",
-      "from": "behavior|Sales.Orders.Order Item.Add",
-      "to": "building_block|Sales.Products.ProductAmount",
-      "name": "productAmount",
-      "cardinality": "1",
-      "position": 1
-    },
-    {
-      "kind": "has_input",
-      "from": "behavior|Sales.Orders.Order Item.ConfirmPrice",
-      "to": "building_block|Sales.Commons.Money",
-      "name": "price",
-      "cardinality": "1",
-      "position": 1
-    },
-    {
-      "kind": "has_input",
-      "from": "behavior|Sales.Orders.Order Item.ConfirmPrice",
-      "to": "building_block|Sales.Orders.Order PriceConfirmation",
-      "name": "confirmation",
-      "cardinality": "1",
-      "position": 2
     },
     {
       "kind": "has_input",
@@ -4020,9 +4206,17 @@
     },
     {
       "kind": "has_input",
-      "from": "behavior|Sales.Orders.Order Repository.Save",
+      "from": "behavior|Sales.Orders.Order Repository.Save(Order)",
       "to": "building_block|Sales.Orders.Order",
       "name": "order",
+      "cardinality": "1",
+      "position": 1
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Orders.Order Repository.Save(OrderHeader)",
+      "to": "building_block|Sales.Orders.OrderHeader",
+      "name": "header",
       "cardinality": "1",
       "position": 1
     },
@@ -4036,7 +4230,7 @@
     },
     {
       "kind": "has_input",
-      "from": "behavior|Sales.Orders.Order.ConfirmPrices",
+      "from": "behavior|Sales.Orders.Order.ConfirmPrices(Offer, PriceChangesPolicy)",
       "to": "building_block|Sales.Pricing.Offer",
       "name": "offer",
       "cardinality": "1",
@@ -4044,7 +4238,7 @@
     },
     {
       "kind": "has_input",
-      "from": "behavior|Sales.Orders.Order.ConfirmPrices",
+      "from": "behavior|Sales.Orders.Order.ConfirmPrices(Offer, PriceChangesPolicy)",
       "to": "building_block|Sales.Orders.PriceChanges.PriceChangesPolicy",
       "name": "priceChangesPolicy",
       "cardinality": "1",
@@ -4052,7 +4246,23 @@
     },
     {
       "kind": "has_input",
-      "from": "behavior|Sales.Orders.Order.ConfirmPrices",
+      "from": "behavior|Sales.Orders.Order.ConfirmPrices(Offer, PriceChangesPolicy, DateTime)",
+      "to": "building_block|Sales.Pricing.Offer",
+      "name": "offer",
+      "cardinality": "1",
+      "position": 1
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Orders.Order.ConfirmPrices(Offer, PriceChangesPolicy, DateTime)",
+      "to": "building_block|Sales.Orders.PriceChanges.PriceChangesPolicy",
+      "name": "priceChangesPolicy",
+      "cardinality": "1",
+      "position": 2
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Orders.Order.ConfirmPrices(Offer, PriceChangesPolicy, DateTime)",
       "to": "primitive|datetime",
       "name": "agreementExpiresOn",
       "cardinality": "1",
@@ -4069,10 +4279,34 @@
     {
       "kind": "has_input",
       "from": "behavior|Sales.Orders.Order.RestoreFrom",
-      "to": "building_block|Sales.Orders.Order Data",
-      "name": "data",
+      "to": "building_block|Sales.Orders.OrderId",
+      "name": "id",
       "cardinality": "1",
       "position": 1
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Orders.Order.RestoreFrom",
+      "to": "building_block|Sales.Commons.Money",
+      "name": "maxTotalCost",
+      "cardinality": "1",
+      "position": 2
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Orders.Order.RestoreFrom",
+      "to": "primitive|boolean",
+      "name": "isPlaced",
+      "cardinality": "1",
+      "position": 3
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Orders.Order.RestoreFrom",
+      "to": "building_block|Sales.Orders.Order Item",
+      "name": "items",
+      "cardinality": "*",
+      "position": 4
     },
     {
       "kind": "has_input",
@@ -4148,7 +4382,7 @@
     },
     {
       "kind": "has_input",
-      "from": "behavior|Sales.Orders.SqlOrderRepository.Save",
+      "from": "behavior|Sales.Orders.SqlOrderRepository.Save(Order)",
       "to": "building_block|Sales.Orders.Order",
       "name": "order",
       "cardinality": "1",
@@ -4156,7 +4390,15 @@
     },
     {
       "kind": "has_input",
-      "from": "behavior|Sales.Pricing.CalculatePrices.For",
+      "from": "behavior|Sales.Orders.SqlOrderRepository.Save(OrderHeader)",
+      "to": "building_block|Sales.Orders.OrderHeader",
+      "name": "header",
+      "cardinality": "1",
+      "position": 1
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, IEnumerable<ProductAmount>, Currency)",
       "to": "building_block|Sales.Clients.ClientId",
       "name": "clientId",
       "cardinality": "1",
@@ -4164,7 +4406,7 @@
     },
     {
       "kind": "has_input",
-      "from": "behavior|Sales.Pricing.CalculatePrices.For",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, IEnumerable<ProductAmount>, Currency)",
       "to": "building_block|Sales.SalesChannels.SalesChannel",
       "name": "salesChannel",
       "cardinality": "1",
@@ -4172,15 +4414,15 @@
     },
     {
       "kind": "has_input",
-      "from": "behavior|Sales.Pricing.CalculatePrices.For",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, IEnumerable<ProductAmount>, Currency)",
       "to": "building_block|Sales.Products.ProductAmount",
-      "name": "productAmount",
-      "cardinality": "1",
+      "name": "productAmounts",
+      "cardinality": "*",
       "position": 3
     },
     {
       "kind": "has_input",
-      "from": "behavior|Sales.Pricing.CalculatePrices.For",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, IEnumerable<ProductAmount>, Currency)",
       "to": "building_block|Sales.Commons.Currency",
       "name": "currency",
       "cardinality": "1",
@@ -4188,9 +4430,81 @@
     },
     {
       "kind": "has_input",
-      "from": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ImmutableArray<ProductAmount>, Currency)",
+      "to": "building_block|Sales.Clients.ClientId",
+      "name": "clientId",
+      "cardinality": "1",
+      "position": 1
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ImmutableArray<ProductAmount>, Currency)",
+      "to": "building_block|Sales.SalesChannels.SalesChannel",
+      "name": "salesChannel",
+      "cardinality": "1",
+      "position": 2
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ImmutableArray<ProductAmount>, Currency)",
+      "to": "building_block|Sales.Products.ProductAmount",
+      "name": "productAmounts",
+      "cardinality": "*",
+      "position": 3
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ImmutableArray<ProductAmount>, Currency)",
+      "to": "building_block|Sales.Commons.Currency",
+      "name": "currency",
+      "cardinality": "1",
+      "position": 4
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ProductAmount, Currency)",
+      "to": "building_block|Sales.Clients.ClientId",
+      "name": "clientId",
+      "cardinality": "1",
+      "position": 1
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ProductAmount, Currency)",
+      "to": "building_block|Sales.SalesChannels.SalesChannel",
+      "name": "salesChannel",
+      "cardinality": "1",
+      "position": 2
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ProductAmount, Currency)",
+      "to": "building_block|Sales.Products.ProductAmount",
+      "name": "productAmount",
+      "cardinality": "1",
+      "position": 3
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ProductAmount, Currency)",
+      "to": "building_block|Sales.Commons.Currency",
+      "name": "currency",
+      "cardinality": "1",
+      "position": 4
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn(Offer)",
       "to": "building_block|Sales.Pricing.Offer",
       "name": "offer",
+      "cardinality": "1",
+      "position": 1
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn(Quote)",
+      "to": "building_block|Sales.Pricing.Quote",
+      "name": "quote",
       "cardinality": "1",
       "position": 1
     },
@@ -4204,10 +4518,18 @@
     },
     {
       "kind": "has_input",
-      "from": "behavior|Sales.Pricing.Discounts.DiscountsRepository.GetFor",
+      "from": "behavior|Sales.Pricing.Discounts.DiscountsRepository.GetFor(ClientId)",
       "to": "building_block|Sales.Clients.ClientId",
       "name": "clientId",
       "cardinality": "1",
+      "position": 1
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Pricing.Discounts.DiscountsRepository.GetFor(ImmutableArray<ProductAmount>)",
+      "to": "building_block|Sales.Products.ProductAmount",
+      "name": "productAmounts",
+      "cardinality": "*",
       "position": 1
     },
     {
@@ -4220,9 +4542,17 @@
     },
     {
       "kind": "has_input",
-      "from": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn",
+      "from": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn(Offer)",
       "to": "building_block|Sales.Pricing.Offer",
       "name": "offer",
+      "cardinality": "1",
+      "position": 1
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn(Quote)",
+      "to": "building_block|Sales.Pricing.Quote",
+      "name": "quote",
       "cardinality": "1",
       "position": 1
     },
@@ -4244,9 +4574,17 @@
     },
     {
       "kind": "has_input",
-      "from": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn",
+      "from": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn(Offer)",
       "to": "building_block|Sales.Pricing.Offer",
       "name": "offer",
+      "cardinality": "1",
+      "position": 1
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn(Quote)",
+      "to": "building_block|Sales.Pricing.Quote",
+      "name": "quote",
       "cardinality": "1",
       "position": 1
     },
@@ -4268,7 +4606,7 @@
     },
     {
       "kind": "has_input",
-      "from": "behavior|Sales.Pricing.Offer.FromQuotes",
+      "from": "behavior|Sales.Pricing.Offer.FromQuotes(Currency, IEnumerable<Quote>)",
       "to": "building_block|Sales.Commons.Currency",
       "name": "currency",
       "cardinality": "1",
@@ -4276,7 +4614,23 @@
     },
     {
       "kind": "has_input",
-      "from": "behavior|Sales.Pricing.Offer.FromQuotes",
+      "from": "behavior|Sales.Pricing.Offer.FromQuotes(Currency, IEnumerable<Quote>)",
+      "to": "building_block|Sales.Pricing.Quote",
+      "name": "quotes",
+      "cardinality": "*",
+      "position": 2
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Pricing.Offer.FromQuotes(Currency, Quote[])",
+      "to": "building_block|Sales.Commons.Currency",
+      "name": "currency",
+      "cardinality": "1",
+      "position": 1
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Pricing.Offer.FromQuotes(Currency, Quote[])",
       "to": "building_block|Sales.Pricing.Quote",
       "name": "quotes",
       "cardinality": "*",
@@ -4404,10 +4758,18 @@
     },
     {
       "kind": "has_input",
-      "from": "behavior|Sales.Pricing.SqlDiscountsRepository.GetFor",
+      "from": "behavior|Sales.Pricing.SqlDiscountsRepository.GetFor(ClientId)",
       "to": "building_block|Sales.Clients.ClientId",
       "name": "clientId",
       "cardinality": "1",
+      "position": 1
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.Pricing.SqlDiscountsRepository.GetFor(ImmutableArray<ProductAmount>)",
+      "to": "building_block|Sales.Products.ProductAmount",
+      "name": "productAmounts",
+      "cardinality": "*",
       "position": 1
     },
     {
@@ -4476,46 +4838,6 @@
     },
     {
       "kind": "has_input",
-      "from": "behavior|Sales.WholesaleOrdering.AddToOrderHandler.Add product to wholesale order",
-      "to": "building_block|Sales.WholesaleOrdering.AddToOrder",
-      "name": "command",
-      "cardinality": "1",
-      "position": 1
-    },
-    {
-      "kind": "has_input",
-      "from": "behavior|Sales.WholesaleOrdering.ConfirmOfferHandler.Confirm offer",
-      "to": "building_block|Sales.WholesaleOrdering.ConfirmOffer",
-      "name": "command",
-      "cardinality": "1",
-      "position": 1
-    },
-    {
-      "kind": "has_input",
-      "from": "behavior|Sales.WholesaleOrdering.CreateOrderHandler.Create wholesale order",
-      "to": "building_block|Sales.WholesaleOrdering.CreateOrder",
-      "name": "command",
-      "cardinality": "1",
-      "position": 1
-    },
-    {
-      "kind": "has_input",
-      "from": "behavior|Sales.WholesaleOrdering.GetOfferHandler.Calculate offer",
-      "to": "building_block|Sales.WholesaleOrdering.GetOffer",
-      "name": "command",
-      "cardinality": "1",
-      "position": 1
-    },
-    {
-      "kind": "has_input",
-      "from": "behavior|Sales.WholesaleOrdering.GetQuickQuoteHandler.Calculate quick quote",
-      "to": "building_block|Sales.WholesaleOrdering.GetQuickQuote",
-      "name": "command",
-      "cardinality": "1",
-      "position": 1
-    },
-    {
-      "kind": "has_input",
       "from": "behavior|Sales.WholesaleOrdering.OrderDetailsFinder.GetBy",
       "to": "building_block|Sales.Orders.OrderId",
       "name": "id",
@@ -4524,17 +4846,57 @@
     },
     {
       "kind": "has_input",
-      "from": "behavior|Sales.WholesaleOrdering.PlaceOrderHandler.Place wholesale order",
-      "to": "building_block|Sales.WholesaleOrdering.PlaceOrder",
-      "name": "command",
+      "from": "behavior|Sales.WholesaleOrdering.SqlOrderDetailsFinder.GetBy",
+      "to": "building_block|Sales.Orders.OrderId",
+      "name": "id",
       "cardinality": "1",
       "position": 1
     },
     {
       "kind": "has_input",
-      "from": "behavior|Sales.WholesaleOrdering.SqlOrderDetailsFinder.GetBy",
-      "to": "building_block|Sales.Orders.OrderId",
-      "name": "id",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Add product to wholesale order",
+      "to": "building_block|Sales.WholesaleOrdering.AddToOrder",
+      "name": "input",
+      "cardinality": "1",
+      "position": 1
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Calculate offer",
+      "to": "building_block|Sales.WholesaleOrdering.GetOffer",
+      "name": "input",
+      "cardinality": "1",
+      "position": 1
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Calculate quick quote",
+      "to": "building_block|Sales.WholesaleOrdering.GetQuickQuote",
+      "name": "input",
+      "cardinality": "1",
+      "position": 1
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Confirm offer",
+      "to": "building_block|Sales.WholesaleOrdering.ConfirmOffer",
+      "name": "input",
+      "cardinality": "1",
+      "position": 1
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Create wholesale order",
+      "to": "building_block|Sales.WholesaleOrdering.CreateOrder",
+      "name": "input",
+      "cardinality": "1",
+      "position": 1
+    },
+    {
+      "kind": "has_input",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Place wholesale order",
+      "to": "building_block|Sales.WholesaleOrdering.PlaceOrder",
+      "name": "input",
       "cardinality": "1",
       "position": 1
     },
@@ -4610,6 +4972,20 @@
     },
     {
       "kind": "has_output",
+      "from": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Place online order",
+      "to": "building_block|Sales.OnlineOrdering.OrderPlaced",
+      "name": "result",
+      "cardinality": "1"
+    },
+    {
+      "kind": "has_output",
+      "from": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Price cart",
+      "to": "building_block|Sales.OnlineOrdering.CartPriced",
+      "name": "result",
+      "cardinality": "1"
+    },
+    {
+      "kind": "has_output",
       "from": "behavior|Sales.OnlineOrdering.OrderDetailsFinder.GetBy",
       "to": "building_block|Sales.OnlineOrdering.OrderDetails",
       "name": "result",
@@ -4617,29 +4993,8 @@
     },
     {
       "kind": "has_output",
-      "from": "behavior|Sales.OnlineOrdering.PlaceOrderHandler.Place online order",
-      "to": "building_block|Sales.OnlineOrdering.OrderPlaced",
-      "name": "result",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_output",
-      "from": "behavior|Sales.OnlineOrdering.PriceCartHandler.Price cart",
-      "to": "building_block|Sales.OnlineOrdering.CartPriced",
-      "name": "result",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_output",
       "from": "behavior|Sales.OnlineOrdering.SqlOrderDetailsFinder.GetBy",
       "to": "building_block|Sales.OnlineOrdering.OrderDetails",
-      "name": "result",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_output",
-      "from": "behavior|Sales.Orders.Order Data.TryGetItem",
-      "to": "primitive|boolean",
       "name": "result",
       "cardinality": "1"
     },
@@ -4778,15 +5133,36 @@
     },
     {
       "kind": "has_output",
-      "from": "behavior|Sales.Pricing.CalculatePrices.For",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, IEnumerable<ProductAmount>, Currency)",
+      "to": "building_block|Sales.Pricing.Offer",
+      "name": "result",
+      "cardinality": "1"
+    },
+    {
+      "kind": "has_output",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ImmutableArray<ProductAmount>, Currency)",
+      "to": "building_block|Sales.Pricing.Offer",
+      "name": "result",
+      "cardinality": "1"
+    },
+    {
+      "kind": "has_output",
+      "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ProductAmount, Currency)",
       "to": "building_block|Sales.Pricing.Quote",
       "name": "result",
       "cardinality": "1"
     },
     {
       "kind": "has_output",
-      "from": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn",
+      "from": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn(Offer)",
       "to": "building_block|Sales.Pricing.Offer",
+      "name": "result",
+      "cardinality": "1"
+    },
+    {
+      "kind": "has_output",
+      "from": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn(Quote)",
+      "to": "building_block|Sales.Pricing.Quote",
       "name": "result",
       "cardinality": "1"
     },
@@ -4799,8 +5175,15 @@
     },
     {
       "kind": "has_output",
-      "from": "behavior|Sales.Pricing.Discounts.DiscountsRepository.GetFor",
+      "from": "behavior|Sales.Pricing.Discounts.DiscountsRepository.GetFor(ClientId)",
       "to": "building_block|Sales.Pricing.Discounts.ClientLevelDiscounts",
+      "name": "result",
+      "cardinality": "1"
+    },
+    {
+      "kind": "has_output",
+      "from": "behavior|Sales.Pricing.Discounts.DiscountsRepository.GetFor(ImmutableArray<ProductAmount>)",
+      "to": "building_block|Sales.Pricing.Discounts.ProductLevelDiscounts",
       "name": "result",
       "cardinality": "1"
     },
@@ -4813,8 +5196,15 @@
     },
     {
       "kind": "has_output",
-      "from": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn",
+      "from": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn(Offer)",
       "to": "building_block|Sales.Pricing.Offer",
+      "name": "result",
+      "cardinality": "1"
+    },
+    {
+      "kind": "has_output",
+      "from": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn(Quote)",
+      "to": "building_block|Sales.Pricing.Quote",
       "name": "result",
       "cardinality": "1"
     },
@@ -4834,8 +5224,15 @@
     },
     {
       "kind": "has_output",
-      "from": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn",
+      "from": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn(Offer)",
       "to": "building_block|Sales.Pricing.Offer",
+      "name": "result",
+      "cardinality": "1"
+    },
+    {
+      "kind": "has_output",
+      "from": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn(Quote)",
+      "to": "building_block|Sales.Pricing.Quote",
       "name": "result",
       "cardinality": "1"
     },
@@ -4848,7 +5245,14 @@
     },
     {
       "kind": "has_output",
-      "from": "behavior|Sales.Pricing.Offer.FromQuotes",
+      "from": "behavior|Sales.Pricing.Offer.FromQuotes(Currency, IEnumerable<Quote>)",
+      "to": "building_block|Sales.Pricing.Offer",
+      "name": "result",
+      "cardinality": "1"
+    },
+    {
+      "kind": "has_output",
+      "from": "behavior|Sales.Pricing.Offer.FromQuotes(Currency, Quote[])",
       "to": "building_block|Sales.Pricing.Offer",
       "name": "result",
       "cardinality": "1"
@@ -4946,8 +5350,15 @@
     },
     {
       "kind": "has_output",
-      "from": "behavior|Sales.Pricing.SqlDiscountsRepository.GetFor",
+      "from": "behavior|Sales.Pricing.SqlDiscountsRepository.GetFor(ClientId)",
       "to": "building_block|Sales.Pricing.Discounts.ClientLevelDiscounts",
+      "name": "result",
+      "cardinality": "1"
+    },
+    {
+      "kind": "has_output",
+      "from": "behavior|Sales.Pricing.SqlDiscountsRepository.GetFor(ImmutableArray<ProductAmount>)",
+      "to": "building_block|Sales.Pricing.Discounts.ProductLevelDiscounts",
       "name": "result",
       "cardinality": "1"
     },
@@ -4995,41 +5406,6 @@
     },
     {
       "kind": "has_output",
-      "from": "behavior|Sales.WholesaleOrdering.AddToOrderHandler.Add product to wholesale order",
-      "to": "building_block|Sales.WholesaleOrdering.AddedToOrder",
-      "name": "result",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_output",
-      "from": "behavior|Sales.WholesaleOrdering.ConfirmOfferHandler.Confirm offer",
-      "to": "building_block|Sales.WholesaleOrdering.OfferConfirmed",
-      "name": "result",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_output",
-      "from": "behavior|Sales.WholesaleOrdering.CreateOrderHandler.Create wholesale order",
-      "to": "building_block|Sales.WholesaleOrdering.OrderCreated",
-      "name": "result",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_output",
-      "from": "behavior|Sales.WholesaleOrdering.GetOfferHandler.Calculate offer",
-      "to": "building_block|Sales.WholesaleOrdering.OfferCalculated",
-      "name": "result",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_output",
-      "from": "behavior|Sales.WholesaleOrdering.GetQuickQuoteHandler.Calculate quick quote",
-      "to": "building_block|Sales.WholesaleOrdering.QuickQuoteCalculated",
-      "name": "result",
-      "cardinality": "1"
-    },
-    {
-      "kind": "has_output",
       "from": "behavior|Sales.WholesaleOrdering.OrderDetailsFinder.GetBy",
       "to": "building_block|Sales.Orders.AllOrderDetails",
       "name": "result",
@@ -5037,15 +5413,50 @@
     },
     {
       "kind": "has_output",
-      "from": "behavior|Sales.WholesaleOrdering.PlaceOrderHandler.Place wholesale order",
-      "to": "building_block|Sales.WholesaleOrdering.OrderPlaced",
+      "from": "behavior|Sales.WholesaleOrdering.SqlOrderDetailsFinder.GetBy",
+      "to": "building_block|Sales.Orders.AllOrderDetails",
       "name": "result",
       "cardinality": "1"
     },
     {
       "kind": "has_output",
-      "from": "behavior|Sales.WholesaleOrdering.SqlOrderDetailsFinder.GetBy",
-      "to": "building_block|Sales.Orders.AllOrderDetails",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Add product to wholesale order",
+      "to": "building_block|Sales.WholesaleOrdering.AddedToOrder",
+      "name": "result",
+      "cardinality": "1"
+    },
+    {
+      "kind": "has_output",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Calculate offer",
+      "to": "building_block|Sales.WholesaleOrdering.OfferCalculated",
+      "name": "result",
+      "cardinality": "1"
+    },
+    {
+      "kind": "has_output",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Calculate quick quote",
+      "to": "building_block|Sales.WholesaleOrdering.QuickQuoteCalculated",
+      "name": "result",
+      "cardinality": "1"
+    },
+    {
+      "kind": "has_output",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Confirm offer",
+      "to": "building_block|Sales.WholesaleOrdering.OfferConfirmed",
+      "name": "result",
+      "cardinality": "1"
+    },
+    {
+      "kind": "has_output",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Create wholesale order",
+      "to": "building_block|Sales.WholesaleOrdering.OrderCreated",
+      "name": "result",
+      "cardinality": "1"
+    },
+    {
+      "kind": "has_output",
+      "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Place wholesale order",
+      "to": "building_block|Sales.WholesaleOrdering.OrderPlaced",
       "name": "result",
       "cardinality": "1"
     },
@@ -5388,9 +5799,17 @@
     {
       "kind": "has_state",
       "from": "building_block|Sales.Orders.Order",
-      "to": "building_block|Sales.Orders.Order Data",
-      "name": "_data",
+      "to": "building_block|Sales.Commons.Money",
+      "name": "MaxTotalCost",
       "cardinality": "1",
+      "sourceOfTruth": true
+    },
+    {
+      "kind": "has_state",
+      "from": "building_block|Sales.Orders.Order",
+      "to": "building_block|Sales.Orders.Order Item",
+      "name": "Items",
+      "cardinality": "*",
       "sourceOfTruth": true
     },
     {
@@ -5411,31 +5830,7 @@
     },
     {
       "kind": "has_state",
-      "from": "building_block|Sales.Orders.Order Data",
-      "to": "building_block|Sales.Commons.Money",
-      "name": "MaxTotalCost",
-      "cardinality": "1",
-      "sourceOfTruth": true
-    },
-    {
-      "kind": "has_state",
-      "from": "building_block|Sales.Orders.Order Data",
-      "to": "building_block|Sales.Orders.Order Item",
-      "name": "Items",
-      "cardinality": "*",
-      "sourceOfTruth": true
-    },
-    {
-      "kind": "has_state",
-      "from": "building_block|Sales.Orders.Order Data",
-      "to": "building_block|Sales.Orders.OrderId",
-      "name": "Id",
-      "cardinality": "1",
-      "sourceOfTruth": true
-    },
-    {
-      "kind": "has_state",
-      "from": "building_block|Sales.Orders.Order Data",
+      "from": "building_block|Sales.Orders.Order",
       "to": "primitive|boolean",
       "name": "IsPlaced",
       "cardinality": "1",
@@ -5899,14 +6294,6 @@
     },
     {
       "kind": "has_state",
-      "from": "building_block|Sales.WholesaleOrdering.ConfirmOfferHandler",
-      "to": "primitive|duration",
-      "name": "_offerExpirationTime",
-      "cardinality": "1",
-      "sourceOfTruth": true
-    },
-    {
-      "kind": "has_state",
       "from": "building_block|Sales.WholesaleOrdering.CreateOrder",
       "to": "building_block|Sales.Clients.ClientId",
       "name": "ClientId",
@@ -6039,7 +6426,7 @@
       "to": "primitive|uuid",
       "name": "ClientId",
       "cardinality": "1",
-      "sourceOfTruth": false
+      "sourceOfTruth": true
     },
     {
       "kind": "has_state",
@@ -6110,6 +6497,14 @@
       "from": "building_block|Sales.WholesaleOrdering.QuoteDto",
       "to": "primitive|uuid",
       "name": "ProductId",
+      "cardinality": "1",
+      "sourceOfTruth": true
+    },
+    {
+      "kind": "has_state",
+      "from": "building_block|Sales.WholesaleOrdering.WholesaleOrderingService",
+      "to": "primitive|duration",
+      "name": "OfferExpirationTime",
       "cardinality": "1",
       "sourceOfTruth": true
     },
@@ -6211,6 +6606,11 @@
     {
       "kind": "layer_contains_block",
       "from": "layer|Application",
+      "to": "building_block|Sales.OnlineOrdering.OnlineOrderingService"
+    },
+    {
+      "kind": "layer_contains_block",
+      "from": "layer|Application",
       "to": "building_block|Sales.OnlineOrdering.OrderDetails"
     },
     {
@@ -6231,17 +6631,7 @@
     {
       "kind": "layer_contains_block",
       "from": "layer|Application",
-      "to": "building_block|Sales.OnlineOrdering.PlaceOrderHandler"
-    },
-    {
-      "kind": "layer_contains_block",
-      "from": "layer|Application",
       "to": "building_block|Sales.OnlineOrdering.PriceCart"
-    },
-    {
-      "kind": "layer_contains_block",
-      "from": "layer|Application",
-      "to": "building_block|Sales.OnlineOrdering.PriceCartHandler"
     },
     {
       "kind": "layer_contains_block",
@@ -6266,11 +6656,6 @@
     {
       "kind": "layer_contains_block",
       "from": "layer|Application",
-      "to": "building_block|Sales.WholesaleOrdering.AddToOrderHandler"
-    },
-    {
-      "kind": "layer_contains_block",
-      "from": "layer|Application",
       "to": "building_block|Sales.WholesaleOrdering.AddedToOrder"
     },
     {
@@ -6281,17 +6666,7 @@
     {
       "kind": "layer_contains_block",
       "from": "layer|Application",
-      "to": "building_block|Sales.WholesaleOrdering.ConfirmOfferHandler"
-    },
-    {
-      "kind": "layer_contains_block",
-      "from": "layer|Application",
       "to": "building_block|Sales.WholesaleOrdering.CreateOrder"
-    },
-    {
-      "kind": "layer_contains_block",
-      "from": "layer|Application",
-      "to": "building_block|Sales.WholesaleOrdering.CreateOrderHandler"
     },
     {
       "kind": "layer_contains_block",
@@ -6301,17 +6676,7 @@
     {
       "kind": "layer_contains_block",
       "from": "layer|Application",
-      "to": "building_block|Sales.WholesaleOrdering.GetOfferHandler"
-    },
-    {
-      "kind": "layer_contains_block",
-      "from": "layer|Application",
       "to": "building_block|Sales.WholesaleOrdering.GetQuickQuote"
-    },
-    {
-      "kind": "layer_contains_block",
-      "from": "layer|Application",
-      "to": "building_block|Sales.WholesaleOrdering.GetQuickQuoteHandler"
     },
     {
       "kind": "layer_contains_block",
@@ -6346,17 +6711,17 @@
     {
       "kind": "layer_contains_block",
       "from": "layer|Application",
-      "to": "building_block|Sales.WholesaleOrdering.PlaceOrderHandler"
-    },
-    {
-      "kind": "layer_contains_block",
-      "from": "layer|Application",
       "to": "building_block|Sales.WholesaleOrdering.QuickQuoteCalculated"
     },
     {
       "kind": "layer_contains_block",
       "from": "layer|Application",
       "to": "building_block|Sales.WholesaleOrdering.QuoteDto"
+    },
+    {
+      "kind": "layer_contains_block",
+      "from": "layer|Application",
+      "to": "building_block|Sales.WholesaleOrdering.WholesaleOrderingService"
     },
     {
       "kind": "layer_contains_block",
@@ -6422,11 +6787,6 @@
       "kind": "layer_contains_block",
       "from": "layer|Domain",
       "to": "building_block|Sales.Orders.Order"
-    },
-    {
-      "kind": "layer_contains_block",
-      "from": "layer|Domain",
-      "to": "building_block|Sales.Orders.Order Data"
     },
     {
       "kind": "layer_contains_block",
@@ -6664,6 +7024,41 @@
       "to": "building_block|Sales.Time.Clock"
     },
     {
+      "kind": "manual_process_invokes_behavior",
+      "from": "manual_process|Online ordering",
+      "to": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Place online order"
+    },
+    {
+      "kind": "manual_process_invokes_behavior",
+      "from": "manual_process|Online ordering",
+      "to": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Price cart"
+    },
+    {
+      "kind": "manual_process_invokes_behavior",
+      "from": "manual_process|Wholesale ordering",
+      "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Add product to wholesale order"
+    },
+    {
+      "kind": "manual_process_invokes_behavior",
+      "from": "manual_process|Wholesale ordering",
+      "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Calculate offer"
+    },
+    {
+      "kind": "manual_process_invokes_behavior",
+      "from": "manual_process|Wholesale ordering",
+      "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Confirm offer"
+    },
+    {
+      "kind": "manual_process_invokes_behavior",
+      "from": "manual_process|Wholesale ordering",
+      "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Create wholesale order"
+    },
+    {
+      "kind": "manual_process_invokes_behavior",
+      "from": "manual_process|Wholesale ordering",
+      "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Place wholesale order"
+    },
+    {
       "kind": "module_contains_block",
       "from": "module|Sales",
       "to": "building_block|Sales.OrderEvent"
@@ -6791,6 +7186,11 @@
     {
       "kind": "module_contains_block",
       "from": "module|Sales.OnlineOrdering",
+      "to": "building_block|Sales.OnlineOrdering.OnlineOrderingService"
+    },
+    {
+      "kind": "module_contains_block",
+      "from": "module|Sales.OnlineOrdering",
       "to": "building_block|Sales.OnlineOrdering.OrderDetails"
     },
     {
@@ -6811,17 +7211,7 @@
     {
       "kind": "module_contains_block",
       "from": "module|Sales.OnlineOrdering",
-      "to": "building_block|Sales.OnlineOrdering.PlaceOrderHandler"
-    },
-    {
-      "kind": "module_contains_block",
-      "from": "module|Sales.OnlineOrdering",
       "to": "building_block|Sales.OnlineOrdering.PriceCart"
-    },
-    {
-      "kind": "module_contains_block",
-      "from": "module|Sales.OnlineOrdering",
-      "to": "building_block|Sales.OnlineOrdering.PriceCartHandler"
     },
     {
       "kind": "module_contains_block",
@@ -6847,11 +7237,6 @@
       "kind": "module_contains_block",
       "from": "module|Sales.Orders",
       "to": "building_block|Sales.Orders.Order"
-    },
-    {
-      "kind": "module_contains_block",
-      "from": "module|Sales.Orders",
-      "to": "building_block|Sales.Orders.Order Data"
     },
     {
       "kind": "module_contains_block",
@@ -7116,11 +7501,6 @@
     {
       "kind": "module_contains_block",
       "from": "module|Sales.WholesaleOrdering",
-      "to": "building_block|Sales.WholesaleOrdering.AddToOrderHandler"
-    },
-    {
-      "kind": "module_contains_block",
-      "from": "module|Sales.WholesaleOrdering",
       "to": "building_block|Sales.WholesaleOrdering.AddedToOrder"
     },
     {
@@ -7131,17 +7511,7 @@
     {
       "kind": "module_contains_block",
       "from": "module|Sales.WholesaleOrdering",
-      "to": "building_block|Sales.WholesaleOrdering.ConfirmOfferHandler"
-    },
-    {
-      "kind": "module_contains_block",
-      "from": "module|Sales.WholesaleOrdering",
       "to": "building_block|Sales.WholesaleOrdering.CreateOrder"
-    },
-    {
-      "kind": "module_contains_block",
-      "from": "module|Sales.WholesaleOrdering",
-      "to": "building_block|Sales.WholesaleOrdering.CreateOrderHandler"
     },
     {
       "kind": "module_contains_block",
@@ -7151,17 +7521,7 @@
     {
       "kind": "module_contains_block",
       "from": "module|Sales.WholesaleOrdering",
-      "to": "building_block|Sales.WholesaleOrdering.GetOfferHandler"
-    },
-    {
-      "kind": "module_contains_block",
-      "from": "module|Sales.WholesaleOrdering",
       "to": "building_block|Sales.WholesaleOrdering.GetQuickQuote"
-    },
-    {
-      "kind": "module_contains_block",
-      "from": "module|Sales.WholesaleOrdering",
-      "to": "building_block|Sales.WholesaleOrdering.GetQuickQuoteHandler"
     },
     {
       "kind": "module_contains_block",
@@ -7196,11 +7556,6 @@
     {
       "kind": "module_contains_block",
       "from": "module|Sales.WholesaleOrdering",
-      "to": "building_block|Sales.WholesaleOrdering.PlaceOrderHandler"
-    },
-    {
-      "kind": "module_contains_block",
-      "from": "module|Sales.WholesaleOrdering",
       "to": "building_block|Sales.WholesaleOrdering.QuickQuoteCalculated"
     },
     {
@@ -7212,6 +7567,11 @@
       "kind": "module_contains_block",
       "from": "module|Sales.WholesaleOrdering",
       "to": "building_block|Sales.WholesaleOrdering.SqlOrderDetailsFinder"
+    },
+    {
+      "kind": "module_contains_block",
+      "from": "module|Sales.WholesaleOrdering",
+      "to": "building_block|Sales.WholesaleOrdering.WholesaleOrderingService"
     },
     {
       "kind": "module_contains_module",
@@ -7307,6 +7667,51 @@
       "kind": "module_contains_module",
       "from": "module|Sales.Pricing",
       "to": "module|Sales.Pricing.SpecialOffers"
+    },
+    {
+      "kind": "scenario_illustrates_manual_process",
+      "from": "scenario|Online ordering.Client places an order for the priced cart",
+      "to": "manual_process|Online ordering"
+    },
+    {
+      "kind": "scenario_illustrates_manual_process",
+      "from": "scenario|Online ordering.Order for other prices than the current ones is refused",
+      "to": "manual_process|Online ordering"
+    },
+    {
+      "kind": "scenario_illustrates_manual_process",
+      "from": "scenario|Wholesale ordering.Client places an order after confirming the offer",
+      "to": "manual_process|Wholesale ordering"
+    },
+    {
+      "kind": "scenario_illustrates_manual_process",
+      "from": "scenario|Wholesale ordering.Order can not be placed before the offer is confirmed",
+      "to": "manual_process|Wholesale ordering"
+    },
+    {
+      "kind": "scenario_illustrates_rule",
+      "from": "scenario|Sales.Orders.Offer must match the order.Offer for another amount is refused",
+      "to": "rule|Sales.Orders.Offer must match the order"
+    },
+    {
+      "kind": "scenario_illustrates_rule",
+      "from": "scenario|Sales.Orders.Prices of placed order are final.Prices can be confirmed before order is placed",
+      "to": "rule|Sales.Orders.Prices of placed order are final"
+    },
+    {
+      "kind": "scenario_illustrates_rule",
+      "from": "scenario|Sales.Orders.Prices of placed order are final.Prices can not be confirmed after order is placed",
+      "to": "rule|Sales.Orders.Prices of placed order are final"
+    },
+    {
+      "kind": "scenario_illustrates_rule",
+      "from": "scenario|Sales.WholesaleOrdering.Order is placed only with confirmed prices.Order with confirmed prices is placed",
+      "to": "rule|Sales.WholesaleOrdering.Order is placed only with confirmed prices"
+    },
+    {
+      "kind": "scenario_illustrates_rule",
+      "from": "scenario|Sales.WholesaleOrdering.Order is placed only with confirmed prices.Order without confirmed prices is not placed",
+      "to": "rule|Sales.WholesaleOrdering.Order is placed only with confirmed prices"
     },
     {
       "kind": "unit_contains_module",
