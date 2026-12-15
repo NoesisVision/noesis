@@ -25,6 +25,7 @@ the same file).
 | Skill | Origin | Tracked in `skills-lock.json` |
 | --- | --- | --- |
 | `commit-message` | Written in this repo | No |
+| `review` | Written in this repo; rewrites itself and `.agents/rules/` after each review | No |
 | `hono` | `yusukebe/hono-skill` | Yes |
 | `mantine-combobox`, `mantine-custom-components`, `mantine-form` | `mantinedev/skills` | Yes |
 | `tanstack-query`, `tanstack-router` | `tanstack-skills/tanstack-skills` | Yes |
