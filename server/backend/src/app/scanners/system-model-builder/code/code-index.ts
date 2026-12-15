@@ -40,7 +40,6 @@ export interface CodeArtifact {
 
 export type Layer = NonNullable<Metadata['layer']>;
 
-/** Why a node is left out of the scan: what carries the mark that reaches it. */
 export type ExclusionCause =
   | { readonly kind: 'own' }
   | { readonly kind: 'enclosing'; readonly type: TypeNode }
@@ -127,7 +126,6 @@ class IndexedArtifact {
     this.summary = summaryOf(file, this.metadataOf.get(this.id));
   }
 
-  /** The type whose mark excludes the namespace: its own, else that of a namespace above it. */
   namespaceExcluderOf(namespace: NodeId): NodeId | null {
     for (const [excluded, marker] of this.excludedNamespaces) {
       if (namespace === excluded || namespace.startsWith(`${excluded}.`)) {
@@ -146,13 +144,11 @@ class IndexedArtifact {
     );
   }
 
-  /** Whether the node is declared inside a type. */
   isNested(node: NodeId): boolean {
     const parent = this.parentOf.get(node);
     return parent !== undefined && this.nodes.get(parent)?.kind === 'type';
   }
 
-  /** The nested types whose mark names their namespace, which a nested type cannot exclude. */
   nestedNamespaceExcluders(): NodeId[] {
     return [...this.metadataOf]
       .filter(
@@ -163,12 +159,6 @@ class IndexedArtifact {
   }
 }
 
-/**
- * The namespaces a type of the artifact excludes, each with the first type
- * that does. A mark for the global namespace reaches nothing, as a layer
- * named for it does not, and neither does one on a nested type, which
- * cannot speak for a namespace: the types of both are kept apart.
- */
 function namespacesExcludedIn(artifact: IndexedArtifact): {
   excluded: Map<NodeId, NodeId>;
   globalExcluders: NodeId[];
@@ -286,7 +276,6 @@ export class CodeIndex {
     return this.resolveIn(this.artifactOf(from), id);
   }
 
-  /** The node of the id, looked up from the artifact as from any of its nodes. */
   resolveIn(artifact: CodeArtifact, id: NodeId): DeclarationNode | null {
     for (const each of this.indexedOf(artifact).lookupOrder) {
       const node = each.nodes.get(id);
@@ -295,12 +284,10 @@ export class CodeIndex {
     return null;
   }
 
-  /** What the artifact of the node knows of a declaration outside the scan. */
   stubOf(id: NodeId, from: DeclarationNode): StubNode | null {
     return this.indexedArtifactOf(from).stubs.get(id) ?? null;
   }
 
-  /** The specs each artifact declares; none of an excluded artifact. */
   specs(): readonly {
     readonly artifact: CodeArtifact;
     readonly specs: Specs;
@@ -345,17 +332,14 @@ export class CodeIndex {
     );
   }
 
-  /** Whether a member the type holds is read through the method, which is then one with the member. */
   isMemberReader(method: MethodNode): boolean {
     return this.indexedArtifactOf(method).memberReaders.has(method.id);
   }
 
-  /** Whether the type is declared inside another type. */
   isNested(type: TypeNode): boolean {
     return this.indexedArtifactOf(type).isNested(type.id);
   }
 
-  /** The roles the node declares; none for an excluded node, which declares nothing. */
   rolesOf<K extends NodeRole['kind']>(
     node: DeclarationNode,
     kind: K,
@@ -363,7 +347,6 @@ export class CodeIndex {
     return this.isExcluded(node) ? NO_ROLES : this.markedRolesOf(node, kind);
   }
 
-  /** The roles the code marks the node with, excluded or not. */
   markedRolesOf<K extends NodeRole['kind']>(
     node: DeclarationNode,
     kind: K,
@@ -391,7 +374,6 @@ export class CodeIndex {
     return cause;
   }
 
-  /** The types whose mark names the global namespace, which no exclusion reaches. */
   globalNamespaceExcluders(): TypeNode[] {
     return this.indexedArtifacts.flatMap((artifact) =>
       artifact.globalNamespaceExcluders.flatMap((id) => {
@@ -401,7 +383,6 @@ export class CodeIndex {
     );
   }
 
-  /** The nested types whose mark names their namespace, which a nested type cannot exclude; none that another mark excludes. */
   nestedNamespaceExcluders(): TypeNode[] {
     return this.indexedArtifacts.flatMap((artifact) =>
       artifact.nestedNamespaceExcluders().flatMap((id) => {
@@ -423,7 +404,6 @@ export class CodeIndex {
     return this.indexedArtifactOf(node).id;
   }
 
-  /** Whether the parameter of a method, or of a delegate's signature, is excluded. */
   isParameterExcluded(node: MethodNode | TypeNode, parameter: string): boolean {
     const metadata = this.indexedArtifactOf(node).metadataOf.get(node.id);
     return metadata?.excludedParameters?.includes(parameter) ?? false;
@@ -468,7 +448,6 @@ export class CodeIndex {
     return artifact;
   }
 
-  /** What the node declares; nothing for an excluded node. */
   private declaredBy(node: DeclarationNode): Metadata | undefined {
     if (this.isExcluded(node)) return undefined;
     return this.indexedArtifactOf(node).metadataOf.get(node.id);

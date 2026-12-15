@@ -32,7 +32,6 @@ it('keeps the point under the pointer in place as it zooms', () => {
   const point = { x: 300, y: 250 };
   const after = zoomAt(before, 2, point);
 
-  // The diagram's own coordinate under the point is the same either side.
   expect((point.x - after.x) / after.scale).toBeCloseTo(
     (point.x - before.x) / before.scale,
   );

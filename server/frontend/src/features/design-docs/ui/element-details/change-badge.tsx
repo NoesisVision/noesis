@@ -7,10 +7,8 @@ import { useChangeMarks } from './change-marks-context.ts';
 
 interface ChangeBadge {
   change: OutlineChange;
-  /** What it says, when that is not the change's own word. */
   children?: ReactNode;
   size?: BadgeProps['size'];
-  /** A span, for a badge inside a button, which holds phrasing content only. */
   inline?: boolean;
 }
 
@@ -30,8 +28,6 @@ export function ChangeBadge({
       variant="light"
       size={size}
       tt="capitalize"
-      // A dot in the change's colour before its word: the word says it, the
-      // dot catches the eye.
       leftSection={
         <Box
           component="span"

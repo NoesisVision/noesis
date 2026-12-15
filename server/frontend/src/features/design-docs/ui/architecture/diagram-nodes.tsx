@@ -31,34 +31,16 @@ import {
 } from './layout-architecture.ts';
 import classes from './architecture-diagram.module.css';
 
-/*
- * What React Flow draws at each node of the layout: the two frames, and the
- * card every other kind is. A card and a module's name are buttons, so either
- * is chosen by pointer or by keyboard alike; hovered or focused, either says
- * what the element it stands for is, as the model's tooltips do.
- */
-
-/*
- * A node holds only where its card stands, so it is the same object for as
- * long as the layout is: React Flow measures a node it is handed anew, and
- * a selection must not cost a measuring of every card. What a card shows that
- * changes under the same layout — the selection, the overlays, the legend's
- * pick — reaches it through context instead.
- */
 export type DiagramNode = Node<{ node: LaidOutNode }>;
 
 export interface DiagramReading {
   focus: DiagramFocus;
-  /** What stays clear while something is in hand; none with nothing in hand. */
   clear: ReadonlySet<string> | null;
-  /** How many warnings and notes name each card, by its id. */
   findings: ReadonlyMap<string, { warnings: number; notes: number }>;
   overlays: { checks: boolean; rules: boolean; changes: boolean };
   changeColour: (change: OutlineChange) => { color: string } | null;
-  /** The kinds the legend picks out; the rest fade. */
   pickedKinds: readonly LaidOutNode['kind'][] | undefined;
   onSelect: (id: string) => void;
-  /** Lets go of what is in hand; none with nothing to let go of. */
   onLetGo: (() => void) | undefined;
 }
 
@@ -75,7 +57,6 @@ const NOTHING_READ: DiagramReading = {
 
 export const DiagramReadingContext = createContext(NOTHING_READ);
 
-/** What one card shows of the reading. */
 function useCard(node: LaidOutNode) {
   const {
     focus,
@@ -88,8 +69,6 @@ function useCard(node: LaidOutNode) {
     onLetGo,
   } = useContext(DiagramReadingContext);
   const found = overlays.checks ? findings.get(node.id) : undefined;
-  /* What the design does to the card's element, marked as the tree marks it;
-     `unchanged` when the reader hides it. */
   const change: OutlineChange =
     overlays.changes && node.element !== null
       ? node.element.change
@@ -109,10 +88,7 @@ function useCard(node: LaidOutNode) {
     change,
     changeColour: changeColour(change)?.color,
     faded: fades(node.kind, pickedKinds),
-    // With something in hand, what has nothing to do with it steps back.
     dimmed: clear !== null && !clear.has(node.id),
-    // Clicked, it is taken in hand; clicked again, in hand, it is let go
-    // of, as on the exploration.
     onClick: () =>
       focus.selected.has(node.id) && onLetGo !== undefined
         ? onLetGo()
@@ -145,7 +121,6 @@ export function HexagonNode({
         <UnstyledButton
           className={classes.moduleLabel}
           aria-pressed={state === 'selected'}
-          // The dashed stroke of a related frame, said in words.
           aria-label={withState(
             `${node.label}, ${KINDS[node.kind].word} drawn as a hexagon`,
             state,
@@ -194,12 +169,6 @@ export function DomainCoreNode({
   );
 }
 
-/**
- * What the element a card stands for is, on hover over it: its name and
- * its outline, as the model's tooltips say it — where it sits the diagram
- * shows, as on the exploration. An actor or an adapter is no element of the
- * design, and says nothing more than its card.
- */
 function Details({
   id,
   children,
@@ -216,7 +185,6 @@ function Details({
   );
 }
 
-/** What a frame or card is to the selection, for a reader who cannot see its outline. */
 const withState = (label: string, state: 'selected' | 'related' | undefined) =>
   state === 'related' ? `${label}, concerned by the selection` : label;
 
@@ -241,8 +209,6 @@ export function CardNode({
   const pattern = element?.pattern ?? null;
   const kind = KINDS[node.kind];
   const subtitle = kind.subtitle ?? patternLabelOf(pattern);
-  // Its shape, as every diagram draws an element (diagram-shapes.tsx); one
-  // that names a caller, not an element, a pill as a behavior is.
   const shape: CardShape =
     element !== null
       ? shapeOf(kindOf(element.id), pattern)

@@ -6,16 +6,6 @@ import { Breadcrumbs } from '#/shared/design-system/breadcrumbs.tsx';
 import { UnstyledButton } from '#/shared/design-system/unstyled-button.tsx';
 import classes from './detail-breadcrumb.module.css';
 
-/**
- * The path in words, under the rails that draw it: a reader who followed a
- * search result into the middle of a deep tree can still say where they are,
- * and can step back up it. Each step carries its kind's icon, as its row does.
- *
- * A landmark, because that is what a trail is. The separator between the
- * steps is hidden from assistive technology, where a reader who cannot see it
- * is not made to hear it; the element itself closes the trail as the current
- * location, not as a step of the way to it.
- */
 export function DetailBreadcrumb({
   path,
   onSelect,

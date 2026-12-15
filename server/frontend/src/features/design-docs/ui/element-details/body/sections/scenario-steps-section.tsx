@@ -20,11 +20,6 @@ export function ScenarioStepsSection({ scenario }: ScenarioStepsSectionProps) {
   );
 }
 
-/**
- * The steps in the order they are read: one indented block, each step by its
- * keyword, and one going on with the kind before it by "And". Steps the
- * design leaves as the model has them read so.
- */
 export function ScenarioSteps({
   scenario,
 }: {
@@ -49,7 +44,6 @@ export function ScenarioSteps({
       ) : (
         steps.map((step, index) => (
           <DataList.Item
-            // Steps have no identity but their place.
             // oxlint-disable-next-line react/no-array-index-key
             key={index}
             className={classes.step}

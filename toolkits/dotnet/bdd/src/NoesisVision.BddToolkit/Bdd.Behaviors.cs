@@ -4,9 +4,6 @@ using NoesisVision.BddToolkit.Grammar;
 
 namespace NoesisVision.BddToolkit;
 
-// A behavior of a building block: a lambda that makes one call on its first parameter, the
-// block. Several inputs become one tuple. The lambda is an expression, so that the behavior
-// knows the one method it calls: a behavior is that method, however many fields declare it.
 public static partial class Bdd
 {
     [Declares(SpecElement.Behavior)]

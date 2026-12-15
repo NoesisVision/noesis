@@ -6,7 +6,6 @@ import {
   type NavItem,
 } from '#/shell/navigation/nav-items.ts';
 
-/** Where a named child of a change opens, one arm per group. */
 type ChangeChildLink =
   | {
       to: '/changes/$changeId/documents/$documentId';
@@ -21,18 +20,11 @@ export interface ChangeNavChild {
   id: string;
   name: string;
   link: ChangeChildLink;
-  /** The child open at the address. */
   open: boolean;
 }
 
-/** The views that name their own contents beneath them, by the view's path. */
 type ChangeNavChildren = Partial<Record<NavItem['to'], ChangeNavChild[]>>;
 
-/**
- * The change the navigation is about, and the named children of its views.
- * Shared by the header and the phone menu, which lay the same things out
- * differently.
- */
 export function useChangeNav() {
   const { changes, activeChange } = useChangesWithEntries();
   const { documentId, docId } = useParams({ strict: false });

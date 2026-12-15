@@ -8,7 +8,6 @@ import { ScenarioStepsSection } from './sections/scenario-steps-section.tsx';
 export const scenarioSections = (
   owner: OwnerRef,
   scenario: DesignedScenarioInput,
-  /** The id of the rule the scenario illustrates; none for a manual process's own. */
   rule?: string,
 ): ReactElement[] => {
   const element: ElementRef = {

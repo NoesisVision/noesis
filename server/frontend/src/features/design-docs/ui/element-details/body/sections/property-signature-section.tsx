@@ -19,11 +19,6 @@ interface PropertySignatureSectionProps {
   cardinality: DesignDocFieldInput<Cardinality>;
 }
 
-/**
- * A property read as it would be declared: its name, its type by its last
- * segment, the address in full on hover, and — when not exactly one — the
- * gray mark for how many it holds before the type, as a signature marks it.
- */
 export function PropertySignatureSection({
   name,
   type,

@@ -7,11 +7,6 @@ import type { RelationOf } from './relation';
 
 type StateRelation = RelationOf<'has_state'>;
 
-/**
- * What every block holds, of any kind, as its state: a member whose type is
- * a data block or a primitive. A member whose type is a block that does work
- * gives no relation.
- */
 export function memberRelationsOf(
   blocks: BuildingBlocks,
   context: BuildContext,
@@ -36,10 +31,6 @@ function stateOf(
   context: BuildContext,
 ): StateRelation | null {
   const { name: codeName, type, declaredBy } = member;
-  // Through the platform's collections and wrappers only: a generic type of
-  // the code that names a block does not hold one. A type that is no element
-  // is reported of a data block alone: most members of a block that does
-  // work hold nothing the model has a word for.
   const resolved = blocks.typeResolver.resolve(
     type,
     declaredBy,

@@ -4,7 +4,6 @@ using Noesis.Parser.Model;
 
 namespace Noesis.Parser.CSharp.Mapping;
 
-/// <summary>Source spans with repository-relative, forward-slash file paths and 1-based lines and columns.</summary>
 internal sealed class Locations(string repositoryRoot)
 {
     public string RelativePath(string path)
@@ -29,7 +28,6 @@ internal sealed class Locations(string repositoryRoot)
 
     public SourceSpan SpanOf(SyntaxNode node) => SpanOf(node.GetLocation()) ?? throw new InvalidOperationException("A syntax node is always in source.");
 
-    /// <summary>Whole declarations for types and members, name tokens for namespaces; every part of a partial.</summary>
     public IReadOnlyList<SourceSpan> SpansOf(ISymbol symbol)
     {
         var spans = new List<SourceSpan>();
@@ -52,7 +50,6 @@ internal sealed class Locations(string repositoryRoot)
         return spans.Order().ToArray();
     }
 
-    /// <summary>A primary constructor is declared by the type itself; its span is the parameter list, not the whole type.</summary>
     private static SyntaxNode DeclarationOf(ISymbol symbol, SyntaxNode syntax) =>
         symbol is IMethodSymbol && syntax is TypeDeclarationSyntax { ParameterList: { } parameters } ? parameters : syntax;
 }

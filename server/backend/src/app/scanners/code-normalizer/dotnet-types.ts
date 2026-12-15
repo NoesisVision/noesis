@@ -76,7 +76,6 @@ export const DOTNET_TASKS: ReadonlySet<string> = new Set([
   `${TASKS}.ValueTask\`1`,
 ]);
 
-/** What gives one value when asked: the value's type is what the member holds. */
 export const DOTNET_DEFERRED: ReadonlySet<string> = new Set([
   'T:System.Lazy`1',
   'T:System.Func`1',

@@ -26,7 +26,6 @@ import vision.noesis.parser.model.TypeRef;
 import vision.noesis.parser.model.TypeParameter;
 import vision.noesis.parser.model.TypeParameterConstraint;
 
-/** Queries over a model file, the way the .NET parser's tests read theirs; a failed lookup names the closest ids. */
 final class Models {
 
     static final String SYNTAX = "vision.noesis.fixture.syntax.";
@@ -36,7 +35,6 @@ final class Models {
 
     static final String LOMBOK = "vision.noesis.fixture.lombok.";
 
-    /** The parse of the syntax fixture with the given engine, cached per engine. */
     static ParseResult parse(EngineKind engine) {
         return Fixtures.parse(engine);
     }
@@ -106,7 +104,6 @@ final class Models {
         return edgesFrom(model, Edge.Invokes.class, from);
     }
 
-    /** The INVOKES edges from one member to one target, in model order. */
     static List<Edge.Invokes> invokesTo(CodeModelFile model, String from, String to) {
         return invokes(model, from).stream().filter(edge -> edge.to().value().equals(to)).collect(Collectors.toList());
     }
@@ -139,12 +136,10 @@ final class Models {
         return edgesFrom(model, Edge.ImplementsMember.class, from);
     }
 
-    /** Every IMPLEMENTS_MEMBER edge whose {@code declaredOn} is the given type. */
     static List<Edge.ImplementsMember> implementsMembersDeclaredOn(CodeModelFile model, String type) {
         return edges(model, Edge.ImplementsMember.class).filter(edge -> edge.declaredOn().value().equals(type)).collect(Collectors.toList());
     }
 
-    /** The canonicals of a type parameter's type constraints, in declaration order; any other constraint kind fails. */
     static List<String> constraintsOf(TypeParameter parameter) {
         return parameter.constraints().stream().map(constraint -> {
             assertTrue(constraint instanceof TypeParameterConstraint.TypeConstraint, () -> parameter.name() + " has a non-type constraint " + constraint);
@@ -152,12 +147,10 @@ final class Models {
         }).collect(Collectors.toList());
     }
 
-    /** An INVOKES edge to the method id, whatever the receiver. */
     static Predicate<Edge.Invokes> to(String id) {
         return edge -> edge.to().value().equals(id);
     }
 
-    /** An INVOKES edge to the method id with the receiver; {@code null} is the receiver of a constructor call. */
     static Predicate<Edge.Invokes> to(String id, ExpressionKind receiver) {
         return edge -> edge.to().value().equals(id) && edge.receiver() == receiver;
     }
@@ -174,7 +167,6 @@ final class Models {
         return items.stream().filter(predicate).count();
     }
 
-    /** Exactly one item matches; the message names what was looked for. */
     static <T> T one(List<T> items, Predicate<T> predicate, String what) {
         List<T> matches = items.stream().filter(predicate).collect(Collectors.toList());
         assertTrue(matches.size() == 1, () -> "Expected exactly one " + what + ", found " + matches.size() + (matches.isEmpty() ? " among " + items.size() + " items" : ": " + matches));
@@ -190,7 +182,6 @@ final class Models {
         return new NodeId(value);
     }
 
-    /** The one annotation of the given type, whatever order the engine wrote them in. */
     static Annotation annotation(List<Annotation> annotations, String typeId) {
         return one(annotations, a -> a.type() instanceof TypeRef.Named named && named.type().value().equals(typeId), "annotation " + typeId);
     }
@@ -199,7 +190,6 @@ final class Models {
         return one(annotation.arguments(), a -> a.name().equals(name), "argument " + name);
     }
 
-    /** The source text of a literal annotation argument, as the model spells it. */
     static String literal(Annotation annotation, String name) {
         AnnotationValue value = argument(annotation, name).value();
         assertTrue(value instanceof AnnotationValue.Literal, () -> name + " is " + value);
@@ -210,7 +200,6 @@ final class Models {
         return one(method.signature().parameters(), p -> p.name().equals(name), "parameter " + name);
     }
 
-    /** The canonical strings of a method's parameter types, in order. */
     static List<String> parameterTypes(MethodNode method) {
         return method.signature().parameters().stream().map(p -> p.type().canonical()).collect(Collectors.toList());
     }

@@ -1,7 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The tech toolkit: implementation patterns a Noesis skill writes code with, such as the use
-       case of an application service, its registration and its endpoint. -->
   <PropertyGroup>
     <RootNamespace>NoesisVision.TechToolkit</RootNamespace>
     <IsPackable>true</IsPackable>
@@ -15,7 +13,6 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
-  <!-- The annotations that let Noesis scan the toolkit itself. -->
   <ItemGroup>
     <PackageReference Include="NoesisVision.Annotations" Version="0.2.3" />
   </ItemGroup>

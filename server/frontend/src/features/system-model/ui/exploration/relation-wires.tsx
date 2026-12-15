@@ -7,16 +7,7 @@ import type {
 import { EDGE_ARROW, EDGE_COLOR, edgeDashOf } from './relation-colors.ts';
 import classes from './relation-wires.module.css';
 
-/*
- * Relations of one kind drawn between two columns of cards, as the canvas
- * draws them: in the kind's colour, dash and arrowhead. Each leaves a small
- * ring at its card, as a bundle leaves a module's port, and curves to the
- * card it reaches. Decorative: the cards say in words what they reach.
- */
-
-/** Between the columns, in pixels; the stylesheet's middle column is as wide. */
 const LANE = 104;
-/** Where the arrowhead starts, and its point, clear of the card. */
 const HEAD = { from: LANE - 9, to: LANE - 2 };
 
 const lookOf = (kind: DrawnRelationKind) => {
@@ -38,11 +29,9 @@ export function RelationWires({
 }: {
   kind: DrawnRelationKind;
   relations: readonly DrawnRelation[];
-  /** How far down each card's middle is. */
   sources: ReadonlyMap<string, number>;
   targets: ReadonlyMap<string, number>;
   height: number;
-  /** Whether the relation is one of those pointed at; all are, with none. */
   isClear: (relation: DrawnRelation) => boolean;
 }) {
   const clear = relations.filter(isClear);
@@ -57,7 +46,6 @@ export function RelationWires({
       style={lookOf(kind)}
       aria-hidden
     >
-      {/* Those kept clear last, so drawn over the rest. */}
       {[...faded, ...clear].map((relation) => {
         const from = sources.get(relation.source) ?? 0;
         const to = targets.get(relation.target) ?? 0;
@@ -94,7 +82,6 @@ export function RelationWires({
   );
 }
 
-/** A short piece of the relation's line, beside its word. */
 export function RelationSample({ kind }: { kind: DrawnRelationKind }) {
   return (
     <svg
@@ -110,7 +97,6 @@ export function RelationSample({ kind }: { kind: DrawnRelationKind }) {
   );
 }
 
-/** The kind's arrowhead: open, or filled. */
 function Head({
   kind,
   from,

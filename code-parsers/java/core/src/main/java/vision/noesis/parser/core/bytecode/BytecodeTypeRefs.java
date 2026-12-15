@@ -16,21 +16,11 @@ import vision.noesis.parser.model.NodeId;
 import vision.noesis.parser.model.NodeKindLetter;
 import vision.noesis.parser.model.TypeRef;
 
-/**
- * Builds type references from ArchUnit's generic types. An environment substitutes type variables when a supertype is
- * read through a subtype's instantiation ({@code ArrayList<String>} makes {@code List<E>} into {@code List<String>}).
- *
- * <p>A type variable is resolved by name in the {@link Scope} the signature was read in, the way the language scopes
- * it: the method's own type parameters, then the declaring class's, then the enclosing classes' and methods'. ArchUnit's
- * own choice of owner is the fallback only: it collects the candidates of a nested class and its enclosing classes in a
- * hash set, so for {@code ImmutableList<E>.Builder<E>} it names either {@code E} depending on the run.
- */
 final class BytecodeTypeRefs {
 
     private static final NodeId TYPE_OWNER_PLACEHOLDER = NodeId.of(NodeKindLetter.TYPE, "?");
     private static final NodeId METHOD_OWNER_PLACEHOLDER = NodeId.of(NodeKindLetter.METHOD, "?");
 
-    /** Where a signature was read: a method (its parameters, return type, throws, bounds) or a class (supertypes, fields, bounds). */
     record Scope(JavaCodeUnit unit, JavaClass type) {
         static final Scope NONE = new Scope(null, null);
 
@@ -43,7 +33,6 @@ final class BytecodeTypeRefs {
         }
     }
 
-    /** A type variable's declaration: a method or a class, and the variable's position among its type parameters. */
     private record Declaration(JavaCodeUnit unit, JavaClass type, int index) {
         String key(String name) {
             return (unit != null ? unit.getFullName() : type.getName()) + "<" + name + ">";
@@ -60,7 +49,6 @@ final class BytecodeTypeRefs {
         return of(type, true, Map.of(), scope).canonical();
     }
 
-    /** A reference without type variables in it: a class, an annotation type, an {@code instanceof} operand. */
     TypeRef of(JavaType type) {
         return of(type, false, Map.of(), Scope.NONE);
     }
@@ -69,7 +57,6 @@ final class BytecodeTypeRefs {
         return of(type, false, Map.of(), scope);
     }
 
-    /** @param environment type variables bound by an enclosing instantiation, keyed by {@link #variableKey}. */
     TypeRef of(JavaType type, boolean forId, Map<String, TypeRef> environment, Scope scope) {
         if (type instanceof JavaClass javaClass) return ofClass(javaClass, forId);
         if (type instanceof JavaParameterizedType parameterized) {
@@ -109,7 +96,6 @@ final class BytecodeTypeRefs {
         return new TypeRef.TypeParameterRef(ownerId, innerOffset(declared.type()) + declared.index(), false);
     }
 
-    /** The innermost declaration of a type parameter with that name around the scope. */
     private static Optional<Declaration> declare(String name, Scope scope) {
         if (scope.unit() != null) {
             int index = indexOf(scope.unit().getTypeParameters(), name);
@@ -134,7 +120,6 @@ final class BytecodeTypeRefs {
         return Optional.empty();
     }
 
-    /** The environment key of a class's own type parameter, as {@link JavaClass#getTypeParameters()} declares it. */
     static String variableKey(JavaTypeVariable<JavaClass> parameter) {
         return parameter.getOwner().getName() + "<" + parameter.getName() + ">";
     }
@@ -146,14 +131,12 @@ final class BytecodeTypeRefs {
         return -1;
     }
 
-    /** CLR-flattened position: the enclosing types' parameters count first when the type is an inner class. */
     static int innerOffset(JavaClass type) {
         if (!isInner(type)) return 0;
         JavaClass outer = type.getEnclosingClass().orElse(null);
         return outer == null ? 0 : outer.getTypeParameters().size() + innerOffset(outer);
     }
 
-    /** A non-static member class, or a local or anonymous class in an instance context. */
     static boolean isInner(JavaClass type) {
         if (type.isTopLevelClass() || type.isInterface() || type.isEnum() || type.isRecord() || type.isAnnotation()) return false;
         if (type.getModifiers().contains(com.tngtech.archunit.core.domain.JavaModifier.STATIC)) return false;

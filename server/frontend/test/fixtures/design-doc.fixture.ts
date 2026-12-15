@@ -4,7 +4,6 @@ import {
 } from '#backend/app/design-docs/design-doc.ts';
 import type { OutlineNode } from '../../src/features/design-docs/ui/model-tree/model-outline.ts';
 
-/** A small document in the form the API serves: enough to tell apart from another. */
 export const designDocFixture = {
   id: '2026-01-01-partial-refunds',
   name: 'Partial refunds',
@@ -26,10 +25,6 @@ export const designDocFixture = {
   implemented: false,
 } satisfies DesignDocumentInput;
 
-/**
- * The same document as a tree, as the client rebuilds it: the two modules the
- * block's id implies are in the outline though the document names neither.
- */
 const designDocOutlineFixture: OutlineNode[] = [
   {
     path: 'module|sales',
@@ -69,12 +64,10 @@ const designDocOutlineFixture: OutlineNode[] = [
   },
 ];
 
-/** The whole of what `GET /ui/changes/:change/design-docs/:id` answers. */
 export const designDocPayloadFixture = {
   document: DesignDocument.parse(designDocFixture),
 };
 
-/** What the page is handed: the answer, with the tree rebuilt from it. */
 export const designDocDetailFixture = {
   ...designDocPayloadFixture,
   outline: designDocOutlineFixture,

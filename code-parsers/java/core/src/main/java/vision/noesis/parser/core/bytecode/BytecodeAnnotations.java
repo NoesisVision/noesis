@@ -12,7 +12,6 @@ import vision.noesis.parser.model.Annotation;
 import vision.noesis.parser.model.AnnotationArgument;
 import vision.noesis.parser.model.AnnotationValue;
 
-/** Annotations as the class file stores them: explicit element values only; {@code value} alone counts as positional. */
 final class BytecodeAnnotations {
 
     private final BytecodeContext context;
@@ -21,7 +20,6 @@ final class BytecodeAnnotations {
         this.context = context;
     }
 
-    /** ArchUnit hands annotations over as a set, so they are ordered by type here; the source engine keeps the written order. */
     List<Annotation> of(Collection<? extends JavaAnnotation<?>> annotations) {
         List<Annotation> result = new ArrayList<>();
         for (JavaAnnotation<?> annotation : annotations) result.add(of(annotation));

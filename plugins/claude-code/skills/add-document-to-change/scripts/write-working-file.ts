@@ -1,14 +1,7 @@
-// Builds the working file of create_document_in_change and
-// update_document_in_change from a Markdown file. The text is copied by this
-// script, never retyped by the model, so `content` is the source byte for
-// byte. The file carries no id: the service mints it on create.
-//
-//   bun write-working-file.ts <source.md> <working-file.json> [--title <title>] [--date <YYYY-MM-DD>]
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname } from 'node:path';
 import { parseArgs } from 'node:util';
 
-/** The service refuses a larger working file. */
 export const MAX_WORKING_FILE_BYTES = 4 * 1024 * 1024;
 
 export interface WorkingFile {
@@ -22,13 +15,11 @@ export interface WorkingFileOptions {
   date?: string;
 }
 
-/** The first level-one heading, or the file name when the text has none. */
 export function titleOf(content: string, sourcePath: string): string {
   const heading = /^#[ \t]+(.+?)[ \t]*#*[ \t]*$/m.exec(content);
   return heading?.[1]?.trim() || basename(sourcePath, extname(sourcePath));
 }
 
-/** A local calendar date, since that is the day the author revised the file on. */
 export function isoDate(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');

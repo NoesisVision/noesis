@@ -17,18 +17,10 @@ import {
 } from './spec-element';
 
 export type Rules = SpecElements<RuleId, ScannedRule> & {
-  /** The behavior that governs each rule. */
   readonly governedBy: ReadonlyMap<RuleId, BehaviorId>;
-  /** Where each rule is declared, for a report about it; null when unknown. */
   locationOf(rule: RuleId): SourceLocation | null;
 };
 
-/**
- * A field of a spec that declares a rule (R12.4): `rule|<module of its
- * behavior>.<name>`, governed by its behavior. Two fields that give one id
- * are one rule when they agree on kind and behavior; else the first in node
- * id order wins. A rule without a behavior of the scan is dropped (D12).
- */
 export function rulesOf(
   behaviors: SpecBehaviors,
   context: BuildContext,

@@ -36,7 +36,6 @@ public static partial class Bdd
         where TDelegate : Delegate =>
         new(field, CalledMethod(behavior, field), invoke(behavior.Compile()));
 
-    /// <summary>The method of the block that the lambda calls: its body is one call on its first parameter.</summary>
     private static MethodInfo CalledMethod(LambdaExpression behavior, string field)
     {
         var body = behavior.Body is UnaryExpression { NodeType: ExpressionType.Convert } convert

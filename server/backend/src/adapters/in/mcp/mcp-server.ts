@@ -57,17 +57,10 @@ export interface McpServerDeps {
   findNewestDependencies: FindNewestDependenciesHandler;
 }
 
-/**
- * The agent's surface onto the same handlers the ui calls. Tools stay thin —
- * each registers its schemas and hands one command to one handler.
- */
 export function createMcpServer(deps: McpServerDeps): McpServer {
   const server = new McpServer(
     { name: 'noesis', title: 'Noesis', version: deps.version },
     {
-      // `false` is the truth: the tool list is fixed for the connection's
-      // life, so no `notifications/tools/list_changed` ever follows. Left
-      // unsaid, the SDK advertises `listChanged: true` for us.
       capabilities: { tools: { listChanged: false } },
       instructions: instructions(deps),
     },
@@ -103,14 +96,6 @@ function tools(deps: McpServerDeps): ToolRegistration[] {
   ];
 }
 
-/**
- * Nothing process-specific belongs here. On a modern stdio connection the
- * client reads `instructions` from the throwaway sibling process the SDK
- * spawns to probe the protocol era, not from the process that goes on to
- * serve — so a session path named here is already deleted by the time the
- * agent reads it. The live scratch directory is named by each tool's `path`
- * parameter instead, which `tools/list` answers from the serving process.
- */
 function instructions({ noesis, sessionFiles }: McpServerDeps): string {
   return [
     `Noesis keeps this repository's knowledge graph as files under ${noesis.path}/. Work is organised into changes: a change collects the documents that inform it and the design documents that describe what it does to the model.`,

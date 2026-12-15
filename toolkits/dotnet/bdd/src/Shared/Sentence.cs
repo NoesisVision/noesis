@@ -5,14 +5,6 @@ using System.Text;
 
 namespace NoesisVision.BddToolkit.Shared;
 
-/// <summary>
-/// The name of a rule, manual process, actor or scenario, from the identifier that declares it:
-/// <c>PricesOfPlacedOrderAreFinal</c> gives "Prices of placed order are final".
-/// <para>
-/// One source file, imported with Sentence.props by the toolkit, its analyzers and the C# parser,
-/// so a name shown in test output is the name in the system model. Its cases are in <c>Sentence.cases.json</c>.
-/// </para>
-/// </summary>
 [DomainService]
 internal static class Sentence
 {
@@ -43,8 +35,6 @@ internal static class Sentence
         }
     }
 
-    // A word starts at an upper-case letter after a lower-case letter or a digit, at the last
-    // capital of a run that a lower-case letter follows, and at a digit after a letter.
     private static bool StartsWord(string identifier, int at)
     {
         var current = identifier[at];

@@ -12,7 +12,6 @@ public sealed class NameTests
     private static readonly Actor B2BClient = Bdd.Actor("B2B client");
     private static readonly Actor AccountHolder = Bdd.Actor();
 
-    // The table is shared with the C# parser, which names elements of the system model with the same file.
     public static TheoryData<string, string> Cases()
     {
         var cases = JsonSerializer.Deserialize<string[][]>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Sentence.cases.json")))!;

@@ -1,12 +1,5 @@
 import { type RefObject, useEffect } from 'react';
 
-/**
- * Ctrl and the wheel zooming a canvas as slowly as Cmd and the wheel. React
- * Flow takes every wheel with Ctrl for a trackpad's pinch, which it speeds up
- * tenfold on a Mac; a pinch presses no key, so while the Ctrl key itself is
- * down the wheel is handed on as Cmd's. `frame` is the element the canvas
- * sits in.
- */
 export function useEvenCtrlZoom(frame: RefObject<HTMLElement | null>): void {
   useEffect(() => {
     const element = frame.current;

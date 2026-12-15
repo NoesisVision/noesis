@@ -58,14 +58,12 @@ public final class BytecodeEngine implements Engine {
         return builder.build(session.generator(), artifact, session);
     }
 
-    /** The release's JDK and the compile classpath; the running JDK's classes only when the release's are unavailable. */
     private static ParseClassLoader classpathLoader(ArtifactInput input, ReleaseClassFiles release) throws MalformedURLException {
         List<URL> urls = new ArrayList<>();
         for (ClasspathEntry entry : input.classpath()) urls.add(toUrl(entry));
         return new ParseClassLoader(urls.toArray(new URL[0]), release);
     }
 
-    /** ArchUnit resolves referenced classes through the context class loader; the compile classpath is put there for the import. */
     private static JavaClasses importWithClasspath(ArtifactInput input, ParseClassLoader loader) {
         Thread thread = Thread.currentThread();
         ClassLoader previous = thread.getContextClassLoader();

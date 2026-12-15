@@ -29,7 +29,6 @@ import vision.noesis.parser.model.Edge;
 import vision.noesis.parser.model.InvocationKind;
 import vision.noesis.parser.model.TypeRef;
 
-/** The invocation forms of {@code InvocationForms}: targets, receivers and closure flags, pinned the way the .NET parser's InvocationTests pin theirs. */
 class InvocationFactsTest {
 
     private static final String FORMS = SYNTAX + "invocations.InvocationForms";
@@ -211,7 +210,6 @@ class InvocationFactsTest {
         one(calls, to("M:java.util.function.Supplier`1#get()"), "constructor.get()");
         assertTrue(calls.stream().noneMatch(edge -> edge.to().value().startsWith("M:" + SYNTAX)), calls.toString());
         if (engine == EngineKind.BYTECODE) {
-            // bytecode puts field initializers into the constructor
             assertTrue(Models.invokes(Models.syntax(engine), "M:" + FORMS + "#.ctor()").stream().noneMatch(to(STATIC)), "InvocationTarget::staticMethod is no call");
         } else {
             assertTrue(Models.invokes(Models.syntax(engine), "F:" + FORMS + ".supplierField").isEmpty(), "InvocationTarget::staticMethod is no call");
@@ -243,7 +241,6 @@ class InvocationFactsTest {
         assertEquals(2, count(calls, to(STATIC, TYPE)));
         one(calls, to("M:java.util.function.Supplier`1#get()"), "viaThisInLambda.get()");
         Edge.Accesses counter = one(Models.accesses(Models.syntax(engine), "M:" + FORMS + "#otherExpressionContexts()"), access("F:" + FORMS + ".counter", AccessKind.READ), "counter in the ternary");
-        // bytecode receivers are OTHER (design §4)
         if (engine != EngineKind.BYTECODE) {
             assertEquals(THIS, viaThis.receiver());
             assertEquals(THIS, counter.receiver());

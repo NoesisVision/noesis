@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The URL and SCM links name the whole build, so modules inherit them as they are, without their artifactId appended. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd"
@@ -12,7 +11,7 @@
   <packaging>pom</packaging>
 
   <name>Noesis Java Parser</name>
-  <description>Parses Java code into the common Noesis code model (see docs/plans/code-model-java-parser.md)</description>
+  <description>Parses Java code into the common Noesis code model</description>
   <url>https://github.com/NoesisVision/noesis/tree/main/code-parsers/java</url>
   <licenses>
     <license>
@@ -135,9 +134,6 @@
     </pluginManagement>
   </build>
   <profiles>
-    <!-- Publishes to Maven Central: mvn -P release deploy, run by .github/workflows/release-java.yml on a java-v* tag.
-         Needs the Central Portal token as the "central" server in settings.xml, and the signing key in MAVEN_GPG_KEY
-         with its passphrase in MAVEN_GPG_PASSPHRASE. -->
     <profile>
       <id>release</id>
       <build>
@@ -176,7 +172,6 @@
             <artifactId>maven-gpg-plugin</artifactId>
             <version>3.2.8</version>
             <configuration>
-              <!-- Bouncy Castle signs in-process from the key in the environment: no gpg binary or agent needed. -->
               <signer>bc</signer>
             </configuration>
             <executions>
@@ -198,9 +193,7 @@
               <publishingServerId>central</publishingServerId>
               <deploymentName>noesis-parser ${project.version}</deploymentName>
               <autoPublish>true</autoPublish>
-              <!-- The Gradle plugin is published next and depends on the core, so wait until Central serves it. -->
               <waitUntil>published</waitUntil>
-              <!-- The fixtures are parsed by the core's tests only. -->
               <excludeArtifacts>
                 <artifact>java-syntax</artifact>
                 <artifact>java-syntax-other</artifact>

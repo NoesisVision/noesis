@@ -8,15 +8,9 @@ using NoesisVision.Annotations.Logical;
 
 namespace NoesisVision.BddToolkit.Shared.Specs;
 
-/// <summary>
-/// The text of a step: a constant, or an interpolated string whose holes are parameters of the
-/// test method (<c>&lt;ordered&gt;</c>), constants (their value) or static members (their name as
-/// lower-case words). Nothing else is read, so no run-time value is ever needed.
-/// </summary>
 [DomainService]
 internal static class StepText
 {
-    /// <summary>The text, or null with the reason in <paramref name="problem"/>.</summary>
     public static string? Render(IOperation value, IMethodSymbol scenario, out string? problem)
     {
         problem = null;
@@ -71,7 +65,6 @@ internal static class StepText
         _ => value.ToString() ?? "",
     };
 
-    /// <summary>A name as lower-case words: the sentence of the identifier, its first word lower-cased unless it is a run of capitals.</summary>
     private static string Words(string name)
     {
         var sentence = Sentence.FromIdentifier(name);

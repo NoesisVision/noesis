@@ -9,8 +9,6 @@ import java.util.function.Supplier;
  * The stack is reserved, not committed: the memory is used only as deep as the recursion goes.
  */
 public final class LargeStack {
-
-    /** Enough for expressions tens of thousands of terms deep. */
     static final long STACK_SIZE = 512L * 1024 * 1024;
 
     private LargeStack() {}

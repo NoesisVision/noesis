@@ -95,7 +95,6 @@ const document = {
   implemented: false,
 } satisfies DesignDocumentInput;
 
-// Every tooltip open and drawn in place, so its label is in the markup.
 const theme = {
   components: {
     Tooltip: { defaultProps: { opened: true, withinPortal: false } },
@@ -123,7 +122,6 @@ describe('CardinalityMark', () => {
       );
     expect(mark(true)).toContain('Many · holds any number of these');
     expect(mark(false)).not.toContain('role="tooltip"');
-    // Heard after the type, either way.
     expect(mark(false)).toContain(', many');
   });
 });
@@ -131,13 +129,9 @@ describe('CardinalityMark', () => {
 describe('ElementTooltip', () => {
   it("lists a block's properties under its full address", () => {
     const html = render('hold: pay.Hold');
-    // Over the element it is given, not a name of its own.
     expect(html).toMatch(/<div class="target[^"]*"[^>]*>a whole card<\/div>/);
-    // Its name, then where it sits under it.
     expect(html).toMatch(/>Hold<\/span><\/span><span[^>]*>pay</);
     expect(html).toContain('>Properties<');
-    // The type apart from the name, coloured as a declaration box colours
-    // it, and marked with how many it holds, as the box marks it.
     expect(html).toMatch(
       />amount: <span[^>]*>Money<span[^>]*>, optional<\/span><span data-cardinality="0\.\.1"[^>]*><svg[^>]*tabler-icon-question-mark/,
     );
@@ -145,7 +139,6 @@ describe('ElementTooltip', () => {
       />HoldLine<span[^>]*>, many<\/span><span data-cardinality="\*"/,
     );
     expect(html).not.toMatch(/\[0\.\.1\]|\[\*\]/);
-    // What the design removes is not part of what the block is.
     expect(html).not.toContain('legacyId');
   });
 
@@ -154,7 +147,6 @@ describe('ElementTooltip', () => {
     expect(html).toContain('>Input<');
     expect(html).toMatch(/>amount: <span[^>]*>Money<\/span>/);
     expect(html).toContain('>Output<');
-    // An output is its type alone.
     expect(html).toMatch(/<span[^>]*><span[^>]*>Hold<\/span><\/span>/);
   });
 
@@ -165,7 +157,6 @@ describe('ElementTooltip', () => {
     );
     expect(html).toMatch(/>release\(reason: string\)</);
     expect(html).toMatch(/>balance\(\): <span[^>]*>Money<\/span>/);
-    // One the design leaves as it is still listed.
     expect(html).toMatch(/>place\(amount: Money\): <span[^>]*>Hold<\/span>/);
   });
 
@@ -263,7 +254,6 @@ describe('ElementTooltip', () => {
         </MantineProvider>,
       );
     const many = tooltip('pay.HoldLine', '*');
-    // After the name, on its line: the mark and its word, nothing longer.
     expect(many).toMatch(
       />HoldLine<\/span><span[^>]*><span data-cardinality="\*"[^>]*><span[^>]*>\[\]</,
     );
@@ -296,11 +286,9 @@ describe('ElementTooltip', () => {
     expect(tooltip('pay.Hold')).toMatch(
       />Hold<\/span><\/span><span[^>]*>Value Object · pay</,
     );
-    // A root module has no place to say, and still its kind.
     const root = tooltip('pay');
     expect(root).toContain('role="tooltip"');
     expect(root).toMatch(/>pay<\/span><\/span><span[^>]*>Value Object</);
-    // Over a card drawn inside what holds it, its kind alone.
     const unplaced = renderToStaticMarkup(
       <MantineProvider theme={theme}>
         <DesignDocumentContext.Provider value={null}>

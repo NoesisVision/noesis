@@ -17,7 +17,6 @@ import vision.noesis.parser.model.NamespaceNode;
 import vision.noesis.parser.model.Origin;
 import vision.noesis.parser.model.SourceSpan;
 
-/** Packages as namespaces: the root, every dotted level, their locations, annotations and the package both modules declare. */
 class NamespaceFactsTest {
 
     private static final String FIXTURE = "vision.noesis.fixture";
@@ -68,7 +67,6 @@ class NamespaceFactsTest {
         Models.one(syntax, span -> span.file().equals(SOURCES + "syntax/Program.java") && span.startLine() == 1 && span.startColumn() == 9, "Program.java package clause");
         Models.one(syntax, span -> span.file().equals(SOURCES + "syntax/package-info.java") && span.startLine() == 3, "package-info.java package clause");
         assertEquals(43, syntax.size());
-        // The parent levels also hold the package clause of SharedNamespaceInSyntax.
         for (String level : List.of("vision", "vision.noesis", FIXTURE)) {
             assertEquals(44, Models.namespace(model, level).locations().size(), level);
         }

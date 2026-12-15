@@ -42,7 +42,6 @@ import { DesignDocId } from './design-doc-id';
 import { MermaidSource } from './mermaid-source';
 import { NeedId } from './need-id';
 
-/** A stakeholder goal the design answers: who needs what, never a solution. */
 export const DesignedNeed = z.strictObject({
   id: NeedId,
   name: DesignDocField(ElementName),
@@ -63,12 +62,6 @@ export const DesignedScenario = z
   );
 export type DesignedScenario = z.infer<typeof DesignedScenario>;
 
-/*
- * A relation as a design writes it: the scanned shape, with what is not its
- * identity as fields, so a design may change a slot's type or cardinality, a
- * parameter's position or a call's order in place. Every other relation is
- * its scanned shape as is.
- */
 const designedSlot = <To extends z.ZodType>(to: To) => ({
   to: DesignDocField(to),
   cardinality: DesignDocField(Cardinality),
@@ -228,13 +221,7 @@ const designDocumentSchema = z.strictObject({
 });
 
 export const DesignDocument = Object.assign(designDocumentSchema, {
-  /** A human may write a field in their own name. */
   validateHumanEdited: rulesOfEveryDesign,
-  /**
-   * An agent never writes a field in a human's name. Revising `before`, it
-   * keeps a field a human wrote or accepted there, value and author, as long
-   * as it leaves the field alone.
-   */
   validateAgentGenerated: (
     document: DesignDocumentContent,
     systemModel?: SystemModel,
@@ -264,18 +251,12 @@ export interface DesignDocViolation {
 
 export type DesignDocumentInput = z.input<typeof designDocumentSchema>;
 
-/** The working file of a design document: the server mints the id of a new one; an update names it beside the file. */
-// TODO: Czy to jest optymalne rozwiązanie? Może przenieść jako kontrakt serwisu aplikacyjnego - command CreateDesignDocument.
 export const DesignDocumentContent = designDocumentSchema.omit({
   id: true,
   implementedAt: true,
 });
 export type DesignDocumentContent = z.infer<typeof DesignDocumentContent>;
 
-/**
- * When the design became implemented: stamped as it is marked, kept while it
- * stays marked, cleared when it is not.
- */
 export function implementedAtOf(
   design: DesignDocumentContent,
   before: DesignDocument | null,
@@ -337,13 +318,6 @@ function changeSet(item: z.ZodType, key?: z.ZodType) {
     .prefault({});
 }
 
-/**
- * Every element or part the document modifies or removes, at any level, that
- * the system model lacks; all of them in a green field. An element's parts
- * are matched by name: a designed block's `rules` against the scanned
- * block's `rules`, and so on; a relation by its key. Inside an added element
- * nothing exists yet.
- */
 function changesMissingFrom(
   systemModel: SystemModel | undefined,
   document: DesignDocumentContent,
@@ -422,10 +396,6 @@ function isObject(value: unknown): value is object {
   return typeof value === 'object' && value !== null;
 }
 
-/**
- * The rules a design document follows, whoever wrote it. Without a system
- * model it is a green field: there is nothing to modify or remove.
- */
 function rulesOfEveryDesign(
   document: DesignDocumentContent,
   systemModel?: SystemModel,
@@ -443,7 +413,6 @@ function rulesOfEveryDesign(
 
 const ELEMENT_COLLECTIONS = ['modules', 'buildingBlocks', 'behaviors'] as const;
 
-/** Every list of elements, those a relation may end at. */
 const ELEMENT_LISTS = [
   ...ELEMENT_COLLECTIONS,
   'rules',
@@ -452,17 +421,12 @@ const ELEMENT_LISTS = [
   'manualProcesses',
 ] as const;
 
-/** The relations that place an element under another: the tree of modules, blocks and behaviors. */
 const CONTAINMENT_KINDS: ReadonlySet<string> = new Set([
   ModuleContainsModuleRelation.shape.kind.value,
   ModuleContainsBlockRelation.shape.kind.value,
   ExposesRelation.shape.kind.value,
 ]);
 
-/**
- * An element the design adds under another has the relation that contains
- * it added beside it. A root module is under nothing.
- */
 function uncontainedElements(
   document: DesignDocumentContent,
 ): DesignDocViolation[] {
@@ -484,7 +448,6 @@ function uncontainedElements(
   );
 }
 
-/** Both ends of every added or modified relation are elements the design adds or the model has; a primitive is always known. */
 function unknownRelationEnds(
   document: DesignDocumentContent,
   systemModel: SystemModel | undefined,
@@ -513,17 +476,11 @@ function unknownRelationEnds(
   );
 }
 
-/** A relation's `to`, unless it is a field the design leaves alone. */
 const targetOf = (relation: DesignedRelation): string | undefined => {
   if (!DesignDocField.is(relation.to)) return relation.to;
   return relation.to.changed ? relation.to.value : undefined;
 };
 
-/**
- * What holds what is in the ids too: a module's holding has `to`'s path be
- * `from`'s path and its own name, an illustration has `from`'s path be
- * `to`'s path and its own name.
- */
 function containmentsOutsideIdPaths(
   document: DesignDocumentContent,
 ): DesignDocViolation[] {
@@ -547,13 +504,11 @@ function containmentsOutsideIdPaths(
     }));
 }
 
-/** The element an element is under by its id; null for a root module and for elements in no module (actors, manual processes, deployable units, libraries, layers, deployment containers). */
 const parentOf = (id: ElementId): ElementId | null =>
   ElementId.match<ElementId | null>(id, {
     module: (module) => ModuleId.parentOf(module),
     buildingBlock: (block) => ModuleId.containing(block),
     behavior: (behavior) => BuildingBlockId.containing(behavior),
-    // A rule is in the module of the behavior that governs it, a scenario in what it illustrates.
     rule: (rule) => ModuleId.parse(`module|${parentPathOf(rule)}`),
     scenario: (scenario) => ScenarioId.illustrated(scenario),
     actor: () => null,
@@ -564,7 +519,6 @@ const parentOf = (id: ElementId): ElementId | null =>
     deploymentContainer: () => null,
   });
 
-/** `id`'s path without its own name. */
 const parentPathOf = (id: string): string =>
   id
     .slice(id.indexOf('|') + 1)
@@ -572,7 +526,6 @@ const parentPathOf = (id: string): string =>
     .slice(0, -1)
     .join('.');
 
-/** A rule enters the model only through a behavior or a manual process: an added rule is governed by one the design names. */
 function ungovernedRules(
   document: DesignDocumentContent,
 ): DesignDocViolation[] {
@@ -592,7 +545,6 @@ function ungovernedRules(
     }));
 }
 
-/** A rule traces only to needs this design document states. */
 function unknownNeeds(document: DesignDocumentContent): DesignDocViolation[] {
   const stated = new Set<string>(document.needs.added.map(({ id }) => id));
   return (['added', 'modified'] as const).flatMap((change) =>
@@ -609,10 +561,6 @@ function unknownNeeds(document: DesignDocumentContent): DesignDocViolation[] {
   );
 }
 
-/**
- * Fields an added element may leave out: the model never has them, so there
- * is nothing for the design to keep.
- */
 const OPTIONAL_FIELDS = new Set(['diagram', 'rationale']);
 
 function unchangedFieldsInAddedItems(
@@ -630,13 +578,8 @@ function isOptionalField(path: string): boolean {
   return OPTIONAL_FIELDS.has(path.slice(path.lastIndexOf('.') + 1));
 }
 
-/** The fence a diagram is written in inside markdown. */
 const MERMAID_FENCE = /^ {0,3}(?:`{3,}|~{3,})[^\n]*\bmermaid\b/mu;
 
-/**
- * An element with a diagram of its own draws it there, not in a fence of its
- * definition.
- */
 function diagramsInDefinitions(
   document: DesignDocumentContent,
 ): DesignDocViolation[] {
@@ -730,7 +673,6 @@ function keyOf(item: unknown): string {
   return JSON.stringify(item);
 }
 
-/** A relation, designed or scanned, or the key one is removed by. */
 function isRelationKey(item: object): item is RelationKey {
   return (
     'kind' in item &&

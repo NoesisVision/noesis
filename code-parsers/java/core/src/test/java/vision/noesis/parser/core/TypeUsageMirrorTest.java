@@ -18,14 +18,12 @@ import vision.noesis.parser.model.FieldNode;
 import vision.noesis.parser.model.MethodNode;
 import vision.noesis.parser.model.TypeNode;
 
-/** The three {@code typeusage} fixtures put an own, an other-module and a library type in the same member positions; the model declares the same member names, nested types and member shapes for each. Edges and bodies are not compared here. */
 class TypeUsageMirrorTest {
 
     private static final String OWN = SYNTAX + "typeusage.OwnModuleTypeUsage";
     private static final String OTHER = SYNTAX + "typeusage.OtherModuleTypeUsage";
     private static final String LIBRARY = SYNTAX + "typeusage.LibraryTypeUsage";
 
-    /** Members each fixture needs because of what its base type or interfaces declare, not because of where the type comes from. */
     private static final Set<String> OWN_ONLY = Set.of("abstractMethodInAbstractClass", "methodInInterface", "put");
     private static final Set<String> OTHER_ONLY = Set.of("abstractMethodFromOtherModule", "plainMethodFromOtherModule", "put");
     private static final Set<String> LIBRARY_ONLY = Set.of("doForward", "doBackward", "intern");

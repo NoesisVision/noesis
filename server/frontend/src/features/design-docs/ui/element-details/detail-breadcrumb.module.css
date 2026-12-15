@@ -2,7 +2,6 @@
   padding: 14px 20px 0;
 }
 
-/* The steps wrap rather than run off the panel's edge. */
 .crumbs.crumbs {
   flex-wrap: wrap;
   row-gap: 2px;
@@ -13,10 +12,6 @@
   }
 }
 
-/*
- * A step back up, in the page's colour; the element you are on, closing the
- * trail, on a grey of its own.
- */
 .crumb.crumb {
   display: inline-flex;
   align-items: center;

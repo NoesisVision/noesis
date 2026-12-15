@@ -1,5 +1,3 @@
-// Stays first: the stdout guard has to be in place before any other module is
-// evaluated.
 import './boot/process';
 import { version } from '../package.json';
 import { installLifecycle } from './boot/lifecycle';
@@ -7,10 +5,6 @@ import { serveMcp } from './boot/mcp';
 import { createServices } from './boot/services';
 import { UiHost } from './boot/ui';
 import { openWorkspace } from './boot/workspace';
-
-// The composition root. Boot is in two halves: the MCP surface starts at once
-// and answers the SDK's era probe in milliseconds; the ui comes up only once a
-// session is known to be served, or when a person starts the process by hand.
 
 const { config, noesis, session, sessionFiles } = await openWorkspace();
 const services = createServices(noesis);
@@ -26,8 +20,6 @@ const mcp = serveMcp({
   onStdinEnd: () => void lifecycle.shutdown(),
 });
 
-// A terminal on stdin means nobody is speaking MCP — `bun run dev`, or the bin
-// started by hand — and the page is the whole point of that run.
 if (process.stdin.isTTY) ui.start();
 
 async function release(): Promise<void> {

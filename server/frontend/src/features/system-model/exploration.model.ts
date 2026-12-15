@@ -18,11 +18,6 @@ import {
 } from './exploration-relations.ts';
 import { type ModelSlots, slotsOf } from './exploration-slots.ts';
 
-/*
- * The scanned model read as a graph of explored elements, and how an
- * element is grouped and named in words.
- */
-
 export type ExploredKind =
   | 'module'
   | 'building_block'
@@ -38,40 +33,21 @@ export interface ExploredElement {
   id: string;
   kind: ExploredKind;
   name: string;
-  /** The building block's type; null for any other element. */
   pattern: BuildingBlockKind | null;
-  /** The element that contains this one, if the model holds it. */
   container: string | null;
 }
 
 export interface Exploration {
   elements: ExploredElement[];
-  /**
-   * The pairs each drawn relation joins, each pair once; the calls in the
-   * order of the calls, caller by caller.
-   */
   edges: Record<DrawnRelationKind, Pair[]>;
-  /**
-   * How many each pair's slots hold — its state, inputs, output, what it
-   * works with — by the drawn relation's id, in the order the model lists
-   * them, each once. A pair joined by no slot has none. Read, not drawn:
-   * the edges do not show it yet.
-   */
   cardinalities: ReadonlyMap<string, readonly Cardinality[]>;
-  /** Every slot of the model, primitives included, and what each block exposes: what a card carries as its badges. */
   slots: ModelSlots;
 }
 
-/**
- * The model read as a graph, with what depends on what in it: the
- * dependencies the backend works out for this model, drawn as its own
- * relations are. None given, none drawn.
- */
 export function explorationOf(
   model: SystemModel,
   dependencies: readonly Dependency[] = [],
 ): Exploration {
-  // What contains each element, as the containment relations say.
   const containerOf = new Map<string, string>();
   for (const relation of model.relations)
     if (CONTAINMENT.has(relation.kind))
@@ -122,11 +98,8 @@ export function explorationOf(
     })),
   ];
 
-  // A slot typed by a primitive, or a relation of an element the model does
-  // not list, joins nothing drawn; a relation to oneself is no edge either.
   const joinable = new Set<string>(
     [
-      // A module is joined only by what ships it; containment is no edge.
       ...model.modules,
       ...model.buildingBlocks,
       ...model.behaviors,
@@ -146,7 +119,6 @@ export function explorationOf(
     const kind = DRAWN_OF_MODEL.get(relation.kind);
     if (kind === undefined || from === to || !known(from) || !known(to))
       continue;
-    // A manual process invokes in no order: its calls are drawn by target.
     if (relation.kind === 'behavior_invokes_behavior')
       calls.push({ from, to, order: relation.order });
     else if (relation.kind === 'manual_process_invokes_behavior')
@@ -173,7 +145,6 @@ export function explorationOf(
   return { elements, edges, cardinalities, slots: slotsOf(model) };
 }
 
-/** What the code is built into and runs on, and the layers it is cut in: elements in no module. */
 const artifactsOf = (model: SystemModel) => [
   ...model.deployableUnits.map((element) => ({
     kind: 'deployable_unit' as const,
@@ -187,16 +158,13 @@ const artifactsOf = (model: SystemModel) => [
   })),
 ];
 
-/** Ids are ASCII, so code-unit order is alphabetical without a locale. */
 const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** What an element is filtered by: its type, or "module" for a module. */
 export const groupOf = (element: ExploredElement): string =>
   element.pattern ?? element.kind;
 
 export const groupLabelOf = (group: string): string => modelWordOf(group);
 
-/** What an element is, in words: "Building Block · Value Object". */
 export const kindWordOf = (element: ExploredElement): string =>
   element.pattern === null
     ? kindLabelOf(element.kind)

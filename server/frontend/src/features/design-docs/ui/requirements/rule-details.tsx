@@ -15,17 +15,12 @@ export interface ElementLinkProps {
   docId: string;
 }
 
-/**
- * The element a rule is on, opened in the model view with it in hand. Only
- * the model's place moves: the other views keep theirs for the way back.
- */
 export function ElementLink({
   traced,
   changeId,
   docId,
   bare = false,
 }: ElementLinkProps & {
-  /** The name alone, in a line that already says what it is. */
   bare?: boolean;
 }) {
   const { element } = traced;
@@ -55,10 +50,6 @@ export function ElementLink({
   );
 }
 
-/**
- * What is said of a rule, field by field: names in a column as wide in every
- * rule, each beside its value. Its children are `RuleField`s.
- */
 export function RuleFields({
   children,
   ...props

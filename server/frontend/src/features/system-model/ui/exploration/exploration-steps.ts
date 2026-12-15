@@ -8,54 +8,29 @@ import {
 import type { ExplorationNode } from './exploration-node.ts';
 import { nodeOf } from './exploration-nodes.ts';
 
-/** The diagram as one step left it, enough to put it back as it stood. */
 export interface DiagramStep {
   choice: ElementChoice;
   relations: ReadonlySet<RelationKind>;
-  /** The groups of slots the reader hid, card by card. */
   slotsHidden: SlotsHidden;
   nodes: ExplorationNode[];
 }
 
-/** How the edges are drawn: kept with the diagram, but not a step of it. */
 interface EdgeLook {
   orthogonal: boolean;
   animated: boolean;
 }
 
-/** The steps the diagram took, and the one it stands at. */
 export interface DiagramSteps {
   list: DiagramStep[];
   at: number;
   edges?: EdgeLook;
 }
 
-/*
- * The steps kept on the machine, as the choice of what to draw is, so the
- * diagram opens as it was last seen — after a reload, in a new tab, another
- * day. One diagram's steps name its elements, so each keeps its own: a
- * scanned model's, under the scan's id, so a new scan is placed afresh, or a
- * design document's, under an id of its own. Only the diagrams last drawn
- * keep theirs: scans come often, and the room is shared.
- *
- * Steps kept before slots were always drawn on cards (version 1) are not
- * read: they hold cards for the types slots name, which are badges now, so
- * they cannot be put back as they stood. What was drawn is still kept, as
- * the choice is (exploration-memory.ts), and is placed afresh. So are the
- * steps kept before cards were as wide as their names from further off
- * (version 2): their cards are too narrow for them. Until version 4 a
- * step kept each card whole, its element with it, ten times the size. And
- * the steps kept before a module's top was as tall as its larger name, and
- * a card as tall as its name and signature alone (version 4), stand
- * where the name would lie over them.
- */
 const VERSION = 5;
 const PREFIX = 'noesis.systemModel.exploration.steps.';
 const keyOf = (diagramId: string) => `${PREFIX}${diagramId}`;
-/** How many diagrams are kept, the latest drawn. */
 const DIAGRAMS_KEPT = 5;
 
-/** When each kept diagram was last saved, by its key. */
 function keptDiagrams(): { key: string; savedAt: number }[] {
   const kept: { key: string; savedAt: number }[] = [];
   for (let index = 0; index < window.localStorage.length; index++) {
@@ -69,15 +44,12 @@ function keptDiagrams(): { key: string; savedAt: number }[] {
           ? field(parsed, 'savedAt')
           : null;
       if (isNumber(at)) savedAt = at;
-    } catch {
-      // Unreadable: the first to go.
-    }
+    } catch {}
     kept.push({ key, savedAt });
   }
   return kept;
 }
 
-/** Forgets every diagram but this model's and, unless `all`, the latest others. */
 function forgetOthers(diagramId: string, all: boolean): void {
   const others = keptDiagrams()
     .filter(({ key }) => key !== keyOf(diagramId))
@@ -86,12 +58,6 @@ function forgetOthers(diagramId: string, all: boolean): void {
     window.localStorage.removeItem(key);
 }
 
-/**
- * A card as it is kept: which element it is, where it stands, how large,
- * and what it is drawn inside. Not the element itself: the model holds
- * that, and a step of every card with its element is soon most of what
- * the machine has room for, written anew each time a card is let go of.
- */
 interface StoredNode {
   id: string;
   x: number;
@@ -107,7 +73,6 @@ interface StoredStep {
   removed: string[];
   bySlot: string[];
   relations: RelationKind[];
-  /** Absent from a step kept before slots could be hidden card by card. */
   hiddenState?: string[];
   hiddenSignature?: string[];
   nodes: StoredNode[];
@@ -162,14 +127,11 @@ export function rememberSteps(diagramId: string, steps: DiagramSteps): void {
       forgetOthers(diagramId, false);
       return;
     } catch {
-      // With no room, other models' diagrams go first, then this one's
-      // oldest steps.
       if (!room) {
         room = true;
         try {
           forgetOthers(diagramId, true);
         } catch {
-          // Storage unavailable: the steps are kept no further.
           return;
         }
         continue;
@@ -181,18 +143,12 @@ export function rememberSteps(diagramId: string, steps: DiagramSteps): void {
   }
 }
 
-/**
- * The steps kept for a model, each card built again from the model's own
- * element; a card whose element the model no longer holds is left out.
- */
 export function recallSteps(
   diagramId: string,
   elements: ReadonlyMap<string, ExploredElement>,
 ): DiagramSteps | null {
   const stored = readStored(diagramId);
   if (stored === null) return null;
-  // Kept while containment could be switched off: a step that drew no card
-  // inside another cannot be put back as it stood, so all are placed afresh.
   if (stored.list.some(({ relations }) => !relations.includes('contains')))
     return null;
   return {
@@ -234,7 +190,6 @@ const isNumber = (value: unknown): value is number =>
 const field = (value: object, name: string): unknown =>
   Reflect.get(value, name);
 
-/** A card as it is kept: its element's id, its place and its size. */
 function isNode(value: unknown): value is StoredNode {
   if (typeof value !== 'object' || value === null) return false;
   const parent = field(value, 'parent');
@@ -260,8 +215,6 @@ function isEdgeLook(value: unknown): value is EdgeLook {
 function isStep(value: unknown): value is StoredStep {
   if (typeof value !== 'object' || value === null) return false;
   const relations = field(value, 'relations');
-  // A step saved with the routes edges once ran, or the way the layout
-  // once ran, is read without them.
   const nodes = field(value, 'nodes');
   const namesOrNone = (name: string) => {
     const names = field(value, name);
@@ -280,7 +233,6 @@ function isStep(value: unknown): value is StoredStep {
   );
 }
 
-/** The one throwing call, kept to itself: unreadable is the same as absent. */
 function readStored(
   diagramId: string,
 ): { at: number; list: StoredStep[]; edges?: EdgeLook } | null {

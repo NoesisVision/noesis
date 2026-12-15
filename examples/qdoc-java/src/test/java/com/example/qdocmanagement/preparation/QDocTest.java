@@ -16,11 +16,8 @@ class QDocTest {
 		@Test
 		@DisplayName("Creation yields a version")
 		void creation_yields_a_version() {
-			// given a quality manager
-			// when the quality manager creates a QDoc
 			QDoc qdoc = aCreatedQDoc();
 
-			// then the QDoc holds one version
 			assertThat(qdoc.versions()).hasSize(1);
 		}
 
@@ -37,11 +34,8 @@ class QDocTest {
 			@Test
 			@DisplayName("New QDoc listed as active")
 			void new_qdoc_listed_as_active() {
-				// given a quality manager
-				// when the quality manager creates a QDoc
 				QDoc qdoc = aCreatedQDoc();
 
-				// then the QDoc is listed with the status active
 				assertThat(qdoc.status()).isEqualTo(QDocStatus.ACTIVE);
 			}
 

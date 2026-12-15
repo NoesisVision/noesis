@@ -14,10 +14,6 @@ import org.junit.jupiter.api.TestFactory;
 import vision.noesis.parser.model.CodeModelFile;
 import vision.noesis.parser.model.CodeModelJson;
 
-/**
- * The parsed fixture against the committed model files: the diff on a change is the review.
- * {@code NOESIS_UPDATE_GOLDEN=1 mvn test} rewrites them after an intended change.
- */
 class GoldenModelTest {
 
     static final Path GOLDEN = Fixtures.MODULE_DIR.resolve("src/test/resources/golden");
@@ -32,7 +28,6 @@ class GoldenModelTest {
         return golden(EngineKind.BYTECODE, Fixtures.bytecode());
     }
 
-    /** The hybrid engine's model of the syntax fixture is the source engine's, byte for byte ({@link HybridEngineTest}); only the Lombok fixture has a golden of its own per engine. */
     @TestFactory
     Stream<DynamicTest> lombokFixtureMatchesGoldenPerEngine() {
         List<DynamicTest> tests = new ArrayList<>();

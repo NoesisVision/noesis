@@ -21,10 +21,6 @@ import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * Two jars on the compile classpath hold a class of the same name. javac binds the one that comes first, so the parse
- * must see the classpath in the order Gradle resolved it, not sorted by file name.
- */
 class ClasspathOrderFunctionalTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -62,7 +58,6 @@ class ClasspathOrderFunctionalTest {
                 .anyMatch(e -> e.get("kind").asText().equals("INVOKES") && e.get("to").asText().equals("M:dup.Dup#first()")), app.get("edges").toString());
     }
 
-    /** {@code libs/<name>.jar} with {@code dup.Dup} compiled from the given body. */
     private void jar(String name, String body) throws IOException {
         Path sources = projectDir.resolve("jar-sources/" + name);
         Path classes = projectDir.resolve("jar-classes/" + name);

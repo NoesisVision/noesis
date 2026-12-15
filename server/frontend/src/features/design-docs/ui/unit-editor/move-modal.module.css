@@ -1,7 +1,3 @@
-/*
- * A group's label stays at the top of the list while its places scroll under
- * it, on the dropdown's own ground in either scheme. Named twice, to win over Mantine's label.
- */
 .groupLabel.groupLabel {
   position: sticky;
   top: 0;

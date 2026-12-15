@@ -6,12 +6,6 @@ import {
 } from '#backend/app/system-model/dependencies';
 import { relationKeyOf } from '#backend/app/system-model/relation-key';
 
-/*
- * What a design does to the dependencies: those of the model with the design
- * done, against those of the newest scan, each marked. The design itself
- * writes no dependency; it changes what they follow from.
- */
-
 const DependencyStatus = z
   .enum(['added', 'kept', 'removed'])
   .describe(
@@ -26,10 +20,6 @@ export const DesignedDependency = z
   .describe('A dependency, and what the design does to it.');
 export type DesignedDependency = z.infer<typeof DesignedDependency>;
 
-/**
- * The dependencies with the design done, each marked against the scan's,
- * in their order; then the scan's the design takes away, in the scan's.
- */
 export function designedDependenciesOf(
   before: readonly Dependency[],
   after: readonly Dependency[],

@@ -324,8 +324,8 @@ keeps `Modal` with `fullScreen`, its title in the same bold `h3` type.
 **Follow WCAG 2.2 level AA wherever it applies.** The UI is a reading tool: it
 is mostly headings, links and prose, so the applicable success criteria are few
 and concrete. Do not add ARIA to work around markup that is wrong — fix the
-markup. `jsx-a11y` runs in Oxlint; a rule it reports is a defect, not noise, and
-a disable needs a comment saying why (`sidebar.tsx` has the only one).
+markup. `jsx-a11y` runs in Oxlint; a rule it reports is a defect, not noise: fix
+the markup rather than disable the rule.
 
 ### Headings carry the outline (1.3.1, 2.4.6)
 

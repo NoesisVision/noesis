@@ -7,7 +7,6 @@ namespace NoesisVision.BddToolkit.Shared.Specs;
 [TechnicalService]
 internal static class Operations
 {
-    /// <summary>The value under its conversions and delegate creations.</summary>
     public static IOperation? Unwrap(IOperation? operation)
     {
         while (true)

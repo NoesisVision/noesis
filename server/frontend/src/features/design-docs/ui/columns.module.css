@@ -1,15 +1,8 @@
 .columns {
   flex: 1;
-  /* A flex item is as tall as its content by default, which a scrolling child
-     would grow past; nothing scrolls until the track may be smaller. */
   min-height: 0;
 }
 
-/*
- * The tree put away: a rail beside the detail, which takes the rest of the
- * row. The rail is no pane, only its two buttons, at the size they had in the
- * tree's bar and level with the top of the detail.
- */
 .columns[data-folded] {
   display: flex;
   gap: 4px;
@@ -30,14 +23,6 @@
   width: 36px;
 }
 
-/*
- * The pane is a frame and never the scroller: the body inside it scrolls, so
- * anything above that body — the search and the two fold buttons — keeps both
- * its place and its width. Held in one scroller with the outline, the bar was
- * narrowed the moment a scrollbar appeared beside the rows, and the box the
- * reader was typing in moved out from under their cursor. The frame pads
- * nothing itself: what it holds does.
- */
 .pane {
   --pane-surface: light-dark(
     var(--mantine-color-white),
@@ -47,7 +32,6 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  /* The body scrolls inside the rounded frame rather than through its corners. */
   overflow: hidden;
   border: 1px solid
     light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
@@ -56,10 +40,6 @@
   box-shadow: 0 1px 3px rgba(16, 24, 40, 0.05);
 }
 
-/*
- * The tree sits on the page itself, with no frame: the element beside it is
- * the surface, the tree is how the reader moves about it.
- */
 .pane[data-outline] {
   border: none;
   border-radius: 0;
@@ -67,7 +47,6 @@
   box-shadow: none;
 }
 
-/* Around a detail that draws its own panes: only the place, not the frame. */
 .pane[data-bare] {
   border: none;
   border-radius: 0;
@@ -75,12 +54,6 @@
   box-shadow: none;
 }
 
-/*
- * What each pane actually scrolls, and all it scrolls. Whoever moves the
- * reading position — the tree, a step of the breadcrumb, an address opened
- * cold — asks only to be brought into view; the manner of it is decided here,
- * once, for both.
- */
 .outlineBody,
 .paneBody {
   flex: 1;
@@ -89,15 +62,8 @@
   scroll-behavior: smooth;
 }
 
-/*
- * Above the rows and outside their scroller, so what is being looked for is
- * still on screen among the results of looking.
- */
 .searchBar {
   flex: none;
-  /* Even all round: the gap above the box came from the pane's gutter and
-     the one below it from the gap the outline used to sit at, which is not a
-     reason for the two to differ. */
   padding: 0 2px 10px;
 }
 
@@ -105,10 +71,6 @@
   padding: 2px 2px var(--mantine-spacing-md);
 }
 
-/*
- * Under the rows and apart from them: what the row in hand says, read without
- * scrolling the rows out of sight, and scrolled on its own when it is long.
- */
 .below {
   flex: 0 1 auto;
   max-height: 60%;
@@ -121,7 +83,6 @@
   display: none;
 }
 
-/* A canvas pans and zooms itself, so the pane only gives it its size. */
 .paneFill {
   display: flex;
   flex: 1;
@@ -129,35 +90,21 @@
   min-height: 0;
 }
 
-/* Room past the last section, so it can be scrolled clear of the pane's edge. */
 .paneBody {
   display: flex;
   flex-direction: column;
 }
 
-/*
- * Stacked, the page scrolls rather than the panes: two short scrollers one
- * above the other on a phone is worse than one long page.
- */
 .stacked .outlineBody,
 .stacked .paneBody,
 .stacked .below {
   overflow: visible;
 }
 
-/* Stacked, a canvas still needs a height of its own to pan in. */
 .stacked .paneFill {
   height: 70vh;
 }
 
-/*
- * The tree put away or brought back by the reader slides rather than jumps
- * (the columns start a view transition): the tree and its rail are one thing
- * to the browser, and so are the two places the detail stands, each moving
- * from its old box to its new one. The pictures keep their size and are cut
- * at the box's edge rather than stretched to it, so no text is squeezed on
- * the way; the tree and the rail fade one into the other as they go.
- */
 .columns[data-folded] > .rail,
 .columns:not([data-folded]) > .pane:first-child {
   view-transition-name: noesis-columns-tree;
@@ -187,11 +134,6 @@
   animation-duration: 0.24s;
 }
 
-/*
- * The detail reads the same before and after, only wider or narrower: shown
- * as it will be from the start, its box sliding to its place, rather than
- * the two layouts of its text faded one over the other.
- */
 :global(::view-transition-old(noesis-columns-detail)) {
   display: none;
 }
@@ -200,7 +142,6 @@
   animation: none;
 }
 
-/* Asked for no motion, a pane simply arrives where it was sent. */
 @media (prefers-reduced-motion: reduce) {
   .outlineBody,
   .paneBody {

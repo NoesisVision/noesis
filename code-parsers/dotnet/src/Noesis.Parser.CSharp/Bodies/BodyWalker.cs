@@ -10,13 +10,8 @@ using DiagnosticSeverity = Noesis.Parser.Model.DiagnosticSeverity;
 
 namespace Noesis.Parser.CSharp.Bodies;
 
-/// <summary>
-/// Walks one member's operation tree for the four body-level facts: INVOKES, ACCESSES, USES_TYPE and the
-/// diagnostics of sites the compiler could not bind. Lambdas and local functions attribute to the member via closure.
-/// </summary>
 internal sealed class BodyWalker : OperationWalker
 {
-    /// <summary>What a receiver expression denotes, null when there is none, and whether it was reached through `?.`.</summary>
     private readonly record struct Receiver(ExpressionKind? Kind, bool NullConditional)
     {
         public static readonly Receiver None = new(null, false);
@@ -47,8 +42,6 @@ internal sealed class BodyWalker : OperationWalker
         new BodyWalker(context, from, edges, diagnostics, extensionMember).Visit(root.Operation);
     }
 
-    // --- INVOKES -----------------------------------------------------------------------------------------------------
-
     public override void VisitInvocation(IInvocationOperation operation)
     {
         var target = operation.TargetMethod;
@@ -71,12 +64,10 @@ internal sealed class BodyWalker : OperationWalker
         base.VisitInvocation(operation);
     }
 
-    /// <summary>Delegate, function pointer, local function and lambda calls produce no edge in this iteration (design section 8); anonymous types have no members to target.</summary>
     private static bool IsInvocationWithoutEdge(IMethodSymbol target) =>
         target.MethodKind is MethodKind.LocalFunction or MethodKind.AnonymousFunction or MethodKind.LambdaMethod or MethodKind.DelegateInvoke or MethodKind.FunctionPointerSignature
         || target.ContainingType is { IsAnonymousType: true };
 
-    /// <summary>`extension` when the source spells an instance call on an extension method or block member; `call` otherwise, with the receiver read off the instance or the spelling.</summary>
     private (InvocationKind Kind, Receiver Receiver) ClassifyInvocation(IInvocationOperation operation, ISymbol normalised)
     {
         var target = operation.TargetMethod;
@@ -95,7 +86,6 @@ internal sealed class BodyWalker : OperationWalker
         return (InvocationKind.Call, Receiver.None);
     }
 
-    /// <summary>An extension block's type arguments come first, matching the hoisted member's type parameters.</summary>
     private IReadOnlyList<TypeRef> TypeArgumentsOf(IMethodSymbol target)
     {
         var typeArguments = new List<TypeRef>();
@@ -117,11 +107,8 @@ internal sealed class BodyWalker : OperationWalker
         base.VisitObjectCreation(operation);
     }
 
-    /// <summary>The constructor is the definition's; the arguments of the created type, CLR-flattened, go on the edge.</summary>
     private IReadOnlyList<TypeRef> ConstructedTypeArguments(ITypeSymbol type) =>
         _context.Types.Of(type, _refContext) is NamedTypeRef named ? named.TypeArguments : [];
-
-    // --- USES_TYPE ---------------------------------------------------------------------------------------------------
 
     public override void VisitTypeParameterObjectCreation(ITypeParameterObjectCreationOperation operation)
     {
@@ -165,7 +152,6 @@ internal sealed class BodyWalker : OperationWalker
         base.VisitRecursivePattern(operation);
     }
 
-    /// <summary>Only casts the source wrote, `(T)x` and `x as T`; implicit conversions are not a use.</summary>
     public override void VisitConversion(IConversionOperation operation)
     {
         if (!operation.IsImplicit && operation.Syntax is CastExpressionSyntax or BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AsExpression })
@@ -173,15 +159,12 @@ internal sealed class BodyWalker : OperationWalker
         base.VisitConversion(operation);
     }
 
-    // --- ACCESSES ----------------------------------------------------------------------------------------------------
-
     public override void VisitPropertyReference(IPropertyReferenceOperation operation)
     {
         AddAccess(operation.Property, operation, operation.Instance, operation.ConstrainedToType);
         base.VisitPropertyReference(operation);
     }
 
-    /// <summary>Tuple fields (`Item1`, named elements) and compiler storage are not members of the model.</summary>
     public override void VisitFieldReference(IFieldReferenceOperation operation)
     {
         if (!operation.Field.IsImplicitlyDeclared && !operation.Field.ContainingType.IsTupleType)
@@ -195,7 +178,6 @@ internal sealed class BodyWalker : OperationWalker
         base.VisitEventReference(operation);
     }
 
-    /// <summary>`E += h` and `E -= h` are one readWrite access of the event with the accessor in the site bag; the handler is walked for its own facts.</summary>
     public override void VisitEventAssignment(IEventAssignmentOperation operation)
     {
         if (operation.EventReference is IEventReferenceOperation reference)
@@ -211,8 +193,6 @@ internal sealed class BodyWalker : OperationWalker
         Visit(operation.HandlerValue);
     }
 
-    // --- Closures, skipped operations, unbound sites -----------------------------------------------------------------
-
     public override void VisitAnonymousFunction(IAnonymousFunctionOperation operation)
     {
         _closureDepth++;
@@ -227,7 +207,6 @@ internal sealed class BodyWalker : OperationWalker
         _closureDepth--;
     }
 
-    /// <summary>Remembers the receiver of `a?.b` so that sites under `WhenNotNull` can classify `a` and flag `csharp.nullConditional`.</summary>
     public override void VisitConditionalAccess(IConditionalAccessOperation operation)
     {
         Visit(operation.Operation);
@@ -242,7 +221,6 @@ internal sealed class BodyWalker : OperationWalker
 
     public override void VisitSizeOf(ISizeOfOperation operation) { }
 
-    /// <summary>A method group is not a call (`REFERENCES_METHOD` is deferred, design section 8); only its receiver is walked.</summary>
     public override void VisitMethodReference(IMethodReferenceOperation operation)
     {
         if (operation.Instance is not null) Visit(operation.Instance);
@@ -279,8 +257,6 @@ internal sealed class BodyWalker : OperationWalker
         base.VisitDynamicIndexerAccess(operation);
     }
 
-    // --- Emitting ----------------------------------------------------------------------------------------------------
-
     private void AddAccess(ISymbol member, IMemberReferenceOperation reference, IOperation? instance, ITypeSymbol? constrainedTo, AccessKind? access = null, Dictionary<string, object>? bag = null)
     {
         if (member.ContainingType is { IsAnonymousType: true }) return;
@@ -313,15 +289,12 @@ internal sealed class BodyWalker : OperationWalker
         return new UsageSite(_context.Locations.SpanOf(operation.Syntax), _closureDepth > 0, LanguageBag.Of(bag));
     }
 
-    // --- Classifying expressions -------------------------------------------------------------------------------------
-
     private static ExpressionKind ReceiverOfConstructorCall(IInvocationOperation operation) => operation.Syntax.Kind() switch
     {
         SyntaxKind.ThisConstructorInitializer => ExpressionKind.This,
         _ => ExpressionKind.Base,
     };
 
-    /// <summary>`x.Ext()` as opposed to `Extensions.Ext(x)`: the receiver argument sits outside the argument list.</summary>
     private static bool IsReducedSpelling(IInvocationOperation operation)
     {
         if (operation.Syntax is not InvocationExpressionSyntax invocation) return true;
@@ -329,7 +302,6 @@ internal sealed class BodyWalker : OperationWalker
         return !invocation.ArgumentList.Span.Contains(receiverSyntax.Span);
     }
 
-    /// <summary>Looks through parentheses, conversions, awaits and `?.` to what the receiver expression denotes.</summary>
     private Receiver Classify(IOperation? operation)
     {
         var nullConditional = false;
@@ -372,7 +344,6 @@ internal sealed class BodyWalker : OperationWalker
         _ => ExpressionKind.Other,
     };
 
-    /// <summary>`this`, `base`, or the implicit receiver of an object initializer, which counts as the creation.</summary>
     private static ExpressionKind ClassifyInstance(IInstanceReferenceOperation instance)
     {
         switch (instance.Syntax.Kind())
@@ -400,7 +371,6 @@ internal sealed class BodyWalker : OperationWalker
         }
     }
 
-    /// <summary>Read, write or both, from the operation the reference sits in: assignment target, compound assignment, `out`/`ref` argument, `ref` expression.</summary>
     private static AccessKind AccessKindOf(IOperation reference)
     {
         var node = reference;

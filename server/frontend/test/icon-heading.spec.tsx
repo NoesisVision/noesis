@@ -40,7 +40,6 @@ it('adds a line under the title only when a view needs one', () => {
     <IconHeading title="Payment retry policy" icon={IconFiles} />,
   );
   expect(bare).toContain('Payment retry policy');
-  // No second line at all — `<p` would match the icon's own `<path>`.
   expect(bare).not.toContain('mantine-Text-root');
 });
 
@@ -52,7 +51,6 @@ it('drops to the level it is given, keeping the type scale', () => {
       headingLevel={3}
     />,
   );
-  // Heading a card inside a list, not the page the list is on.
   expect(html).toMatch(/<h3[^>]*>Payment retry policy<\/h3>/);
   expect(html).not.toContain('<h1');
 });

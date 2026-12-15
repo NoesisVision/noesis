@@ -4,13 +4,10 @@ import { createDateFormat, isoDate } from '../src/shared/ui/date-format';
 import { DateFormatProvider } from '../src/shared/ui/date-format-provider';
 import { FormattedDate } from '../src/shared/ui/formatted-date';
 
-/** The day every case reads, and the moment that day began at in UTC. */
 const DAY = '2026-09-14';
 const MOMENT = '2026-09-14T08:30:00Z';
 
 it('writes a day the way the language writes days', () => {
-  // Loose where the language's own abbreviation has changed between CLDR
-  // releases, exact where it is numeric and cannot.
   expect(createDateFormat('en-GB').format(DAY)).toMatch(/^14 Sept? 2026$/);
   expect(createDateFormat('en-US').format(DAY)).toMatch(/^Sept? 14, 2026$/);
   expect(createDateFormat('de-DE').format(DAY)).toBe('14.09.2026');
@@ -18,18 +15,12 @@ it('writes a day the way the language writes days', () => {
 });
 
 it('takes the languages in the reader’s order of preference', () => {
-  // The first one `Intl` knows wins, which is how a browser hands them over.
   expect(createDateFormat(['xx-ZZ', 'de-DE', 'en-GB']).locale).toBe('de-DE');
 });
 
 it('names the same day whatever zone the reader is in', () => {
-  // `2026-09-14` parses as midnight UTC, and in a zone behind UTC that
-  // midnight is still the 13th. A document's date names a day, not a moment,
-  // so it is read in the zone it was parsed in.
   const zone = process.env.TZ;
   const restore = () => {
-    // Assigning `undefined` would leave the string 'undefined' behind, and
-    // every later date in this process would be read in no zone at all.
     if (zone === undefined) delete process.env.TZ;
     else process.env.TZ = zone;
   };
@@ -48,7 +39,6 @@ it('writes as much of the date as it is asked for', () => {
   expect(format(DAY, 'short')).toBe('14/09/2026');
   expect(format(DAY, 'long')).toBe('14 September 2026');
   expect(format(DAY, 'full')).toBe('Monday, 14 September 2026');
-  // Nothing asked for is the middle one.
   expect(format(DAY)).toBe(format(DAY, 'medium'));
 });
 
@@ -103,7 +93,6 @@ it('leaves `datetime` off a value that is no date', () => {
 });
 
 it('writes a date drawn outside the provider too', () => {
-  // A component under test is drawn on its own, and a date still reads as one.
   const html = renderToStaticMarkup(<FormattedDate value={DAY} />);
   expect(html).toMatch(/<time dateTime="2026-09-14">/i);
   expect(html).not.toContain('Invalid Date');

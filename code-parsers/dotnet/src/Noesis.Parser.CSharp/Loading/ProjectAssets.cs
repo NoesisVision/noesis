@@ -3,10 +3,6 @@ using Noesis.Parser.Model;
 
 namespace Noesis.Parser.CSharp.Loading;
 
-/// <summary>
-/// The restore output of a project (`obj/project.assets.json`): which NuGet package ships which referenced assembly,
-/// and which shared frameworks the project targets, so their reference assemblies count as platform wherever they sit.
-/// </summary>
 internal sealed class ProjectAssets
 {
     private readonly List<(PackageReference Package, string PathSegment)> _libraries;
@@ -18,7 +14,6 @@ internal sealed class ProjectAssets
         _frameworkPackSegments = frameworkPackSegments;
     }
 
-    /// <summary>No restore output: nothing maps to a package and nothing is platform.</summary>
     public static readonly ProjectAssets Empty = new([], []);
 
     public static string PathFor(string projectFile) => Path.Combine(Path.GetDirectoryName(projectFile)!, "obj", "project.assets.json");
@@ -40,7 +35,6 @@ internal sealed class ProjectAssets
         }
     }
 
-    /// <summary>The package whose extracted directory holds the assembly; null for anything outside a package.</summary>
     public PackageReference? PackageOf(string? assemblyPath)
     {
         if (assemblyPath is null) return null;
@@ -50,11 +44,6 @@ internal sealed class ProjectAssets
         return null;
     }
 
-    /// <summary>
-    /// True for a reference assembly of a framework the project references: the targeting pack `&lt;framework&gt;.Ref`
-    /// is a directory on the path whether the SDK ships it (`packs/Microsoft.NETCore.App.Ref/`) or restore downloaded
-    /// it (`.nuget/packages/microsoft.netcore.app.ref/`).
-    /// </summary>
     public bool IsFrameworkAssembly(string? assemblyPath)
     {
         if (assemblyPath is null) return false;
@@ -62,7 +51,6 @@ internal sealed class ProjectAssets
         return _frameworkPackSegments.Any(segment => normalised.Contains(segment, StringComparison.Ordinal));
     }
 
-    /// <summary>`libraries` entries of type `package`, keyed by their `path` so an assembly under the extracted package maps back.</summary>
     private static List<(PackageReference, string)> Libraries(JsonElement root)
     {
         var libraries = new List<(PackageReference, string)>();
@@ -78,11 +66,6 @@ internal sealed class ProjectAssets
         return libraries;
     }
 
-    /// <summary>
-    /// The frameworks the project references (`Microsoft.NETCore.App`, `Microsoft.AspNetCore.App`), as targeting pack
-    /// directory segments: its own, `project.frameworks.*.frameworkReferences`, and those a project it references brings,
-    /// `targets.*.*.frameworkReferences`, which reach the compilation too.
-    /// </summary>
     private static List<string> FrameworkPackSegments(JsonElement root)
     {
         var names = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);

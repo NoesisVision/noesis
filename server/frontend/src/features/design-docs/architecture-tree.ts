@@ -13,13 +13,6 @@ import {
 } from './architecture-outline.ts';
 import { needPath, needRow } from './design-doc-requirements.ts';
 
-/*
- * The architecture as a tree beside the hexagons: the checks with the
- * elements each concerns, then the needs with the driving ports that answer
- * them. An element under two checks is a row under each, so a row's path is
- * where it sits; the element it names is its `elementId`.
- */
-
 export const CHECKS_PATH = 'checks';
 const NEEDS_PATH = 'needs';
 
@@ -90,11 +83,6 @@ export function architectureTreeOf(
   return nodes;
 }
 
-/**
- * What a reader who has opened nothing sees: both groups, every need, and the
- * checks that found something open on what they concern. A pass lists what it
- * looked at, which is worth reading only when asked for.
- */
 export function defaultArchitectureExpansion(
   outline: ArchitectureOutline,
 ): Set<string> {

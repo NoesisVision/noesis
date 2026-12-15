@@ -13,15 +13,9 @@ import { manualProcessSections } from './people-sections.tsx';
 import { section } from './section.ts';
 import { NoteSection } from './sections/note-section.tsx';
 
-/**
- * What the document says about one element, as the sections that say it. The
- * sections draw; this only picks them, so a section can change how it reads
- * — or become editable — without the element knowing.
- */
 export const bodySections = (
   node: OutlineNode,
   doc: DesignDocumentInput,
-  /** The tree beside the panel, which says what changed under an element. */
   tree: OutlineTree,
 ): ReactElement[] => {
   if (node.change === 'removed') {
@@ -29,8 +23,6 @@ export const bodySections = (
       ...section(NoteSection, 'removed', {
         children: 'This design removes it.',
       }),
-      // The document names only the element; whatever went with it is still
-      // a row in the tree, and worth listing.
       ...sectionsUnder(node, tree, doc),
     ];
   }
@@ -43,10 +35,7 @@ export const bodySections = (
   if (behavior) return behaviorSections(behavior, doc);
   const process = findById(doc.manualProcesses, node.elementId);
   if (process) return manualProcessSections(process, doc);
-  // An actor is its definition, and the processes named over it.
   if (findById(doc.actors, node.elementId)) return [];
-  // Named by no change set, the element is only here for what is under it,
-  // which is then all there is to list.
   return [
     ...section(NoteSection, 'unchanged', {
       children:
@@ -56,11 +45,6 @@ export const bodySections = (
   ];
 };
 
-/**
- * What is listed under an element the document says nothing more about — one
- * it only removes, or one it never names — read off the tree alone. A part
- * has no rows of its own kinds to list.
- */
 const sectionsUnder = (
   node: OutlineNode,
   tree: OutlineTree,

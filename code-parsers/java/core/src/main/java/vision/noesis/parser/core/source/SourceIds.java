@@ -17,7 +17,6 @@ import javax.lang.model.element.VariableElement;
 import vision.noesis.parser.core.java.JavaIds;
 import vision.noesis.parser.model.NodeId;
 
-/** Stable ids from javac's elements; remembers every element an id was built for, so the closure can stub the external ones. */
 final class SourceIds {
 
     private final SourceContext context;
@@ -29,7 +28,6 @@ final class SourceIds {
         this.context = context;
     }
 
-    /** Every declaration element an id was built for so far. */
     Set<Element> referencedElements() {
         return referenced;
     }
@@ -38,7 +36,6 @@ final class SourceIds {
         return JavaIds.namespace(pkg.isUnnamed() ? "" : pkg.getQualifiedName().toString());
     }
 
-    // Ids nest (a method id spells its parameter types), so the cache is filled with get-then-put, never computeIfAbsent.
     NodeId type(TypeElement type) {
         NodeId cached = cache.get(type);
         if (cached != null) return cached;
@@ -48,7 +45,6 @@ final class SourceIds {
         return id;
     }
 
-    /** Package, then every enclosing type's binary-name segment with its own arity, {@code +}-joined. */
     String typePath(TypeElement type) {
         String cached = typePaths.get(type);
         if (cached != null) return cached;
@@ -69,7 +65,6 @@ final class SourceIds {
         return path;
     }
 
-    /** The segment of the binary name a type adds: its simple name, or the compiler's number for an anonymous class ({@code Outer$1}, {@code Outer$1Local}). */
     String binarySegment(TypeElement type) {
         String binary = context.javac.elements().getBinaryName(type).toString();
         TypeElement outer = enclosingType(type);
@@ -81,7 +76,6 @@ final class SourceIds {
         return binary.startsWith(outerBinary + "$") ? binary.substring(outerBinary.length() + 1) : type.getSimpleName().toString();
     }
 
-    /** The node's name: the simple name, the binary segment for an anonymous class, {@code .ctor} for a constructor. */
     String nodeName(Element element) {
         if (element instanceof TypeElement type && type.getNestingKind() == NestingKind.ANONYMOUS) return binarySegment(type);
         if (element instanceof ExecutableElement method) {

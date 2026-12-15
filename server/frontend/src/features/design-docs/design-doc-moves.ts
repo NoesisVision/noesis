@@ -15,32 +15,15 @@ import {
   type UnitRef,
 } from './design-doc-unit.ts';
 
-/*
- * Moving an element the design adds to another parent, and the parents it
- * may move to.
- */
-
-/**
- * Whether an element may move: only one the design adds. One the model has
- * would have to be removed and added again, and the design does not hold
- * what the model says of it.
- */
 export const canMove = (doc: DesignDocumentInput, ref: UnitRef): boolean =>
   (ref.kind === 'module' ||
     ref.kind === 'building_block' ||
     ref.kind === 'behavior') &&
   unitStateOf(doc, ref) === 'added';
 
-/** The id an element takes under another parent: its name stays, its place changes. */
 export const movedIdOf = (ref: UnitRef, to: string | null): string =>
   childIdOf(ref.kind as ElementKind, to, nameOf(ref.id));
 
-/**
- * Where an element may go: a module or a building block into any module the
- * design names or stands in, a module to the top as well, a behavior into
- * any building block. Never into itself, nowhere the design removes, not
- * where it already is, and not where one of its name already stands.
- */
 export function moveDestinationsOf(
   doc: DesignDocumentInput,
   ref: UnitRef,
@@ -65,7 +48,6 @@ export function moveDestinationsOf(
   );
 }
 
-/** Every module, or every building block, the document names or that holds something it names. */
 function parentsNamedIn(
   doc: DesignDocumentInput,
   kind: 'module' | 'building_block',
@@ -82,7 +64,6 @@ function parentsNamedIn(
   return [...found].sort((a, b) => addressOf(a).localeCompare(addressOf(b)));
 }
 
-/** Every building block the document names anywhere, for a type to be chosen from. */
 export function blocksNamedIn(doc: DesignDocumentInput): string[] {
   const found = new Set<string>();
   const walk = (node: unknown): void => {
@@ -95,5 +76,3 @@ export function blocksNamedIn(doc: DesignDocumentInput): string[] {
   walk(doc);
   return [...found].sort((a, b) => addressOf(a).localeCompare(addressOf(b)));
 }
-
-// --- Drafts: a unit as its form holds it ---

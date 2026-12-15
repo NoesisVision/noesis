@@ -6,7 +6,6 @@ using NoesisVision.TechToolkit;
 
 namespace NoesisVision.BddToolkit.Tests;
 
-/// <summary>The order of steps is enforced by the types of the chain: a step out of order does not compile.</summary>
 public sealed class GrammarTests
 {
     [Theory]
@@ -26,30 +25,30 @@ public sealed class GrammarTests
         Assert.Empty(Errors(scenario));
 
     [Theory]
-    [InlineData("CS1061", """Bdd.Scenario().Rule(Rule).On(Subject).When("w", 1).Given("g", () => { }).When("w2", 1).Then("t", true)""")] // Given after When
-    [InlineData("CS1061", """Bdd.Scenario().Rule(Rule).On(Subject).When("w", 1).Then("t", true).Given("g", () => { }).When("w2", 1).Then("t2", true)""")] // Given after Then
-    [InlineData("CS1061", """Bdd.Scenario().Rule(Rule).On(Subject).And("a", () => { }).When("w", 1).Then("t", true)""")] // And as the first step
-    [InlineData("CS0029", """Bdd.Scenario().Rule(Rule).Via(Driver).Given("g", Twice, 1).When("w", 1)""")] // ends in a When
-    [InlineData("CS0029", """Bdd.Scenario().Rule(Rule).Via(Driver).Given("g", Twice, 1)""")] // ends in a Given
-    [InlineData("CS0029", """Bdd.Scenario().Rule(Rule).Via(Driver)""")] // has no step
-    [InlineData("CS0411", """Bdd.Scenario().Rule(Rule).Via(Driver).Given("g", () => { }).When("w", 1).Then("t", true)""")] // a lambda Given after Via
-    [InlineData("CS1660", """Bdd.Scenario().Rule(Rule).Via(Driver).When("w", 1).Then("t", () => { })""")] // a lambda Then after Via
-    [InlineData("CS1061", """Bdd.Scenario().Rule(Rule).Via(Driver).Given("g", Twice, 1).Then("t", true)""")] // Then after Given
-    [InlineData("CS1061", """Bdd.Scenario().Rule(Rule).On(Subject).When("w", 1).Then("t", true).ThenThrows<Exception>("t2")""")] // ThenThrows after Then
-    [InlineData("CS1061", """Bdd.Scenario().Rule(Rule).On(Subject).ThenThrows<Exception>("t")""")] // ThenThrows as the first step
-    [InlineData("CS1061", """Bdd.Scenario().Rule(Rule).On(Subject).When("w", 1, out var o).ThenThrows<Exception>("t")""")] // ThenThrows after a When with output
-    [InlineData("CS1061", """Bdd.Scenario().Rule(Rule).On(Subject).When("w", 1).And("w2", Twice, 1).Then("t", true)""")] // a second When in a rule
-    [InlineData("CS1503", """Bdd.Scenario().Rule(Rule).On(Subject).When("w", "one").Then("t", true)""")] // an input of another type
-    [InlineData("CS1503", """Bdd.Scenario().Rule(Rule).On(Subject).When("w", Twice, 1).Then("t", true)""")] // a behavior in the When of a rule
-    [InlineData("CS0411", """Bdd.Scenario().ManualProcess(Process).Via(Driver).Given("g", Twice, 1).When("w", Holder, Twice, 1).Then("t", true)""")] // a process step without an actor
-    [InlineData("CS1660", """Bdd.Scenario().ManualProcess(Process).Via(Driver).When("w", Holder, Twice, 1).Then("t", () => { })""")] // a lambda in a process
-    [InlineData("CS1061", """Bdd.Scenario().ManualProcess(Process).On(Subject).When("w", Holder, Twice, 1).Then("t", true)""")] // a process on a subject
-    [InlineData("CS1061", """Bdd.Scenario().ManualProcess(Process).Via(Driver).Given("g", Holder, Twice, 1).Then("t", true)""")] // Then after Given in a process
-    [InlineData("CS1061", """Bdd.Scenario().ManualProcess(Process).Via(Driver).When("w", Holder, Twice, 1).Given("g", Holder, Twice, 1).When("w2", Holder, Twice, 1).Then("t", true)""")] // Given after When in a process
-    [InlineData("CS1929", """Bdd.Scenario().ManualProcess(Process).Via(Driver).When("w", Holder, Twice, 1).When("w2", Holder, Twice, 1).Then("t", true)""")] // When after When in a process
-    [InlineData("CS1061", """Bdd.Scenario().ManualProcess(Process).Via(Driver).And("a", Holder, Twice, 1).When("w", Holder, Twice, 1).Then("t", true)""")] // And as the first step of a process
-    [InlineData("CS1061", """Bdd.Scenario().ManualProcess(Process).Via(Driver).When("w", Holder, Twice, 1).And("w2", Holder, Twice, 2, out var o).ThenThrows<Exception>("t")""")] // ThenThrows after an action with output
-    [InlineData("CS0029", """Bdd.Scenario().ManualProcess(Process).Via(Driver).Given("g", Holder, Twice, 1).When("w", Holder, Twice, 1)""")] // a process that ends in a When
+    [InlineData("CS1061", """Bdd.Scenario().Rule(Rule).On(Subject).When("w", 1).Given("g", () => { }).When("w2", 1).Then("t", true)""")]
+    [InlineData("CS1061", """Bdd.Scenario().Rule(Rule).On(Subject).When("w", 1).Then("t", true).Given("g", () => { }).When("w2", 1).Then("t2", true)""")]
+    [InlineData("CS1061", """Bdd.Scenario().Rule(Rule).On(Subject).And("a", () => { }).When("w", 1).Then("t", true)""")]
+    [InlineData("CS0029", """Bdd.Scenario().Rule(Rule).Via(Driver).Given("g", Twice, 1).When("w", 1)""")]
+    [InlineData("CS0029", """Bdd.Scenario().Rule(Rule).Via(Driver).Given("g", Twice, 1)""")]
+    [InlineData("CS0029", """Bdd.Scenario().Rule(Rule).Via(Driver)""")]
+    [InlineData("CS0411", """Bdd.Scenario().Rule(Rule).Via(Driver).Given("g", () => { }).When("w", 1).Then("t", true)""")]
+    [InlineData("CS1660", """Bdd.Scenario().Rule(Rule).Via(Driver).When("w", 1).Then("t", () => { })""")]
+    [InlineData("CS1061", """Bdd.Scenario().Rule(Rule).Via(Driver).Given("g", Twice, 1).Then("t", true)""")]
+    [InlineData("CS1061", """Bdd.Scenario().Rule(Rule).On(Subject).When("w", 1).Then("t", true).ThenThrows<Exception>("t2")""")]
+    [InlineData("CS1061", """Bdd.Scenario().Rule(Rule).On(Subject).ThenThrows<Exception>("t")""")]
+    [InlineData("CS1061", """Bdd.Scenario().Rule(Rule).On(Subject).When("w", 1, out var o).ThenThrows<Exception>("t")""")]
+    [InlineData("CS1061", """Bdd.Scenario().Rule(Rule).On(Subject).When("w", 1).And("w2", Twice, 1).Then("t", true)""")]
+    [InlineData("CS1503", """Bdd.Scenario().Rule(Rule).On(Subject).When("w", "one").Then("t", true)""")]
+    [InlineData("CS1503", """Bdd.Scenario().Rule(Rule).On(Subject).When("w", Twice, 1).Then("t", true)""")]
+    [InlineData("CS0411", """Bdd.Scenario().ManualProcess(Process).Via(Driver).Given("g", Twice, 1).When("w", Holder, Twice, 1).Then("t", true)""")]
+    [InlineData("CS1660", """Bdd.Scenario().ManualProcess(Process).Via(Driver).When("w", Holder, Twice, 1).Then("t", () => { })""")]
+    [InlineData("CS1061", """Bdd.Scenario().ManualProcess(Process).On(Subject).When("w", Holder, Twice, 1).Then("t", true)""")]
+    [InlineData("CS1061", """Bdd.Scenario().ManualProcess(Process).Via(Driver).Given("g", Holder, Twice, 1).Then("t", true)""")]
+    [InlineData("CS1061", """Bdd.Scenario().ManualProcess(Process).Via(Driver).When("w", Holder, Twice, 1).Given("g", Holder, Twice, 1).When("w2", Holder, Twice, 1).Then("t", true)""")]
+    [InlineData("CS1929", """Bdd.Scenario().ManualProcess(Process).Via(Driver).When("w", Holder, Twice, 1).When("w2", Holder, Twice, 1).Then("t", true)""")]
+    [InlineData("CS1061", """Bdd.Scenario().ManualProcess(Process).Via(Driver).And("a", Holder, Twice, 1).When("w", Holder, Twice, 1).Then("t", true)""")]
+    [InlineData("CS1061", """Bdd.Scenario().ManualProcess(Process).Via(Driver).When("w", Holder, Twice, 1).And("w2", Holder, Twice, 2, out var o).ThenThrows<Exception>("t")""")]
+    [InlineData("CS0029", """Bdd.Scenario().ManualProcess(Process).Via(Driver).Given("g", Holder, Twice, 1).When("w", Holder, Twice, 1)""")]
     public void AScenarioOutOfTheOrderOfTheGrammarDoesNotCompile(string error, string scenario)
     {
         var errors = Errors(scenario).ToList();
@@ -95,7 +94,6 @@ public sealed class GrammarTests
         _ => StepKind.Then
     };
 
-    // The line of the scenario in the source below, as a diagnostic shows it.
     private const int ScenarioLine = 26;
 
     private static IEnumerable<string> Errors(string scenario)

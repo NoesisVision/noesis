@@ -1,18 +1,3 @@
-/*
- * A mermaid diagram as a graph the app draws itself: its boxes, the frames
- * they sit in, and the lines between them, read from what mermaid's own
- * parser hands its layout (`diagram.db.getData()`). Only the diagrams that
- * are graphs are read — flowcharts, state, class and entity-relationship
- * diagrams; any other is left to mermaid to draw.
- *
- * Mermaid's parser data is not a public contract, so everything this reads
- * of it is named in the `Mermaid*` types below and nowhere else: a mermaid
- * upgrade that moves it breaks here, under test, and not across the app.
- * What a diagram says of its looks — `style`, `classDef`, links — is not
- * read: every diagram is drawn in the app's own colours.
- */
-
-/** The diagrams drawn as a graph, by the type mermaid's parser names. */
 const GRAPH_TYPES = {
   flowchart: 'flowchart',
   'flowchart-v2': 'flowchart',
@@ -24,7 +9,6 @@ const GRAPH_TYPES = {
 
 export type DiagramKind = 'flowchart' | 'state' | 'class' | 'er' | 'sequence';
 
-/** How a box is drawn. */
 type BoxShape =
   | 'box'
   | 'actor'
@@ -37,20 +21,16 @@ type BoxShape =
   | 'end'
   | 'bar'
   | 'note'
-  /** Calls a sequence leaves out: a badge on their hatched row, to show them. */
   | 'fold'
-  /** What calls shown though folded by default are, over them: the way to fold them again. */
   | 'folded'
   | 'class'
   | 'entity';
 
-/** How a line ends at a box. */
 export type LineEnd =
   | 'none'
   | 'arrow'
   | 'openArrow'
   | 'circle'
-  /** Where a call from outside the diagram starts: a dot, centred on the line's start. */
   | 'source'
   | 'cross'
   | 'triangle'
@@ -71,20 +51,13 @@ interface EntityAttribute {
 export interface DiagramBox {
   id: string;
   shape: BoxShape;
-  /** Its words, a line each; none for a start or end dot, or a bar. */
   lines: string[];
-  /** The frame it sits in. */
   parent: string | null;
-  /** A class's stereotypes, `<<interface>>`, over its name. */
   annotations: string[];
-  /** A class's attributes, then its methods, as mermaid writes them. */
   members: string[];
   methods: string[];
-  /** An entity's attributes. */
   attributes: EntityAttribute[];
-  /** A sequence's participant reached only by calls folded away. */
   quiet?: boolean;
-  /** A sequence's participant with a menu of its own, behind a button on its box. */
   menu?: boolean;
 }
 
@@ -92,14 +65,7 @@ export interface DiagramFrame {
   id: string;
   title: string;
   parent: string | null;
-  /**
-   * Not a block the reader picks, but a sequence's own marking, under what
-   * it marks: `folded`, calls folded away (or shown though folded by
-   * default, its title then a box of its own over the lines, `<id>:title`);
-   * `lane`, the lifeline the sequence is read for.
-   */
   kind?: 'folded' | 'lane';
-  /** A `folded` marking over calls shown though folded by default: drawn fainter, to read them. */
   shown?: boolean;
 }
 
@@ -108,7 +74,6 @@ export interface DiagramLine {
   source: string;
   target: string;
   label: string | null;
-  /** The words by either end: a class relation's multiplicities. */
   sourceLabel: string | null;
   targetLabel: string | null;
   pattern: 'solid' | 'dotted' | 'dashed';
@@ -125,14 +90,8 @@ export interface DiagramGraph {
   boxes: DiagramBox[];
   frames: DiagramFrame[];
   lines: DiagramLine[];
-  /**
-   * The lines a diagram plays through, in order, for a diagram that has an
-   * order to play: a sequence diagram's messages.
-   */
   steps?: string[];
 }
-
-/* --- What is read of mermaid's parser data -------------------------------- */
 
 interface MermaidMember {
   getDisplayDetails?: () => { displayText: string };
@@ -178,7 +137,6 @@ export interface MermaidDiagramData {
   edges: MermaidEdge[];
 }
 
-/** The kind of graph a parsed diagram is, or none when mermaid should draw it. */
 export function graphKindOf(type: string): DiagramKind | null {
   return Object.hasOwn(GRAPH_TYPES, type)
     ? GRAPH_TYPES[type as keyof typeof GRAPH_TYPES]
@@ -238,26 +196,22 @@ const DIRECTIONS: Record<string, DiagramDirection> = {
   RL: 'LEFT',
 };
 
-/** A label's words as they read: mermaid's line breaks kept, its marks taken off. */
 export function linesOf(label: string | undefined | null): string[] {
   if (label === undefined || label === null) return [];
-  return (
-    label
-      .replaceAll(/<br\s*\/?>/giu, '\n')
-      .replaceAll(/<[^>]+>/gu, '')
-      // Marks off before entities are read, so an escaped `_` or `*` stays.
-      .replaceAll(/\*\*|__|`/gu, '')
-      .replaceAll('&lt;', '<')
-      .replaceAll('&gt;', '>')
-      .replaceAll('&quot;', '"')
-      .replaceAll(/&#(\d+);/gu, (_, code: string) =>
-        String.fromCodePoint(Number(code)),
-      )
-      .replaceAll('&amp;', '&')
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line !== '')
-  );
+  return label
+    .replaceAll(/<br\s*\/?>/giu, '\n')
+    .replaceAll(/<[^>]+>/gu, '')
+    .replaceAll(/\*\*|__|`/gu, '')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll(/&#(\d+);/gu, (_, code: string) =>
+      String.fromCodePoint(Number(code)),
+    )
+    .replaceAll('&amp;', '&')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
 }
 
 const memberText = (member: MermaidMember) =>
@@ -266,12 +220,9 @@ const memberText = (member: MermaidMember) =>
     .replaceAll('&lt;', '<')
     .replaceAll('&gt;', '>');
 
-/** What mermaid's parser made of a graph diagram, as the app draws it. */
 export function graphOf(data: MermaidDiagramData): DiagramGraph | null {
   const kind = graphKindOf(data.type);
   if (kind === null) return null;
-  // A state diagram's note sits in a group of its own with the state it is
-  // about: the group is mermaid's way of placing it, not part of the diagram.
   const noteGroups = new Map(
     data.nodes
       .filter((node) => node.shape === 'noteGroup')

@@ -11,26 +11,12 @@ using NoesisVision.Annotations.Logical;
 
 namespace NoesisVision.BddToolkit.Shared.Specs;
 
-/// <summary>
-/// Reads the shape of specs: the fields that declare rules, manual processes, actors and
-/// behaviors, and the methods that return a scenario. It knows the toolkit by its grammar
-/// attributes and finds the parts of a call by parameter. A spec it cannot read is a
-/// <see cref="SpecProblem"/> and is left out; a behavior it cannot resolve is null.
-/// <para>
-/// One set of netstandard2.0 source files, imported with Specs.props by the C# parser and the
-/// toolkit's analyzers.
-/// Safe to use from several threads. Reading a behavior never reads another field, so no chain
-/// of fields, however it refers to itself, makes the reader recurse.
-/// </para>
-/// </summary>
-/// <param name="semanticModelOf">The semantic model of a tree of the compilation or of a compilation it references; null for any other tree.</param>
 [DomainService]
 internal sealed class SpecShapeReader(SpecGrammar grammar, Func<SyntaxTree, SemanticModel?> semanticModelOf)
 {
     private readonly ConcurrentDictionary<IFieldSymbol, FieldReading> _fields = new(SymbolEqualityComparer.Default);
     private readonly ConcurrentDictionary<IFieldSymbol, DeclarationShape?> _shapes = new(SymbolEqualityComparer.Default);
 
-    /// <summary>The specs of one tree, read with its semantic model.</summary>
     public SpecShapes Read(SemanticModel model, CancellationToken cancellationToken)
     {
         var shapes = new SpecShapes();
@@ -210,10 +196,6 @@ internal sealed class SpecShapeReader(SpecGrammar grammar, Func<SyntaxTree, Sema
         return new StepShape(kind, text ?? "", actor, behavior, location);
     }
 
-    /// <summary>
-    /// The field a rule, manual process or actor is named by, when it declares one of the expected
-    /// mark that can be read; a field declared outside the source is taken as it is.
-    /// </summary>
     private IFieldSymbol? DeclaredField(IOperation value, GrammarMark expected, CancellationToken cancellationToken)
     {
         if (Operations.Unwrap(value) is not IFieldReferenceOperation { Field: var field }) return null;
@@ -222,7 +204,6 @@ internal sealed class SpecShapeReader(SpecGrammar grammar, Func<SyntaxTree, Sema
         return reading.Mark == expected && ShapeOf(field, cancellationToken) is not null ? field : null;
     }
 
-    /// <summary>The method a behavior names: a field initialized by <c>Bdd.Behavior</c>. Null when it is declared outside the source or cannot be read.</summary>
     private IMethodSymbol? BehaviorAt(IOperation value, List<SpecProblem> problems, CancellationToken cancellationToken) =>
         BehaviorShapeAt(value, problems, cancellationToken)?.Behavior;
 
@@ -243,10 +224,6 @@ internal sealed class SpecShapeReader(SpecGrammar grammar, Func<SyntaxTree, Sema
         return null;
     }
 
-    /// <summary>
-    /// The behavior of a <c>Bdd.Behavior</c> call: the method of a method group, or the one method a
-    /// lambda calls on its first parameter; and the type it runs on, the use case or that parameter.
-    /// </summary>
     private static IMethodSymbol? BehaviorOfDeclaration(IInvocationOperation call, IFieldSymbol field, List<SpecProblem> problems, out ITypeSymbol? subject)
     {
         subject = null;
@@ -289,7 +266,6 @@ internal sealed class SpecShapeReader(SpecGrammar grammar, Func<SyntaxTree, Sema
             : null;
     }
 
-    /// <summary>Where a field is declared and by which factory, found once whichever tree names it. Reads no shape.</summary>
     private FieldReading FieldOf(IFieldSymbol field, CancellationToken cancellationToken) =>
         _fields.GetOrAdd(field.OriginalDefinition, definition =>
         {
@@ -302,7 +278,6 @@ internal sealed class SpecShapeReader(SpecGrammar grammar, Func<SyntaxTree, Sema
             return IsDeclaration(mark) ? new FieldReading(true, mark, innermost, model) : FieldReading.NotDeclared;
         });
 
-    /// <summary>The declaration of a field in the source, read once; null when it cannot be read, its problems reported where it is declared.</summary>
     public DeclarationShape? ShapeOf(IFieldSymbol field, CancellationToken cancellationToken) =>
         _shapes.GetOrAdd(field.OriginalDefinition, definition =>
         {
@@ -340,7 +315,6 @@ internal sealed class SpecShapeReader(SpecGrammar grammar, Func<SyntaxTree, Sema
             : null;
     }
 
-    /// <summary>The given name, the argument of <c>name</c>, else the identifier as a sentence. False when the given name is not a constant.</summary>
     private static bool NameOf(IInvocationOperation call, string identifier, string what, List<SpecProblem> problems, out string name)
     {
         name = Sentence.FromIdentifier(identifier);

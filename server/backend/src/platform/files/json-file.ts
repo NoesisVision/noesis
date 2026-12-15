@@ -11,10 +11,8 @@ import { dirname } from 'node:path';
 import { err, ok, type Result } from 'neverthrow';
 import { z, type ZodType } from 'zod';
 
-/** One mistake repeated across a large array must not bury the first real cause. */
 const ISSUE_CAP = 20;
 
-/** Broken JSON or a schema failure, as one message. */
 export function parseJson<T>(
   text: string,
   schema: ZodType<T>,
@@ -29,7 +27,6 @@ export function parseJson<T>(
   return parsed.success ? ok(parsed.data) : err(describeIssues(parsed.error));
 }
 
-/** Unreadable file, broken JSON or schema failure, as one message. */
 export async function readJsonFile<T>(
   path: string,
   schema: ZodType<T>,
@@ -43,11 +40,6 @@ export async function readJsonFile<T>(
   return parseJson(text, schema);
 }
 
-/**
- * Validates, encodes, writes `path.<random>.tmp` and renames it over `path`,
- * so a reader never sees a half-written file. Creates the parent directory.
- * Synchronous, so a check made just before it cannot be interleaved.
- */
 export function writeJsonFile<T>(
   path: string,
   schema: ZodType<T>,
@@ -65,12 +57,6 @@ export function writeJsonFile<T>(
   }
 }
 
-/**
- * As `writeJsonFile`, but only where no file is: answers `false`, writing
- * nothing, when one exists. The temp file is hard-linked to `path`, which the
- * filesystem refuses atomically when the name is taken, so two processes
- * creating the same file cannot both succeed.
- */
 export function createJsonFile<T>(
   path: string,
   schema: ZodType<T>,
@@ -103,8 +89,6 @@ function describeIssues(error: z.ZodError): string {
   return z.prettifyError(shown) + (more > 0 ? `\n… and ${more} more` : '');
 }
 
-// A schema may decode into a value object (a codec); what is stored is the
-// JSON side of it, which a read decodes again.
 function encodeJson<T>(path: string, schema: ZodType<T>, value: T): string {
   const encoded = schema.safeEncode(value);
   if (!encoded.success) {

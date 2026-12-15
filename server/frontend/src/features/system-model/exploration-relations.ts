@@ -4,24 +4,8 @@ import { titleCase } from '#/shared/ui/title-case.ts';
 import type { Dependency } from '#backend/app/system-model/dependencies.ts';
 import type { Relation } from '#backend/app/system-model/system-model.ts';
 
-/*
- * The relations the explorer draws as edges, and everything read off them
- * as the module loads — their words, their reaches, the chains they make —
- * kept together so none is read before it exists.
- */
-
-/** A relation's two ends, as `[source, target]`. */
 export type Pair = [string, string];
 
-/**
- * Each relation drawn as an edge, as the view knows it, keyed by how the
- * filter names it: the model's relations it reads, the word its edges carry,
- * and its two ways of reaching — from the source, and read back from the
- * target. Its label is its key, titled. Containment is drawn as cards inside
- * cards, never as an edge, and reads `CONTAINMENT`. What depends on what is
- * no relation of the scan's but one the backend infers from them: it is
- * drawn as the others are, from the dependencies the page is given.
- */
 const DRAWN = {
   state: [['has_state'], 'has state', 'hasState', 'stateOf'],
   input: [['has_input'], 'has input', 'hasInput', 'inputOf'],
@@ -61,7 +45,6 @@ const DRAWN = {
 
 export type DrawnRelationKind = keyof typeof DRAWN;
 
-/** One drawn relation, each field as narrow as its entry in `DRAWN`. */
 type DrawnRelationEntry = {
   [Kind in DrawnRelationKind]: {
     kind: Kind;
@@ -73,11 +56,8 @@ type DrawnRelationEntry = {
   };
 }[DrawnRelationKind];
 
-/** The drawn relations, in the order the filter lists them. */
-/** The drawn relations' kinds, in the order the filter lists them. */
 export const DRAWN_KINDS = Object.keys(DRAWN) as DrawnRelationKind[];
 
-/** A label the filter reads that is not the kind titled. */
 const LABEL_OF: Partial<Record<DrawnRelationKind, string>> = {
   actorInvokes: 'Actor invokes',
   dependsOn: 'Depends on',
@@ -97,19 +77,16 @@ export const DRAWN_RELATIONS: readonly DrawnRelationEntry[] = DRAWN_KINDS.map(
   },
 );
 
-/** The model's relations that place an element inside another: what "Contains" and "Is part of" read. */
 export const CONTAINMENT = CONTAINMENT_KINDS;
 
 export type RelationKind = 'contains' | 'isPartOf' | DrawnRelationKind;
 
-/** Every relation the view names. */
 export const RELATIONS: readonly { kind: RelationKind; label: string }[] = [
   { kind: 'contains', label: 'Contains' },
   { kind: 'isPartOf', label: 'Is part of' },
   ...DRAWN_RELATIONS.map(({ kind, label }) => ({ kind, label })),
 ];
 
-/** The word an edge of each drawn relation carries. */
 export const RELATION_WORD: Record<DrawnRelationKind, string> = recordOf(
   DRAWN_KINDS,
   (kind) => DRAWN[kind][1],
@@ -121,11 +98,9 @@ export const DRAWN_OF_MODEL = new Map<string, DrawnRelationKind>(
   ),
 );
 
-/** A drawn relation's id: its kind and its two ends. */
 export const drawnIdOf = (kind: DrawnRelationKind, from: string, to: string) =>
   `${kind}:${from}->${to}`;
 
-/** The ways one element reaches others, each read from its own side. */
 export type Reach =
   | 'contains'
   | 'isPartOf'
@@ -140,7 +115,6 @@ export const REACHES: readonly Reach[] = [
 
 export type ChainReach = Exclude<Reach, 'contains' | 'isPartOf'>;
 
-/** The ways a chain can be followed: the relations drawn as edges, either way. */
 export const CHAIN_REACHES: readonly ChainReach[] = DRAWN_RELATIONS.flatMap(
   ({ reach, back }) => [reach, back],
 );

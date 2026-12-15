@@ -10,16 +10,6 @@ import {
   RELATION_OF_REACH,
 } from './exploration-relations.ts';
 
-/*
- * The model's slots, read whole: a building block's pieces of state, and a
- * behavior's inputs and output, each with its name, its type and how many
- * it holds. The exploration draws a slot as an edge only when its type is a
- * card it can join; here a slot typed by a primitive is kept like any
- * other, so a card can carry all of its slots, and what a type relates to
- * can be walked from one type to the next, however far.
- */
-
-/** The relations that are slots, as the explorer names them. */
 export type SlotRelation = Extract<
   DrawnRelationKind,
   'state' | 'input' | 'output'
@@ -27,28 +17,21 @@ export type SlotRelation = Extract<
 
 export interface Slot {
   relation: SlotRelation;
-  /** The block whose state it is, or the behavior whose input or output it is. */
   holder: string;
   name: string;
-  /** A building block's id, or a primitive's (`primitive|uuid`). */
   type: TypeId;
-  /** The block's own name, or the primitive's. */
   typeName: string;
   cardinality: Cardinality;
-  /** Where an input stands in its behavior's signature, from 1; null for state and output. */
   position: number | null;
 }
 
-/** A behavior a block exposes, as a type's relations name it. */
 interface ExposedBehavior {
   id: string;
   name: string;
 }
 
 export interface ModelSlots {
-  /** Each holder's slots: a block's state in the model's order, a behavior's inputs by position, then its output. */
   of: ReadonlyMap<string, readonly Slot[]>;
-  /** The behaviors each block exposes, in the model's order. */
   behaviors: ReadonlyMap<string, readonly ExposedBehavior[]>;
 }
 
@@ -101,8 +84,6 @@ export function slotsOf(model: SystemModel): ModelSlots {
         break;
       }
     }
-  // A behavior reads as its signature does: inputs in order, then what it
-  // gives back. A block's state keeps the model's order.
   const rank = (one: Slot) =>
     one.relation === 'input' ? (one.position ?? 0) : Infinity;
   for (const [holder, list] of of)
@@ -114,21 +95,14 @@ export function slotsOf(model: SystemModel): ModelSlots {
   return { of, behaviors };
 }
 
-/** One of a type's behaviors' slots, with the behavior it belongs to. */
 interface BehaviorSlot extends Slot {
   behavior: ExposedBehavior;
 }
 
-/**
- * What a type relates to, by relation: its state, and the inputs and
- * outputs of the behaviors it exposes, behavior by behavior. A primitive,
- * or a block with none of these, relates to nothing.
- */
 export interface TypeRelations {
   state: readonly Slot[];
   input: readonly BehaviorSlot[];
   output: readonly BehaviorSlot[];
-  /** Whether the type exposes any behavior, so has inputs and outputs to show, even none. */
   behaves: boolean;
 }
 
@@ -150,14 +124,11 @@ export function relationsOfType(
   };
 }
 
-/** A step of a walk through the model's types: a slot, and its behavior when a type's behavior holds it. */
 export type WalkStep = Slot & { behavior?: ExposedBehavior };
 
-/** A step's key among its type's slots: its relation, its behavior, its name. */
 const slotKeyOf = (step: WalkStep) =>
   `${step.relation}|${step.behavior?.id ?? ''}|${step.name}`;
 
-/** Whether a way of reaching others from a card follows a slot: a state, an input, an output, either way. */
 export const isSlotReach = (reach: Reach): boolean => {
   const kind =
     reach === 'contains' || reach === 'isPartOf'
@@ -166,17 +137,9 @@ export const isSlotReach = (reach: Reach): boolean => {
   return kind === 'state' || kind === 'input' || kind === 'output';
 };
 
-/**
- * Whether a way of reaching others goes from a card to the types of its own
- * slots — its state, its inputs, its output. The card carries those as its
- * badges already, so there is nothing for it to bring in that way. Read back
- * from the type — "state of", "input of", "output of" — a slot brings the
- * cards that hold it, as any other relation does.
- */
 export const isOwnSlotReach = (reach: Reach): boolean =>
   reach === 'hasState' || reach === 'hasInput' || reach === 'hasOutput';
 
-/** A slot's key in the tree a walk opens: the steps that lead to it, so the same slot reached another way is another. */
 export const walkKeyOf = (path: readonly WalkStep[], index: number) =>
   path
     .slice(0, index + 1)

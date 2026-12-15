@@ -26,7 +26,6 @@ import vision.noesis.parser.model.DiagnosticSeverity;
 import vision.noesis.parser.model.Edge;
 import vision.noesis.parser.model.Generator;
 
-/** A failure in one file costs that file, not the module; a deeply nested expression does not overflow the stack. */
 class SourceEngineFailureTest {
 
     private static final Map<String, String> SOURCES = Map.of(
@@ -54,7 +53,6 @@ class SourceEngineFailureTest {
         assertTrue(ids.contains("T:p.A"), ids.toString());
         assertTrue(ids.contains("M:p.A#a()"), ids.toString());
         assertFalse(ids.contains("T:p.B"), ids.toString());
-        // The package is A's too.
         assertTrue(ids.contains("N:p"), ids.toString());
         Diagnostic failure = only(model, Diagnostics.FILE_NOT_PARSED);
         assertEquals(DiagnosticSeverity.ERROR, failure.severity());
@@ -82,7 +80,6 @@ class SourceEngineFailureTest {
         Map<String, String> sources = Map.of("p/Deep.java", "package p;\npublic class Deep {\n    int f(int x) { return Integer.valueOf(" + sum + "); }\n}\n");
         AtomicReference<CodeModelFile> model = new AtomicReference<>();
         AtomicReference<Throwable> failure = new AtomicReference<>();
-        // The build's own thread may have as little stack as this; the engine brings its own.
         Thread small = new Thread(null, () -> {
             try {
                 model.set(parse(sources, (pass, unit) -> {}));

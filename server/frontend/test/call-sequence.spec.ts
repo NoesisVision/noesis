@@ -22,10 +22,6 @@ import {
 } from '../src/shared/ui/mermaid-canvas/eased-drawing';
 import { sequenceOf } from '../src/shared/ui/mermaid-canvas/mermaid-sequence';
 
-/*
- * Two modules: orders, with two handlers, the order and its repository;
- * and pricing, whose rules call each other round in a ring.
- */
 const module = (id: string): ExploredElement => ({
   id: `module|${id}`,
   kind: 'module',
@@ -80,7 +76,6 @@ const elements = new Map(
     cheaper,
   ].map((each) => [each.id, each]),
 );
-// In the order of the calls, caller by caller, as the exploration has them.
 const invokes: Pair[] = [
   [handle.id, priceFor.id],
   [handle.id, place.id],
@@ -138,7 +133,6 @@ describe('the whole run of calls a behavior takes part in', () => {
       'Cheaper',
       '↺ ApplyOn',
     ]);
-    // Named the same however the lifelines are read.
     expect(first?.calls.map(({ id }) => id)).toEqual(
       read(priceFor.id, 'module').runs[0]?.calls.map(({ id }) => id),
     );
@@ -213,8 +207,6 @@ describe('the whole run of calls a behavior takes part in', () => {
   });
 
   it('counts the limit for each entry point, so one does not starve the next', () => {
-    // The first entry point makes more calls than the limit; the second
-    // reaches the behavior in one.
     const many: Pair[] = [
       ['behavior|first', 'behavior|focus'],
       ...Array.from({ length: SEQUENCE_LIMITS.calls + 5 }, (_, at): Pair => [
@@ -274,8 +266,6 @@ describe('names drawn as they are', () => {
 describe('the sequence folded at first', () => {
   it('keeps, of the first entry point, the way to the behavior and the behavior’s own calls, and folds its other steps', () => {
     const [first] = read(priceFor.id).runs;
-    // Handle → For, For → ApplyOn, (ApplyOn → Cheaper, ↺ ApplyOn),
-    // Handle → Place, Place → For, (Handle → Save: a step off the way).
     expect(first?.calls.map(({ kept }) => kept)).toEqual([
       true,
       true,
@@ -321,8 +311,6 @@ describe('the sequence folded at first', () => {
 
   it('leaves out the lifelines only folded calls reach, and counts them', () => {
     const folded = foldOf(read(save.id), new Set());
-    // Only Handle → Save is on the way: the steps before it fold as one,
-    // with the three lifelines only they reach.
     expect(folded.lifelines.map(({ name }) => name)).toEqual([
       'PlaceOrderHandler',
       'Orders',
@@ -346,18 +334,15 @@ describe('the sequence folded at first', () => {
       id: `entry:${handle.id}`,
       message: `From ${handle.id}`,
     });
-    // Its frame named for the entry point, so a press on it can pick it.
     expect(drawn(priceFor.id, 'all').graph.frames.map(({ id }) => id)).toEqual(
       expect.arrayContaining([`entry:${handle.id}`, `entry:${quote.id}`]),
     );
-    // The entry point itself, called from outside, opens its calls.
     expect(messages[1]).toEqual({
       type: db.LINETYPE['FOUND'],
       id: '0.in',
       to: sequence.runs[0]!.lane,
       message: 'Handle',
     });
-    // The call folded by default is marked as such, first.
     expect(messages[4]).toMatchObject({
       type: db.LINETYPE['FOLDED_START'],
       id: 'fold:0.2:band',
@@ -368,7 +353,6 @@ describe('the sequence folded at first', () => {
       type: db.LINETYPE['DOTTED'],
     });
     expect([...through]).toEqual(['message-0.0', 'message-0.5', 'message-1.0']);
-    // Drawn as a dot left of the entry point's lifeline, its line from there.
     const { graph, layout } = drawn(priceFor.id, 'all');
     const found = graph.lines.find(({ id }) => id === 'message-0.in');
     expect(found).toMatchObject({ source: 'found:0.in', label: 'Handle' });
@@ -396,7 +380,6 @@ describe('the sequence folded at first', () => {
     );
     expect(badgeAt.y).toBeGreaterThan(bandAt.y);
     expect(badgeAt.y + badgeAt.height).toBeLessThan(bandAt.y + bandAt.height);
-    // The lifeline runs on, unbroken, under the hatch.
     expect(
       folded.graph.lines.filter(({ id }) => id.startsWith('lifeline-')),
     ).toHaveLength(
@@ -413,7 +396,6 @@ describe('the sequence folded at first', () => {
       kind: 'folded',
       title: 'Folded by default · 2 calls',
     });
-    // Its words a box over the lines: the way to fold the calls again.
     expect(
       open.graph.boxes.find(({ id }) => id === 'fold:0.2:band:title'),
     ).toMatchObject({
@@ -429,15 +411,12 @@ describe('the sequence folded at first', () => {
     const open = drawn(priceFor.id, 'all');
     const lane = open.graph.frames.find(({ kind }) => kind === 'lane');
     expect(lane?.id).toBe(`lane:${read(priceFor.id).through}`);
-    // Orders only Handle → Save reaches, a step off the way: quiet.
     expect(
       open.graph.boxes.filter(({ quiet }) => quiet).map(({ id }) => id),
     ).toEqual([`p:${repository.id}`]);
-    // Every lifeline's box has its menu, a button on it.
     const lifelines = open.graph.boxes.filter(({ id }) => id.startsWith('p:'));
     expect(lifelines.length).toBeGreaterThan(0);
     expect(lifelines.every(({ menu }) => menu === true)).toBe(true);
-    // A lifeline only a call folded by default reaches, shown: quiet.
     const call = (id: string, from: string, to: string, kept: boolean) => ({
       kind: 'call' as const,
       call: {
@@ -485,7 +464,6 @@ describe('the sequence folded at first', () => {
     const from = { ...drawn(priceFor.id, new Set()), fades: new Map() };
     const to = { ...drawn(priceFor.id, 'all'), fades: new Map() };
     const half = drawingBetween(from, to, 0.5);
-    // Place → For, shown either way, below the fold that opens.
     const kept = 'message-0.5';
     const y = (drawing: Drawing) =>
       drawing.layout.lines.find(({ id }) => id === kept)!.points[0]!.y;

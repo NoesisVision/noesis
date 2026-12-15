@@ -10,10 +10,6 @@ import { propertySections } from './property-sections.tsx';
 import { ruleSections } from './rule-sections.tsx';
 import { scenarioSections } from './scenario-sections.tsx';
 
-/**
- * A property, found through the element that owns it; a rule or a
- * scenario, by its id, shown under the element its row hangs under.
- */
 export const partSections = (
   node: OutlineNode,
   doc: DesignDocumentInput,
@@ -25,8 +21,6 @@ export const partSections = (
     id: ownerId,
   };
 
-  // A property is a relation from its block, written whether or not the
-  // document names the block itself.
   if (node.kind === 'property') {
     const property = findByName(
       relationsFrom(doc, 'property', ownerId),
@@ -45,14 +39,12 @@ export const partSections = (
   }
   const scenario = findById(doc.scenarios, partKeyOf(node));
   if (scenario === null) return [];
-  // A manual process's own scenario hangs under the process, not a rule.
   if (ruleId !== null) return scenarioSections(owner, scenario, ruleId);
   return kindOf(ownerId) === 'manual_process'
     ? scenarioSections(owner, scenario)
     : [];
 };
 
-/** The collection the element a part hangs under is in, by its id. */
 function collectionOf(
   doc: DesignDocumentInput,
   ownerId: string,

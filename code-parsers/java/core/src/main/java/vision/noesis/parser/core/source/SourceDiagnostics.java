@@ -8,7 +8,6 @@ import vision.noesis.parser.model.DiagnosticSeverity;
 import vision.noesis.parser.model.DiagnosticSource;
 import vision.noesis.parser.model.SourceSpan;
 
-/** javac's diagnostics as the model's: javac's own codes, English messages, spans through the unit's line map. */
 final class SourceDiagnostics {
 
     private SourceDiagnostics() {}

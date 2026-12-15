@@ -1,7 +1,3 @@
-/*
- * The relations on a grey of their own, inside the panel's gutter. Measured by
- * its own width: in a narrow panel the labels go over their types.
- */
 .relations {
   container-type: inline-size;
   margin: 16px 28px 0;
@@ -25,7 +21,6 @@
   margin: 0;
 }
 
-/* Each relation's label and types sit in the list's own two columns. */
 .relation {
   display: grid;
   grid-column: 1 / -1;

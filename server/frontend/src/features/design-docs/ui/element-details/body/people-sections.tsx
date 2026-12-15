@@ -8,7 +8,6 @@ import type { ElementRef } from '../element-ref.ts';
 import { section } from './section.ts';
 import { ChangeListSection } from './sections/change-list-section.tsx';
 
-/** A manual process: the behaviors it invokes, in no order, and the rules it keeps by hand. */
 export const manualProcessSections = (
   process: DesignedManualProcessInput,
   doc: DesignDocumentInput,

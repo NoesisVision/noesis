@@ -4,7 +4,6 @@ import {
   relationsOfType,
   slotsOf,
 } from '../src/features/system-model/system-model-exploration';
-// A copy of the discounts example's committed scan, kept with the specs.
 import scanned from './fixtures/discounts-java.system-model.json';
 
 const model = SystemModel.parse(scanned);
@@ -20,7 +19,6 @@ const OFFER = 'building_block|discounts.offers.Offer';
 const PRODUCT = 'building_block|discounts.offers.Product';
 const USER_ID = 'building_block|discounts.users.UserId';
 
-/** A slot as a reader sees it: relation, name, type and how many. */
 const read = (
   list: readonly {
     relation: string;
@@ -118,7 +116,6 @@ describe('What a type relates to', () => {
   });
 
   it('leads from a type back round to itself, so it can be walked without end', () => {
-    // DiscountedOffer › products › discountAmounts › appliedDiscount › apply › result
     const step = (type: string, name: string) => {
       const { state, output } = relationsOfType(slots, type);
       const next = [...state, ...output].find((one) => one.name === name);

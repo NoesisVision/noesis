@@ -1,14 +1,9 @@
-// The Gradle counterpart of ../maven-plugin: the same engines (../core) behind a `noesisParse` task. It is a Gradle build
-// of its own because the Gradle API is not published to Maven Central; it takes the core from the local Maven repository,
-// so `mvn -q install -DskipTests` in .. comes first.
 plugins {
     id 'java-gradle-plugin'
     id 'maven-publish'
-    // Publishes the plugin and its marker to Maven Central, signed, with sources and javadoc.
     id 'com.vanniktech.maven.publish' version '0.37.0'
 }
 
-// The version is in gradle.properties.
 group = 'vision.noesis'
 
 repositories {
@@ -20,14 +15,11 @@ repositories {
     mavenCentral()
 }
 
-// Every configuration resolves to the versions in gradle.lockfile; `./gradlew dependencies --write-locks` updates it.
-// The core is not locked: it is this build's own version, which a release overrides.
 dependencyLocking {
     lockAllConfigurations()
     ignoredDependencies.add('vision.noesis:*')
 }
 
-// Compiled for Gradle's minimum (17), like the core, on whatever JDK runs the build.
 tasks.withType(JavaCompile).configureEach {
     options.release = 17
 }
@@ -52,7 +44,6 @@ gradlePlugin {
     }
 }
 
-// The task reports the plugin version as the model's generator version.
 tasks.named('processResources') {
     inputs.property('version', version)
     filesMatching('**/plugin.properties') {
@@ -62,7 +53,6 @@ tasks.named('processResources') {
 
 tasks.named('test') {
     useJUnitPlatform()
-    // The functional test runs Gradle on a fixture build; it is where a compiled fixture and a resolved Guava come from.
     systemProperty 'noesis.fixturesDir', layout.projectDirectory.dir('src/test/resources').asFile.absolutePath
     testLogging {
         events 'failed'
@@ -70,9 +60,6 @@ tasks.named('test') {
     }
 }
 
-// ./gradlew publishAndReleaseToMavenCentral, run by .github/workflows/release-java.yml after the Maven release, takes the
-// Central Portal token from mavenCentralUsername and mavenCentralPassword, and the signing key from signingInMemoryKey
-// and signingInMemoryKeyPassword (as ORG_GRADLE_PROJECT_* environment variables).
 mavenPublishing {
     publishToMavenCentral()
     signAllPublications()

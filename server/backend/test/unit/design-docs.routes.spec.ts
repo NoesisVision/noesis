@@ -13,11 +13,6 @@ import {
 import { modelOf } from '../support/system-model-of';
 import { type TestNoesis, testNoesis } from './test-noesis';
 
-// Through the ui app rather than the sub-app alone: the change comes from the
-// mount path (`/changes/:change/design-docs`), which is what is under test.
-// The agent creates design documents through the MCP tools, so the tests seed
-// them through the service.
-
 const CHANGE = '2026-01-01-booking';
 const BASE = `/changes/${CHANGE}/design-docs`;
 
@@ -62,7 +57,6 @@ describe('ui design-docs routes', () => {
     };
     expect(detail.document.id).toBe(created.id);
     expect(detail.document.description).toBe(designDocFixture.description);
-    // Element ids travel as the strings they are written as.
     expect(detail.document.buildingBlocks.added.map((b) => b.id)).toEqual([
       'building_block|sales.refunds.Refund',
       'building_block|sales.refunds.RefundLine',
@@ -79,8 +73,6 @@ describe('ui design-docs routes', () => {
 
     const res = await app.request(`${BASE}/${designDocFixture.id}`);
 
-    // The tree a reader navigates the document by is the document itself,
-    // rebuilt; the page does that for itself.
     expect(Object.keys((await res.json()) as object).toSorted()).toEqual([
       'document',
     ]);

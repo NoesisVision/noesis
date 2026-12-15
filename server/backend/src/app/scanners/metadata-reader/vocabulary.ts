@@ -36,7 +36,6 @@ export interface Vocabulary {
 
 export type LiteralReader = (text: string) => string | null;
 
-/** The members a parameter stands for in the language: a mark on the parameter is a mark on the member. */
 export type ParameterMembers = (
   file: CodeModelFile,
 ) => ReadonlyMap<NodeId, Parameter>;

@@ -47,11 +47,6 @@ const CHOICE: Record<Removal, { label: string; action: string }> = {
   restore: { label: 'Restore it', action: 'Restore' },
 };
 
-/**
- * Asks before a unit leaves the design, saying what goes with it. A modified
- * unit can go two ways — back to what the model says, or out of the system
- * — so the human picks; the gentler one is offered first.
- */
 export function ConfirmRemovalModal({
   changeId,
   docId,
@@ -169,7 +164,6 @@ export function ConfirmRemovalModal({
   );
 }
 
-/** What else changes: the elements under it, or the rules that answered a need. */
 function Consequences({
   document: doc,
   unit,
@@ -202,10 +196,6 @@ function Consequences({
   );
 }
 
-/**
- * A slot's type as the model has it: a slot is removed by a key that names
- * its type, which the design may leave unsaid.
- */
 function scannedTypeOf(
   systemModel: SystemModel | null,
   unit: UnitRef,

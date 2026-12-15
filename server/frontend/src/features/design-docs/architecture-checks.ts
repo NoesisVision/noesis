@@ -8,23 +8,10 @@ import {
   elementsOf,
 } from './architecture-outline.ts';
 
-/*
- * What a hexagonal architecture asks of a design, checked against what the
- * document holds: building block types, the calls its actors, manual
- * processes and behaviors make, and the types its `has_state`, `has_input` and
- * `has_output` relations name. A design holds only the calls it changes, so
- * nothing here says which service uses which port beyond them and what the
- * types give away.
- *
- * Each check names the elements it concerns, or, when it passes, the ones it
- * looked at, so a reviewer can see what a pass covers.
- */
-
 type Placed = Pick<ArchitectureOutline, 'hexagons' | 'unplaced'>;
 
 const LEVEL_ORDER: ArchitectureCheck['level'][] = ['warning', 'note', 'pass'];
 
-/** Every check, the failing ones first and in the order a reviewer acts on them. */
 export function architectureChecks(placed: Placed): ArchitectureCheck[] {
   return [
     domainDependsOnNoPort(placed),
@@ -92,7 +79,6 @@ function onlyApplicationServicesArePublic({
   };
 }
 
-/** Types: the blocks a property, an input or an output can be of. */
 const TYPES = DOMAIN_TYPES;
 
 function typeInNoContract({ hexagons, unplaced }: Placed): ArchitectureCheck {
@@ -150,14 +136,12 @@ function pass(
   return { id, level: 'pass', title, text, elementIds };
 }
 
-/** `A`, `A and B`, `A, B and C`. */
 function list(named: { name: string }[]): string {
   const names = named.map(({ name }) => name);
   if (names.length < 2) return names.join('');
   return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 }
 
-/** Clauses of one finding, joined into one sentence. */
 const sentence = (clauses: string[]) => clauses.join('; ');
 
 const unique = (ids: readonly ElementId[]) => [...new Set(ids)];

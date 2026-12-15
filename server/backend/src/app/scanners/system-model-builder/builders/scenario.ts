@@ -25,12 +25,10 @@ import {
   specNameOf,
 } from './spec-element';
 
-/** What a scenario illustrates. */
 type Illustrated =
   | { readonly kind: 'rule'; readonly id: RuleId }
   | { readonly kind: 'manualProcess'; readonly id: ManualProcessId };
 
-/** A step of a process scenario that runs a behavior, with its actor if it names one. */
 interface Invocation {
   readonly process: ManualProcessId;
   readonly actor: ActorId | null;
@@ -52,12 +50,6 @@ interface Declared {
   readonly actors: Actors;
 }
 
-/**
- * A test method that returns a scenario (R12.7):
- * `scenario|<what it illustrates>.<name>`, with its steps and examples. A
- * step of a process scenario that names a behavior invokes it (R12.8). A
- * rule with no scenario is reported.
- */
 export function scenariosOf(
   declared: Declared,
   behaviors: SpecBehaviors,
@@ -138,7 +130,6 @@ function illustratedBy(
   return id === null ? null : { kind: 'manualProcess', id };
 }
 
-/** The steps that run a behavior of the scan; every step keeps its text. */
 function invocationsOf(
   { entry, artifact }: SpecEntry<SpecScenario>,
   process: ManualProcessId,

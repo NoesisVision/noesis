@@ -7,13 +7,6 @@ import type { DesignDocDetail } from '../design-docs.api.ts';
 import { DESIGN_DOCS_TONE } from '../design-docs.model.ts';
 import classes from './design-doc-surface.module.css';
 
-/*
- * What every view of a design document stands in: the document's name heading
- * the page, the switch beside it, and the window's height
- * below for the columns. One frame for all, mounted once around whichever
- * view is read, so switching views changes what is in it and moves nothing
- * around it.
- */
 export function DesignDocSurface({
   document,
   switcher,
@@ -21,13 +14,10 @@ export function DesignDocSurface({
   children,
 }: {
   document: DesignDocDetail['document'];
-  /** The control that switches to another view, beside the title. */
   switcher?: ReactNode;
-  /** The title over the overview's column, as a document's is over its own. */
   centred?: boolean;
   children: ReactNode;
 }) {
-  // Read as a document is, the overview scrolls the page under its title.
   const stuck = useScrolledUnder();
   return (
     <Box

@@ -15,7 +15,6 @@
   <description>Stereotype annotations marking DDD building blocks for the Noesis parser</description>
 
   <properties>
-    <!-- Lives in user codebases — keep the bytecode target low. -->
     <maven.compiler.release>11</maven.compiler.release>
   </properties>
 </project>

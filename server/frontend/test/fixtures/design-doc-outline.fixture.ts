@@ -1,15 +1,5 @@
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 
-/*
- * A design that changes something at every level, in the JSON form the wire
- * carries: an element added, modified and removed at each of the three kinds,
- * a part of each kind, rules a behavior governs — traced to a need and to
- * none, one with scenarios — a rule the design names no behavior of, which
- * sits under its module, and one element that draws a diagram. Only what the
- * outline reads is spelled out — the bodies of the fields are the detail
- * panel's business, not the tree's.
- */
-
 const human = <const T>(value: T) => ({ value, author: 'human' as const });
 const agent = <const T>(value: T) => ({ value, author: 'agent' as const });
 

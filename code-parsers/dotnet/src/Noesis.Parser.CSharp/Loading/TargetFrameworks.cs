@@ -3,7 +3,6 @@ using Microsoft.CodeAnalysis;
 
 namespace Noesis.Parser.CSharp.Loading;
 
-/// <summary>The target framework a project was evaluated for, read off its preprocessor symbols.</summary>
 internal static partial class TargetFrameworks
 {
     public static string Of(Project project)

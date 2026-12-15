@@ -28,7 +28,6 @@ import vision.noesis.parser.model.Edge;
 import vision.noesis.parser.model.TypeRef;
 import vision.noesis.parser.model.TypeUseRole;
 
-/** Field accesses and body-level type uses: what each engine reads, writes, casts, tests and creates. */
 class BodyFactsTest {
 
     private static final String FORMS = SYNTAX + "invocations.InvocationForms";
@@ -191,7 +190,6 @@ class BodyFactsTest {
     @Test
     void classLiteralsAreNoTypeUseInSourceAndReadIntegerTypeInBytecode() {
         CodeModelFile source = Models.syntax(EngineKind.SOURCE);
-        // no type use on the line of int.class (LocalVariableForms:42) or Base.class (InvocationForms:107), whatever its type
         assertTrue(Models.usesTypes(source, ALL_LOCALS).stream().noneMatch(edge -> edge.site().location().startLine() == 42));
         assertTrue(Models.accesses(source, ALL_LOCALS).stream().noneMatch(edge -> edge.to().value().equals("F:java.lang.Integer.TYPE")));
         assertTrue(Models.usesTypes(source, "M:" + FORMS + "#typeUses(java.lang.Object)").stream().noneMatch(edge -> edge.site().location().startLine() == 107));

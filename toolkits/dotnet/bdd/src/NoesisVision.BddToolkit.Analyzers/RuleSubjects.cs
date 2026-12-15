@@ -6,12 +6,6 @@ using NoesisVision.BddToolkit.Shared.Specs;
 
 namespace NoesisVision.BddToolkit.Analyzers;
 
-/// <summary>
-/// BDD107: <c>.Rule(rule).On(subject)</c> is given a value the rule's behavior can run on: the type
-/// its lambda takes, or the use case a use case behavior is. The check of <c>On</c> at run time, at
-/// compile time, for a subject whose type cannot be one. A rule declared outside the source, and a
-/// subject or behavior of a type parameter, are not checked.
-/// </summary>
 [DomainService]
 internal static class RuleSubjects
 {

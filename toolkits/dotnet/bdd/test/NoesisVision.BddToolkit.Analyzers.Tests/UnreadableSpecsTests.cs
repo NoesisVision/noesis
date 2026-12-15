@@ -4,16 +4,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace NoesisVision.BddToolkit.Analyzers.Tests;
 
-/// <summary>
-/// The unreadable shapes of the C# parser's fixture: each member that the parser reports with an
-/// NS20xx warning is reported by the analyzers, so the two cannot drift. The readable specs of
-/// the fixture are reported by none.
-/// </summary>
 public sealed partial class UnreadableSpecsTests
 {
     private const string Fixtures = "code-parsers/dotnet/test/fixtures";
 
-    /// <summary>The rule of the analyzers for each warning of the parser; none for a test that is no xunit test (NS2010, NS2013).</summary>
     private static readonly Dictionary<string, string> RuleOf = new()
     {
         ["NS2001"] = "BDD101",
@@ -60,18 +54,12 @@ public sealed partial class UnreadableSpecsTests
         var analyzed = await FixtureAnalyzed();
 
         Assert.Empty(analyzed.Result.Errors.Select(error => error.ToString()));
-        // The one given name the fixture keeps that is no element name, for the scan to replace.
         Assert.Equal(["SpecDeclarations.cs:24 BDD105 The name \"Settings.are read\" is no element name: it is empty, padded with whitespace, or has '.' or '|'."],
             analyzed.Result.Diagnostics
             .Where(diagnostic => !diagnostic.Location.SourceTree!.FilePath.EndsWith("UnreadableSpecs.cs"))
             .Select(diagnostic => $"{Path.GetFileName(diagnostic.Location.SourceTree!.FilePath)}:{diagnostic.Location.GetLineSpan().StartLinePosition.Line + 1} {diagnostic.Id} {diagnostic.GetMessage()}"));
     }
 
-    /// <summary>
-    /// The specs of the fixture with the code they name, its behaviors, blocks and invocations, and
-    /// the other project of the fixture, which declares a rule and a behavior a spec names. Its
-    /// unions are left out: they need a compiler newer than the analyzers'.
-    /// </summary>
     private static async Task<(Analyzed Result, IReadOnlyList<SyntaxTree> Trees)> FixtureAnalyzed()
     {
         var fixtures = Path.Combine(RepositoryRoot(), Fixtures);

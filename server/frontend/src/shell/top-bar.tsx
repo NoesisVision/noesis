@@ -43,18 +43,10 @@ interface TopBarProps {
   onToggleNavbar: () => void;
 }
 
-/**
- * The app's own controls, apart from the change you are in: the app's name
- * and the project's on the left, over the rail; search in the middle; full
- * screen and settings on the right. Below `md` the
- * burger opens the rail, which is folded away there.
- */
 export function TopBar({ navbarOpened, onToggleNavbar }: TopBarProps) {
   return (
     <Group
       h="100%"
-      // From `md` the rail is beside the bar, and folded it is a 64px column
-      // of icons (`shell-layout.tsx`): (64 - 24) / 2 puts the mark over them.
       pl={{ base: 'md', md: 20 }}
       pr="sm"
       gap="sm"
@@ -79,12 +71,10 @@ export function TopBar({ navbarOpened, onToggleNavbar }: TopBarProps) {
   );
 }
 
-/** "Noesis / project": the app, and the project it was started on. */
 function Brand() {
   const { data: project } = useQuery(currentProject);
   return (
     <Group gap={8} wrap="nowrap" className={classes.brand}>
-      {/* The book's lockup: a 24px mark, 0.3 of it apart from the wordmark. */}
       <Group gap={7} wrap="nowrap" className={classes.app}>
         <Box className={classes.mark}>
           <NoesisMark size={24} />
@@ -107,10 +97,6 @@ function Brand() {
   );
 }
 
-/**
- * The way into search: a field-like button centred in the bar, and ⌘K (Ctrl K
- * off a Mac) from anywhere.
- */
 function SearchTool() {
   const [opened, dialog] = useDisclosure(false);
   const mac = ['macos', 'ios'].includes(useOs());
@@ -161,7 +147,6 @@ function FullscreenTool() {
   );
 }
 
-/** Dev tools, for internal use: a tool of the bar's own, while enabled. */
 function DevToolsTool() {
   const { enabled } = useDevToolsContext();
   const [opened, dialog] = useDisclosure(false);
@@ -196,11 +181,6 @@ const SCHEMES: {
   { value: 'auto', label: 'System', icon: IconDeviceDesktop },
 ];
 
-/**
- * The app's settings; for now, its colour scheme. ⌘J (Ctrl J off a Mac)
- * switches light and dark from anywhere, from System to the other of what
- * the system shows.
- */
 function SettingsTool() {
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   const shown = useComputedColorScheme('light');

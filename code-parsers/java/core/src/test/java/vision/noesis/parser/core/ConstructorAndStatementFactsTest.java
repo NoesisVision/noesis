@@ -30,7 +30,6 @@ import vision.noesis.parser.model.InvocationKind;
 import vision.noesis.parser.model.Modifier;
 import vision.noesis.parser.model.SourceSpan;
 
-/** Constructor calls and chains, statement contexts, async calls and initializers in {@code InvocationForms}, and the entry point {@code Program.main} that runs them. */
 class ConstructorAndStatementFactsTest {
 
     private static final String FORMS = SYNTAX + "invocations.InvocationForms";
@@ -183,7 +182,6 @@ class ConstructorAndStatementFactsTest {
         String main = "M:" + SYNTAX + "Program#main(java.lang.String[])";
         assertEquals(List.of(Modifier.STATIC), Models.method(model, SYNTAX + "Program#main(java.lang.String[])").modifiers());
         List<Edge.Invokes> calls = Models.invokes(model, main);
-        // Bytecode adds the Integer.valueOf boxing inside the supplyAsync lambda.
         assertEquals(engine == EngineKind.BYTECODE ? 13 : 12, calls.size(), calls.toString());
         one(calls, to("M:java.io.PrintStream#println(java.lang.String)"), "println");
         one(Models.accesses(model, main), access("F:java.lang.System.out", AccessKind.READ).and(edge -> edge.receiver() == TYPE), "System.out");
@@ -217,11 +215,9 @@ class ConstructorAndStatementFactsTest {
         Stream.of(Models.invokes(model, member).stream().map(Edge.Invokes::site), Models.accesses(model, member).stream().map(Edge.Accesses::site), Models.usesTypes(model, member).stream().map(Edge.UsesType::site)).flatMap(sites -> sites).forEach(site -> {
             assertEquals(span.file(), site.location().file());
             assertTrue(site.location().startLine() >= span.startLine(), site.location().toString());
-            // Bytecode spans a member by its first line only, so only the other engines bound the site by the member's end.
             if (engine != EngineKind.BYTECODE) assertTrue(site.location().endLine() <= span.endLine(), site.location().toString());
             assertEquals(engine != EngineKind.BYTECODE, site.location().startColumn() >= 1, site.location().toString());
         });
-        // Bytecode adds the Integer.valueOf / intValue boxing calls.
         assertEquals(engine == EngineKind.BYTECODE ? 68 : 66, Models.invokes(model, member).size(), "calls from instanceReceivers");
         CodeModelFile resorted = CodeModelFile.sorted(model.generator(), model.artifact(), model.nodes(), model.edges(), model.stubs(), model.diagnostics());
         assertEquals(resorted.edges(), model.edges());

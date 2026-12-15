@@ -52,7 +52,6 @@ public class NoesisParserPlugin implements Plugin<Project> {
         TaskProvider<ParseTask> parse = root.getTasks().register(TASK_NAME, ParseTask.class, task -> {
             task.setGroup("verification");
             task.setDescription("Parses the Java projects of the build into the Noesis code model.");
-            // A Gradle property wins over the build's noesis { } block, so one command line sets a parse up without touching the build.
             task.getOutputRoot().set(root.getLayout().getProjectDirectory().dir(providers.gradleProperty("noesis.out")).orElse(extension.getOut()));
             task.getRepositoryRoot().set(root.getLayout().getProjectDirectory().dir(providers.gradleProperty("noesis.repositoryRoot")).orElse(extension.getRepositoryRoot()));
             task.getRepositoryName().set(providers.gradleProperty("noesis.repository").orElse(extension.getRepository()));
@@ -62,7 +61,6 @@ public class NoesisParserPlugin implements Plugin<Project> {
             task.getRootFile().set(ProjectInputs.rootFile(root));
             task.getPluginVersion().set(pluginVersion());
         });
-        // A build run for a parse compiles past errors: the engines read the sources and the errors land in the model.
         if (parseRequested(root.getGradle().getStartParameter().getTaskNames())) {
             root.allprojects(project -> project.getTasks().withType(JavaCompile.class).configureEach(compile -> compile.getOptions().setFailOnError(false)));
         }
@@ -70,22 +68,15 @@ public class NoesisParserPlugin implements Plugin<Project> {
             Provider<ModuleInputs> inputs = ProjectInputs.of(project);
             parse.configure(task -> {
                 task.getModules().add(inputs);
-                // The engines read the compiled classes of the module and of the siblings on its classpath.
                 task.dependsOn(project.getTasks().named(JavaPlugin.CLASSES_TASK_NAME));
             });
         }));
     }
 
-    /**
-     * Whether the command line asks for {@code noesisParse}, by its name or a project path ending in it; an
-     * abbreviation ({@code nS}) does not count. Read from the start parameter, so the decision is made while the build
-     * is configured and holds under the configuration cache.
-     */
     static boolean parseRequested(List<String> taskNames) {
         return taskNames.stream().anyMatch(name -> name.equals(TASK_NAME) || name.endsWith(":" + TASK_NAME));
     }
 
-    /** The version this jar was built as, from the resource the build expands; {@code 0.0.0} when loaded from a classes directory. */
     static String pluginVersion() {
         try (InputStream in = NoesisParserPlugin.class.getResourceAsStream("plugin.properties")) {
             if (in == null) return "0.0.0";

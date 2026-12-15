@@ -15,7 +15,6 @@ import {
 
 const parsers = join(import.meta.dir, '../../../../code-parsers');
 
-/** Each parser's committed golden files: the model it writes for its syntax fixture, and the schema it writes. */
 const GOLDENS: Record<
   string,
   {
@@ -78,7 +77,6 @@ describe.each(Object.entries(GOLDENS))(
       }
     });
 
-    // What a type exposes and holds is derived by the server, never parsed.
     test('holds no EXPOSES_STATE and no HOLDS edge', async () => {
       const manifest = ParseManifest.parse(
         await readJson(join(golden.directory, 'manifest.json')),
@@ -286,9 +284,6 @@ describe('the code model schema version', () => {
     expect(ParseManifestHeader.safeParse(withoutVersion).success).toBe(false);
   });
 
-  // The parsers keep their own copy of the version they write. While they
-  // live in this repository, each must write a schema the service reads: the
-  // C# parser the newest, the Java parser schema 1 until it reads specs.
   test.each([
     [
       'Java',

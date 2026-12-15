@@ -48,7 +48,6 @@ export interface ArtifactElement<Id> {
   };
 }
 
-/** The artifacts with the role, each under the id it is first to take. */
 export function artifactElementsOf<Id extends LibraryId | DeployableUnitId>(
   role: ArtifactRoleKind,
   idOf: (name: ArtifactName) => Id,

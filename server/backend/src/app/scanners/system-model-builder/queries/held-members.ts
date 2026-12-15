@@ -15,7 +15,6 @@ export interface HeldMember {
   readonly declaredBy: PropertyNode | FieldNode | MethodNode;
 }
 
-/** What the type holds, one member per name: the first in the code. */
 export function heldMembersOf(type: TypeNode, code: CodeIndex): HeldMember[] {
   const byName = new Map<string, HeldMember>();
   const held = code

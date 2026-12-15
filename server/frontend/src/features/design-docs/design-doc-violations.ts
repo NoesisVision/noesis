@@ -12,10 +12,6 @@ import {
 } from './design-doc-unit.ts';
 import { relationKeyOfPart } from './relations.ts';
 
-/*
- * The server's refusals of a design, in words a reader acts on.
- */
-
 const VIOLATION_MESSAGE: Record<DesignDocViolation['reason'], string> = {
   changedInGreenField:
     'There is no scanned model yet, so nothing can be modified or removed.',
@@ -41,10 +37,6 @@ export const violationsInWords = (
     ({ path, reason }) => `${VIOLATION_MESSAGE[reason]} (${path})`,
   );
 
-/**
- * The violations on the unit's own fields, by form path, and the rest in
- * words, by the path the server names the unit by.
- */
 export function violationsOf(
   ref: UnitRef,
   state: UnitState,
@@ -74,5 +66,3 @@ function serverPathOf(ref: UnitRef, state: UnitState): string {
   if (isOwnedPart(ref.kind)) return `${PART_SET[ref.kind]}.${state}${at}`;
   return `${COLLECTION_OF[ref.kind as 'need' | ElementKind | PeopleKind]}.${state}${at}`;
 }
-
-// --- The document's change sets, read loosely: every unit is known by its key ---

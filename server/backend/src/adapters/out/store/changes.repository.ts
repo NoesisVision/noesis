@@ -6,7 +6,6 @@ import type { ChangesRepository } from '#backend/app/changes/changes.repository'
 import { byId, JsonCollection } from '#backend/platform/files/json-collection';
 import type { NoesisDir } from '#backend/platform/files/noesis-dir';
 
-/** `<id>.change.json` sits beside `<id>/`, which holds what the change owns. */
 export function changesDir(noesis: NoesisDir): string {
   return noesis.resolve('graph', 'changes');
 }

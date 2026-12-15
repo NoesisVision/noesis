@@ -6,7 +6,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import vision.noesis.parser.model.CodeModelFile;
 
-/** The source and the bytecode engine write the same model for the fixture, up to the gaps {@link AgreementRules} names. */
 class EngineAgreementTest {
 
     @Test

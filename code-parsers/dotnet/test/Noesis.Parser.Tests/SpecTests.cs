@@ -6,7 +6,6 @@ using Noesis.Parser.Tests.Infrastructure;
 
 namespace Noesis.Parser.Tests;
 
-/// <summary>The section <c>specs</c>, read from the specs under CSharpSyntax/Projection/Specs.</summary>
 public partial class SpecTests(ParsedFixture parsed)
 {
     private const string Specs = "CSharpSyntax.Projection.Specs.";
@@ -185,10 +184,6 @@ public partial class SpecTests(ParsedFixture parsed)
             Section.Scenarios.Select(scenario => scenario.Node.Value));
     }
 
-    /// <summary>
-    /// Each member of the fixture of unreadable specs has the warnings its doc comment names, as many
-    /// times as it names them, and no member has others.
-    /// </summary>
     [Fact]
     public void ASpecThatCannotBeReadIsAWarningWhereItIsWritten()
     {

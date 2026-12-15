@@ -8,14 +8,6 @@ import { withOverridden } from '../code/code-index';
 import { byCodeUnit } from '../shared/ordering';
 import type { BuildContext } from './build-context';
 
-/**
- * The name of each behavior of one building block, by its method. A method
- * without overloads is named by its annotation or by itself; an overload by
- * its annotation, else by itself and the simple names of its parameter
- * types. A name two methods still share is reported; the first in node id
- * order keeps it, and each after it gets the first number after the name
- * that no behavior of the block is named.
- */
 export function behaviorNamesOf(
   methods: readonly MethodNode[],
   context: BuildContext,
@@ -97,7 +89,6 @@ function overloadNameOf(
   return ElementName.parse(method.name);
 }
 
-/** A type as its simple name, the way a signature shows it: no namespace and no enclosing type. */
 function simpleNameOf(
   ref: TypeRef,
   method: MethodNode,
@@ -166,7 +157,6 @@ function typeParameterNameOf(
   return parameter?.name ?? `T${ref.ordinal + 1}`;
 }
 
-/** A type written as text, `Ns.Outer.Inner<Ns.Arg>`, as its simple name, `Inner<Arg>`. */
 function simpleTextOf(text: string): string {
   const open = text.indexOf('<');
   const close = text.lastIndexOf('>');

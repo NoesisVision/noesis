@@ -15,11 +15,6 @@ import { MoveModal } from './move-modal.tsx';
 import { type UnitEditing, UnitEditingContext } from './unit-editing.ts';
 import { UnitEditorModal } from './unit-editor-modal.tsx';
 
-/**
- * Lets everything under it edit the document: a unit opened for writing, or
- * for taking out, is held here and drawn once. Each opening mounts its modal
- * afresh, so a form never carries what was typed into another unit.
- */
 export function UnitEditor({
   changeId,
   docId,
@@ -30,7 +25,6 @@ export function UnitEditor({
   changeId: string;
   docId: string;
   document: DesignDocumentInput;
-  /** Follows an element to where it moved, its id there given. */
   onMoved?: (id: string) => void;
   children: ReactNode;
 }) {
@@ -61,7 +55,6 @@ export function UnitEditor({
       const inline = inlineEditOf(document, ref, fields);
       if ('error' in inline) return inline.error;
       const problem = await apply(inline.edit);
-      // An added element renamed has moved: the page follows it.
       if (problem === null && inline.id !== ref.id && !('owner' in ref))
         onMoved?.(inline.id);
       return problem;

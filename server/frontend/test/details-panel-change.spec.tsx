@@ -11,7 +11,6 @@ import { designDocFixture } from './fixtures/design-doc.fixture';
 
 const REFUND = 'building_block|sales.refunds.Refund';
 
-/** The panel over a card, for the design's own Refund, which it adds. */
 const panel = (marked: boolean) =>
   renderToStaticMarkup(
     <MantineProvider>
@@ -28,7 +27,6 @@ const panel = (marked: boolean) =>
     </MantineProvider>,
   );
 
-/** The panel's header alone: what is in hand, before what it says. */
 const headOf = (html: string) =>
   /<header[\s\S]*?<\/header>/.exec(html)?.[0] ?? '';
 

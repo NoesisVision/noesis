@@ -1,9 +1,3 @@
-/*
- * The exploration pane: the toolbar, then the canvas filling the rest. Its
- * colours are the architecture diagram's tokens, so the two canvases read
- * alike in both schemes.
- */
-/* One white card: the toolbar over the canvas, a hairline between them. */
 .exploration {
   min-height: 0;
   border: 1px solid
@@ -13,7 +7,6 @@
   background-color: var(--mantine-color-body);
 }
 
-/* The visibility panel's chevron turns up while the panel is open. */
 .chevron {
   transition: transform 0.15s ease;
 
@@ -22,30 +15,21 @@
   }
 }
 
-/* What the cards' one menu is opened on (card-context-menu.tsx): the canvas, whole. */
 .cards {
   height: 100%;
 }
 
-/* A leaf element's node: the card fills it. */
 .holder {
   width: 100%;
   height: 100%;
 }
 
-/* Pressed long, a card opens its menu, not the page's way of picking its words. */
 .holder,
 .container {
   -webkit-touch-callout: none;
   user-select: none;
 }
 
-/*
- * A leaf element: its name, as a button — a white card,
- * softly rounded and only just lifted off the canvas, as the app's cards are;
- * a behavior's edge dashed, but in hand. Named with its exploration, to win over the
- * unstyled button's own reset, which loads later.
- */
 .exploration .card,
 .container {
   display: flex;
@@ -62,19 +46,14 @@
   line-height: 1.3;
   text-align: start;
 
-  /* In hand, solid as any card in hand is (diagram-shapes.module.css). */
   &[data-kind='behavior']:not([data-state='selected']) {
     border-style: dashed;
   }
 }
 
 .exploration .card {
-  /* Its name in its middle, clear of the menu and cross beside it. */
   padding: 8px 62px 8px var(--mantine-spacing-xs);
 
-  /* Its shape, its lift and its rings are every diagram's (diagram-shapes);
-     a bevelled card's edge is a layer of its own, which darkens there. In
-     hand, it keeps the accent's edge under the pointer too. */
   &:not([data-shape='bevel'], [data-state='selected']):hover {
     border-color: var(--noesis-diagram-card-border-hover);
   }
@@ -85,11 +64,6 @@
   }
 }
 
-/*
- * An element others are drawn inside: its name at the top, a soft ground
- * behind them — a module's a warm stone, a building block's white as a card,
- * lifted off the canvas — and rounder than a card, as a panel is.
- */
 .container {
   justify-content: flex-start;
   padding: 0;
@@ -103,7 +77,6 @@
     background: var(--noesis-diagram-block);
   }
 
-  /* A building block's white frame lifted off the grey canvas, as a card is. */
   &[data-kind='building_block']:not(
       [data-shape='bevel'],
       [data-state='selected']
@@ -112,13 +85,6 @@
   }
 }
 
-/*
- * A module or a building block holding nothing on the diagram is drawn on
- * its frame's ground and edge, not a card's: an element reads the same
- * whether what it holds is drawn inside it or not. A value object's cut
- * corners take the same (diagram-shapes.module.css). What a design does to
- * it, and the selection, still say themselves over it.
- */
 .exploration .card[data-kind='module'] {
   --shape-fill: var(--noesis-diagram-module);
   --shape-edge: var(--noesis-diagram-module-border);
@@ -128,8 +94,6 @@
   --shape-fill: var(--noesis-diagram-block);
   --shape-edge: var(--noesis-diagram-block-border);
 
-  /* A bevelled face lies over its edge, so it cannot be see-through: the
-     block's ground laid over the canvas. */
   &[data-shape='bevel'] {
     --shape-fill:
       linear-gradient(var(--noesis-diagram-block), var(--noesis-diagram-block)),
@@ -147,22 +111,15 @@
   }
 }
 
-/* The frame's name is its button; the rest of the frame is a backdrop. */
-/*
- * A frame's top, by its name, is where it is taken to be dragged, and says
- * so with its cursor; the rest of it is room for what it holds, and does not.
- */
 .container {
   cursor: default;
 
-  /* Its room dragged, the view moves with it, as the canvas's does. */
   &[data-panning] {
     cursor: grabbing;
   }
 }
 
 .frameTop {
-  /* As tall as a frame's room above what it holds (PADDING.top). */
   display: flex;
   flex: none;
   flex-direction: column;
@@ -185,7 +142,6 @@
   display: flex;
   flex-direction: column;
   align-self: flex-start;
-  /* Clear of the menu and the way off the diagram in the frame's corner. */
   max-width: calc(100% - 76px);
   margin: 6px;
   padding: 4px 8px;
@@ -204,14 +160,6 @@
   }
 }
 
-/*
- * A module's name is half as large again as a block's or a card's, so a
- * module is told from what it holds by its name too (--module-name-scale:
- * MODULE_NAME_SCALE in layout-exploration.ts, which leaves its frame the
- * width, and its top the height: --module-top, MODULE_TOP). Drawn larger
- * from its corner, its icon with it, as every name is from further off,
- * where the size it is drawn at is the detail's own.
- */
 .exploration .container[data-kind='module'] .containerLabel {
   --label-scale: var(--module-name-scale);
 }
@@ -226,13 +174,6 @@
   transform-origin: top left;
 }
 
-/*
- * The selection, as the design's tree marks it, in the page's accent: the
- * element in hand lifted with a ring of the accent round it and its icon in
- * the accent; each element a relation joins to it with a dashed ring of a
- * lighter shade; and the frames it is drawn inside — the way to it — edged
- * firmer in the accent, as the tree lights the rails down to the row in hand.
- */
 .container[data-state='selected'] {
   border-style: solid;
   border-color: var(--noesis-diagram-selection);
@@ -241,11 +182,6 @@
     0 4px 12px rgba(16, 24, 40, 0.1);
 }
 
-/*
- * The selected card's or frame's icon in the accent, whatever its kind's
- * own colour or its change's, as the tree's row in hand has it. A change's
- * mark on it keeps its colour, set on the mark itself.
- */
 .exploration .card[data-state='selected'] .nameLine svg,
 .exploration .container[data-state='selected'] > .frameTop .nameLine svg {
   color: light-dark(
@@ -259,12 +195,6 @@
   outline-offset: 3px;
 }
 
-/*
- * A value object's frame keeps its kind's cut corners: its own box is bare,
- * and its face and edge are a polygon under what it holds (`BevelFrame`),
- * edged in the accent as any frame is when it is in hand or on the way to
- * it. Related, its dashed ring follows the corners (`BevelRing`).
- */
 .exploration .container[data-shape='bevel'] {
   position: relative;
   isolation: isolate;
@@ -296,16 +226,10 @@
     var(--mantine-color-brand-4),
     var(--noesis-diagram-selection)
   );
-  /* A second pixel of the edge, inside it, so nothing it holds moves. */
   box-shadow: inset 0 0 0 1px
     light-dark(var(--mantine-color-brand-4), var(--noesis-diagram-selection));
 }
 
-/*
- * A behavior is a step the system takes, so it is drawn as one: a pill, its
- * edge still dashed, its name in its middle, and its menu and cross held in
- * from its rounded end.
- */
 .exploration .card[data-kind='behavior'] {
   justify-content: center;
   padding-inline: 18px 72px;
@@ -315,18 +239,11 @@
   right: 14px;
 }
 
-/* A card of its name alone: its menu and cross beside it, in its middle. */
 .holder:not([data-badged]) .corner {
   top: 50%;
   transform: translateY(-50%);
 }
 
-/*
- * The buttons a card may carry besides its menu and cross — the way to show
- * again the slots hidden on it, the way to the sequence of its calls, the
- * way to what holds it (node-controls.tsx) — each one more: its name keeps
- * clear of them, in the room the layout left it (BUTTON_ROOM, 24px each).
- */
 .exploration .holder:has([data-extra='1']) .card {
   padding-right: 86px;
 }
@@ -381,7 +298,6 @@
   --extra: 3;
 }
 
-/* The way to the sequence of a selected card's calls, in the accent with the rest of it. */
 .exploration .holder[data-standing='selected'] [data-part='sequence'],
 .exploration
   .container[data-state='selected']
@@ -393,11 +309,6 @@
   );
 }
 
-/*
- * A card carrying badges keeps its name at the top, its badges under it
- * (slot-badges.module.css), its menu and cross beside its name — a
- * behavior's a little lower, clear of its rounded corner.
- */
 .exploration .holder[data-badged] .card {
   justify-content: flex-start;
   padding-top: 6px;
@@ -407,31 +318,16 @@
   top: 6px;
 }
 
-/*
- * Each relation in its own colour and dashes (relationEdges in theme.ts),
- * still or running, as well as its word. From further off its line is that
- * many times as wide (--edge-weight, below), and its arrow with it.
- */
 .edge :global(.react-flow__edge-path) {
   stroke: var(--relation-color, var(--noesis-architecture-edge));
   stroke-width: calc(1.5px * var(--edge-weight, 1));
 }
 
-/*
- * Its dashes, as much longer as the line is wider, so a dash keeps its
- * shape. Named with React Flow's own class too, to win over the dashes it
- * gives an animated edge (`.react-flow__edge.animated path`).
- */
 .edge:global(.react-flow__edge) :global(.react-flow__edge-path) {
   stroke-dasharray: calc(var(--relation-dash, 5px) * var(--edge-weight, 1))
     calc(var(--relation-gap, 5px) * var(--edge-weight, 1));
 }
 
-/*
- * Animated, each relation's dashes run at its own pace (relationEdges in
- * theme.ts): one dash and gap along in each round, so the round starts
- * where the last ended.
- */
 .edge:global(.animated) :global(.react-flow__edge-path) {
   animation: relationDash var(--relation-dash-time, 0.5s) linear infinite;
 }
@@ -449,11 +345,6 @@
   }
 }
 
-/*
- * A relation's word on its line, as a small pill edged in grey, the word in
- * the relation's own colour (relationEdges in theme.ts) — so a label says which
- * line it names. Every colour here is a diagram token (theme.ts).
- */
 .edge :global(.react-flow__edge-textbg) {
   fill: var(--noesis-diagram-edge-label);
   stroke: var(--noesis-diagram-edge-label-border);
@@ -467,7 +358,6 @@
   letter-spacing: 0.02em;
 }
 
-/* The selection's own relations' words, in the accent's tint. */
 .edge.highlighted :global(.react-flow__edge-textbg) {
   fill: var(--noesis-diagram-edge-highlight-label);
   stroke: var(--noesis-diagram-edge-highlight-label-border);
@@ -477,7 +367,6 @@
   fill: var(--noesis-diagram-edge-highlight-word);
 }
 
-/* The selection's own relations stand out; the rest step back. */
 .edge.highlighted :global(.react-flow__edge-path) {
   stroke: var(--edge-highlight, var(--noesis-diagram-highlight));
   stroke-width: calc(2.5px * var(--edge-weight, 1));
@@ -487,13 +376,6 @@
   opacity: var(--noesis-diagram-edge-dimmed);
 }
 
-/*
- * All the relations between two modules (bundle-edge.tsx): a ring at the
- * port where it leaves each frame, and between them a faint dotted curve,
- * one pixel wide; in hand, solid, in the accent. As large on the screen at
- * any zoom (--zoom, written on the edge layers alone as the canvas moves,
- * so nothing else is styled again: exploration-view.tsx).
- */
 .bundle :global(.react-flow__edge-path) {
   stroke: var(--noesis-diagram-bundle);
   stroke-width: calc(1.25px / var(--zoom, 1));
@@ -567,7 +449,6 @@
   }
 }
 
-/* In hand, or carrying a relation of what is: edged in the accent. */
 .bundlePill[data-highlight='highlighted'] {
   border-color: var(--noesis-diagram-selection);
   background: var(--noesis-diagram-edge-highlight-label);
@@ -577,32 +458,11 @@
   opacity: var(--noesis-diagram-edge-dimmed);
 }
 
-/*
- * With something in hand, the cards and frames with nothing to do with it
- * step back as their edges do, so what is left reads on its own. A frame's
- * cards are their own nodes: one that matters stays clear in a frame that
- * steps back. Drawn from one mark on the diagram — something is in hand —
- * and each card's own on where it stands to it, so a card with nothing to
- * do with the selection is told nothing as it changes; weighing no more
- * than a card's own rules, which is what `:where` is for.
- */
 :where(.exploration[data-in-hand]) .holder:not([data-standing]),
 :where(.exploration[data-in-hand]) .container:not([data-standing]) {
   opacity: var(--noesis-diagram-dimmed);
 }
 
-/*
- * From further off (data-detail, read from the zoom: exploration-detail.ts)
- * less is read. Each card says from how far off it steps back
- * (data-stepped-back-from), and the page goes by that as the zoom changes,
- * so crossing from one detail to the next draws no card again. What steps
- * back keeps its place and dims, as what has nothing to do with a
- * selection does: still seen where it stands, in the frame that is read
- * in its place, and not pressed. What a card carries — its signature, its
- * menu, its cross, the way to what it contains — goes at the first step,
- * too small by then to read or press. Only that fading is animated: a
- * name is at its new size and place at once, never seen on its way there.
- */
 .exploration[data-detail] [data-stepped-back-from='blocks'],
 .exploration[data-detail='modules'] [data-stepped-back-from='modules'] {
   opacity: var(--noesis-diagram-dimmed);
@@ -615,21 +475,10 @@
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
-  /*
-   * What they hold — thousands of icons, buttons and signature parts on a
-   * large diagram — is then neither styled nor laid out: crossing into a
-   * detail restyles only them, not all inside. Each keeps the size it had
-   * when it was last drawn, so nothing round it moves.
-   */
   content-visibility: hidden;
   contain-intrinsic-size: auto none;
 }
 
-/*
- * A card stepped back is still a node of the canvas, over the frame it is
- * in, and lets the pointer through to that frame; over the node's own
- * inline style, hence the weight.
- */
 .exploration[data-detail]
   :global(.react-flow__node):has([data-stepped-back-from='blocks']),
 .exploration[data-detail='modules']
@@ -637,17 +486,10 @@
   pointer-events: none !important;
 }
 
-/* A relation's word on its line is too small to read by then: the line alone is drawn. */
 .exploration[data-detail] .edge :global(.react-flow__edge-textwrapper) {
   display: none;
 }
 
-/*
- * The line itself would thin out to a hair, so it is drawn bolder: as many
- * times as wide as close up, one weight for each detail, read near the top
- * of its zooms, where it is a little bolder than close up, and still a
- * line at the bottom of them.
- */
 .exploration[data-detail='blocks'] :global(.react-flow__edge) {
   --edge-weight: 3;
 }
@@ -656,44 +498,14 @@
   --edge-weight: 6;
 }
 
-/*
- * From furthest off a module's hairline would thin out to nothing: it is
- * drawn darker and wider — between about 1.2 and 3 pixels on the screen
- * across that detail's zooms — inside its edge, so what the frame holds
- * keeps its place. One width for the detail, not one for each zoom: a
- * value read from the zoom on every frame would style every card again
- * as the reader zooms.
- */
 .exploration[data-detail='modules'] .container[data-kind='module'] {
   border-color: transparent;
   box-shadow: inset 0 0 0 12px var(--noesis-diagram-module-border-far);
 }
 
-/*
- * Names from further off, larger so they still read. The corner's controls
- * are gone from beside each, so it has the width. While the blocks are still
- * read every name is the one size (--far-name-scale, from
- * layout-exploration.ts, which leaves each card and frame the room for
- * it). Once modules alone are left each of their names is read on its
- * own: sized against the room it has — its frame's size and its own width
- * are set on it (element-node.tsx).
- *
- * How tall a name is at its own size, in a frame's label and on a card,
- * and the most it grows where it has the room: one size for each detail,
- * read in the middle of its zooms, so nothing is sized anew while the
- * reader only comes closer or goes further.
- */
-/*
- * Set on the names that read them, never on the card or the page round
- * them: a value set there is taken by every icon, button and signature
- * part inside, each styled anew as the zoom crosses into a detail. The
- * card's own sizes (--name-width, --frame-width, --frame-height), which no
- * zoom changes, come down from it.
- */
 .exploration[data-detail] :is(.containerLabel, .nameLine) {
   --label-height: 26;
   --card-label-height: 19;
-  /* What a frame's top holds of its name, in from its edge: a module's is taller. */
   --top-room: 54;
 }
 
@@ -709,27 +521,20 @@
   --label-most: 6;
 }
 
-/* While the blocks are still read, a module's name is half as large again as theirs. */
 .exploration[data-detail='blocks']
   .container[data-kind='module']
   .containerLabel {
   --label-most: calc(var(--far-name-scale) * var(--module-name-scale));
 }
 
-/* Stepped back, a name keeps the size it had while it was still read. */
 .exploration[data-detail='modules']
   [data-stepped-back-from]
   :is(.containerLabel, .nameLine) {
   --label-most: var(--far-name-scale);
 }
 
-/*
- * A frame: its name in its top, over what it holds, as large as its top
- * holds, no wider than the frame.
- */
 .exploration[data-detail] .container {
   & .containerLabel {
-    /* About what the name takes at its own size: its icon and letters, and its padding. */
     --label-width: calc(var(--name-width) + 16);
     --label-scale: max(
       1,
@@ -746,20 +551,6 @@
   }
 }
 
-/*
- * A module with only what stepped back inside it says its name in its
- * middle, over them, the icon of its kind before it, as large as reads
- * from that far off and no larger than the frame holds. The whole of it
- * is then its top: it is taken from anywhere. A block whose behaviors
- * stepped back keeps its name in its top, clear of them.
- *
- * What it holds are nodes of their own, drawn over their frame, and would
- * lie over its name: so the module is lifted over them — over a card that
- * is dragged too (RAISED_Z), and over the node's own inline style, hence
- * the weight — and its ground left clear, for them to be seen through it.
- * The edges, which run between modules by then, are lifted with it: an
- * edge is drawn over what stands as deep as its ends (exploration-edges.ts).
- */
 .exploration[data-detail='modules']
   :global(.react-flow__node):has(
     > .container[data-kind='module'][data-hollow-from]
@@ -781,7 +572,6 @@
     height: 100%;
   }
 
-  /* Its name about the frame's middle. */
   & .containerLabel {
     --label-scale: max(
       1,
@@ -800,11 +590,6 @@
   }
 }
 
-/*
- * A module that stands in no other and still shows modules inside it has
- * its name above its frame, as large as theirs grow: its top holds it no
- * larger than a card's, too small to read beside them.
- */
 .exploration[data-detail='modules']
   .container[data-kind='module']:not([data-nested]):not([data-hollow-from]) {
   & .containerLabel {
@@ -823,11 +608,6 @@
   }
 }
 
-/*
- * A card: its name in its middle, top to bottom and side to side, the
- * icon of its kind before it, as large as reads from that far off and as
- * the card holds, with the room its controls and its signature left.
- */
 .exploration[data-detail] .holder {
   & .card {
     justify-content: center;
@@ -838,7 +618,6 @@
     padding-inline-end: 18px;
   }
 
-  /* Its name's line as wide as the card once grown, icon and name in its middle. */
   & .nameLine {
     --label-scale: max(
       1,
@@ -857,12 +636,6 @@
   }
 }
 
-/*
- * What is drawn inside a frame is not moved from that far off
- * (exploration-view.tsx), and does not say it can be: its name is still
- * pressed, the rest of its top is not taken. A module inside another is
- * the one that still is, and keeps a frame's own cursors.
- */
 .exploration[data-detail]
   .container[data-nested]:not([data-kind='module'])
   .frameTop {
@@ -885,7 +658,6 @@
       visibility 0s;
   }
 
-  /* Out of sight only once it has faded. */
   .exploration[data-detail] [data-part='badges'] {
     transition:
       opacity 250ms ease,
@@ -894,13 +666,11 @@
   }
 }
 
-/* The filter's dropdown: a head, a fieldset per kind of element. */
 .head {
   border-bottom: 1px solid
     light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
 }
 
-/* Named with what holds them, to win over the unstyled button's own reset, which loads later. */
 .head .link,
 .row .only {
   border-radius: var(--mantine-radius-sm);
@@ -929,7 +699,6 @@
   min-width: 0;
 }
 
-/* The section's own checkbox reads as the group's heading. */
 .section label {
   color: var(--noesis-secondary-text);
   font-size: 11px;
@@ -951,7 +720,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Out of the way until the row is pointed at or reached by keyboard; always there without a pointer. */
 @media (hover: hover) {
   .only {
     opacity: 0;
@@ -963,9 +731,7 @@
   }
 }
 
-/* An empty canvas, dotted as the diagram's is, behind the way to start. */
 .blank {
-  /* The canvas before anything is drawn, dotted as React Flow dots it (DOT_GRID). */
   background-color: var(--noesis-diagram-canvas);
   background-image: radial-gradient(
     var(--noesis-diagram-dots) 1px,
@@ -983,12 +749,6 @@
   text-align: center;
 }
 
-/*
- * Where the picker opens from, in the canvas's bottom right corner, plus or
- * no plus. The panel a selection is read in, down the same side, ends above
- * the plus (details-dock.module.css): the plus's place and size, and the
- * picker's own distance from it.
- */
 .exploration {
   --details-dock-foot: calc(24px + 56px + 16px);
 }
@@ -999,11 +759,6 @@
   bottom: 24px;
   z-index: 5;
 
-  /*
-   * Opened on an empty canvas, the picker is in the canvas's middle: it
-   * opens above this spot, so the spot is half the picker's height, and the
-   * picker's distance from it, below the middle.
-   */
   &[data-centred] {
     top: calc(50% + min(560px, 100dvh - 200px) / 2 + 16px);
     right: auto;
@@ -1039,20 +794,11 @@
   white-space: nowrap;
 }
 
-/*
- * A card's actions, in its top right corner and at the middle of its
- * bottom: laid over the card, which is a button of its own. A frame's sit
- * the same way.
- */
 .holder,
 .container {
   position: relative;
 }
 
-/*
- * A card's or a frame's actions in its top right corner: its menu, and a
- * little apart the ways off the diagram, each a quiet round button.
- */
 .corner {
   position: absolute;
   top: 4px;
@@ -1062,18 +808,12 @@
 }
 
 .strip {
-  /* Where the dots' menu hangs, once it is drawn (`.opening`). */
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 2px;
 }
 
-/*
- * Laid over a card's button once its menu is first asked for
- * (use-lazy-opening.ts): what the menu hangs on and follows, the button
- * itself being drawn before there is a menu.
- */
 .opening,
 .containsSpot {
   position: absolute;
@@ -1084,7 +824,6 @@
   inset: 0;
 }
 
-/* Over the round plus on the bottom border, where `.contains` puts it. */
 .containsSpot {
   bottom: -12px;
   left: 50%;
@@ -1093,8 +832,6 @@
   transform: translateX(-50%);
 }
 
-/* Quiet, as the app's icon buttons are, a light ground only under the
-   pointer; named with the exploration, to win over the buttons' own look. */
 .exploration .strip > * {
   color: var(--mantine-color-gray-6);
 
@@ -1107,13 +844,11 @@
   }
 }
 
-/* The ways off the diagram, as quiet as the menu until the pointer is on one. */
 .exploration .strip > .remove:hover {
   background: var(--mantine-color-red-light);
   color: var(--mantine-color-red-filled);
 }
 
-/* A card comes onto the diagram growing in, and leaves it shrinking out. */
 @keyframes enter {
   from {
     opacity: 0;
@@ -1128,7 +863,6 @@
   }
 }
 
-/* Two of one fade, so that switching between them starts it again. */
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -1153,9 +887,6 @@
     pointer-events: none;
   }
 
-  /* The others move to where a placing just landed puts them, and a frame
-     grows or shrinks to its new size; at any other time a card goes where
-     it is dragged at once. */
   .gliding :global(.react-flow__node) {
     transition:
       transform 300ms ease,
@@ -1163,7 +894,6 @@
       height 300ms ease;
   }
 
-  /* Edges are drawn where the cards end up, so they show once the cards are there. */
   .settled :global(.react-flow__edges),
   .settled :global(.react-flow__edgelabel-renderer) {
     animation: fadeIn 200ms ease-out 260ms backwards;
@@ -1175,8 +905,6 @@
   }
 }
 
-/* The keys the canvas answers to, in its bottom left corner. */
-/* How wide the shortcuts open; folded, they are their icon alone (canvas-legend.tsx). */
 .legend {
   --legend-width: 320px;
 
@@ -1203,14 +931,12 @@
   }
 }
 
-/* A reach's menu: long enough for a module's worth, then it scrolls. */
 .reachMenu {
   max-height: min(360px, 60dvh);
   max-width: 320px;
   overflow-y: auto;
 }
 
-/* A card's name after the icon of its kind, the name giving way first. */
 .nameLine {
   display: flex;
   align-items: center;
@@ -1222,17 +948,11 @@
   }
 }
 
-/*
- * A behavior's name is never cut short: its card is as wide as the name
- * takes (BEHAVIOR_INSET in layout-exploration.ts), so it stays on one line
- * whole.
- */
 .card[data-kind='behavior'] .name {
   flex: none;
   white-space: nowrap;
 }
 
-/* Where a double click asked for an element: a point the menu opens from. */
 .quickSpot {
   position: absolute;
   width: 0;
@@ -1240,7 +960,6 @@
   pointer-events: none;
 }
 
-/* What Find opens under its button: the model's tree under its filter. */
 .find.find {
   border-radius: 16px;
   display: flex;
@@ -1249,10 +968,6 @@
   overflow: hidden;
 }
 
-/*
- * What the diagram lets the reader see, down its left side while it is
- * open, clear of the shortcuts below it.
- */
 .visibility {
   flex: 0 1 auto;
   width: 260px;
@@ -1267,7 +982,6 @@
     0 1px 3px rgba(16, 24, 40, 0.06);
 }
 
-/* The panel's title and the way to shut it, kept in view as it scrolls. */
 .visibilityHead {
   position: sticky;
   top: 0;
@@ -1276,11 +990,6 @@
   background: var(--mantine-color-body);
 }
 
-/*
- * The canvas's left side, top to bottom: what is open there, then the
- * shortcuts at its foot. Only what is in it takes the pointer; the canvas
- * between them is still the canvas.
- */
 .side {
   position: absolute;
   top: 16px;
@@ -1298,9 +1007,6 @@
   }
 }
 
-/* How many a reach would bring, after its word. */
-/* What it contains, at the middle of its bottom, in the room kept for it. */
-/* On the middle of the bottom border, in the box's own colours: a round plus. */
 .exploration .contains {
   position: absolute;
   bottom: -12px;
@@ -1342,7 +1048,6 @@
   }
 }
 
-/* A big group's outline, following the pointer while the group stands as it is. */
 .outline {
   position: absolute;
   top: 0;
@@ -1355,42 +1060,21 @@
   z-index: 1000;
 }
 
-/* While a card is dragged, the animated edges' dashes hold still: the
-   dragged card alone moves. */
 .dragging :global(.react-flow__edge.animated path) {
   animation-play-state: paused;
 }
 
-/* Over another module, which a card may not go into: let go of there, it
-   lands just outside it. */
 .outline[data-refused] {
   border-color: var(--mantine-color-red-filled);
   background: rgb(from var(--mantine-color-red-filled) r g b / 0.1);
 }
 
-/* A card's own menu: its name set apart, in the text's own colour and weight. */
 .nodeMenu .nodeMenuTitle {
   color: var(--mantine-color-text);
   font-size: var(--mantine-font-size-sm);
   font-weight: 700;
 }
 
-/*
- * What a design drawn among the model does to an element (data-change): a
- * card edged a shade of the change's colour at every zoom; the mark on its
- * icon says which change by its shape too. Only from further off
- * (data-detail, below half size), where an edge is too thin to read, is it
- * filled with a faint wash of that colour as well; close up it keeps its
- * own ground. A bevelled card or frame takes both on its face and its
- * edge, which keep to its cut corners. A building block's frame is washed
- * as a card is: what it holds are behaviors, cards of their own over it,
- * so nothing else takes its colour. A module's frame is edged in the
- * colour and washed only faintly — the frames of the model brought in
- * round the design, drawn see-through inside it, would take a full wash.
- * Selected, related or on the way to the selection, a card keeps the edge
- * that says so. A card the design leaves alone, and every card of the
- * model as it stands, has none.
- */
 .holder[data-change='added'],
 .container[data-change='added'] {
   --change: var(--noesis-diagram-change-added);
@@ -1424,16 +1108,13 @@
 }
 
 .exploration .holder[data-change] .card {
-  /* A bevelled card's edge (diagram-shapes.module.css). */
   --shape-edge: var(--change-edge);
 
-  /* Any other card's own box, which a bevelled one leaves bare. */
   &:not([data-shape='bevel'], [data-state]) {
     border-color: var(--change-edge);
   }
 }
 
-/* From further off, its face washed too: a bevelled card's, or its own box. */
 .exploration[data-detail] .holder[data-change] .card {
   --shape-fill: var(--change-fill);
 
@@ -1446,11 +1127,6 @@
   border-color: var(--change);
 }
 
-/*
- * A changed module keeps its own see-through ground with the faintest
- * wash of the change's colour over it: what it holds still reads through,
- * and a frame brought in for context inside it takes only a trace.
- */
 .exploration[data-detail] .container[data-kind='module'][data-change] {
   background:
     linear-gradient(
@@ -1469,8 +1145,6 @@
 }
 
 .exploration .container[data-kind='building_block'][data-change] {
-  /* A bevelled frame's edge (diagram-shapes.module.css); in hand or on
-     the way to it, the edge that says so. */
   &:not([data-state='selected'], [data-state='path']) {
     --shape-edge: var(--change-edge);
   }
@@ -1480,7 +1154,6 @@
   }
 }
 
-/* From further off, its face washed too: a bevelled frame's, or its own box. */
 .exploration[data-detail] .container[data-kind='building_block'][data-change] {
   --shape-fill: var(--change-fill);
 
@@ -1489,14 +1162,6 @@
   }
 }
 
-/*
- * The icons on a changed card, gray on any other, in its change's colour:
- * its kind's icon — but for a command's, an event's or a query's, which
- * have colours of their own — its menu and its way off the diagram, and
- * the button for what it contains. A shade that holds on the fill what the
- * gray holds on a plain card (theme.ts). A frame's own, never those of the
- * cards drawn inside it. In hand, its kind's icon is the accent's instead.
- */
 .exploration
   .holder[data-change]
   > .card:not([data-state='selected'])
@@ -1512,8 +1177,6 @@
   color: var(--change-ink);
 }
 
-/* The mark's ring in the colour of what it sits on: the card's ground
-   close up, its wash from further off. */
 .exploration .holder[data-change] .nameLine {
   --change-ring: var(--noesis-diagram-card);
 }
@@ -1529,10 +1192,6 @@
   --change-ring: var(--change-fill);
 }
 
-/*
- * What the design removes stays, to be seen going: faded, its name struck.
- * In hand, it is read in full.
- */
 .holder[data-change='removed'] > .card:not([data-state='selected']),
 .container[data-change='removed']:not([data-state='selected']) > .frameTop {
   opacity: 0.5;
@@ -1543,19 +1202,12 @@
   text-decoration: line-through;
 }
 
-/* A sequence's canvas, as what its lifelines' menu opens on: no box of its own, so the canvas fills the dialog. */
 .lanes {
   display: contents;
 }
 
-/*
- * A call's words and line take a right-click, for the behavior it calls,
- * and say so under the pointer: the words' edge and ink darken, the line
- * thickens.
- */
 .lanes [data-line] {
   pointer-events: all;
-  /* A click opens its menu. */
   cursor: pointer;
   transition:
     border-color 120ms ease,
@@ -1573,7 +1225,6 @@
   }
 }
 
-/* A call's line, not a lifeline's: a lifeline is right-clicked by its box. */
 .lanes
   :global(
     .react-flow__edge[data-id^='message-'] .react-flow__edge-interaction
@@ -1581,7 +1232,6 @@
   pointer-events: stroke;
 }
 
-/* The sequence's key: each of its marks drawn small, before its words. */
 .sequenceKey {
   margin: 0;
   padding: 0;
@@ -1618,7 +1268,6 @@
   );
 }
 
-/* A sequence's diagram, its entry points down its left when it has more than one. */
 .sequenceBody {
   display: flex;
   flex: 1;
@@ -1632,11 +1281,6 @@
   min-width: 0;
 }
 
-/*
- * The entry points' panel: it slides shut to the canvas's edge, and open
- * again, as the app's rail does — its width and its room beside the canvas
- * eased together, what it holds fading — with the tab on its edge.
- */
 .entries {
   --entries-width: 280px;
 
@@ -1658,7 +1302,6 @@
   }
 }
 
-/* What the panel holds keeps its width as the panel narrows: cut, not squeezed. */
 .entriesClip {
   height: 100%;
   overflow: hidden;
@@ -1685,7 +1328,6 @@
   }
 }
 
-/* As the app's rail heads its sections. */
 .entriesTitle {
   margin: 0;
   padding: 4px 10px 0;
@@ -1710,9 +1352,7 @@
   list-style: none;
 }
 
-/* An entry point, as a row of the app's rail: the one picked raised on the panel. */
 .entry.entry {
-  /* Its kind's icon by the name, the calls under the name. */
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr);
   column-gap: 8px;
@@ -1748,12 +1388,10 @@
 
 .entryIcon {
   display: flex;
-  /* On the name's first line, whatever its line height. */
   height: 1lh;
   align-items: center;
   color: var(--noesis-secondary-text);
 
-  /* The entry point picked: its icon in the accent, as the tree's row in hand. */
   .entry[aria-current] & svg {
     color: light-dark(
       var(--mantine-color-brand-6),

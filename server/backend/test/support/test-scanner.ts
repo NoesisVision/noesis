@@ -11,7 +11,6 @@ import { SystemModelBuilder } from '#backend/app/scanners/system-model-builder/s
 import type { SystemModel } from '#backend/app/system-model/system-model';
 import type { NoesisDir } from '#backend/platform/files/noesis-dir';
 
-/** The scanner the service builds over `parser`, for the repository `noesis` is in. */
 export function scannerOver(
   noesis: NoesisDir,
   parser: CodeParser,
@@ -27,11 +26,6 @@ export function scannerOver(
   });
 }
 
-/**
- * A scanner built anew at every scan from `.noesis/settings.json`, as
- * ScannerFactory builds it, so a spec can change the settings between scans.
- * Unlike the factory, it runs `parser` whichever parser the file names.
- */
 export function settingsScanner(
   noesis: NoesisDir,
   parser: (settings: CodeParserSettings) => CodeParser,
@@ -51,17 +45,14 @@ export function settingsScanner(
   };
 }
 
-/** What a fake factory hands out: only what the scan handler calls. */
 export type FakeScanner = Pick<Scanner, 'scan'>;
 
-/** A fake ScannerFactory; its private fields keep a literal from matching it. */
 export function fakeScannerFactory(
   create: () => Promise<FakeScanner>,
 ): ScannerFactory {
   return { create } as unknown as ScannerFactory;
 }
 
-/** A factory whose scanner always finds `model`. */
 export function scannerFinding(model: SystemModel): ScannerFactory {
   return fakeScannerFactory(() =>
     Promise.resolve({ scan: () => Promise.resolve(model) }),

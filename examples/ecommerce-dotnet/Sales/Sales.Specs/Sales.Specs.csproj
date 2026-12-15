@@ -1,7 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The specs of Sales: tests and business requirements at once.
-       Run with: dotnet run -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>MyCompany.ECommerce.Sales.Specs</RootNamespace>

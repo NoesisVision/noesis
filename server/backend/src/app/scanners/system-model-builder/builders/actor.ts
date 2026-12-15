@@ -5,7 +5,6 @@ import { namedSpecElementsOf, type SpecElements } from './spec-element';
 
 export type Actors = SpecElements<ActorId, ScannedActor>;
 
-/** A field of a spec that declares an actor: `actor|<name>`. */
 export function actorsOf(context: BuildContext): Actors {
   return namedSpecElementsOf(
     (specs) => specs.actors,

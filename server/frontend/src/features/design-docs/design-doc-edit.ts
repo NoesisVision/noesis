@@ -20,20 +20,6 @@ import {
   type UnitState,
 } from './design-doc-unit.ts';
 
-/*
- * A human's revision of a design document, one unit at a time. An edit is an
- * operation rather than a new document, so it can be applied to the newest
- * version just before it is saved: the server replaces the document whole.
- *
- * Every unit lives in a change set somewhere in the document — a need, an
- * element, a rule or a scenario at the top, and a property, an input, an
- * output or an extended type among the relations, from the element that
- * owns it — and every operation is the same wherever it is, once it has
- * found that set. A rule is written under the behavior that governs it and
- * a scenario under its rule: adding one writes the `behavior_governs_rule`
- * or `scenario_illustrates_rule` relation that joins them.
- */
-
 export * from './design-doc-unit.ts';
 export * from './design-doc-change-sets.ts';
 export * from './design-doc-transforms.ts';

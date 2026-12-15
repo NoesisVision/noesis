@@ -7,10 +7,6 @@ using NoesisVision.BddToolkit.Shared.Specs;
 
 namespace NoesisVision.BddToolkit.Analyzers;
 
-/// <summary>
-/// BDD106: <c>Bdd.Behavior(method)</c> names a use case. The checks of the conversion of
-/// <c>UseCaseFactory</c> at run time, at compile time, with the same messages.
-/// </summary>
 [DomainService]
 internal static class UseCaseBehaviors
 {
@@ -34,7 +30,6 @@ internal static class UseCaseBehaviors
             analysis.ReportDiagnostic(Diagnostic.Create(Descriptors.NotAUseCase, call.Arguments[0].Syntax.GetLocation(), problem));
     }
 
-    /// <summary><c>UseCase&lt;TInput, TOutput&gt;</c> of the <c>Behavior&lt;TInput, TOutput&gt;</c> the call is converted to.</summary>
     private static INamedTypeSymbol? ExpectedUseCase(IInvocationOperation call, SpecGrammar grammar, INamedTypeSymbol useCase) =>
         call.Parent is IConversionOperation { Type: INamedTypeSymbol behavior } && grammar.IsBehavior(behavior)
             ? useCase.Construct(behavior.TypeArguments[0], behavior.TypeArguments[1])

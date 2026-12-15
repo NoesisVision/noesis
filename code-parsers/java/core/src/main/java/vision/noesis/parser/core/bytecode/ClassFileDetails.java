@@ -15,30 +15,13 @@ import org.objectweb.asm.FieldVisitor;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
-/** What ArchUnit does not expose and the class files hold: parameter names, the varargs flag, field constant values. */
 final class ClassFileDetails {
-
-    /**
-     * @param parameterNames null when the class file has no {@code MethodParameters} attribute ({@code -parameters} not given)
-     * @param parameterFlags the attribute's access flags per descriptor parameter, null without the attribute
-     * @param position the method's index in its class file, which javac writes in declaration order
-     */
     record MethodDetails(List<String> parameterNames, List<Integer> parameterFlags, boolean varargs, int position) {
-
-        /**
-         * A parameter the source does not spell: the locals a local or anonymous class captures and an enum constructor's
-         * name and ordinal. An inner class's outer instance is {@code mandated} instead, as are the parameters of
-         * {@code valueOf(String)} and of a compact constructor, which the source does declare, so it is told by position.
-         */
         boolean isSynthetic(int index) {
             return parameterFlags != null && (parameterFlags.get(index) & Opcodes.ACC_SYNTHETIC) != 0;
         }
     }
 
-    /**
-     * Where a multi-release module keeps the classes it compiled for later releases. They have the names of the base
-     * classes, so reading them too would give one name two class files; the model is the base classes'.
-     */
     static Path versionsDirectory(Path classDirectory) {
         return classDirectory.resolve("META-INF").resolve("versions");
     }
@@ -61,7 +44,6 @@ final class ClassFileDetails {
         return details;
     }
 
-    /** By the binary class name, member name and descriptor, the way ArchUnit names them. */
     MethodDetails method(String className, String name, String descriptor) {
         return methods.get(className + "#" + name + descriptor);
     }

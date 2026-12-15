@@ -1,6 +1,5 @@
 namespace NoesisVision.BddToolkit.Tests;
 
-/// <summary>Every number of inputs, 0 to 7, of a behavior of a block and of a step.</summary>
 public sealed class ArityTests
 {
     private static readonly Behavior<Nothing, Nothing> Set0 = Bdd.Behavior((Inputs inputs) => inputs.Set());

@@ -14,10 +14,6 @@ import org.codehaus.plexus.util.xml.Xpp3DomBuilder;
 import org.codehaus.plexus.util.xml.pull.XmlPullParserException;
 import org.junit.jupiter.api.Test;
 
-/**
- * The release the sources are bound against is the one the compiler plugin compiles them for, wherever the build sets
- * it, not the JDK Maven runs on.
- */
 class ProjectInputsTest {
 
     private final Model model = new Model();

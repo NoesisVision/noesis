@@ -9,15 +9,8 @@ import { checkPath, needAtPortsPath } from '../../architecture-tree.ts';
 import { isFrame } from './architecture-kinds.ts';
 import type { LaidOutNode } from './layout-architecture.ts';
 
-/*
- * One selection for both panes. It is a row of the tree, or — for a card no
- * row names, an actor or an adapter say — the card's element under a mark of
- * its own, so the address can hold either.
- */
-
 const ELEMENT_MARK = 'element:';
 
-/** What the address holds for a card no row names. */
 export const elementSelection = (id: string) => `${ELEMENT_MARK}${id}`;
 
 export type ArchitectureSubject =
@@ -26,7 +19,6 @@ export type ArchitectureSubject =
   | { kind: 'need'; need: ArchitectureOutline['needsAtPorts'][number] }
   | { kind: 'element'; id: string };
 
-/** What is in hand, read from the address: a row of the tree, a card, or nothing. */
 export function subjectOf(
   selected: string | null,
   tree: OutlineTree,
@@ -51,7 +43,6 @@ export function subjectOf(
   return { kind: 'group', path: row.path };
 }
 
-/** The row a card opens the tree to: the first that names its element, or none. */
 export function rowOf(
   tree: OutlineTree,
   elementId: string,
@@ -59,26 +50,16 @@ export function rowOf(
   return tree.nodes.find((node) => node.elementId === elementId) ?? null;
 }
 
-/** Which cards the selection is, and which it concerns: what the diagram outlines. */
 export interface DiagramFocus {
   selected: ReadonlySet<string>;
   related: ReadonlySet<string>;
 }
 
-/**
- * The card an element is found on: its own, or, for a behavior drawn on
- * none — only a driving port is — its building block's.
- */
 export const cardIdOf = (id: string, drawn: ReadonlySet<string>) =>
   drawn.has(id) || kindOf(id) !== 'behavior' ? id : ownerOf(id);
 
 const NOTHING: DiagramFocus = { selected: new Set(), related: new Set() };
 
-/**
- * What stays clear while something is in hand, the rest stepping back: the
- * selection, what it concerns, and the frames they are drawn in, as the
- * exploration keeps the way to its selection. None with nothing in hand.
- */
 export function clearOf(
   focus: DiagramFocus,
   nodes: readonly LaidOutNode[],

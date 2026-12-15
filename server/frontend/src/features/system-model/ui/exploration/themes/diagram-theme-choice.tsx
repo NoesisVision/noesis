@@ -5,10 +5,6 @@ import { Text } from '#/shared/design-system/text.tsx';
 import { THEMES } from './themes.ts';
 import { useDiagramThemeChoice } from './use-diagram-theme.ts';
 
-/*
- * The theme the exploration draws its diagram in, chosen on the Dev Tools
- * page — an experiment as the flags there are, kept on this machine.
- */
 export function DiagramThemeChoice() {
   const [theme, setTheme] = useDiagramThemeChoice();
   const title = useId();

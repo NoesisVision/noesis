@@ -7,12 +7,6 @@ import {
   greenFieldDesignDocFixture,
 } from '../fixtures/design-doc.fixture';
 
-/*
- * A design document is a diff against the scanned model: the modules,
- * building blocks and behaviors a change adds, modifies or removes. An agent
- * writes it; a human reviews it.
- */
-
 const REFUND = 'building_block|sales.refunds.Refund';
 const ISSUE = 'behavior|sales.refunds.Refund.issue';
 
@@ -26,7 +20,6 @@ const design = (patch: Record<string, unknown> = {}) => ({
 const SALES = 'module|sales';
 const REFUNDS = 'module|sales.refunds';
 
-/** The modules the refund lives in. */
 const refundModules = {
   added: [
     {
@@ -42,13 +35,11 @@ const refundModules = {
   ],
 };
 
-/** Each module containing the next, down to the refund. */
 const refundContainment = [
   { kind: 'module_contains_module', from: SALES, to: REFUNDS },
   { kind: 'module_contains_block', from: REFUNDS, to: REFUND },
 ];
 
-/** A design that adds one building block, with the given fields, and the given relations beside its containment. */
 const addingRefund = (block: object, relations: object = {}) =>
   design({
     modules: refundModules,
@@ -58,7 +49,6 @@ const addingRefund = (block: object, relations: object = {}) =>
     relations: withContainment(refundContainment, relations),
   });
 
-/** A design that adds one behavior, with the given fields, on a refund it adds too. */
 const addingIssue = (behavior: object, relations: object = {}) =>
   design({
     modules: refundModules,
@@ -786,11 +776,6 @@ describe('A design document an agent wrote', () => {
   const PAID_ONLY = 'rule|sales.orders.Paid orders only';
   const CANCELLING_PAID = `scenario|sales.orders.Paid orders only.Cancelling a paid order`;
 
-  /**
-   * What the scanner found: the orders module; its Order, which implements
-   * Auditable and has a total; Order.cancel, which takes an order, returns a
-   * boolean and governs a rule with one scenario.
-   */
   const scanned = SystemModel.parse({
     id: '01a0d22d-7f47-76b9-abd4-bd21d66a1d17',
     name: 'shop',
@@ -1277,7 +1262,6 @@ describe('A design document an agent wrote', () => {
           reason: 'diagramInDefinition',
         },
       ]);
-      // A human may still write one, as definitions did before.
       expect(
         DesignDocument.validateHumanEdited(
           DesignDocument.parse(
@@ -1448,7 +1432,6 @@ describe('A rule of a design', () => {
     relations: [{ kind: 'behavior_governs_rule', from: CANCEL, to: PAID_ONLY }],
   });
 
-  /** A design adding `rules`, each governed by Order.cancel unless `governed` says otherwise. */
   const addingRules = (
     rules: ({ id: string } & Record<string, unknown>)[],
     {

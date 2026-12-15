@@ -16,33 +16,23 @@ import { createServices, type Services } from '#backend/boot/services';
 import { NoesisDir } from '#backend/platform/files/noesis-dir';
 import { fixedClock } from '../support/fixed-clock';
 
-/**
- * The instant every handler in a spec stamps its writes with; its date is the
- * day they mint their ids on.
- */
 export const NOW = '2026-09-24T10:00:00.000Z';
 
-// Each spec makes its own, so the file system is the isolation: there is no
-// shared state to reset between tests.
 export interface TestNoesis extends Services {
   root: string;
   noesis: NoesisDir;
   changesRepository: ChangesFileRepository;
   designDocsRepository: DesignDocsFileRepository;
   documentsRepository: DocumentsFileRepository;
-  /** `graph/changes/`, where each change's file and folder sit. */
   changesDir: string;
-  /** Writes a change with placeholder data, bypassing the handlers. */
   writeChange(
     id: string | ChangeId,
     overrides?: Partial<Change>,
   ): Promise<ChangeId>;
-  /** Writes a design document into the change, bypassing the handlers. */
   writeDesignDoc(
     change: ChangeId,
     document: DesignDocumentInput,
   ): Promise<void>;
-  /** Writes a document into the change, bypassing the handlers. */
   writeDocument(
     change: ChangeId,
     document: z.input<typeof DocumentSchema>,

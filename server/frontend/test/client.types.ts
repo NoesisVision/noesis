@@ -1,6 +1,5 @@
 import type { api } from '../src/shared/api/client';
 
-// Compile-only checks for request and unwrapped success types.
 export async function checkJsonClient(client: typeof api) {
   const data = await client.changes[':id'].$get({ param: { id: 'retry' } });
   const name: string = data.change.name;
@@ -13,8 +12,6 @@ export async function checkJsonClient(client: typeof api) {
   await client.changes[':id'].$get({ param: {} });
 }
 
-// The document crosses the wire as the shape an outline is projected from,
-// not as `unknown`, and the outline itself is no part of the answer.
 export async function checkDesignDocClient(client: typeof api) {
   const data = await client.changes[':change']['design-docs'][':id'].$get({
     param: { change: 'test-2', id: 'doc-refunds' },

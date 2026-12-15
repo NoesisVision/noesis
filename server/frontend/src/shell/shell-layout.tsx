@@ -17,24 +17,17 @@ import classes from './shell-layout.module.css';
 
 export function ShellLayout() {
   const [navbarOpened, navbar] = useDisclosure(false);
-  // Folded to icons, as the reader last left it.
   const [railCollapsed, setRailCollapsed] = useLocalStorage<boolean>({
     key: 'noesis.rail-collapsed',
     defaultValue: false,
     getInitialValueInEffect: false,
   });
-  // A phone opens the rail as the whole screen, so it is never folded there.
   const collapsed = railCollapsed && !navbarOpened;
-  // The kind of page open, whose colour everything on it is marked with.
   const { activeItem } = useActiveRoute();
-  // The content is what goes full screen, so it stays full screen while the
-  // views inside it change; the top bar and the rail are simply not painted.
   const { ref, toggle, fullscreen } = useFullscreenElement<HTMLElement>();
   const shellFullscreen = useMemo(
     () => ({
       fullscreen,
-      // A browser that refuses leaves the content as it is, which is what the
-      // button already shows, so there is nothing to report.
       toggle: () => void toggle().catch(() => {}),
     }),
     [fullscreen, toggle],
@@ -43,7 +36,6 @@ export function ShellLayout() {
   return (
     <AppShell
       header={{ height: 48 }}
-      // Always there from `md` up; below it, behind the top bar's burger.
       navbar={{
         width: collapsed ? 64 : 268,
         breakpoint: 'md',

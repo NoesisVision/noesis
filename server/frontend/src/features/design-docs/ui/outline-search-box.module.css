@@ -2,7 +2,6 @@
   min-width: 0;
 }
 
-/* A soft grey field, no border: the tree's own, not a form's. */
 .input.input {
   height: 36px;
   border: none;
@@ -12,17 +11,12 @@
     var(--mantine-color-dark-6)
   );
 
-  /*
-   * The ring inside the field's edge: the pane clips whatever reaches past
-   * its own, and the field sits flush with the pane's top.
-   */
   &:focus {
     outline: var(--noesis-focus-ring);
     outline-offset: -2px;
   }
 }
 
-/* A filter that stays on while pressed: outlined off, raised white on. */
 .chip.chip {
   display: inline-flex;
   align-items: center;

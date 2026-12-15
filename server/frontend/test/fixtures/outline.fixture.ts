@@ -14,12 +14,6 @@ const node = (over: Partial<OutlineNode> & Pick<OutlineNode, 'path'>) =>
     ...over,
   }) satisfies OutlineNode;
 
-/*
- * A whole small model in the order it is projected in: a context nothing
- * changed, a module removed with nothing under it, a module added, and inside
- * it a repository before an aggregate — the reading order, not the alphabet —
- * with the aggregate holding a behavior, a property and a diagram.
- */
 export const outlineFixture: OutlineNode[] = [
   node({ path: 'module|shop', name: 'shop' }),
   node({

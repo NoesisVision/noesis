@@ -7,27 +7,17 @@ import { ThemeIcon } from '#/shared/design-system/theme-icon.tsx';
 import type { IconComponent } from '#/shared/ui/icon-heading.tsx';
 import classes from './tile-link.module.css';
 
-// `title` is an anchor attribute of its own — the tooltip — and here it is
-// the tile's, so the HTML one goes.
 interface TileLinkProps extends Omit<
   AnchorHTMLAttributes<HTMLAnchorElement>,
   'title'
 > {
-  /** What the tile leads to: a document's title, a design document's name. */
   title: ReactNode;
-  /** The icon of its kind, on a tile of its own. */
   icon: IconComponent;
-  /** The colour of its kind, for the icon's tile; none for a white one. */
   tone?: string;
-  /** What it is, under its title: "Document", "Design doc". */
   kind: ReactNode;
-  /** One more quiet line under that: a date, a stage. */
   meta?: ReactNode;
-  /** The meta line set in italic, as a stage is. */
   metaItalic?: boolean;
-  /** A dot in the kind's colour at the tile's end, beside the title. */
   dot?: boolean;
-  /** What the title is in the outline of the page it sits on. */
   headingLevel?: 2 | 3 | 4;
 }
 
@@ -50,7 +40,6 @@ function TileLinkBase({
       data-tone={tone}
       {...props}
     >
-      {/* Decorative: the title beside it already says what it is. */}
       <ThemeIcon
         size="xl"
         radius="md"
@@ -92,10 +81,6 @@ function TileLinkBase({
 
 const RoutedTileLink = createLink(TileLinkBase);
 
-/**
- * A soft tile that is the link, as a change's overview lists what it holds.
- * `to` and `params` are the router's own, checked against the route tree.
- */
 export const TileLink: LinkComponent<typeof TileLinkBase> = (props) => (
   <RoutedTileLink preload="intent" {...props} />
 );

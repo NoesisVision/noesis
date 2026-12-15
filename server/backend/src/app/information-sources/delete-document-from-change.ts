@@ -9,7 +9,6 @@ import { NotFoundError } from '#backend/app/not-found-error';
 import { DocumentId } from './document-id';
 import type { DocumentsRepository } from './documents.repository';
 
-/** A document to remove from its change. */
 export const DeleteDocumentFromChange = z.object({
   change: ChangeId,
   id: DocumentId,
@@ -26,7 +25,6 @@ export function deleteDocumentFromChangeHandler(
   changes: ChangesReader,
 ): DeleteDocumentFromChangeHandler {
   return {
-    /** Refuses an id that names no document in the change. */
     async handle({ change, id }) {
       await getChangeOrThrow(changes, change);
       if (!(await documents.delete(change, id))) {

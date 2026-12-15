@@ -8,26 +8,15 @@ import { SlotTree } from './slot-tree.tsx';
 import { type Elements, kindOf, TypeWords } from './slot-words.tsx';
 import classes from './slot-explorer.module.css';
 
-/*
- * What a badge's type relates to: the type as a card names it, then a tree
- * of its state and its behaviors' inputs and outputs, each slot opening in
- * place onto what its own type relates to (`SlotTree`). A slot typed by a
- * primitive leads nowhere. A slot of a type already passed through is
- * marked so and still opens: the tree goes as deep as the reader takes it.
- * It only reads the model; nothing in it acts. Escape closes it (the
- * popover's own).
- */
 export function SlotExplorer({
   root,
   slots,
   elements,
   onGoTo,
 }: {
-  /** The badge's own slot: its type is what the tree is of. */
   root: WalkStep;
   slots: ModelSlots;
   elements: Elements;
-  /** Given when the badge's type has a card of its own: goes to it. */
   onGoTo?: () => void;
 }) {
   const rootElement = elements.get(root.type);
@@ -35,8 +24,6 @@ export function SlotExplorer({
   return (
     <div className={classes.explorer}>
       <div className={classes.head}>
-        {/* The type, as a card names it: its kind's icon, its name, how
-            many; then, when it has a card of its own, the way to it. */}
         <div className={classes.title}>
           {rootElement !== undefined && (
             <KindIcon

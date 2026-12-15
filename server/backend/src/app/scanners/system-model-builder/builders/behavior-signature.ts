@@ -7,15 +7,6 @@ import type {
 } from '../../code-parsers/code-model';
 import type { BuildContext } from './build-context';
 
-/**
- * What a behavior takes and gives. Its method's own signature; or, for a
- * public static method of an application service that returns a delegate,
- * the signature of the delegate, whose parameters are the behavior's inputs
- * while the method's parameters are its dependencies. A delegate whose
- * signature the scan does not hold gives none. `excludedBy` is the node
- * whose exclusions of a parameter or of the return apply: the method, the
- * delegate of the scan, or none for a delegate the language knows by id.
- */
 export type WorkSignature =
   | {
       readonly of: 'method' | 'delegate';
@@ -73,7 +64,6 @@ export function workSignatureOf(
   return { of: 'unknown' };
 }
 
-/** The signature of a generic delegate with the type arguments of its use put in. */
 function substituted(
   signature: Signature,
   delegate: NodeId,

@@ -18,7 +18,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The specs compiled in a test name the annotations of the Noesis package and the attributes of xunit. -->
     <PackageReference Include="NoesisVision.Annotations" Version="0.2.3" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.6.0" />

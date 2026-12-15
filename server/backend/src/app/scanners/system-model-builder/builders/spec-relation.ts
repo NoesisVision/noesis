@@ -2,7 +2,6 @@ import type { RelationOf } from './relation';
 import type { Rules } from './rule';
 import type { Scenarios } from './scenario';
 
-/** `behavior_governs_rule` from the behavior of each rule (R12.4). */
 export function governsRelationsOf(
   rules: Rules,
 ): RelationOf<'behavior_governs_rule'>[] {
@@ -13,7 +12,6 @@ export function governsRelationsOf(
   }));
 }
 
-/** What each scenario illustrates (R12.7). */
 export function illustratesRelationsOf(
   scenarios: Scenarios,
 ): (
@@ -31,7 +29,6 @@ export function illustratesRelationsOf(
   );
 }
 
-/** What a process and its actors invoke, each once for a pair (R12.8). */
 export function invokedBySpecsRelationsOf(
   scenarios: Scenarios,
 ): (

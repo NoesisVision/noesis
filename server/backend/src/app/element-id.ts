@@ -2,11 +2,9 @@ import { z } from 'zod';
 
 const NAME = String.raw`[^.|\s](?:[^.|]*[^.|\s])?`;
 
-/** `{kind}|`, at least `minContainers` container names, then the element's own name. */
 const idPattern = (kind: string, minContainers: number) =>
   new RegExp(`^${kind}\\|(?:${NAME}\\.){${minContainers},}${NAME}$`);
 
-/** `{kind}|`, then the element's own name: an element in no container. */
 const topLevelIdPattern = (kind: string) => new RegExp(`^${kind}\\|${NAME}$`);
 
 export const ElementName = z
@@ -17,7 +15,6 @@ export const ElementName = z
   );
 export type ElementName = z.infer<typeof ElementName>;
 
-/** The kinds of element an id names, the part before `|`. */
 export const ElementKind = z.enum([
   'module',
   'building_block',
@@ -120,7 +117,6 @@ const scenarioIdSchema = z
 export const ScenarioId = Object.assign(scenarioIdSchema, {
   within: (illustrated: RuleId | ManualProcessId, name: string) =>
     scenarioIdSchema.parse(`${SCENARIO_KIND}|${childPath(illustrated, name)}`),
-  /** What a scenario illustrates by its id: a manual process when the id has one container, else a rule, which is always in a module. */
   illustrated: (id: ScenarioId): RuleId | ManualProcessId => {
     const parentPath = parentPathOf(id);
     return parentPath.includes('.')
@@ -196,12 +192,6 @@ export const DeploymentContainerId = Object.assign(
 );
 export type DeploymentContainerId = z.infer<typeof deploymentContainerIdSchema>;
 
-/*
- * A deployable unit or a library is a build artifact, named as its
- * annotation names it, else as the build does: `MyCompany.Sales.Api` is one
- * name, so its dots are part of it. It holds nothing by its path, so its id
- * is its kind and that one name.
- */
 const ARTIFACT_NAME = String.raw`[^|\s](?:[^|]*[^|\s])?`;
 
 export const ArtifactName = z
@@ -259,7 +249,6 @@ const elementIdSchema = z.union([
   deploymentContainerIdSchema,
 ]);
 export const ElementId = Object.assign(elementIdSchema, {
-  /** The element's own name: the last segment of its path, or a whole artifact name. */
   nameOf: (id: ElementId): string =>
     ElementId.isDeployableUnit(id) || ElementId.isLibrary(id)
       ? pathOf(id)
@@ -316,7 +305,6 @@ function pathOf(id: ElementId): string {
   return id.slice(id.indexOf('|') + 1);
 }
 
-/** `id`'s path without its own name; empty for a root module. */
 function parentPathOf(id: ElementId): string {
   return pathOf(id).split('.').slice(0, -1).join('.');
 }

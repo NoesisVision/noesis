@@ -4,7 +4,6 @@ import {
   sequenceOf,
 } from '../src/shared/ui/mermaid-canvas/mermaid-sequence';
 
-/* A fixture in the shape mermaid 12's sequence parser keeps (`diagram.db`). */
 const LINETYPE = {
   SOLID: 0,
   DOTTED: 1,
@@ -33,7 +32,6 @@ function dbOf(
   };
 }
 
-/** Every word as wide as ten pixels a letter, so the test sees the layout's own sums. */
 const measure = (text: string) => text.length * 10;
 
 describe('a mermaid sequence diagram on the canvas', () => {
@@ -101,7 +99,6 @@ describe('a mermaid sequence diagram on the canvas', () => {
         drawn.layout.lines.find((line) => line.id === id)!.points[0]!.y,
     );
     expect([...tops].sort((a, b) => a - b)).toEqual(tops);
-    // A message to itself loops out and back to its own lifeline.
     const self = drawn.layout.lines.find(
       (line) => line.id === messages[1]!.id,
     )!;
@@ -134,7 +131,6 @@ describe('a mermaid sequence diagram on the canvas', () => {
     const [alt, otherwise] = ['block-1', 'block-2'].map((id) =>
       drawn.layout.rects.get(id)!,
     );
-    // The else section starts where the alt section ends.
     expect(otherwise!.y).toBe(alt!.y + alt!.height);
     expect(
       drawn.graph.boxes.find(({ shape }) => shape === 'note')?.lines,

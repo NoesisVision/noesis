@@ -1,7 +1,3 @@
-/*
- * MDXEditor ships its own chrome and its own dark theme; only the typography
- * of the text being written is pulled back onto the app's scale.
- */
 .content.content {
   font-family: var(--mantine-font-family);
   font-size: var(--mantine-font-size-sm);
@@ -16,12 +12,6 @@
   }
 }
 
-/*
- * Text being written sits in a field drawn as Mantine draws its inputs, the
- * toolbar inside it: one grey edge around both, the brand's while the text
- * has focus. MDXEditor lays a placeholder with these same classes over an
- * empty editor; it keeps the room the text takes and draws nothing.
- */
 .frame {
   overflow: hidden;
   border: 1px solid var(--mantine-color-default-border);
@@ -39,7 +29,6 @@
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
 }
 
-/* Written in place, the field is as tall as its text. */
 .content.field.inline {
   min-height: 0;
 }
@@ -48,7 +37,6 @@
   outline: none;
 }
 
-/* The toolbar heads the field: on its ground, a grey line under it. */
 .toolbar.toolbar {
   margin: 0;
   padding: 2px;
@@ -56,21 +44,12 @@
   border-bottom: 1px solid var(--mantine-color-default-border);
   background-color: var(--mantine-color-body);
 
-  /* Icons a quarter under the editor's own 24px. */
   & svg {
     width: 18px;
     height: 18px;
   }
 }
 
-/*
- * A document is hard-wrapped in its own file, and Lexical sets
- * `white-space: pre-wrap` inline on the editor's root, so every newline the
- * author typed becomes a break and the text reads at the width their editor
- * happened to wrap at. Reading is not editing: the soft wraps collapse, the
- * way every markdown renderer treats them, and the text fills the page.
- * Only `!important` reaches an inline style.
- */
 .reading.reading {
   white-space: normal !important;
 }
@@ -79,10 +58,6 @@
   padding: 0;
 }
 
-/*
- * A mermaid fence: its source and the picture it draws, side by side until the
- * column is too narrow to hold both.
- */
 .fence {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -128,25 +103,10 @@
   overflow-x: auto;
 }
 
-/*
- * The box the editor's dialogs — a link, a table — open in, which MDXEditor
- * appends to the body: over Mantine's modals, as a popover of theirs would
- * be. The editor itself carries the class too, and must not take the
- * z-index: as a flex item in a card it would lift the whole document over
- * the shell's header and the page's own sticky one. So only the box in the
- * body, which MDXEditor names `mdxeditor-popup-container`, is raised.
- */
 .popups.popups:global(.mdxeditor-popup-container) {
   z-index: var(--mantine-z-index-popover);
 }
 
-/*
- * The dialog that adds a link opens in the middle of the screen, as a dialog
- * does, not under the caret, where at the field's edge it hangs off the modal
- * the editor is in. Radix places it with an inline transform, so only
- * `!important` moves it; its arrow points at nothing once it is centred.
- * MDXEditor hashes its class names, so the stable part is matched.
- */
 .popups
   [data-radix-popper-content-wrapper]:has(
     > [class*='linkDialogPopoverContent']

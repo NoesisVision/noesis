@@ -1,12 +1,5 @@
-/** The time the service stamps and names its writes by. Injected, so specs pin it. */
 export interface Clock {
-  /** The ISO 8601 UTC instant a write is stamped with. */
   now(): string;
-  /**
-   * The ISO date a new entity's id starts with: the service's local calendar
-   * date. The service runs beside the agent, so this is the day the writer
-   * created the entity on.
-   */
   today(): string;
 }
 

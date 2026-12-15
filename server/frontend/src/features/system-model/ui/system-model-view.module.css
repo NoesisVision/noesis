@@ -1,7 +1,3 @@
-/*
- * The tree and the element in hand scroll apart, as in a design document: the
- * surface, its own heading included, is measured against the window.
- */
 .surface {
   --workbench-gutter: var(--app-shell-padding, var(--mantine-spacing-lg));
 
@@ -14,7 +10,6 @@
   min-height: 24rem;
 }
 
-/* The title takes the line; where the controls do not fit beside it, they wrap under it. */
 .header {
   flex: none;
 
@@ -27,7 +22,6 @@
   flex: none;
 }
 
-/* Where the shell folds its sidebar, the page scrolls instead. */
 @media (max-width: 61.99em) {
   .surface {
     height: auto;

@@ -31,7 +31,6 @@ const ISSUE = 'behavior|sales.refunds.RefundService.issue';
 const MARK = 'behavior|sales.orders.OrderService.markRefunded';
 const COUNT = 'behavior|sales.refunds.RefundDesk.countTill';
 const RECEIPT = 'rule|sales.refunds.Receipt checked by hand';
-// A scenario of a manual process: its id has the process's name alone before its own.
 const PARTIAL = 'scenario|Refund a returned order.Refunding part of a return';
 
 const document = {
@@ -132,7 +131,6 @@ describe('who drives the system', () => {
     expect(invokedBy(document, 'actor_invokes_behavior', CLERK)).toEqual([
       { behavior: ISSUE, change: 'removed' },
     ]);
-    // Each relation reads only its own kind of invoker.
     expect(invokedBy(document, 'actor_invokes_behavior', REFUND)).toEqual([]);
   });
 
@@ -270,7 +268,6 @@ describe('the panels', () => {
     const html = show(AGENT);
     expect(html).toMatch(/<h2[^>]*>Support agent<\/h2>/);
     expect(html).toMatch(/Invokes<\/span> <span[^>]*>1</);
-    // By its last segment, opening its row.
     expect(html).toMatch(/<button[^>]*>issue<\/button>/);
     expect(html).not.toContain('Performs');
   });
@@ -284,7 +281,6 @@ describe('the panels', () => {
       /OrderService\.markRefunded[\s\S]*RefundService\.issue/,
     );
     expect(html).not.toMatch(/\d\. (OrderService|RefundService)/);
-    // Each with its module under it.
     expect(html).toMatch(/OrderService\.markRefunded[\s\S]*sales\.orders/);
     expect(html).toContain('Receipt checked by hand');
   });
@@ -333,7 +329,6 @@ describe('the architecture', () => {
       actors: ['Support agent'],
       callerKnown: true,
     });
-    // Close the day invokes it, but no actor does: its caller is known, its actors not.
     expect(port(COUNT)).toMatchObject({ actors: [], callerKnown: true });
   });
 });

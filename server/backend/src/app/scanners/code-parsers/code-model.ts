@@ -1,9 +1,7 @@
 import { z } from 'zod';
 
-/** The schema the parsers in this repository write: the C# parser writes 2, the Java parser 1. */
 export const CODE_MODEL_SCHEMA_VERSION = 2;
 
-/** Every schema this service reads. Schema 2 adds `specs`, so a file of schema 1 has none. */
 export const READ_CODE_MODEL_SCHEMA_VERSIONS = [1, 2] as const;
 
 export const Language = z.enum(['csharp', 'java', 'typescript']);
@@ -598,7 +596,6 @@ export const SpecRuleKind = z.enum([
 ]);
 export type SpecRuleKind = z.infer<typeof SpecRuleKind>;
 
-/** A field that declares a rule; `behavior` is the method of its behavior, or null when the parser could not resolve it. */
 export const SpecRule = z.strictObject({
   node: NodeId,
   name: z.string(),
@@ -607,14 +604,12 @@ export const SpecRule = z.strictObject({
 });
 export type SpecRule = z.infer<typeof SpecRule>;
 
-/** A field that declares a manual process or an actor. */
 export const SpecNamedElement = z.strictObject({
   node: NodeId,
   name: z.string(),
 });
 export type SpecNamedElement = z.infer<typeof SpecNamedElement>;
 
-/** One step; an `And` has the kind of its stage. `actor` is a field, `behavior` a method. */
 export const SpecStep = z.strictObject({
   kind: z.enum(['given', 'when', 'then']),
   text: z.string(),
@@ -624,7 +619,6 @@ export const SpecStep = z.strictObject({
 });
 export type SpecStep = z.infer<typeof SpecStep>;
 
-/** A test method that returns a scenario; `examples` are the rows of a theory. */
 export const SpecScenario = z.strictObject({
   node: NodeId,
   name: z.string(),
@@ -642,7 +636,6 @@ export const SpecScenario = z.strictObject({
 });
 export type SpecScenario = z.infer<typeof SpecScenario>;
 
-/** What the specs of an artifact declare (schema 2). Every reference is a node id. */
 export const Specs = z.strictObject({
   rules: z.array(SpecRule),
   manualProcesses: z.array(SpecNamedElement),
@@ -658,7 +651,6 @@ const NO_SPECS: Specs = {
   scenarios: [],
 };
 
-/** The specs of a model file: none for a file of schema 1, which has no section `specs`. */
 export const specsOf = (file: CodeModelFile): Specs =>
   'specs' in file ? file.specs : NO_SPECS;
 
@@ -695,7 +687,6 @@ const codeModelFileParts = {
   metadata: z.array(Metadata).optional(),
 };
 
-/** A model file of schema 1 has no `specs`; one of schema 2 always has them. */
 export const CodeModelFile = z.discriminatedUnion('schemaVersion', [
   z.strictObject({ schemaVersion: z.literal(1), ...codeModelFileParts }),
   z.strictObject({

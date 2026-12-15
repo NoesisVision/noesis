@@ -11,8 +11,6 @@ export function DocumentDetail({
   id: string;
 }) {
   const query = useQuery(documentById(changeId, id));
-  // `isSuccess` is what narrows the data; the error state throws instead of
-  // rendering, so nothing else is left to be in.
   if (!query.isSuccess) return <LoadingPanel label="Loading document…" />;
   return <DocumentContent document={query.data} />;
 }

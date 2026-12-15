@@ -58,7 +58,6 @@ public sealed class SpecAnalyzer : DiagnosticAnalyzer
             $"The name \"{name}\" is no element name: it is empty, padded with whitespace, or has '.' or '|'."));
     }
 
-    /// <summary>The rule of each kind of problem the reader of specs reports. A behavior that cannot be read is a field that declares none.</summary>
     internal static DiagnosticDescriptor DescriptorOf(SpecProblemKind kind) => kind switch
     {
         SpecProblemKind.ScenarioNotReturned or SpecProblemKind.LinkNotReadable or SpecProblemKind.ScenarioNotOnlyOne

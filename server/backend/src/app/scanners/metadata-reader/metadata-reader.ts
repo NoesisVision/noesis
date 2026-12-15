@@ -89,7 +89,6 @@ class MetadataReader {
     });
   }
 
-  /** `writtenAs` is the parameter the language writes the node as, when it does. */
   ofNode(node: DeclarationNode, writtenAs: Parameter | null): Metadata | null {
     return entryOf(
       node.id,

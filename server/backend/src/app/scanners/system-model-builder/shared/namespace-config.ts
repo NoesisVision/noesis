@@ -32,7 +32,6 @@ export class NamespaceConfig {
     return kept.length === 0 ? null : kept;
   }
 
-  /** Whether a pattern of `namespacesToExclude` matches the namespace (R3.2). */
   excludes(namespace: string): boolean {
     const parts = namespace.split('.');
     return this.patternsToExclude.some((pattern) => matches(pattern, parts));

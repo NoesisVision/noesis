@@ -5,10 +5,6 @@ using NoesisVision.TechToolkit;
 
 namespace NoesisVision.BddToolkit.Tests;
 
-/// <summary>
-/// The shape reader of specs on code that the C# parser's fixture cannot hold, because it does
-/// not compile, or that only the reader itself is about. The parser's tests cover the rest.
-/// </summary>
 public sealed class SpecShapeReaderTests
 {
     private const string Declarations = """
@@ -97,7 +93,6 @@ public sealed class SpecShapeReaderTests
         Assert.Equal(SpecProblemKind.IllustratedNotField, Assert.Single(shapes.Problems).Kind);
     }
 
-    /// <summary>The shapes of the tree <paramref name="source"/> is in, beside <see cref="Declarations"/>; it must compile unless errors are allowed.</summary>
     private static SpecShapes Read(string source, bool allowErrors = false)
     {
         const string Usings = "using System.Threading.Tasks;\nusing NoesisVision.BddToolkit;\n";

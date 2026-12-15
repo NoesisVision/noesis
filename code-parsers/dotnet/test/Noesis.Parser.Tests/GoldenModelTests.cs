@@ -3,10 +3,6 @@ using Noesis.Parser.Tests.Infrastructure;
 
 namespace Noesis.Parser.Tests;
 
-/// <summary>
-/// The checked-in model of the fixture solution: the diff on a change is the review.
-/// Set NOESIS_UPDATE_GOLDEN=1 to rewrite the files after an intended change.
-/// </summary>
 public class GoldenModelTests(ParsedFixture parsed)
 {
     private static bool Update => Environment.GetEnvironmentVariable("NOESIS_UPDATE_GOLDEN") == "1";

@@ -57,21 +57,14 @@ import vision.noesis.parser.model.TypeRef;
 import vision.noesis.parser.model.Variance;
 import vision.noesis.parser.model.Visibility;
 
-/**
- * Walks the compilation's elements into nodes and structural edges: namespaces, types, members, CONTAINS, EXTENDS,
- * IMPLEMENTS, OVERRIDES and IMPLEMENTS_MEMBER. Bodies are the body parser's job, which hands local and anonymous
- * classes back here.
- */
 final class SourceDeclarations {
 
     private final SourceContext c;
     private final Elements elements;
     private final Map<NodeId, NamespaceLevel> namespaces = new LinkedHashMap<>();
     private final Set<NodeId> emittedTypes = new HashSet<>();
-    /** The method each id was emitted for, to tell the same method met again from another that shares its id. */
     private final Map<NodeId, ExecutableElement> emittedMethods = new HashMap<>();
 
-    /** A namespace level: its name, every package clause that names it, its package-info annotations. */
     private static final class NamespaceLevel {
         final String dottedName;
         final String name;
@@ -90,9 +83,6 @@ final class SourceDeclarations {
         namespaces.put(vision.noesis.parser.core.java.JavaIds.namespace(""), new NamespaceLevel(""));
     }
 
-    // --- Namespaces --------------------------------------------------------------------------------------------------
-
-    /** The unit's types and their members, in the namespace {@link #namespaceOf} declared for the unit. */
     void walkTypes(CompilationUnitTree unit, NodeId namespaceId) {
         for (Tree declaration : unit.getTypeDecls()) {
             if (!(declaration instanceof ClassTree)) continue;
@@ -105,10 +95,6 @@ final class SourceDeclarations {
         }
     }
 
-    /**
-     * Every level the package clause names gets a node and the span of its prefix. Separate from {@link #walkTypes}, so
-     * a unit whose types fail still leaves the namespace other units of the package share.
-     */
     NodeId namespaceOf(CompilationUnitTree unit) {
         ExpressionTree packageName = unit.getPackageName();
         String dotted = packageName == null ? "" : packageName.toString();
@@ -149,12 +135,6 @@ final class SourceDeclarations {
         c.builder.edge(new Edge.Contains(artifactId, vision.noesis.parser.core.java.JavaIds.namespace("")));
     }
 
-    // --- Types -------------------------------------------------------------------------------------------------------
-
-    /**
-     * The type, its members and their structural edges; {@code enclosingMethod} is set for local and anonymous classes.
-     * @return the type's id, or null when it was emitted before
-     */
     NodeId emitType(TypeElement type, NodeId enclosingMethod) {
         NodeId id = c.ids.type(type);
         if (!emittedTypes.add(id)) return null;
@@ -223,7 +203,6 @@ final class SourceDeclarations {
 
     private void addBaseEdges(TypeElement type, NodeId id) {
         TypeMirror superclass = type.getSuperclass();
-        // A superclass javac could not bind is an error type: unresolved, as a missing interface is.
         if (superclass.getKind() == TypeKind.ERROR || superclass.getKind() == TypeKind.DECLARED && !isObject(superclass)) {
             c.builder.edge(new Edge.Extends(id, c.types.of(superclass)));
         }
@@ -246,8 +225,6 @@ final class SourceDeclarations {
         return names;
     }
 
-    // --- Members -----------------------------------------------------------------------------------------------------
-
     NodeId emitMethod(ExecutableElement method, TypeElement owner, Set<String> componentNames) {
         NodeId id = c.ids.member(method);
         if (c.builder.hasNode(id)) {
@@ -258,8 +235,6 @@ final class SourceDeclarations {
         emittedMethods.put(id, method);
         TreePath path = c.javac.trees().getPath(method);
         CompilationUnitTree unit = path == null ? null : path.getCompilationUnit();
-        // javac reports MANDATED for a default constructor but EXPLICIT for enum values()/valueOf() and implicit record
-        // members; a member of a source type without a tree is implicit all the same.
         boolean generated = elements.getOrigin(method) != Elements.Origin.EXPLICIT || (path == null && c.javac.trees().getPath(owner) != null);
         MemberFlags flags = flagsOf(method);
         boolean constructor = method.getKind() == ElementKind.CONSTRUCTOR;
@@ -282,16 +257,11 @@ final class SourceDeclarations {
         return id;
     }
 
-    /**
-     * Two methods the id grammar cannot tell apart, such as overloads that differ only in a type parameter's bound: the
-     * first keeps the id, the second is dropped, and the drop is reported rather than silent.
-     */
     private void reportDuplicate(NodeId id, ExecutableElement first, ExecutableElement second) {
         c.builder.diagnostic(Diagnostics.warning(Diagnostics.DUPLICATE_ID, "Declared twice: " + id + ", by " + describe(first) + " and " + describe(second)
                 + "; the second is missing from the model.", locationOf(second)));
     }
 
-    /** The method by its erased parameters, as the bytecode engine names it: where overloads that share an id differ. */
     private String describe(ExecutableElement method) {
         List<String> parameters = new ArrayList<>();
         for (VariableElement parameter : method.getParameters()) parameters.add(c.javac.types().erasure(parameter.asType()).toString());
@@ -395,7 +365,6 @@ final class SourceDeclarations {
         return id;
     }
 
-    /** One {@code .cctor} node per type with static initializer blocks, located at each block. */
     private void emitStaticInitializer(TypeElement type, NodeId typeId, CompilationUnitTree unit, ClassTree tree) {
         List<SourceSpan> locations = new ArrayList<>();
         for (Tree member : tree.getMembers()) {
@@ -424,9 +393,6 @@ final class SourceDeclarations {
         c.builder.edge(new Edge.Contains(typeId, id));
     }
 
-    // --- Edges -------------------------------------------------------------------------------------------------------
-
-    /** The nearest method up the superclass chain this one overrides; interfaces are IMPLEMENTS_MEMBER's business. */
     private void addOverridesEdge(ExecutableElement method, TypeElement owner, NodeId id) {
         for (TypeElement superclass = superclassOf(owner); superclass != null; superclass = superclassOf(superclass)) {
             for (ExecutableElement candidate : ElementFilter.methodsIn(superclass.getEnclosedElements())) {
@@ -444,7 +410,6 @@ final class SourceDeclarations {
         return superclass.getKind() == TypeKind.DECLARED ? (TypeElement) ((DeclaredType) superclass).asElement() : null;
     }
 
-    /** One edge per interface method the type satisfies, over every interface including inherited ones, from the method that fills the slot. */
     private void addInterfaceMemberEdges(TypeElement type, NodeId id) {
         if (type.getKind() == ElementKind.ANNOTATION_TYPE) return;
         for (DeclaredType implemented : allInterfaces(type)) {
@@ -459,7 +424,6 @@ final class SourceDeclarations {
         }
     }
 
-    /** Every interface in the transitive supertype closure, as the constructed types javac sees them. */
     private List<DeclaredType> allInterfaces(TypeElement type) {
         List<DeclaredType> interfaces = new ArrayList<>();
         Set<String> seen = new HashSet<>();
@@ -475,7 +439,6 @@ final class SourceDeclarations {
         return interfaces;
     }
 
-    /** The method of the type or its superclasses that overrides the slot; null when nothing in the class chain does. */
     private ExecutableElement implementationOf(ExecutableElement slot, TypeElement type) {
         for (TypeElement current = type; current != null; current = type.getKind().isInterface() ? null : superclassOf(current)) {
             for (ExecutableElement candidate : ElementFilter.methodsIn(current.getEnclosedElements())) {
@@ -486,8 +449,6 @@ final class SourceDeclarations {
         }
         return null;
     }
-
-    // --- Reading the elements ----------------------------------------------------------------------------------------
 
     static MemberFlags flagsOf(Element element) {
         Set<Modifier> modifiers = element.getModifiers();
@@ -515,10 +476,6 @@ final class SourceDeclarations {
         return span == null ? List.of() : List.of(span);
     }
 
-    /**
-     * Sources under the build directory were generated by the build. A build directory that holds the module's root, as
-     * one taken from an output directory right in the module ({@code classes}) does, holds its written sources too.
-     */
     private Origin originOf(CompilationUnitTree unit) {
         if (unit == null) return Origin.DECLARED;
         Path file = Path.of(unit.getSourceFile().toUri()).toAbsolutePath().normalize();

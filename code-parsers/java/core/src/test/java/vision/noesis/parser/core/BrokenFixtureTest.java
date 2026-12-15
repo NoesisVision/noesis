@@ -17,7 +17,6 @@ import vision.noesis.parser.model.FieldNode;
 import vision.noesis.parser.model.NodeId;
 import vision.noesis.parser.model.TypeRef;
 
-/** Code that does not compile still yields a model: the declarations, unresolved references and the compiler's errors. */
 class BrokenFixtureTest {
 
     private static CodeModelFile model;
@@ -64,7 +63,6 @@ class BrokenFixtureTest {
         }
     }
 
-    /** The code and where it is, as {@code code File.java:line:column}. */
     private static String codeAt(Diagnostic diagnostic) {
         String file = diagnostic.location().file();
         return diagnostic.code() + " " + file.substring(file.lastIndexOf('/') + 1) + ":" + diagnostic.location().startLine() + ":" + diagnostic.location().startColumn();

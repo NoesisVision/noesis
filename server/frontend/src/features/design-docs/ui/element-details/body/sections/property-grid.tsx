@@ -4,7 +4,6 @@ import type { PartOwner } from '../../../../design-doc-edit.ts';
 import type { ChangeListItem } from '../../change-list-items.ts';
 import { StateCard } from './behaviors-section.tsx';
 
-// Mantine asks for all five; past `md` the four columns hold.
 const BREAKPOINTS = {
   xs: '440px',
   sm: '660px',
@@ -14,11 +13,6 @@ const BREAKPOINTS = {
 };
 const SPAN = { base: 12, xs: 6, sm: 4, md: 3 };
 
-/**
- * Boxes in as many columns as the panel has room for. Container breakpoints:
- * the columns follow the panel, not the window, keeping each box about
- * 200px wide as the panel grows.
- */
 export function BoxGrid({
   cells,
 }: {
@@ -35,18 +29,11 @@ export function BoxGrid({
   );
 }
 
-/**
- * Properties as the block's card on the diagram writes its state: a field to
- * a line, `name: Type`. Where the design may be written, a property's name
- * is written in place while the design adds it: the model knows one it has
- * by its name.
- */
 export function PropertyGrid({
   items,
   owner = null,
 }: {
   items: ChangeListItem[];
-  /** The block they are written in; none where they are only read. */
   owner?: PartOwner | null;
 }) {
   return <StateCard items={items} owner={owner} />;

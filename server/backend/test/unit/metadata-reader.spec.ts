@@ -13,14 +13,6 @@ import {
   CodeIndex,
 } from '#backend/app/scanners/system-model-builder/code/code-index';
 
-/*
- * The metadata reader over the .NET parser's golden code model of the fixture
- * solution under code-parsers/dotnet/test/fixtures: what it reads of
- * ExcludeFromScan, Layer, IsNotSourceOfTruth, Library, DeployableUnit and a
- * delegate's Behavior, and how `CodeIndex` answers for it. The synthetic cases of the reader are in
- * section 2 of system-model-builder.spec.ts.
- */
-
 const GOLDEN = join(
   import.meta.dir,
   '../../../../code-parsers/dotnet/test/Noesis.Parser.Tests/golden',
@@ -98,7 +90,6 @@ describe('The metadata reader over the C# fixture', () => {
         definition: null,
         excluded: 'self',
       });
-      // A member whose only annotation is the exclusion has an entry with no role.
       for (const member of [
         `M:${holder}#ExcludedBehavior()`,
         `P:${holder}.ExcludedState`,
@@ -131,11 +122,6 @@ describe('The metadata reader over the C# fixture', () => {
     });
   });
 
-  /*
-   * No project of the fixture is excluded as a whole. The parser writes an
-   * assembly attribute as it writes one on a type, so the annotation here is
-   * the one it wrote for a type, put on an artifact it parsed.
-   */
   it('reads ExcludeFromScan on an assembly as the exclusion of the artifact, which then declares nothing', () => {
     const annotation = parsed.files
       .find(({ artifact }) => artifact.id === MAIN)!

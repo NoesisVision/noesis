@@ -3,11 +3,6 @@ import {
   SystemModel,
 } from '#backend/app/system-model/system-model';
 
-/*
- * A model of modules and building blocks, each building block in the module
- * its id names, each behavior on the building block its id names: only the
- * relations a case writes besides.
- */
 export const pathOf = (id: string) => id.slice(id.indexOf('|') + 1);
 const parentPathOf = (id: string) =>
   pathOf(id).split('.').slice(0, -1).join('.');

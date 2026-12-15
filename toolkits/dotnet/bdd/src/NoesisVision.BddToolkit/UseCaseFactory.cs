@@ -20,7 +20,6 @@ public readonly struct UseCaseFactory
 
     internal MethodInfo Method => _method ?? throw new InvalidOperationException("A use case factory needs a method.");
 
-    /// <summary>The name of the behavior: the text of its [Behavior] annotation, else the name of the method.</summary>
     internal string NameFor(Type useCase)
     {
         var method = Method;

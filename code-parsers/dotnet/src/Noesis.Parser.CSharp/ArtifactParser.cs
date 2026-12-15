@@ -13,15 +13,12 @@ using DiagnosticSeverity = Noesis.Parser.Model.DiagnosticSeverity;
 
 namespace Noesis.Parser.CSharp;
 
-/// <summary>What parsing one project produced: the model, whether the project loaded, whether the model came from the cache.</summary>
 internal sealed record ArtifactParse(CodeModelFile Model, bool Loaded, bool Cached);
 
-/// <summary>One project into one model file: declaration pass, body pass per tree in parallel, external closure; or the cached model when the inputs are unchanged.</summary>
 internal sealed class ArtifactParser(Generator generator, string repositoryRoot, IReadOnlySet<string> sourceAssemblyNames, ModelCache cache, CacheKeys keys, ParseLog log)
 {
     private readonly Locations _locations = new(repositoryRoot);
 
-    /// <param name="fileStem">The artifact's file name without directory and extension, which names its cache directory too.</param>
     public async Task<ArtifactParse> ParseAsync(Project project, string fileStem, IReadOnlyList<Diagnostic> loadProblems, CancellationToken cancellationToken)
     {
         var key = cache.Enabled ? await keys.KeyOf(project, cancellationToken) : null;
@@ -62,11 +59,9 @@ internal sealed class ArtifactParser(Generator generator, string repositoryRoot,
         return new ArtifactParse(model, Loaded: true, Cached: false);
     }
 
-    /// <summary>A project MSBuild could not evaluate still yields a <see cref="Project"/>, but one without a single source file and with a load error.</summary>
     private static bool FailedToLoad(Project project, IReadOnlyList<Diagnostic> loadProblems) =>
         project.Documents.All(document => document.FilePath is null) && loadProblems.Any(problem => problem.Severity == DiagnosticSeverity.Error);
 
-    /// <summary>The bodies of each tree, and its specs when the project references the BDD toolkit, while the tree's semantic model is held.</summary>
     private (IReadOnlyList<Edge> Edges, IReadOnlyList<Diagnostic> Diagnostics) WalkBodies(Compilation compilation, ParseContext context, SpecsReader? specs, CancellationToken cancellationToken)
     {
         var entryPoint = compilation.GetEntryPoint(cancellationToken);
@@ -133,11 +128,6 @@ internal sealed class ArtifactParser(Generator generator, string repositoryRoot,
         return bag;
     }
 
-    /// <summary>
-    /// Every metadata and project reference, classified: a compilation reference or a parsed assembly is source, a reference
-    /// assembly of a framework the project references is platform, everything else is a library with its package when
-    /// the restore output names one. Assemblies stubs reached that no reference lists (type forwards) are libraries too.
-    /// </summary>
     private static IReadOnlyList<ArtifactDependency> DependenciesOf(Project project, Compilation compilation, ParseContext context, IReadOnlyList<StubNode> stubs)
     {
         var assets = project.FilePath is null ? ProjectAssets.Empty : ProjectAssets.Load(project.FilePath);

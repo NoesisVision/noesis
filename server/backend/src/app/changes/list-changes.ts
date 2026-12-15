@@ -6,7 +6,6 @@ export type ListChangesHandler = Handler<void, Change[]>;
 
 export function listChangesHandler(changes: ChangesReader): ListChangesHandler {
   return {
-    /** Newest first: the id starts with the creation date. */
     async handle() {
       return (await changes.list()).toReversed();
     },

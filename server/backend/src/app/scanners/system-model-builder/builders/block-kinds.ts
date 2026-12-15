@@ -5,7 +5,6 @@ import {
   type TypeId,
 } from '#backend/app/system-model/system-model';
 
-/** Which blocks of a scan are data and which do work, by id. */
 export class BlockKinds {
   private readonly blocks: ReadonlyMap<string, ScannedBuildingBlock>;
 

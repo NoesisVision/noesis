@@ -30,37 +30,22 @@ import {
 } from '../../rules.ts';
 import { isMarked, type MarkedCardinality } from './cardinality-mark.tsx';
 
-/*
- * What a list section shows, one line per thing the design touches: what it
- * does to it, how it reads, the row of the tree it opens, if any, and — for a
- * rule — the description the design gives it.
- */
 export interface ChangeListItem {
   change: OutlineChange;
   label: string;
   path: string | null;
   description?: string;
-  /** The key its change set knows it by: a property's or an input's name, an output's `result`, a rule's id. */
   key?: string;
-  /** A property's or an input's name, apart from its type. */
   name?: string;
-  /** The type it is declared with, by address. */
   type?: string;
-  /** How many of the type it holds, when not exactly one: `*` or `0..1` (`CardinalityMark`). */
   cardinality?: MarkedCardinality;
-  /** The row that type has in the tree, when it is a building block. */
   typePath?: string;
-  /** How many scenarios a rule has, to point at them. */
   scenarios?: number;
-  /** Those scenarios by name, to list where the count is pointed at. */
   scenarioNames?: string[];
-  /** A rule's kind, as far as the design writes it. */
   classification?: string;
-  /** The needs a rule answers, by name; none for a design decision. */
   needs?: string[];
 }
 
-/** A declaration's name and type, apart, for a reader that sets them apart. */
 const declared = (name: string, type: string, cardinality: string | null) => ({
   name,
   type: addressOf(type),
@@ -71,13 +56,11 @@ const declared = (name: string, type: string, cardinality: string | null) => ({
 const withCardinality = (cardinality: string | null) =>
   isMarked(cardinality) ? { cardinality } : {};
 
-/** How many a slot holds as the design writes it; a removal's key says nothing of it. */
 const cardinalityOf = (slot: RelationLike): string | null =>
   'cardinality' in slot
     ? valueOf(slot.cardinality as { value: string } | undefined)
     : null;
 
-/** The building blocks a block extends, each by its address, opening its row. */
 export const extendedItems = (
   doc: DesignDocumentInput,
   blockId: string,
@@ -90,10 +73,6 @@ export const extendedItems = (
     }),
   );
 
-/**
- * The building blocks the document says extend a type, each by its address
- * and opening its row; one the design stops extending it is listed as removed.
- */
 export const extenderItems = (
   doc: DesignDocumentInput,
   id: string,
@@ -104,7 +83,6 @@ export const extenderItems = (
     path: relation.from,
   }));
 
-/** A named slot — a property, an input — as it would be declared, or by name when the type is kept. */
 function slotItem(
   slot: RelationLike & { name: string },
   change: OutlineChange,
@@ -123,7 +101,6 @@ function slotItem(
   };
 }
 
-/** A behavior's inputs in the order of its signature, each opening its type. */
 export const parameterItems = (
   doc: DesignDocumentInput,
   behaviorId: string,
@@ -132,7 +109,6 @@ export const parameterItems = (
     ([parameter, change]) => slotItem(parameter, change, null),
   );
 
-/** What a behavior gives back, by its type, which it opens; by its name while the design keeps the type. */
 export const resultItems = (
   doc: DesignDocumentInput,
   behaviorId: string,
@@ -155,7 +131,6 @@ export const resultItems = (
     },
   );
 
-/** A block's properties as they would be declared, or by name when the type is kept. */
 export const propertyItems = (
   doc: DesignDocumentInput,
   blockId: string,
@@ -169,10 +144,6 @@ export const propertyItems = (
       ),
   );
 
-/**
- * The rules shown under an element, each by its name with what the design
- * says of it, the needs it answers and the scenarios that illustrate it.
- */
 export const ruleItems = (
   doc: DesignDocumentInput,
   owner: string,
@@ -202,7 +173,6 @@ export const ruleItems = (
     };
   });
 
-/** The behaviors an actor or a manual process invokes, each by its block and name, its module under it. */
 export const invocationItems = (
   doc: DesignDocumentInput,
   kind: InvocationKind,
@@ -215,7 +185,6 @@ export const invocationItems = (
     description: parentAddressOf(ownerOf(behavior)),
   }));
 
-/** The actors, then the manual processes, that invoke a behavior, each by name, opening its row. */
 export const invokerItems = (
   doc: DesignDocumentInput,
   behaviorId: string,

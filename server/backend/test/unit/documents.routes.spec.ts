@@ -6,9 +6,6 @@ import { DocumentId } from '#backend/app/information-sources/document-id';
 import { MAX_WORKING_FILE_BYTES } from '#backend/platform/files/working-file-limit';
 import { type TestNoesis, testNoesis } from './test-noesis';
 
-// Through the ui app rather than the sub-app alone: the change comes from the
-// mount path (`/changes/:change/documents`), which is what is under test.
-
 const CHANGE = '2026-01-01-booking';
 const ID = '2026-09-18-booking-rules';
 const BASE = `/changes/${CHANGE}/documents`;

@@ -91,8 +91,7 @@ Claude Code after installing the tool. The
 The repository is a bun workspaces monorepo: the service in `server/backend`,
 the browser UI in `server/frontend` and the Claude Code plugin in
 `plugins/claude-code`. [`AGENT.md`](AGENT.md) has the commands, the layout and
-the conventions; [`docs/arch/ARCHITECTURE.md`](docs/arch/ARCHITECTURE.md) the
-architecture.
+the conventions.
 
 ```
 bun install

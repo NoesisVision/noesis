@@ -21,23 +21,12 @@ import {
 import type { DiagramBox, DiagramFrame } from './mermaid-graph.ts';
 import classes from './mermaid-canvas.module.css';
 
-/*
- * A mermaid diagram's boxes and frames, each drawn in its own shape.
- */
-
-/**
- * How far a box or frame has faded in, while a drawing moves to another.
- * Carried in its data, not its style: React Flow measures a node afresh
- * each time its style changes, which on every frame of a move overruns the
- * browser's resize observers.
- */
 type Fade = { fade?: number };
 
 export type BoxNode = Node<{ box: DiagramBox } & Fade, 'box'>;
 
 export type FrameNode = Node<{ frame: DiagramFrame } & Fade, 'frame'>;
 
-/** What a node draws, faded as far as it has come in, if part way. */
 function Faded({ fade, children }: Fade & { children: ReactNode }) {
   return fade === undefined ? (
     children
@@ -48,7 +37,6 @@ function Faded({ fade, children }: Fade & { children: ReactNode }) {
   );
 }
 
-/** Where a line meets a box: React Flow needs a handle there to draw it. */
 const Handles = () => (
   <>
     <HiddenHandle type="target" position={Position.Top} />
@@ -77,7 +65,6 @@ function BoxView({ data: { box }, width = 0, height = 0 }: NodeProps<BoxNode>) {
     onClick: (event: MouseEvent) => onClick(box.id, pressed(event)),
   };
   const words = box.lines.map((line, index) => (
-    // A line has no identity but its place in the label.
     // oxlint-disable-next-line react/no-array-index-key
     <span key={index} className={classes.line}>
       {line}
@@ -85,10 +72,8 @@ function BoxView({ data: { box }, width = 0, height = 0 }: NodeProps<BoxNode>) {
   ));
   let body: ReactNode;
   switch (box.shape) {
-    // Where a sequence diagram's lifeline ends: nothing to see or click.
     case 'point':
       return <Handles />;
-    // Calls left out: on their hatched row, a badge that shows them.
     case 'fold':
       return (
         <div className={classes.fold} data-dimmed={dimmed || undefined}>
@@ -102,8 +87,6 @@ function BoxView({ data: { box }, width = 0, height = 0 }: NodeProps<BoxNode>) {
           </UnstyledButton>
         </div>
       );
-    // What calls shown though folded by default are, and the way to fold
-    // them away again: over the marking it names.
     case 'folded': {
       const marking = box.id.replace(/:title$/, '');
       return (
@@ -242,8 +225,6 @@ function BoxView({ data: { box }, width = 0, height = 0 }: NodeProps<BoxNode>) {
           )}
           data-shape={box.shape === 'pill' ? 'pill' : 'box'}
           data-menu={box.menu || undefined}
-          // An element's box is told by the canvas's one tooltip, as the
-          // exploration's cards are.
           data-element-tip={element?.tip}
           data-element-kind={element?.kind}
           aria-label={element === undefined ? name : `${name}, ${element.kind}`}
@@ -277,8 +258,6 @@ function BoxView({ data: { box }, width = 0, height = 0 }: NodeProps<BoxNode>) {
     body = (
       <>
         {body}
-        {/* Beside the box's own button, not in it: its menu, opened where a
-            right-click on the box opens it, under the button. */}
         <ActionIcon
           variant="subtle"
           color="gray"
@@ -324,11 +303,6 @@ export function FrameNodeView({ data: { frame, fade } }: NodeProps<FrameNode>) {
   );
 }
 
-/**
- * A sequence's own marking, under what it marks and never picked: calls
- * folded away, hatched, with what they are over them when shown; or the
- * lifeline it is read for, tinted.
- */
 function SequenceMarking({ frame }: { frame: DiagramFrame }) {
   return (
     <div
@@ -340,7 +314,6 @@ function SequenceMarking({ frame }: { frame: DiagramFrame }) {
   );
 }
 
-/** A block of the diagram — `loop`, `alt`, a section — round what it holds. */
 function BlockFrame({ frame }: { frame: DiagramFrame }) {
   const { state, dimmed, onClick } = useBoxState(frame.id);
   return (
@@ -348,8 +321,6 @@ function BlockFrame({ frame }: { frame: DiagramFrame }) {
       className={classes.frame}
       data-state={state}
       data-dimmed={dimmed || undefined}
-      // The frame's room is the pointer's alone; its title is the
-      // keyboard's way to the same.
       onClick={(event) => {
         if (event.target === event.currentTarget)
           onClick(frame.id, pressed(event));

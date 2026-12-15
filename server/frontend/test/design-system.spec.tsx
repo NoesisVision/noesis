@@ -101,7 +101,6 @@ it('checks a default against the props of the component it is for', () => {
     return <div>{props.radius}</div>;
   }
 
-  // Spelled right, the default reaches the component it was named for.
   const Wrapped = wrapComponent<typeof Probe, ProbeProps>(Probe, 'Probe', {
     radius: 'md',
   });
@@ -123,10 +122,8 @@ it('draws a card tooltip as a card, and a plain one in Mantine colours', () => {
     </CardTooltip>,
   );
   expect(card).toContain('dashed');
-  // A card in the dark too, the light one's reflection rather than a blue.
   expect(card).toContain('--mantine-color-dark-6');
   expect(card).not.toContain('--mantine-color-brand-9');
-  // Still the plain tooltip underneath, arrow and all.
   expect(card).toContain('mantine-Tooltip-arrow');
   const plain = html(
     <Tooltip label="Tip" opened withinPortal={false}>

@@ -12,7 +12,6 @@ export function listChangesWithEntriesHandler(
   designDocs: DesignDocsReader,
   documents: DocumentsReader,
 ): ListChangesWithEntriesHandler {
-  /** The change's design documents, then its documents, each kind oldest first. */
   async function withEntries(change: Change): Promise<ChangeWithEntries> {
     const [ownDesignDocs, ownDocuments] = await Promise.all([
       designDocs.list(change.id),
@@ -34,7 +33,6 @@ export function listChangesWithEntriesHandler(
   }
 
   return {
-    /** What the sidebar renders: every change, newest first, with its entries. */
     async handle() {
       const listed = (await changes.list()).toReversed();
       return Promise.all(listed.map(withEntries));

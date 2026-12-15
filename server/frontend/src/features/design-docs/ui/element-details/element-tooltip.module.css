@@ -5,17 +5,14 @@
   padding: 2px 0;
 }
 
-/* A name in words over a list: bold, wrapping as prose does. */
 .title {
   font-weight: 600;
 }
 
-/* The element's name over where it sits, each on one line however long: the tooltip widens to them. */
 .address {
   display: flex;
   flex-direction: column;
   white-space: nowrap;
-  /* Tight lines, so where it sits is close under the name. */
   line-height: 1.2;
 }
 
@@ -24,14 +21,12 @@
   color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-1));
 }
 
-/* The name, and after it a slot's cardinality mark and word, centred on one line. */
 .heading {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-/* In the tooltip's own text colour, a size up: the tooltip's title. */
 .name {
   font-size: var(--mantine-font-size-md);
   font-weight: 600;
@@ -55,7 +50,6 @@
   font-family: var(--mantine-font-family-monospace);
   font-size: var(--mantine-font-size-xs);
 
-  /* A dot per line, in the neutral line a slot has (theme.ts). */
   &::before {
     content: '';
     display: inline-block;
@@ -67,18 +61,15 @@
     vertical-align: middle;
   }
 
-  /* A line marked with what it is wears that mark instead of the dot. */
   &[data-marked]::before {
     content: none;
   }
 }
 
-/* What a line is, small, where the dot would be. */
 .icon {
   display: inline-flex;
   margin-right: 4px;
   vertical-align: middle;
-  /* A property's braces in the tree's default gray; a behavior's icon keeps the tree's colour. */
   color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-1));
 
   & > svg {
@@ -86,13 +77,11 @@
   }
 }
 
-/* The type, in the neutral ink a slot's type has on its card. */
 .type {
   color: var(--noesis-diagram-slot-word);
   font-weight: 650;
 }
 
-/* A cardinality mark in a line — a type's, a signature input's — a size down to sit in small type. */
 .line [data-cardinality] {
   height: 1.3em;
   min-width: 1.3em;
@@ -100,7 +89,6 @@
   border-radius: 4px;
 }
 
-/* A word with a tooltip, which nothing else marks as one. */
 .hint {
   cursor: help;
 }

@@ -52,16 +52,6 @@ import {
   stateOf,
 } from '../support/relations';
 
-/*
- * One `describe` per section of docs/plans/code-model-to-system-model.md,
- * one `it` per rule, each over the smallest code model that shows it. The
- * builder below writes a `CodeModelFile` the way the .NET parser does:
- * `T:A.B.Order+Line` is a nested type, `M:A.B.Order#Place(…)` a method,
- * `P:A.B.Order.Total` a property; the parent is read off the id.
- */
-
-/* --------------------------------------------------------- type refs */
-
 type Nullable = Extract<TypeRef, { nullable: boolean }>;
 const named = (type: string, ...typeArguments: TypeRef[]): Nullable => ({
   kind: 'named',
@@ -112,8 +102,6 @@ const JAVA = {
   collection: 'T:java.util.Collection`1',
 };
 
-/* ------------------------------------------------------- annotations */
-
 const ANNOTATIONS = 'T:NoesisVision.Annotations';
 type ArgumentInput = string | boolean | null;
 
@@ -162,13 +150,10 @@ const library = (name: string | null = null) =>
 const deployableUnit = (name: string | null = null) =>
   attr('Infrastructure.DeployableUnitAttribute', { name });
 
-/** A `vision.noesis.annotations` annotation, which carries no arguments. */
 const javaAnnotation = (short: string): Annotation => ({
   type: named(`T:vision.noesis.annotations.${short}`),
   arguments: [],
 });
-
-/* ----------------------------------------------------------- builder */
 
 interface TypeOptions {
   kind?: TypeKind;
@@ -180,7 +165,6 @@ interface TypeOptions {
   implements?: TypeRef[];
   documentation?: string | null;
   file?: string;
-  /** Makes the type a delegate with this signature. */
   delegate?: SignatureInput;
 }
 
@@ -301,7 +285,6 @@ class ArtifactBuilder {
     this.edges.push({ kind: 'CONTAINS', from: parent, to: child });
   }
 
-  /** `N:A.B.C`, with every level above it. */
   namespace(dotted: string, file?: string): this {
     const parts = dotted.split('.');
     for (let depth = 1; depth <= parts.length; depth++) {
@@ -493,7 +476,6 @@ class ArtifactBuilder {
     return this;
   }
 
-  /** An `INVOKES` edge; `from` may be a property or field (an initialiser). */
   invokes(from: string, to: string): this {
     this.edges.push({
       kind: 'INVOKES',
@@ -511,7 +493,6 @@ class ArtifactBuilder {
     return this;
   }
 
-  /** Makes the file one of schema 2, with these specs. */
   specs(section: Partial<Specs>): this {
     this.specsSection = {
       rules: [],
@@ -558,7 +539,6 @@ const artifact = (
   options?: { annotations?: Annotation[]; dependsOn?: string[] },
 ) => new ArtifactBuilder(name, options);
 
-/** Builds the system model of the artifacts in the given (dependency) order. */
 function buildFrom(
   artifacts: ArtifactBuilder[],
   config: NamespaceConfigInput = {},
@@ -571,7 +551,6 @@ function buildFrom(
   );
 }
 
-/** Builds the system model of code model files, for a spec that edits one after `build()`. */
 function buildFiles(
   files: CodeModelFile[],
   config: NamespaceConfigInput = {},
@@ -592,7 +571,6 @@ function buildFiles(
   const built = new SystemModelBuilder({
     namespaces: NamespaceConfig.of(config),
   }).build(readMetadata(normalizeCode({ manifest, files })));
-  // Whatever the builder yields must be a system model.
   SystemModel.parse({
     id: '019a0000-0000-7000-8000-000000000000',
     name: 'spec',
@@ -611,15 +589,12 @@ const messages = (
     .filter((d) => level === undefined || d.level === level)
     .map((d) => d.message);
 
-/** A `Sales` artifact with the aggregate `Sales.Orders.Order`, to hang members on. */
 function sales(): ArtifactBuilder {
   return artifact('Sales').type('T:Sales.Orders.Order', {
     annotations: [aggregate()],
   });
 }
 const ORDER = 'building_block|Sales.Orders.Order';
-
-/* ====================================================== 2 vocabulary */
 
 describe('2. the annotation vocabulary', () => {
   it('reads a C# literal as the compiler spells it: quoted, verbatim, raw, or null', () => {
@@ -679,7 +654,6 @@ describe('2. the annotation vocabulary', () => {
     expect<unknown>(read?.metadata).toEqual([
       {
         node: 'T:Sales.Order',
-        // Building blocks, then the behavior.
         roles: [
           { kind: 'buildingBlock', blockKind: 'entity', name: null },
           {
@@ -695,7 +669,6 @@ describe('2. the annotation vocabulary', () => {
         roles: [{ kind: 'behavior', name: 'Place order' }],
         definition: null,
       },
-      // A node whose annotations say nothing has no entry; a definition needs no role.
       {
         node: 'M:Sales.Order#Describe()',
         roles: [],
@@ -731,7 +704,6 @@ describe('2. the annotation vocabulary', () => {
         definition: null,
       },
     ]);
-    // A C# reader finds nothing in Java's annotations.
     expect<unknown>(
       readMetadata(parsedIn('csharp', file)).files[0]?.metadata,
     ).toEqual([]);
@@ -1069,7 +1041,6 @@ describe('2. the annotation vocabulary', () => {
       .property('P:Sales.Line.Kept', prim('int'), {
         languageSpecific: positional,
       })
-      // Same names, but nothing here is positional.
       .type('T:Sales.Plain')
       .method('M:Sales.Plain#.ctor(int)', {
         methodKind: 'constructor',
@@ -1170,7 +1141,6 @@ describe('2. the annotation vocabulary', () => {
       excluded: false,
     });
 
-    // An artifact of the manifest that has no file is not listed.
     expect<unknown>(code.artifacts()).toEqual([
       plain('Unread'),
       plain('ByParser'),
@@ -1211,7 +1181,6 @@ describe('2. the annotation vocabulary', () => {
         excluded: false,
       },
     ]);
-    // An excluded artifact declares nothing.
     expect<unknown>(new CodeIndex(manifest, [excluded]).artifacts()).toEqual([
       {
         id: 'A:Sales',
@@ -1296,7 +1265,6 @@ describe('2. the annotation vocabulary', () => {
       'N:Sales': null,
       'N:Sales.Hidden': 'by T:Sales.Hidden.Marker',
       'N:Sales.Hidden.Below': 'by T:Sales.Hidden.Marker',
-      // Its own mark comes before the namespace it excludes.
       'T:Sales.Hidden.Marker': 'own',
       'T:Sales.Hidden.Below.Secret': 'by T:Sales.Hidden.Marker',
       'F:Sales.Hidden.Below.Secret.total': 'in T:Sales.Hidden.Below.Secret',
@@ -1308,7 +1276,6 @@ describe('2. the annotation vocabulary', () => {
       'T:Sales.Outer': 'own',
       'T:Sales.Outer+Nested': 'in T:Sales.Outer',
       'M:Sales.Outer+Nested#Work()': 'in T:Sales.Outer+Nested',
-      // The same namespace in another artifact is not excluded.
       'T:Sales.Hidden.FromOtherArtifact': null,
       'N:Generated': 'artifact',
       'T:Generated.Client': 'artifact',
@@ -1470,8 +1437,6 @@ describe('2. the annotation vocabulary', () => {
   });
 });
 
-/* ============================================================ 3 scope */
-
 describe('3. scope', () => {
   it('R3.2 drops a namespace .noesis/settings.json excludes, with everything in it', () => {
     const { model, diagnostics } = buildFrom(
@@ -1591,8 +1556,6 @@ describe('3. scope', () => {
       });
     const built = buildFrom([other, main]);
 
-    // A nested type speaks for no namespace, and its mark is ignored whole:
-    // the namespace of `Order` is kept, and so is the nested type.
     expect<unknown>(ids(built.model.buildingBlocks)).toEqual([
       'building_block|Sales.Hidden.FromOtherArtifact',
       'building_block|Sales.HiddenSibling.Kept',
@@ -1687,7 +1650,6 @@ describe('3. scope', () => {
     ]);
 
     expect<unknown>(ids(built.model.buildingBlocks)).toEqual([ORDER]);
-    // The block there is dropped for its namespace, not for an exclusion.
     expect<unknown>(messages(built)).toEqual([
       'T:Marker excludes the global namespace, which no exclusion reaches; ignored',
       'T:Unmarked is in the global namespace, which maps to no module; dropped',
@@ -1724,7 +1686,6 @@ describe('3. scope', () => {
 
     expect<unknown>(ids(built.model.buildingBlocks)).toEqual([ORDER]);
     expect<unknown>(built.model.behaviors).toEqual([]);
-    // One line for the artifact, and none for one that marks no block.
     expect<unknown>(
       built.diagnostics.map(({ message, source }) => [message, source?.path]),
     ).toEqual([
@@ -1886,7 +1847,6 @@ describe('3. scope', () => {
       }),
     ]);
 
-    // Not renumbered: the position is the parameter's in the code.
     expect<unknown>(
       built.model.relations
         .filter((relation) => relation.kind === 'has_input')
@@ -2028,7 +1988,6 @@ describe('3. scope', () => {
     ]);
     const save = 'behavior|Sales.Orders.Port.Save';
 
-    // The excluded method is no behavior, so never a source or a target itself.
     expect<unknown>(ids(model.behaviors)).toEqual([
       'behavior|Sales.Orders.Order.Place',
       'behavior|Sales.Orders.Order.Total',
@@ -2150,7 +2109,6 @@ describe('3. scope', () => {
         .type('T:Sales.Billing.Holder', {
           annotations: [excludeFromScan(), layer('Of the holder')],
         })
-        // Excluded with the type it is nested in.
         .type('T:Sales.Billing.Holder+Inner', {
           annotations: [layer('Of the inner'), valueObject()],
         }),
@@ -2192,14 +2150,11 @@ describe('3. scope', () => {
     expect<unknown>(ids(built.model.deployableUnits)).toEqual([
       'deployable_unit|Main',
     ]);
-    // Nothing of the excluded artifact, yet what it depends on is still built in.
     expect<unknown>(modulesOfUnit(built.model, 'deployable_unit|Main')).toEqual(
       ['module|Shared', 'module|Shared.Kernel', 'module|Startup'],
     );
   });
 });
-
-/* ================================================== 4 building blocks */
 
 describe('4. building blocks', () => {
   it('R4.1 takes a class, struct, interface or enum with its own annotation, never a type alias or a delegate', () => {
@@ -2233,7 +2188,6 @@ describe('4. building blocks', () => {
             returns: named('T:Sales.Orders.Order'),
           },
         })
-        // What the compiler gives a delegate, here as if declared.
         .method('M:Sales.Orders.Handle#Invoke(Sales.Orders.Order)', {
           parameters: [{ name: 'order', type: named('T:Sales.Orders.Order') }],
         })
@@ -2568,7 +2522,6 @@ describe('4. building blocks', () => {
         file: 'Sales/Orders/Order.cs',
       }),
     ]);
-    // The namespace nodes take lines 1 and 2 of the builder's counter.
     expect<unknown>(model.buildingBlocks[0]?.source).toEqual({
       path: 'Sales/Orders/Order.cs',
       startLine: 2,
@@ -2612,7 +2565,6 @@ describe('4. building blocks', () => {
       startLine: null,
       endLine: null,
     });
-    // A node with no location has no path and no lines.
     const file = artifact('Sales')
       .type('T:Sales.Order', { annotations: [aggregate()] })
       .build();
@@ -2623,8 +2575,6 @@ describe('4. building blocks', () => {
     );
   });
 });
-
-/* ======================================================= 5 properties */
 
 describe('5. properties', () => {
   it('R5.1 takes properties and fields of any visibility, static ones too; not event, indexer, enum member or constant ones', () => {
@@ -2849,7 +2799,6 @@ describe('5. properties', () => {
     expect<unknown>(model.behaviors.map((b) => b.name)).toEqual(['negate']);
   });
 
-  /** A Java value object `com.acme.Offer`, to hang private fields and getters on. */
   const offer = () =>
     artifact('shop').type('T:com.acme.Offer', {
       modifiers: ['final'],
@@ -3060,7 +3009,6 @@ describe('5. properties', () => {
         .method('M:com.acme.Offer#getOpen()', { returns: prim('long') })
         .method('M:com.acme.Offer#discount()', { returns: prim('long') }),
     );
-    // A field without a getter is state all the same.
     expect<unknown>(propertiesOfOffer(model)).toEqual([
       ['kept', 'primitive|integer'],
       ['open', 'primitive|integer'],
@@ -3169,7 +3117,6 @@ describe('5. properties', () => {
       ['own', 'primitive|integer'],
       ['shared', 'primitive|integer'],
     ]);
-    // getInstances() is one with the static field it reads.
     expect<unknown>(model.behaviors.map((b) => b.name)).toEqual([
       'getLimit',
       'getOwn',
@@ -3230,7 +3177,6 @@ describe('5. properties', () => {
     ]);
   });
 
-  /** A Java value object with a private field behind a getter, as one code model file. */
   const offerWithGetter = () =>
     offer()
       .field('F:com.acme.Offer.total', prim('long'), privateField)
@@ -3331,7 +3277,6 @@ describe('5. properties', () => {
         'P:Sales.Orders.Order.Lines',
         named('T:Acme.Bag`1', prim('string')),
       )
-      // One with `Lines`: both hold many strings, in two collections.
       .field('F:Sales.Orders.Order._lines', named(SYS.list, prim('string')), {
         visibility: 'private',
       })
@@ -3380,8 +3325,6 @@ describe('5. properties', () => {
   });
 });
 
-/* ======================================================= held members */
-
 describe('held members', () => {
   const HANDLER = 'building_block|Sales.Handler';
   const MONEY = 'building_block|Sales.Money';
@@ -3392,7 +3335,6 @@ describe('held members', () => {
   const orders = () => named('T:Sales.Orders');
   const privately: MemberOptions = { visibility: 'private' };
 
-  /** A `Sales` artifact with the application service `Handler`, a domain service, a repository and two value objects. */
   const handler = () =>
     artifact('Sales')
       .type('T:Sales.Pricing', { annotations: [domainService()] })
@@ -3428,7 +3370,6 @@ describe('held members', () => {
     receiver: 'this',
     ...how,
   });
-  /** The primary constructors of the file, with the named parameters captured. */
   const withPrimaryConstructor = (
     file: CodeModelFile,
     captured: string[],
@@ -3889,8 +3830,6 @@ describe('held members', () => {
     );
     const { model } = buildFiles([file]);
 
-    // `Count` reads a field of another type, and the instance property
-    // `Current` a static field: neither backs it.
     expect<unknown>(stateOf(model, HANDLER)).toEqual([
       ['Limit', MONEY, '1'],
       ['Current', RATE, '1'],
@@ -3904,7 +3843,6 @@ describe('held members', () => {
   it('counts a property and the field of its name and type once, static or not, and both when their types differ', () => {
     const { model } = buildFrom([
       handler()
-        // A static field behind an instance property, and the other way round.
         .field('F:Sales.Handler._shared', rate(), {
           visibility: 'private',
           modifiers: ['static'],
@@ -3914,7 +3852,6 @@ describe('held members', () => {
         .property('P:Sales.Handler.Current', money(), {
           modifiers: ['static'],
         })
-        // One name up to convention, two types: two members.
         .field('F:Sales.Handler._gate', rate(), privately)
         .property('P:Sales.Handler.Gate', money()),
     ]);
@@ -3949,19 +3886,16 @@ describe('held members', () => {
   it('folds no collection field into a scalar property, by name or by read, nor a scalar field into a collection property', () => {
     const money = () => named('T:Sales.Money');
     const file = handler()
-      // By read: the property gives one of the many the field keeps.
       .field('F:Sales.Handler._lines', named(SYS.list, money()), privately)
       .property('P:Sales.Handler.Last', money())
       .field('F:Sales.Handler._first', money(), privately)
       .property('P:Sales.Handler.Firsts', named(SYS.list, money()))
-      // By name.
       .field('F:Sales.Handler._line', named(SYS.list, money()), privately)
       .property('P:Sales.Handler.Line', money())
       .field('F:Sales.Handler._item', money(), privately)
       .property('P:Sales.Handler.Item', named(SYS.enumerable, money()))
       .field('F:Sales.Handler._amounts', arr(prim('decimal')), privately)
       .property('P:Sales.Handler.Amounts', prim('decimal'))
-      // A wrapper holds as many as what it wraps.
       .field(
         'F:Sales.Handler._lazy',
         named('T:System.Lazy`1', money()),
@@ -4073,8 +4007,6 @@ describe('held members', () => {
     ]);
   });
 
-  // The code model does not say whether a property keeps a value of its own,
-  // so a field it only falls back to, or is initialized from, is folded too.
   it('folds every field of its type that a property reads, although the property may keep a value of its own', () => {
     const file = handler()
       .field('F:Sales.Handler._primary', rate(), privately)
@@ -4128,7 +4060,6 @@ describe('held members', () => {
             from: 'T:Sales.Handler',
             to: 'F:Sales.Handler.limit',
           },
-          // Written field first: the order of the edges decides nothing.
           {
             kind: 'HOLDS',
             from: 'T:Sales.Handler',
@@ -4316,8 +4247,6 @@ describe('held members', () => {
   });
 });
 
-/* ========================================================== 6 modules */
-
 describe('6. modules', () => {
   it('R6.1 maps a namespace through .noesis/settings.json: skipped parts wherever they occur', () => {
     const { model } = buildFrom(
@@ -4366,7 +4295,6 @@ describe('6. modules', () => {
       'module|Sales',
       'module|Sales.Orders',
     ]);
-    // Each module contains the modules and blocks one level below it.
     expect<unknown>(containedBy(model, 'module|Sales')).toEqual([
       'module|Sales.Orders',
     ]);
@@ -4431,7 +4359,6 @@ describe('6. modules', () => {
         { path: 'Sales/Orders/Deep/Order.cs', startLine: 4, endLine: 4 },
       ],
     ]);
-    // A prefix only skipping creates: the directory above the descendant's file.
     const { model: skipped } = buildFrom(
       [
         artifact('Sales').type('T:Sales.Skip.Orders.Order', {
@@ -4447,7 +4374,6 @@ describe('6. modules', () => {
         { path: 'Sales/Orders/Order.cs', startLine: 3, endLine: 3 },
       ],
     ]);
-    // No namespace declared where: the directory a level above per level up, with no lines.
     const file = artifact('Sales')
       .type('T:Sales.Orders.Order', {
         annotations: [aggregate()],
@@ -4478,9 +4404,6 @@ describe('6. modules', () => {
   });
 });
 
-/* ================================================== 7 type resolution */
-
-/** Resolves `type` as the type of one property of the aggregate `Sales.Order`. */
 function resolved(
   type: TypeRef,
   extend: (builder: ArtifactBuilder) => ArtifactBuilder = (b) => b,
@@ -4689,8 +4612,6 @@ describe('7. resolving a type reference', () => {
   });
 });
 
-/* ======================================== 8 resolving across artifacts */
-
 describe('8. resolving ids across artifacts', () => {
   it('looks an id up in the referencing artifact, then its source dependencies in order, never the other way', () => {
     const shared = artifact('Shared').type('T:Common.Money', {
@@ -4727,8 +4648,6 @@ describe('8. resolving ids across artifacts', () => {
     expect<unknown>(model.modules[1]?.source.path).toBe('A/A.cs');
   });
 });
-
-/* ======================================================= 9 behaviors */
 
 describe('9. behaviors', () => {
   it('R9.1 takes the public methods of a block, static ones too; not constructors, operators, technical or non-public ones', () => {
@@ -4845,7 +4764,6 @@ describe('9. behaviors', () => {
       'behavior|Sales.Orders.Order.Add(int, string)',
       'behavior|Sales.Orders.Order.Pay',
     ]);
-    // A block exposes each of its behaviors.
     expect<unknown>(exposedBy(model, ORDER)).toEqual(ids(model.behaviors));
     expect<unknown>(
       inputOf(model, 'behavior|Sales.Orders.Order.Add(int, string)'),
@@ -4958,7 +4876,6 @@ describe('9. behaviors', () => {
       ['behavior|Sales.Orders.Order.Add a line 2', expect.anything()],
       ['behavior|Sales.Orders.Order.Add a line 3', expect.anything()],
     ]);
-    // Add(int) comes first by node id though declared second.
     expect<unknown>(messages(built, 'info')).toEqual([
       expect.stringContaining(
         'M:Sales.Orders.Order#Add(string): another behavior of its block is named "Add a line"; it is named "Add a line 3"',
@@ -5168,19 +5085,16 @@ describe('9. behaviors', () => {
           annotations: [attr('Logical.ApplicationServiceAttribute')],
           modifiers: ['static'],
         })
-        // A use case outside the scan is known by its name.
         .method('M:Sales.Orders.Orders#Place(Sales.Orders.Order)', {
           ...dependency,
           modifiers: ['static'],
           returns: named(USE_CASE, prim('int'), named('T:Sales.Orders.Order')),
         })
-        // A delegate of the scan, its type parameter put in.
         .method('M:Sales.Orders.Orders#Accepts(Sales.Orders.Order)', {
           ...dependency,
           modifiers: ['static'],
           returns: named(VERDICT, named('T:Sales.Orders.Order')),
         })
-        // Another delegate outside the scan: no inputs, no output.
         .method('M:Sales.Orders.Orders#Doubles(Sales.Orders.Order)', {
           ...dependency,
           modifiers: ['static'],
@@ -5194,7 +5108,6 @@ describe('9. behaviors', () => {
             returns: prim('bool'),
           },
         })
-        // Not static, or not of an application service: its own signature.
         .type('T:Sales.Orders.Pricing', { annotations: [domainService()] })
         .method('M:Sales.Orders.Pricing#Rule(Sales.Orders.Order)', {
           ...dependency,
@@ -5224,7 +5137,6 @@ describe('9. behaviors', () => {
       [
         'behavior|Sales.Orders.Pricing.Rule',
         [['orders', ORDER, '1']],
-        // The returned delegate is looked through as any generic type (R9.7).
         [[ORDER, '1']],
       ],
     ]);
@@ -5380,8 +5292,6 @@ describe('9. behaviors', () => {
   });
 });
 
-/* ====================================================== 10 determinism */
-
 describe('10. order and determinism', () => {
   it('R10.1 sorts modules, blocks and behaviors by id, and the relations by kind, holder, position, target, name and order, and gives one output for one input', () => {
     const build = () => [
@@ -5411,7 +5321,6 @@ describe('10. order and determinism', () => {
     expect<unknown>(first.model.relations).toEqual(
       [...first.model.relations].sort(byRelation),
     );
-    // By target, not by call order: Zip calls Make first.
     expect<unknown>(first.model.relations).toEqual([
       {
         kind: 'behavior_invokes_behavior',
@@ -5454,8 +5363,6 @@ describe('10. order and determinism', () => {
   });
 });
 
-/* ===================================================== 11 invocations */
-
 describe('11. relations derived from invocations', () => {
   it("R11.1 attributes a call to the behaviors of the calling method and of the members it implements or overrides; an initialiser's call to nothing", () => {
     const { model } = buildFrom([
@@ -5485,7 +5392,6 @@ describe('11. relations derived from invocations', () => {
           invokes: ['M:Sales.Order#Total()'],
         }),
     ]);
-    // Each overload is a behavior of its own, with its own calls.
     expect<unknown>(
       model.behaviors.map((b) => [b.id, invokesOf(model, b.id)]),
     ).toEqual([
@@ -5628,8 +5534,6 @@ describe('11. relations derived from invocations', () => {
   });
 });
 
-/* ================================================ 12 rules and scenarios */
-
 const SPEC_AT: SourceSpan = {
   file: 'Sales.Specs/Scenarios.cs',
   startLine: 1,
@@ -5677,7 +5581,6 @@ const processScenario = (
   examples: null,
 });
 
-/** The specs project of `sales()`: a field for every declaration, a test method for every scenario. */
 function specsOf(
   section: Partial<Specs>,
   excluded: readonly string[] = [],
@@ -5704,7 +5607,6 @@ function specsOf(
   return specs.specs(section);
 }
 
-/** The order with two overloads of Place and a Cancel, for the specs to name. */
 function salesWithBehaviors(): ArtifactBuilder {
   return sales()
     .method(PLACE)
@@ -6220,7 +6122,6 @@ describe('12. rules, scenarios, manual processes and actors', () => {
     const first = buildFrom([salesWithBehaviors(), specsOf(section)]);
     const second = buildFrom([
       salesWithBehaviors(),
-      // The same code, only its specs listed the other way round.
       specsOf(section).specs(reversed),
     ]);
     expect<unknown>(second.model).toEqual(first.model);
@@ -6232,8 +6133,6 @@ describe('12. rules, scenarios, manual processes and actors', () => {
     ]);
   });
 });
-
-/* =========================================================== 13 layers */
 
 const directory = (path: string) => ({ path, startLine: null, endLine: null });
 const rootedAt = (
@@ -6259,14 +6158,12 @@ describe('13. layers', () => {
           annotations: [layer('Notes'), entity()],
         })
         .type('T:Sales.Order+Note+Author', { annotations: [valueObject()] })
-        // Neither a block nor annotated: the search goes on above it.
         .type('T:Sales.Order+Parts')
         .type('T:Sales.Order+Parts+Part', { annotations: [valueObject()] })
         .type('T:Sales.SpecialOrder', {
           annotations: [aggregate()],
           extends: [named('T:Sales.Order')],
         })
-        // A type that is no block gives its layer to the blocks in it.
         .type('T:Sales.Holder', { annotations: [layer('Held')] })
         .type('T:Sales.Holder+Inner', { annotations: [valueObject()] }),
     ]);
@@ -6302,7 +6199,6 @@ describe('13. layers', () => {
   it('gives the blocks of a namespace and of the namespaces below it the layer a type names for the namespace, the nearest namespace up the tree winning', () => {
     const { model } = buildFrom([
       artifact('Sales')
-        // A marker that is no block.
         .type('T:Sales.Marker', { annotations: [onNamespace('Domain')] })
         .type('T:Sales.Order', { annotations: [aggregate()] })
         .type('T:Sales.Orders.Lines.Line', { annotations: [entity()] })
@@ -6311,7 +6207,6 @@ describe('13. layers', () => {
         })
         .type('T:Sales.Pricing.Quote+Row', { annotations: [valueObject()] })
         .type('T:Sales.Pricing.Rules.Rule', { annotations: [valueObject()] })
-        // Only starts like the namespace with the layer.
         .type('T:SalesReports.Report', { annotations: [valueObject()] }),
     ]);
 
@@ -6585,7 +6480,6 @@ describe('13. layers', () => {
           file: `src/${name}/Orders/Order.cs`,
         })
         .build();
-    // Names the layer first and holds no block: the block is of `Other`.
     const marker = artifact('Marker', {
       annotations: [layer('Shared')],
     }).build();
@@ -6782,8 +6676,6 @@ describe('13. layers', () => {
   });
 });
 
-/* ===================================== 14 libraries and deployable units */
-
 describe('14. libraries and deployable units', () => {
   it('makes a library of an artifact with the library annotation alone, named by it, else as the build names the artifact, holding the blocks the artifact declares', () => {
     const { model } = buildFrom([
@@ -6820,7 +6712,6 @@ describe('14. libraries and deployable units', () => {
       'building_block|Sales.Order',
       'building_block|Sales.Order Line',
     ]);
-    // Its own blocks, not those of the artifact it depends on.
     expect<unknown>(blocksOfLibrary(model, 'library|Pricing kit')).toEqual([
       'building_block|Sales.Pricing.Quote',
     ]);
@@ -6851,7 +6742,6 @@ describe('14. libraries and deployable units', () => {
     expect<unknown>(blocksOfLibrary(built.model, 'library|Kit')).toEqual([
       'building_block|Sales.Order',
     ]);
-    // Neither takes the id, so the third is no duplicate.
     expect<unknown>(built.diagnostics).toEqual([
       {
         level: 'info',
@@ -6905,7 +6795,6 @@ describe('14. libraries and deployable units', () => {
         annotations: [deployableUnit('Main Monolith')],
         dependsOn: ['A:Domain'],
       }).type('T:Startup.Hosting.Endpoint', { annotations: [domainService()] }),
-      // Depends on the unit: its modules are not built into it.
       artifact('Tests', { dependsOn: ['A:Startup'] }).type('T:Tests.Fake', {
         annotations: [valueObject()],
       }),

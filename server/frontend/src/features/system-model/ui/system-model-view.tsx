@@ -40,14 +40,6 @@ import classes from './system-model-view.module.css';
 
 const route = getRouteApi('/_shell/system-model');
 
-/**
- * The model scanned last, read as a design's model is read but as it stands:
- * the tree and the element in hand, nothing to move or write. Scanning again
- * replaces it with what the code holds now.
- *
- * Headed as every page is, its controls on the title's line: what was
- * scanned and when behind an "i", the way to read it, and scanning again.
- */
 export function SystemModelView() {
   const query = useQuery(newestSystemModel);
   const scan = useScanSystemModel();
@@ -62,8 +54,6 @@ export function SystemModelView() {
   return (
     <div className={classes.surface}>
       <Group justify="space-between" gap="md" className={classes.header}>
-        {/* The title says what the page is: no line over it, and it stands
-            level with the controls beside it. */}
         <PageHeading title="System model" tone="brand" />
         <Group gap="sm" wrap="nowrap" className={classes.controls}>
           {model !== null && (
@@ -109,11 +99,6 @@ export function SystemModelView() {
   );
 }
 
-/**
- * When the model was scanned, behind an "i" beside the controls; which
- * project it is, the top bar says. The button is named by the same words, so
- * a reader who cannot point at it still hears them.
- */
 function ScanDetails({ model }: { model: SystemModel }) {
   const details = (
     <>
@@ -141,17 +126,12 @@ function ScannedModel({
   const document = useMemo(() => designOf(model), [model]);
   const place = usePlace();
   return view === 'exploration' ? (
-    <ScannedExploration
-      // Afresh for each scan: its diagram and its steps are its own.
-      key={model.id}
-      model={model}
-    />
+    <ScannedExploration key={model.id} model={model} />
   ) : (
     <ModelReader document={document} {...place} />
   );
 }
 
-/** The scan explored, with what depends on what in it as the backend works it out. */
 function ScannedExploration({ model }: { model: SystemModel }) {
   const dependencies = useQuery(newestDependencies(model.id));
   if (dependencies.data === undefined)
@@ -166,7 +146,6 @@ const VIEW_ICONS = {
   exploration: IconAffiliate,
 } as const satisfies Record<SystemModelViewName, unknown>;
 
-/** Each view by its icon and its name, written out. */
 const VIEWS = SYSTEM_MODEL_VIEWS.map((value) => {
   const Icon = VIEW_ICONS[value];
   return {
@@ -180,7 +159,6 @@ const VIEWS = SYSTEM_MODEL_VIEWS.map((value) => {
   };
 });
 
-/** Which way the model is read, kept in the address; none is the model tree. */
 function useView() {
   const { view } = route.useSearch();
   const navigate = route.useNavigate();
@@ -198,7 +176,6 @@ function useView() {
   return { view: view ?? ('model' as const), onView };
 }
 
-/** The row in hand and what is looked for, kept in the address as a design's are. */
 function usePlace() {
   const { node, q } = route.useSearch();
   const navigate = route.useNavigate();

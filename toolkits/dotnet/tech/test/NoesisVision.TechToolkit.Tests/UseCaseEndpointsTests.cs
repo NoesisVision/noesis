@@ -71,7 +71,6 @@ public sealed class UseCaseEndpointsTests : IAsyncLifetime
     [Fact]
     public async Task AnErrorThatIsNoRefusalPassesTheFilter()
     {
-        // The test server hands an unhandled error to the client instead of answering 500.
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => _http.PostAsJsonAsync("/orders/returns",
             new ReturnOrder("paper"), TestContext.Current.CancellationToken));
 

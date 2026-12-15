@@ -13,7 +13,6 @@ const systemModelIdSchema = z
   .brand<'SystemModelId'>();
 
 export const SystemModelId = Object.assign(systemModelIdSchema, {
-  /** A new id, sorting after every one minted before it in this process. */
   mint: () => systemModelIdSchema.parse(uuidv7()),
 });
 export type SystemModelId = z.infer<typeof systemModelIdSchema>;

@@ -8,15 +8,10 @@ import {
   type UnitTarget,
 } from './design-doc-unit.ts';
 
-/*
- * What is wrong with a draft before it is written, field by field.
- */
-
 const NAME_SEPARATORS = /[.|]/;
 
 const NEED_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/** What the draft gets wrong before the server is asked, by form path. */
 export function draftErrors(
   doc: DesignDocumentInput,
   target: UnitTarget,

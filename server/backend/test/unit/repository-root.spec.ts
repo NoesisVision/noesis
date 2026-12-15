@@ -55,8 +55,6 @@ describe('repository root', () => {
   it('refuses to start outside a repository with a message naming the fix', () => {
     const result = resolveRoot({ cwd: base });
 
-    // The temp dir may sit under a git checkout on a developer machine; only
-    // assert the shape of the refusal when it is not.
     if (result.ok) return;
     expect(result.message).toContain('NOESIS_ROOT');
   });

@@ -8,7 +8,6 @@ export type ManualProcesses = SpecElements<
   ScannedManualProcess
 >;
 
-/** A field of a spec that declares a manual process: `manual_process|<name>`. */
 export function manualProcessesOf(context: BuildContext): ManualProcesses {
   return namedSpecElementsOf(
     (specs) => specs.manualProcesses,

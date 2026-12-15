@@ -12,11 +12,6 @@ import { KindList } from './kind-list.tsx';
 import { RelationList } from './relation-list.tsx';
 import classes from './exploration.module.css';
 
-/*
- * What the diagram lets the reader see, beside it while it is open: which
- * relations are drawn, and which kinds of element show. A kind hidden here
- * stays on the diagram, in its place, only out of sight with its edges.
- */
 export function VisibilityPanel({
   relations,
   onRelations,
@@ -28,7 +23,6 @@ export function VisibilityPanel({
   relations: ReadonlySet<RelationKind>;
   onRelations: (relations: ReadonlySet<RelationKind>) => void;
   sections: ElementSection[];
-  /** The kinds out of sight. */
   veiled: ReadonlySet<string>;
   onVeil: (veiled: ReadonlySet<string>) => void;
   onClose: () => void;

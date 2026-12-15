@@ -17,7 +17,6 @@ import {
 import treeClasses from '#/shared/ui/tree/tree.module.css';
 import classes from './slot-tree.module.css';
 
-/** Opens a key, or closes it and all opened under it. */
 const toggled = (open: ReadonlySet<string>, key: string) => {
   const next = new Set(open);
   if (next.has(key)) {
@@ -26,27 +25,16 @@ const toggled = (open: ReadonlySet<string>, key: string) => {
   return next;
 };
 
-/**
- * What a badge's type relates to as one tree, drawn as the model tree is
- * (`shared/ui/tree`): a type's relations as items, each holding its slots;
- * a slot opens in place onto what its type relates to, as deep as the
- * reader takes it, and one of a type already passed through is marked ↺
- * and still opens. ↑ ↓ move along the rows, → opens, ← shuts, Enter and
- * Space do either.
- */
 export function SlotTree({
   root,
   slots,
   elements,
 }: {
-  /** The badge's own slot: the tree is of its type. */
   root: WalkStep;
   slots: ModelSlots;
   elements: Elements;
 }) {
-  // The slots opened by the reader; all are shut until then.
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
-  // The relations shut by the reader; all are open until then.
   const [shut, setShut] = useState<ReadonlySet<string>>(() => new Set());
 
   return (
@@ -71,7 +59,6 @@ export function SlotTree({
   );
 }
 
-/** ↑ ↓ along the rows, → opens, ← shuts or goes up, Enter and Space either. */
 function onTreeKey(event: KeyboardEvent<HTMLLIElement>) {
   const item = event.currentTarget;
   if (event.target !== item) return;
@@ -106,7 +93,6 @@ function Branch({
   onShut,
   first = false,
 }: {
-  /** The steps to the type this branch is under, from the badge's own. */
   trail: readonly WalkStep[];
   slots: ModelSlots;
   elements: Elements;
@@ -114,7 +100,6 @@ function Branch({
   shut: ReadonlySet<string>;
   onToggle: (key: string) => void;
   onShut: (key: string) => void;
-  /** The tree's first row, the one the Tab key reaches. */
   first?: boolean;
 }) {
   const relations = relationsOfType(slots, trail.at(-1)!.type);
@@ -157,8 +142,6 @@ function Branch({
         </span>
         {groupOpen && (
           <ul
-            // The tree pattern owns its subtrees through this role, as the
-            // model tree's do; none of the tags the rule suggests is a tree.
             // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
             role="group"
             className={treeClasses.group}
@@ -204,8 +187,6 @@ function Branch({
                   </span>
                   {isOpen && (
                     <ul
-                      // The tree pattern owns its subtrees through this role, as the
-                      // model tree's do; none of the tags the rule suggests is a tree.
                       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
                       role="group"
                       className={treeClasses.group}

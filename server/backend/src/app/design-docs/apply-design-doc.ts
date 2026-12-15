@@ -22,40 +22,14 @@ import type {
 } from './design-doc';
 import type { DesignDocField } from './design-doc-field';
 
-/*
- * A design laid over the model it changes: the system model as it would be
- * with the design done. A design names the model's elements by the model's
- * own ids, so the two are merged by id. What the design adds is put in; what
- * it modifies is the model's element with the fields the design writes
- * written over it — a modified element may write nothing but its id; what it
- * removes stays in, marked, so a reader can show it as removed, and
- * `withoutRemoved` takes it out. A relation the design removes is left out.
- *
- * An ancestor neither the design nor the model holds is conjured, and so is
- * the containment that places an element under its parent, which the ids
- * already say.
- *
- * The one merge of a design into a model: the page draws it, and the
- * dependencies of a design are read off it.
- */
-
-/** What a design does to an element it names. */
 type ElementChange = 'added' | 'modified' | 'removed';
 
 export interface AppliedDesign {
-  /** The model with the design applied, what it removes still in. */
   model: SystemModel;
-  /** What the design does to each element it names, by id; an element it leaves alone is absent. */
   changes: Record<string, ElementChange>;
-  /**
-   * The modules, building blocks, behaviors, actors and manual processes the
-   * design speaks of: those it adds, modifies or removes, and those a
-   * relation it changes hangs from. Rules and scenarios are never in it.
-   */
   designed: string[];
 }
 
-/** The parts of a design document the merge reads. */
 export type DesignToApply = Pick<
   DesignDocumentContent,
   | 'modules'
@@ -68,16 +42,12 @@ export type DesignToApply = Pick<
   | 'relations'
 >;
 
-/** Where an element the design adds was found: nowhere yet. */
 const NOWHERE: SourceLocation = { path: '', startLine: null, endLine: null };
 
-/** A building block's type, when neither the design nor the model gives one. */
 const NO_TYPE: BuildingBlockKind = 'value_object';
 
-/** A rule's kind, when neither the design nor the model gives one. */
 const NO_RULE_KIND: RuleKind = 'validation';
 
-/** The relation that places each kind of element under its parent: the tree of modules, building blocks and behaviors. */
 const CONTAINING_RELATION = {
   module: 'module_contains_module',
   building_block: 'module_contains_block',
@@ -89,9 +59,7 @@ const CONTAINMENT_KINDS: ReadonlySet<string> = new Set(
   Object.values(CONTAINING_RELATION),
 );
 
-/** The model under a design when nothing is scanned yet: none, so the design is laid over nothing. */
 export const emptyModelFor = (name: string): SystemModel => ({
-  // No scan, so no id of one: the empty model is never stored.
   id: '' as SystemModelId,
   name,
   scanned_at: '',
@@ -110,7 +78,6 @@ export const emptyModelFor = (name: string): SystemModel => ({
   relations: [],
 });
 
-/** A field's value, when the design writes one. */
 const valueOf = <T>(field: DesignDocField<T>): T | undefined =>
   field.changed ? field.value : undefined;
 
@@ -119,7 +86,6 @@ const kindOf = (id: string): string => id.slice(0, id.indexOf('|'));
 const isContained = (kind: string): kind is ContainedKind =>
   kind in CONTAINING_RELATION;
 
-/** The element an element of the tree hangs under, as its id says; null for a root module. */
 function parentOf(id: string): string | null {
   const element = id as ElementId;
   if (ElementId.isBehavior(element)) return BuildingBlockId.containing(element);
@@ -128,14 +94,12 @@ function parentOf(id: string): string | null {
   return null;
 }
 
-/** What every element of the model carries. */
 interface Scanned {
   id: string;
   name: string;
   source: SourceLocation;
 }
 
-/** What a design writes of every element: its id and, as fields, its name. */
 interface Written {
   id: string;
   name: DesignDocField<string>;
@@ -149,23 +113,17 @@ const scannedOf = (written: Written, base: Scanned | undefined) => ({
   source: base?.source ?? NOWHERE,
 });
 
-/** An element the design names only by id, which the model does not hold. */
 const conjured = (id: string) => ({
   name: ElementId.nameOf(id as ElementId),
   source: NOWHERE,
 });
 
-/** A change set of one collection, as the design document holds it. */
 interface ChangeSetOf<Item, Key = string> {
   added: Item[];
   modified?: Item[];
   removed: Key[];
 }
 
-/**
- * One collection of the model with what the design does to it: each item
- * written over the model's, in the model's order, then the ones it adds.
- */
 function merged<Element extends Scanned, Item extends Written>(
   scanned: readonly Element[],
   set: ChangeSetOf<Item>,
@@ -191,11 +149,6 @@ function merged<Element extends Scanned, Item extends Written>(
   return [...byId.values()];
 }
 
-/**
- * A relation as the model holds one: the design's fields read for their
- * values, a field it leaves alone read from the model's relation it
- * modifies.
- */
 function relationOf(
   designed: DesignedRelation,
   base: Relation | undefined,
@@ -203,7 +156,6 @@ function relationOf(
   const was = (base ?? {}) as Partial<Record<string, unknown>>;
   switch (designed.kind) {
     case 'has_state':
-      // A design holds no `sourceOfTruth`: a state it changes keeps the model's, one it adds is its own.
       return {
         ...designed,
         to: valueOf(designed.to) ?? was.to,
@@ -233,12 +185,6 @@ function relationOf(
   }
 }
 
-/**
- * The model's relations with the design's: every one the design adds,
- * modifies or removes is taken out by its key, then the ones it writes are
- * put back in. A call joined twice keeps both, as long as the design leaves
- * it alone.
- */
 function mergedRelations(
   scanned: readonly Relation[],
   set: ChangeSetOf<DesignedRelation, DesignedRelationKey>,
@@ -257,7 +203,6 @@ function mergedRelations(
   ];
 }
 
-/** The kinds of element `designed` names. */
 const DESIGNED_KINDS: ReadonlySet<string> = new Set([
   'module',
   'building_block',
@@ -266,7 +211,6 @@ const DESIGNED_KINDS: ReadonlySet<string> = new Set([
   'manual_process',
 ]);
 
-/** The model as it would be with the design done, what it removes still in and marked. */
 export function applyDesignDoc(
   model: SystemModel,
   doc: DesignToApply,
@@ -397,7 +341,6 @@ export function applyDesignDoc(
     changes,
   );
 
-  // The ancestors no one holds, conjured unmarked.
   const held = new Set<string>(
     [...modules, ...buildingBlocks, ...behaviors].map(({ id }) => id),
   );
@@ -422,7 +365,6 @@ export function applyDesignDoc(
         type: NO_TYPE,
       });
 
-  // Containment the ids say and no relation writes.
   const relations = mergedRelations(model.relations, doc.relations);
   const placed = new Set<string>(
     relations
@@ -440,8 +382,6 @@ export function applyDesignDoc(
     } as Relation);
   }
 
-  // What the design speaks of: what it names, and what a relation it
-  // changes hangs from, of what the model now holds.
   const holds = new Set<string>([
     ...held,
     ...actors.map(({ id }) => id),
@@ -473,7 +413,6 @@ export function applyDesignDoc(
   };
 }
 
-/** The model the design leaves: what it removes taken out, with every relation from or to it. */
 export function withoutRemoved({ model, changes }: AppliedDesign): SystemModel {
   const kept = <Element extends { id: string }>(elements: Element[]) =>
     elements.filter(({ id }) => changes[id] !== 'removed');

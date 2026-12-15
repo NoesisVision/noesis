@@ -21,25 +21,12 @@ import classes from './element-cards-section.module.css';
 
 interface ElementCardsSectionProps {
   element: ElementRef;
-  /** None for building blocks: their pattern captions already say what they are. */
   title?: string;
-  /** The kind listed: a module's submodules, or its building blocks. */
   kind: Extract<OutlineKind, 'module' | 'building_block'>;
-  /** Each as the tree has it, in the tree's order. */
   nodes: OutlineNode[];
-  /** Where a card finds what the design says about its element. */
   doc: DesignDocumentInput;
 }
 
-/**
- * A module's submodules or building blocks as cards, drawn as properties are
- * drawn: each with the icon the tree gives it, its name — which opens its
- * row — what the design does to it, edged in its colour with its badge on
- * the edge as a rule's card has it, and the start of what the design says
- * about it. Cards of one pattern go together under it, the groups in the
- * order the tree reads them; elements with no pattern, modules among them,
- * are one grid with no caption.
- */
 export function ElementCardsSection({
   title,
   kind,
@@ -62,7 +49,6 @@ export function ElementCardsSection({
   );
 }
 
-/** Nodes by their pattern label, each group where its first node stands. */
 const groupsOf = (nodes: OutlineNode[]) => {
   const groups = new Map<string | null, OutlineNode[]>();
   for (const node of nodes) {
@@ -73,7 +59,6 @@ const groupsOf = (nodes: OutlineNode[]) => {
   return [...groups].map(([label, grouped]) => ({ label, nodes: grouped }));
 };
 
-/** One pattern's cards under its caption, with how many there are; no caption when there is no pattern. */
 function PatternGroup({
   label,
   nodes,
@@ -97,7 +82,6 @@ function PatternGroup({
   return (
     <div className={classes.group}>
       <span className={classes.caption}>
-        {/* The pattern's own icon, as its cards and the tree draw it. */}
         <span className={classes.icon} aria-hidden="true">
           <KindIcon kind={nodes[0]!.kind} pattern={nodes[0]!.pattern} />
         </span>
@@ -107,8 +91,6 @@ function PatternGroup({
     </div>
   );
 }
-
-/** What a card with no pattern says it is, under its name. */
 
 function ElementCard({
   node,
@@ -121,15 +103,12 @@ function ElementCard({
   const marked = useChangeMarks() && node.change !== 'unchanged';
   const opens = has(node.path);
   return (
-    // By its address on hover, and what the design gives it.
     <ElementTooltip name={addressOf(node.path)}>
       <div
         className={classes.card}
         data-opens={opens || undefined}
-        // Edged in the colour of what the design does to it, as a rule is.
         data-change={marked ? node.change : undefined}
       >
-        {/* Its badge on the card's top edge, as a rule's card has it. */}
         <span className={classes.change}>
           <ChangeBadge change={node.change} inline />
         </span>
@@ -137,8 +116,6 @@ function ElementCard({
           <KindIcon kind={node.kind} pattern={node.pattern} size={18} />
         </span>
         <div className={classes.text}>
-          {/* The name is the card's one link; it stretches over the card,
-              so the whole card opens the row. */}
           <ElementLinkOrText
             path={node.path}
             className={classes.name}
@@ -146,7 +123,6 @@ function ElementCard({
           >
             {node.name}
           </ElementLinkOrText>
-          {/* What it is, unless its group's caption already says so. */}
           {node.patternLabel === null && (
             <span className={classes.kind}>
               {kindLabelOf(node.kind as ElementCardsSectionProps['kind'])}
@@ -163,11 +139,6 @@ function ElementCard({
   );
 }
 
-/**
- * The first paragraph of what the design says about an element, in markdown:
- * a diagram's fence or a heading is no way to start a card. None for an
- * element the document does not describe.
- */
 const definitionOf = (
   doc: DesignDocumentInput,
   node: OutlineNode,
@@ -185,6 +156,5 @@ const definitionOf = (
   return paragraph === undefined ? null : paragraph.replace(/^#+\s*/, '');
 };
 
-/** Shown only when there is something under the element to list. */
 ElementCardsSection.shows = ({ nodes }: ElementCardsSectionProps) =>
   nodes.length > 0;

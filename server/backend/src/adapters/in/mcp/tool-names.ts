@@ -1,4 +1,3 @@
-/** Every tool's name, in one place, so a hint naming another tool cannot drift from it. */
 export const CREATE_CHANGE = 'create_change';
 export const UPDATE_CHANGE = 'update_change';
 export const LIST_CHANGES = 'list_changes';

@@ -57,7 +57,6 @@ function listed(
   return success(summary(change, designDocs), { designDocs });
 }
 
-/** The ids are in the text too, for hosts and models that read only that. */
 function summary(change: ChangeId, designDocs: DesignDocSummary[]): string {
   if (designDocs.length === 0) {
     return `Change ${change} has no design documents yet. Create one with ${CREATE_DESIGN_DOC_IN_CHANGE}.`;

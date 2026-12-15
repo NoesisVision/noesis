@@ -9,7 +9,6 @@ import {
   getDesignDocOrThrow,
 } from './design-docs.repository';
 
-/** One design document of a change, whole. */
 export const FindDesignDoc = z.object({ change: ChangeId, id: DesignDocId });
 export type FindDesignDoc = z.infer<typeof FindDesignDoc>;
 

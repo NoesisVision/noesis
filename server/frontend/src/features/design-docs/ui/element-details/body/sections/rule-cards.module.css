@@ -1,4 +1,3 @@
-/* Measured by its own width: in a narrow pane — the canvas's — the cards close up. */
 .list {
   container-type: inline-size;
   display: flex;
@@ -9,7 +8,6 @@
   list-style: none;
 }
 
-/* A white card, softly rounded and only just lifted off the panel. */
 .card {
   --rule-card: light-dark(
     var(--mantine-color-white),
@@ -33,11 +31,6 @@
     0 0 0 1px var(--rule-edge);
 }
 
-/*
- * A rule the design adds, changes or removes is edged in that change's
- * colour, as a changed card on the diagrams is (theme.ts): its badge on the
- * edge says which in a word.
- */
 .card[data-change] {
   --rule-edge: color-mix(
     in srgb,
@@ -76,10 +69,6 @@
   min-width: 0;
 }
 
-/*
- * One line: a long name wraps in its own room, the buttons stay at the end,
- * level with its first line.
- */
 .head {
   display: flex;
   align-items: flex-start;
@@ -94,7 +83,6 @@
   }
 }
 
-/* The name, in running text. */
 .titleLine {
   flex: 1;
 
@@ -103,11 +91,6 @@
   }
 }
 
-/*
- * What the design does to the rule: its badge centred on the card's top
- * edge, at the right, just past the rounding of the corner. Backed by the
- * card's own colour, so the edge does not run through the light badge.
- */
 .change {
   position: absolute;
   top: 0;
@@ -122,16 +105,11 @@
   }
 }
 
-/*
- * A rule's own buttons, at the end of its head: as tall as an action icon
- * (28px), centred on the name's first line.
- */
 .actions {
   margin-block-start: calc((var(--rule-title-size) * 1.35 - 28px) / 2);
   margin-inline-start: auto;
 }
 
-/* Named with the card, to win over the reset of a button written in place. */
 .card .title {
   font-size: var(--rule-title-size);
   font-weight: 600;
@@ -146,7 +124,6 @@
     text-decoration: underline;
   }
 
-  /* Whatever the mouse gets, the keyboard gets. */
   &[data-link]:focus-visible {
     outline: var(--noesis-focus-ring);
     outline-offset: 2px;
@@ -154,7 +131,6 @@
   }
 }
 
-/* What kind of rule, as a quiet tag. */
 .card .classification {
   align-self: flex-start;
   padding: 2px 8px;
@@ -180,14 +156,12 @@
   text-wrap: pretty;
 }
 
-/* What it answers, under a hairline, as the card's last word. */
 .card .needs {
   padding-top: 12px;
   border-top: 1px solid
     light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
 }
 
-/* Named with the list, to win over the anchor's own type and colour. */
 .list .scenarios {
   display: flex;
   align-self: flex-start;
@@ -205,13 +179,11 @@
     text-decoration: underline;
   }
 
-  /* Its scenarios are the ones that stand out: filled, as a pressed control. */
   &[data-active] {
     background: var(--mantine-color-brand-filled);
     color: var(--mantine-color-white);
   }
 
-  /* The dots in the text's colour, not lost in the fill they share. */
   &[data-active] .dots span {
     background: currentColor;
   }
@@ -234,15 +206,10 @@
   }
 }
 
-/* Read at a glance, over a card: the name a size down. */
 [data-glance] .card {
   --rule-title-size: var(--mantine-font-size-sm);
 }
 
-/*
- * Narrow, as on the canvas: no mark, the body the card's whole width; the
- * buttons still at the name's right, level with its first line.
- */
 @container (max-width: 30rem) {
   .card {
     grid-template-columns: minmax(0, 1fr);

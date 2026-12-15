@@ -7,15 +7,6 @@ import {
   type PlacedElement,
 } from './layout-exploration.ts';
 
-/*
- * Setting out again what a frame holds, the frame fitted round it.
- */
-
-/**
- * What one container holds set out anew, as `inside` places it — relative
- * to the container's room for it — the container fitted to it, larger or
- * smaller, and whatever it then reaches pushed aside; the rest stays put.
- */
 export function arrangeWithin(
   previous: readonly PlacedElement[],
   graph: ExplorationGraph,

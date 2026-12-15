@@ -67,7 +67,6 @@ public final class ReleaseClassFiles implements Closeable {
         }
     }
 
-    /** The character naming a release in {@code ct.sym}'s directory names. */
     static char codeOf(int release) {
         return release < 10 ? (char) ('0' + release) : (char) ('A' + release - 10);
     }
@@ -145,7 +144,6 @@ public final class ReleaseClassFiles implements Closeable {
         try (Stream<Path> files = Files.walk(extracted)) {
             for (Path file : files.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(file);
         } catch (IOException e) {
-            // A leftover temporary directory is not worth failing the parse.
         }
     }
 
@@ -154,7 +152,6 @@ public final class ReleaseClassFiles implements Closeable {
         try {
             fs.close();
         } catch (IOException e) {
-            // Nothing to do about a zip that will not close.
         }
     }
 }

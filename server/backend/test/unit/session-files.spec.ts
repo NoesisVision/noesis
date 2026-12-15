@@ -16,7 +16,6 @@ import { NoesisDir } from '#backend/platform/files/noesis-dir';
 
 let root: string;
 let noesis: NoesisDir;
-/** Directories a single test makes outside the repository root. */
 let extra: string[] = [];
 
 beforeEach(async () => {
@@ -32,7 +31,6 @@ afterEach(async () => {
   extra = [];
 });
 
-/** A file another session wrote. */
 async function otherSessionFile(session: string): Promise<string> {
   const dir = noesis.resolve('sessions', session);
   await mkdir(dir, { recursive: true });

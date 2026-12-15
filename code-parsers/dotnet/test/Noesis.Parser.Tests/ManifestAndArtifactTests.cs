@@ -118,7 +118,6 @@ public class ManifestAndArtifactTests(ParsedFixture parsed)
         Assert.Equal(new PackageReference("NoesisVision.Annotations", "0.2.3"), annotations.Package);
     }
 
-    /// <summary>The tech toolkit brings the framework `Microsoft.AspNetCore.App` along: its assemblies are platform too.</summary>
     [Fact]
     public void AFrameworkThatAReferencedProjectBringsIsPlatform()
     {
@@ -128,12 +127,9 @@ public class ManifestAndArtifactTests(ParsedFixture parsed)
         Assert.All(aspNetCore, dependency => Assert.Equal(ArtifactKind.Platform, dependency.Kind));
     }
 
-    /// <summary>MSBuild flattens a project reference into its dependents, unless it is private: a reader that wants every project a unit reaches walks the dependencies transitively.</summary>
     [Fact]
     public void SourceDependenciesAreTheProjectReferencesMSBuildResolved()
     {
-        // The toolkits are projects the fixture references by path, and the parse skips them: still
-        // references of a compilation, under the id of an assembly the parse did not read.
         Assert.Equal([Library, Other, BddToolkit, TechToolkit], SourceDependenciesOf(parsed.Main));
         Assert.DoesNotContain(parsed.Main.Artifact.Dependencies, dependency => dependency.Id.Value == TransitiveLibrary);
         Assert.Empty(SourceDependenciesOf(parsed.TransitiveLibrary));

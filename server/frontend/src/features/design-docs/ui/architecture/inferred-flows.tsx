@@ -11,19 +11,11 @@ import { useElementNavigation } from '../element-details/element-navigation.ts';
 import { ElementTooltip } from '../element-details/element-tooltip.tsx';
 import classes from './architecture-details.module.css';
 
-/**
- * What the element's types suggest flows to and from other behaviors, under
- * the block each of those behaviors belongs to: `gives Money to ApplyOn`
- * under `ThresholdDiscount`. A type, a behavior and a block each open their
- * row when the tree has one, and say what they are on hover, as a
- * behavior's signature does.
- */
 export function InferredFlows({
   flows,
   modelTree,
 }: {
   flows: InferredFlow[];
-  /** The model's own tree, where each block finds its kind. */
   modelTree: OutlineTree;
 }) {
   return (
@@ -95,7 +87,6 @@ export function InferredFlows({
   );
 }
 
-/** The flows by the block their other end belongs to, each block where its first flow stands. */
 function byOwner(flows: InferredFlow[]): [string, InferredFlow[]][] {
   const owners = new Map<string, InferredFlow[]>();
   for (const flow of flows) {
@@ -107,10 +98,6 @@ function byOwner(flows: InferredFlow[]): [string, InferredFlow[]][] {
   return [...owners];
 }
 
-/**
- * An element by its own name, what it is on hover, and a link to its row
- * when the tree has one; a type set as code, as a signature sets it.
- */
 function ElementLink({ id, code = false }: { id: string; code?: boolean }) {
   const { has, select } = useElementNavigation();
   const ff = code ? 'monospace' : undefined;

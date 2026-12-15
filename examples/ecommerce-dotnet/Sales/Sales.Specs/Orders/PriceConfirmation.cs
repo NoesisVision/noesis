@@ -20,7 +20,6 @@ namespace MyCompany.ECommerce.Sales.Specs.Orders;
 /// </summary>
 public class PriceConfirmation
 {
-    // Two rules about one behavior.
     private static readonly Rule<(Offer, PriceChangesPolicy), Nothing> PricesOfPlacedOrderAreFinal =
         Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.ConfirmPrices);
 

@@ -11,11 +11,6 @@ import java.util.List;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
-/**
- * The committed comparison of the three engines over both fixtures: every unfiltered difference from the source engine
- * counted by category, beside what each engine holds. The diff on a change is the review of what an engine gained or
- * lost; {@code NOESIS_UPDATE_GOLDEN=1 mvn test} rewrites it. The parse times are printed, not committed.
- */
 class EngineComparisonReportTest {
 
     static final Path GOLDEN = GoldenModelTest.GOLDEN.resolve("engine-comparison.md");

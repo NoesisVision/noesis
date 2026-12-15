@@ -1,8 +1,3 @@
-/*
- * A bundle's relations in the details dock: the two ends it joins, then
- * each kind's relations between two columns of small cards. Every colour is
- * a diagram token (theme.ts); the lines are relation-wires.module.css.
- */
 .header {
   padding: 18px var(--mantine-spacing-lg) var(--mantine-spacing-md);
   border-bottom: 1px solid var(--noesis-diagram-divider);
@@ -20,7 +15,6 @@
   color: var(--noesis-secondary-text);
 }
 
-/* An end of the bundle, in its frame's own ground and edge on the canvas. */
 .end {
   display: inline-flex;
   align-items: center;
@@ -49,7 +43,6 @@
   white-space: nowrap;
 }
 
-/* A kind's word in its own colour, after a piece of its line, and a rule to the end. */
 .kind {
   display: flex;
   align-items: center;
@@ -69,11 +62,6 @@
   font-variant-numeric: lining-nums;
 }
 
-/*
- * The cards the relations leave, the lines, and the cards they reach. Every
- * card is as tall as the next (--row), so where the lines meet them is
- * known without measuring (bundle-details.tsx).
- */
 .joins {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -103,7 +91,6 @@
   box-shadow: var(--noesis-diagram-card-shadow);
   transition: opacity 150ms ease;
 
-  /* A behavior a pill, as on the canvas. */
   &[data-kind='behavior'] {
     padding-inline: 14px;
     border-style: dashed;

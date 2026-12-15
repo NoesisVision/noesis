@@ -11,7 +11,6 @@ import { DocumentId } from './document-id';
 import { type DocumentSummary, summarize } from './document-summary';
 import type { DocumentsRepository } from './documents.repository';
 
-/** A new version of a document. `document` is the working file: the id travels beside it. */
 export const UpdateDocumentInChange = z.object({
   change: ChangeId,
   id: DocumentId,
@@ -29,7 +28,6 @@ export function updateDocumentInChangeHandler(
   changes: ChangesReader,
 ): UpdateDocumentInChangeHandler {
   return {
-    /** Replaces the document at `id` whole; never creates one. */
     async handle({ change, id, document }) {
       await getChangeOrThrow(changes, change);
       const updated: Document = { id, ...document };

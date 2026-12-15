@@ -32,17 +32,12 @@ import { findNewestSystemModelHandler } from '#backend/app/system-model/find-new
 import type { NoesisDir } from '#backend/platform/files/noesis-dir';
 import { codeParserFor } from './code-parsers';
 
-/**
- * Wires the file repositories under `.noesis/` and the scanners to the
- * handlers that use them.
- */
 export function createServices(noesis: NoesisDir, clock: Clock = systemClock) {
   const changes = new ChangesFileRepository(noesis);
   const designDocs = new DesignDocsFileRepository(noesis);
   const documents = new DocumentsFileRepository(noesis);
   const systemModels = new SystemModelsFileRepository(noesis);
   return {
-    // Named as the scanners name the model they find: by the folder.
     projectName: basename(noesis.root),
     createChange: createChangeHandler(changes, clock),
     updateChange: updateChangeHandler(changes),
@@ -106,5 +101,4 @@ export function createServices(noesis: NoesisDir, clock: Clock = systemClock) {
   };
 }
 
-/** The application layer, shared by the MCP tools and the ui routes. */
 export type Services = ReturnType<typeof createServices>;

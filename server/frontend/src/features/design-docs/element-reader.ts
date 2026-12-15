@@ -1,4 +1,3 @@
-// An element read on a canvas, for a feature that draws a model it did not design.
 export {
   CardinalityMark,
   isMarked,

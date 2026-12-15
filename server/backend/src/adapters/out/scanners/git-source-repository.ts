@@ -1,7 +1,6 @@
 import { basename } from 'node:path';
 import type { SourceRepository } from '#backend/app/scanners/source-repository';
 
-/** The repository at `root`, named after its directory, its commit read from Git. */
 export class GitSourceRepository implements SourceRepository {
   readonly name: string;
   private readonly root: string;
@@ -11,10 +10,6 @@ export class GitSourceRepository implements SourceRepository {
     this.name = basename(root);
   }
 
-  /**
-   * The short hash of the commit checked out; null outside a Git repository,
-   * before the first commit, or without Git on the PATH.
-   */
   async headCommit(): Promise<string | null> {
     let process: Bun.Subprocess<'ignore', 'pipe', 'ignore'>;
     try {

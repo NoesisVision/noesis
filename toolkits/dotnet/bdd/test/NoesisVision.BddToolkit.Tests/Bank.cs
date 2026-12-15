@@ -3,7 +3,6 @@ using NoesisVision.TechToolkit;
 
 namespace NoesisVision.BddToolkit.Tests;
 
-/// <summary>An application service the drivers run behind a container and behind an API.</summary>
 [ApplicationService]
 public static class Bank
 {

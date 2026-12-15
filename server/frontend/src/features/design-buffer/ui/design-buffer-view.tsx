@@ -1,6 +1,5 @@
 import { StatusPanel } from '#/shared/ui/status-panel.tsx';
 
-/** The design buffer: named in the rail already, built later. */
 export function DesignBufferView() {
   return (
     <StatusPanel

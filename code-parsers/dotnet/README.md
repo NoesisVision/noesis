@@ -4,17 +4,15 @@ A tool targeting .NET 10 (`net10.0`), `noesis-parse-csharp`, that reads a C# sol
 writes the common **code model**: one JSON file per project with every
 namespace, type and member, the edges between them (containment, inheritance,
 overrides, interface member mapping, invocations, member accesses, body-level
-type uses) and stubs for the external symbols it reached. The model and its
-ids are described in [`docs/arch/code-model.md`](../../docs/arch/code-model.md);
-this README is about building and running the parser.
+type uses) and stubs for the external symbols it reached. This README is
+about building and running the parser.
 
 The parser never fails because code does not compile: unbound names become
 `unresolved` type references, unbound call sites become diagnostics, and a
 project that cannot load becomes an empty model with the error.
 
 The tool writes code model schema 2 (`ParseManifest.CurrentSchemaVersion`),
-which the Noesis service in this checkout reads; see "Versions" in
-[`docs/arch/code-model.md`](../../docs/arch/code-model.md).
+which the Noesis service in this checkout reads.
 
 | Release                    | Writes   | What the schema adds                                            |
 | -------------------------- | -------- | --------------------------------------------------------------- |
@@ -124,9 +122,8 @@ only step that may touch the network.
 
 ## How it maps
 
-[`docs/arch/code-model.md`](../../docs/arch/code-model.md) describes the model;
-the points below are how the C# parser fills it where the model leaves a
-choice:
+The points below are how the C# parser fills the code model where the model
+leaves a choice:
 
 - **Locations** of types and members are the whole declaration (every part of
   a partial); a positional record property points at its parameter, a primary

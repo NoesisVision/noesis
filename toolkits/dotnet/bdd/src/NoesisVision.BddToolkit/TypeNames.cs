@@ -12,7 +12,6 @@ internal static class TypeNames
         [typeof(object)] = "object", [typeof(short)] = "short", [typeof(string)] = "string",
     };
 
-    /// <summary>A type as C# writes it, without namespaces: <c>UseCase&lt;PlaceOrder, int&gt;</c>.</summary>
     public static string Display(Type type)
     {
         if (Keywords.TryGetValue(type, out var keyword)) return keyword;

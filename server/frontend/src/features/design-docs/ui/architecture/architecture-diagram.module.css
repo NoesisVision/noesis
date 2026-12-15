@@ -1,13 +1,7 @@
-/*
- * The diagram pane: the toolbar, then the canvas filling the rest. Every
- * colour is a Mantine token in light-dark(), so both schemes hold.
- */
-/* Its cards are named under it, to win over the unstyled button's own reset. */
 .diagram {
   min-height: 0;
 }
 
-/* The legend: wide enough for its longest kind. */
 .legend {
   min-width: 200px;
 }
@@ -16,11 +10,6 @@
   list-style: none;
 }
 
-/*
- * Named with what holds it, to win over the unstyled button's own reset.
- * Its own padding is taken back out with a margin, so its text lines up
- * with the legend's other content.
- */
 .legend .legendEntry {
   display: flex;
   align-items: center;
@@ -41,7 +30,6 @@
     outline-offset: 1px;
   }
 
-  /* Pressed reads as a weight and a fill, not a colour alone. */
   &[aria-pressed='true'] {
     background: var(--mantine-color-brand-light);
     color: var(--mantine-color-brand-light-color);
@@ -49,17 +37,11 @@
   }
 }
 
-/*
- * One look for each kind of node, on the card and on its swatch in the
- * legend: both are marked with the kind, so the legend cannot show what the
- * cards do not.
- */
 .card,
 .swatch {
   --kind-border: 1px solid var(--noesis-diagram-card-border);
   --kind-fill: var(--noesis-diagram-card);
 
-  /* Not designed: the design holds no adapters, and names no caller. */
   &[data-kind='caller'],
   &[data-kind='adapterIn'],
   &[data-kind='adapterOut'] {
@@ -79,7 +61,6 @@
   }
 }
 
-/* A card in little: the same look, from the same kind. */
 .swatch {
   flex: none;
   box-sizing: border-box;
@@ -90,16 +71,10 @@
   background: var(--kind-fill);
 }
 
-/* What the legend has not picked out steps back. */
 .faded {
   opacity: var(--noesis-diagram-dimmed);
 }
 
-/*
- * With something in hand, what has nothing to do with it steps back, as on
- * the exploration: the diagrams' one rule (`--noesis-diagram-dimmed` and
- * `--noesis-diagram-edge-dimmed` in theme.ts).
- */
 [data-dimmed] {
   opacity: var(--noesis-diagram-dimmed);
 }
@@ -116,12 +91,10 @@
   }
 }
 
-/* React Flow lays the frames out; the polygon fills them. */
 .frame {
   position: relative;
   width: 100%;
   height: 100%;
-  /* The frame is a backdrop; only its label takes the pointer. */
   pointer-events: none;
 }
 
@@ -181,7 +154,6 @@
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
-  /* In the dark, in the grey of the frame it names. */
   color: var(--noesis-diagram-ring-label);
 }
 
@@ -190,13 +162,11 @@
   stroke-width: 1.5px;
 }
 
-/* The selection's own lines stand out, in the accent, as on the exploration. */
 .edge.highlighted :global(.react-flow__edge-path) {
   stroke: var(--noesis-diagram-highlight);
   stroke-width: 2.5px;
 }
 
-/* One look for every card; its kind sets the border, the fill and the ink. */
 .diagram .card {
   position: relative;
   display: flex;
@@ -206,12 +176,9 @@
   height: 100%;
   padding: 4px var(--mantine-spacing-xs);
   border: var(--kind-border);
-  /* Its shape, its lift and its rings are every diagram's (diagram-shapes):
-     the exploration's. Its fill reaches a bevelled card's face. */
   background: var(--kind-fill);
   --shape-fill: var(--kind-fill);
   color: var(--kind-ink, var(--mantine-color-text));
-  /* A change mark is ringed in the card's fill, as in the tree in the page's. */
   --change-ring: var(--kind-fill);
   pointer-events: all;
 
@@ -244,7 +211,6 @@
   }
 }
 
-/* The type under the name; a driving port's is lighter, on its fill. */
 .subtitle {
   color: var(--noesis-secondary-text);
 }

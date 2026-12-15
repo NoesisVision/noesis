@@ -17,38 +17,19 @@ import { useThemedSurface } from './themes/diagram-theme-context.ts';
 import { useLazyOpening } from './use-lazy-opening.ts';
 import classes from './slot-badges.module.css';
 
-/*
- * A card's slots, drawn on it: under its name, its signature as the code
- * declares it, in monospace — `(offer: Offer, user: UserId) →
- * DiscountedOffer`, then each field of its state on a line of its own —
- * each slot a badge in its relation's colour (relationEdges in theme.ts).
- * A behavior that gives nothing back says so where its output's type
- * would be, as code does: `(offer: Offer) → void`.
- * A badge whose type is still on the diagram is marked so; one whose type
- * is in hand is drawn as related to it. A badge typed by a block is a
- * button that opens the tree of what that type relates to (see
- * `SlotExplorer`); one typed by a primitive leads nowhere and is words.
- * They sit beside the card's own button, over it, never inside it: a
- * button holds no other. None has a tooltip: a slot is read as it is
- * written, and a tooltip over each would be in the way of the signature.
- */
 export function SlotBadges({
   badges,
   noOutput,
   frame,
 }: {
   badges: readonly Badge[];
-  /** A behavior that gives nothing back, which its signature says. */
   noOutput: boolean;
-  /** Under a frame's name, rather than a card's name and what it is. */
   frame: boolean;
 }) {
   const { elements } = useContext(ExplorationReadingContext);
-  // A badge whose type is in hand says so; read for these badges alone.
   const selected = useSelectedAmong(badges.map(({ type }) => type));
   const lines = signatureLinesOf(badges, noOutput);
   if (lines.length === 0) return null;
-  /** A slot, drawn in `className` as `children`: a button where its type leads on. */
   const slot = (badge: Badge, className: string, children: ReactNode) => {
     const shared = {
       className,
@@ -83,7 +64,6 @@ export function SlotBadges({
                     part.badge,
                     classes.token!,
                     <>
-                      {/* An output by its type alone, as code returns it. */}
                       {part.named ? (
                         <>
                           <span className={classes.tokenName}>
@@ -107,10 +87,6 @@ export function SlotBadges({
   );
 }
 
-/**
- * A slot's type in bold, then its marks, which stay whole as it is cut
- * short: its cardinality, and a card of its own on the diagram (↗), faint.
- */
 function TypeOf({ badge }: { badge: Badge }) {
   return (
     <span className={classes.type}>
@@ -130,7 +106,6 @@ function TypeOf({ badge }: { badge: Badge }) {
   );
 }
 
-/** A badge that opens the tree of its type, shut afresh each time. */
 function Walked({
   badge,
   children,
@@ -145,15 +120,12 @@ function Walked({
   const { slots, elements, onGoTo } = useContext(ExplorationReadingContext);
   const [opened, setOpened] = useState(false);
   const surface = useThemedSurface('slot-explorer');
-  // The popup is drawn once it is first asked for (use-lazy-opening.ts).
   const { mounted, opener } = useLazyOpening(opened, setOpened);
   return (
     <>
       <UnstyledButton
         {...shared}
-        // A press on it is for the badge, not a drag or pan of the canvas.
         className={`nodrag nopan ${shared.className}`}
-        // Named as the slot is written, an output's name with it.
         aria-label={`${badgeSaidOf(badge)}${badge.onDiagram ? ', also on the diagram' : ''}`}
         aria-haspopup="dialog"
         aria-expanded={opened}
@@ -172,7 +144,6 @@ function Walked({
           shadow="md"
           trapFocus
           returnFocus
-          // The canvas stops a mouse press from reaching the page; a pointer's does.
           clickOutsideEvents={['pointerdown']}
         >
           <Popover.Target>
@@ -183,7 +154,6 @@ function Walked({
             aria-label={`What ${badge.typeName} relates to`}
             {...surface}
           >
-            {/* Drawn while open alone, so each opening is a tree shut afresh. */}
             {opened && (
               <SlotExplorer
                 root={badge}

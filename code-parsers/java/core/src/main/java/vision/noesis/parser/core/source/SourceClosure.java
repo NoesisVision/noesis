@@ -19,10 +19,6 @@ import vision.noesis.parser.model.NodeId;
 import vision.noesis.parser.model.StubKind;
 import vision.noesis.parser.model.TypeRef;
 
-/**
- * The external closure: every symbol outside the parsed modules that an id was built for, plus its containing types and
- * namespaces and, for a type, its base chain, each stub with the owning artifact. Runs once after both passes.
- */
 final class SourceClosure {
 
     private final SourceContext c;
@@ -39,7 +35,6 @@ final class SourceClosure {
         new SourceClosure(context).run();
     }
 
-    /** Stubbing a type references its bases, so the referenced set grows while it drains. */
     private void run() {
         boolean progressed = true;
         while (progressed) {
@@ -72,7 +67,6 @@ final class SourceClosure {
         addBaseChain(type, id);
     }
 
-    /** EXTENDS and IMPLEMENTS of the stub, with the bases stubbed in turn; their members are not. */
     private void addBaseChain(TypeElement type, NodeId id) {
         if (type.getKind() == ElementKind.ANNOTATION_TYPE) return;
         TypeMirror superclass = type.getSuperclass();

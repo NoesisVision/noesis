@@ -2,7 +2,6 @@ using static NoesisVision.BddToolkit.Tests.AccountBehaviors;
 
 namespace NoesisVision.BddToolkit.Tests;
 
-/// <summary>A step runs on the calling thread unless the caller has a synchronization context or a task scheduler.</summary>
 public sealed class WaitTests
 {
     private static readonly Rule<int, int> BalanceNeverGoesBelowZero = Bdd.Rule(RuleKind.Validation).For(Withdraw);
@@ -22,7 +21,6 @@ public sealed class WaitTests
         .When("the holder withdraws nothing", 0)
         .Then("the holder is still Ann", () => Assert.Equal("Ann", Holder.Value));
 
-    // An async method restores the values of its caller when it returns, so drivers cannot rely on it.
     [Fact]
     public Task AValueAnAsynchronousStepSetsDoesNotFlowOn() => Bdd.Scenario()
         .Rule(BalanceNeverGoesBelowZero).On(_account)
@@ -58,15 +56,12 @@ public sealed class WaitTests
             .WaitAsync(Deadlock, TestContext.Current.CancellationToken);
     }
 
-    // Waited for on the caller's thread, the continuation after the yield would be posted to the
-    // caller, which is blocked in the wait.
     private void YieldingScenario() => _ = (Task)Bdd.Scenario()
         .Rule(BalanceNeverGoesBelowZero).On(_account)
         .Given("a step that yields", async () => await Task.Yield())
         .When("the holder withdraws nothing", 0)
         .Then("the balance is zero", _account.GetBalance() == 0);
 
-    // A context whose thread is blocked in the wait: what it is posted never runs.
     private sealed class NeverRunning : SynchronizationContext
     {
         public override void Post(SendOrPostCallback callback, object? state)

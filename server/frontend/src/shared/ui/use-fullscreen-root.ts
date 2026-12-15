@@ -10,11 +10,6 @@ function current(): HTMLElement | null {
   return element instanceof HTMLElement ? element : null;
 }
 
-/**
- * The element the browser shows full screen, or `null` while it shows the
- * page. Only that element and what is inside it are painted in full screen, so
- * anything portalled to the body has to be portalled here instead to be seen.
- */
 export function useFullscreenRoot(): HTMLElement | null {
   return useSyncExternalStore(subscribe, current, () => null);
 }

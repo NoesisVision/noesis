@@ -1,7 +1,6 @@
 import type { hc } from 'hono/client';
 import type { AppType } from '#backend/boot/app.types';
 
-// Compile-only contract checks; this function is never invoked.
 export async function checkUiRpcTypes(client: ReturnType<typeof hc<AppType>>) {
   const found = await client.changes[':id'].$get({
     param: { id: 'payment-retry' },
@@ -19,8 +18,6 @@ export async function checkUiRpcTypes(client: ReturnType<typeof hc<AppType>>) {
     // @ts-expect-error Successful responses retain their inferred fields.
     void body.nonexistent;
   }
-  // The page writes what a person may: a change, a revised design document,
-  // an added or removed document. Each is typed by its route's schema.
   const created = await client.changes.$post({
     json: { name: 'Retry', type: 'feature' },
   });

@@ -19,29 +19,15 @@ import classes from './exploration.module.css';
 export interface ExplorationPickerProps {
   opened: boolean;
   onOpened: (opened: boolean) => void;
-  /** How many elements are drawn, and how many the model holds. */
   drawn: number;
   total: number;
   document: DesignDocumentInput;
-  /** How much of an element is drawn, with all inside it: its row's tick, a dash for only part. */
   isShown: (id: string) => HowMuchDrawn;
-  /** A row clicked: the element alone, then with all inside it, then none. */
   onPick: (id: string) => void;
-  /** Draws every element of the model. */
   onAddAll: () => void;
-  /** Draws nothing again. */
   onClear: () => void;
 }
 
-/*
- * What the exploration draws, chosen in one place: the model's tree, each
- * element ticked in or out — a dash in its box while only part of it and
- * what is inside it is drawn. It opens from a button in the middle of an
- * empty canvas, in the middle of that canvas, and stays there until it is
- * shut, though what is picked in it is drawn behind it. Once something is
- * drawn it opens from the plus in the canvas's bottom right corner, above
- * that plus, from the corner inwards.
- */
 export function ExplorationPicker({
   opened,
   onOpened,
@@ -54,9 +40,6 @@ export function ExplorationPicker({
   onClear,
 }: ExplorationPickerProps) {
   const empty = drawn === 0;
-  // Opened on an empty canvas, it is in the canvas's middle for as long as
-  // it is open, and until it has faded once shut: the first element picked
-  // would else send it to the corner under the reader's hand.
   const [centred, setCentred] = useState(false);
   const [wasOpened, setWasOpened] = useState(opened);
   if (opened !== wasOpened) {
@@ -106,18 +89,14 @@ export function ExplorationPicker({
         position={centred ? 'top' : 'top-end'}
         offset={16}
         onExitTransitionEnd={() => setCentred(false)}
-        // The picker's own width (exploration.module.css): the popover would
-        // else set it as wide as its longest line.
         width="min(480px, calc(100vw - 32px))"
         shadow="xl"
         trapFocus
         returnFocus
-        // The canvas stops a mouse press from reaching the page; a pointer's does.
         clickOutsideEvents={['pointerdown']}
       >
         <Popover.Target>
           <Box className={classes.anchor} data-centred={centred || undefined}>
-            {/* The plus is the corner's: with the picker in the middle, it waits. */}
             {!empty && !centred && (
               <ActionIcon
                 size={56}
@@ -140,13 +119,7 @@ export function ExplorationPicker({
             )}
           </Box>
         </Popover.Target>
-        <Popover.Dropdown
-          p={0}
-          // Named for what it does, not after the button that opens it,
-          // which reads Close while it is open.
-          aria-labelledby={title}
-          {...surface}
-        >
+        <Popover.Dropdown p={0} aria-labelledby={title} {...surface}>
           <VisuallyHidden id={title}>Add to the exploration</VisuallyHidden>
           <PickerContents
             drawn={drawn}
@@ -164,12 +137,6 @@ export function ExplorationPicker({
   );
 }
 
-/*
- * What the picker holds, wherever it opens — from the plus, or where the
- * reader right-clicked the canvas: the model's tree, each element ticked in
- * or out, over how many are drawn and the buttons to draw all, none, or to
- * be done.
- */
 export function PickerContents({
   drawn,
   total,
@@ -183,7 +150,6 @@ export function PickerContents({
   ExplorationPickerProps,
   'drawn' | 'total' | 'document' | 'isShown' | 'onPick' | 'onAddAll' | 'onClear'
 > & {
-  /** Shuts what holds it. */
   onDone: () => void;
 }) {
   return (
@@ -193,7 +159,6 @@ export function PickerContents({
         isShown={isShown}
         onShow={(id) => onPick(id)}
       />
-      {/* At the picker's width the hint has a line of its own, over the count and the buttons. */}
       <Stack gap={8} px="md" py={10} className={classes.pickerFoot}>
         <Text fz="xs" c="var(--noesis-secondary-text)">
           Click once to draw an element, again for all inside it, once more to

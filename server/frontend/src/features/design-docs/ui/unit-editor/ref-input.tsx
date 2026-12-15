@@ -7,15 +7,6 @@ import {
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import { blocksNamedIn, PRIMITIVES } from '../../design-doc-edit.ts';
 
-/*
- * A slot's type chosen from a list: the building blocks the design names,
- * then the primitives.
- */
-
-/**
- * A type: a primitive or a building block the design names. How many of it
- * is a field of its own. Blocks only the scanned model knows are not offered.
- */
 export function RefInput({
   value,
   onChange,

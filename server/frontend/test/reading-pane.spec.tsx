@@ -20,7 +20,6 @@ it('heads the page with the item, under its kind and what else is known', () => 
   expect(pane).toContain('Document');
   expect(pane).toContain('2026-09-14');
   expect(pane).toContain('What the document says.');
-  // The pane holds the page's one heading; the document nests under it.
   expect(pane.match(/<h1/g)).toHaveLength(1);
   expect(pane).toContain('<article');
 });
@@ -35,6 +34,5 @@ it('leaves full screen to the top bar', () => {
 });
 
 it('marks the header only once the document has run under it', () => {
-  // Nothing has scrolled in a static render, so the edge is not drawn yet.
   expect(pane).not.toContain('data-stuck');
 });

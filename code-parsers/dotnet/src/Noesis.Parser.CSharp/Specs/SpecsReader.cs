@@ -8,12 +8,6 @@ using DiagnosticSource = Noesis.Parser.Model.DiagnosticSource;
 
 namespace Noesis.Parser.CSharp.Specs;
 
-/// <summary>
-/// The section <c>specs</c> of a project that references the BDD toolkit: the shapes the toolkit's
-/// reader finds in each tree, as node ids, for the scenarios of xunit tests. A spec it cannot read
-/// is a warning and is left out.
-/// Reads trees in parallel; <see cref="Build"/> once every tree is read.
-/// </summary>
 internal sealed class SpecsReader
 {
     private readonly ParseContext _context;
@@ -31,11 +25,9 @@ internal sealed class SpecsReader
         _shapes = new SpecShapeReader(grammar, ModelOf);
     }
 
-    /// <summary>The reader for a compilation that references the toolkit, else null.</summary>
     public static SpecsReader? For(ParseContext context) =>
         SpecGrammar.Of(context.Compilation) is { } grammar ? new SpecsReader(context, grammar) : null;
 
-    /// <summary>The specs of one tree. Code the reader fails on leaves the tree's specs out with a warning, and the parse goes on.</summary>
     public void Read(SemanticModel model, CancellationToken cancellationToken)
     {
         try
@@ -126,7 +118,6 @@ internal sealed class SpecsReader
 
     private NodeId? IdOf(ISymbol? symbol) => symbol is null ? null : _context.Ids.Member(symbol);
 
-    /// <summary>A tree of this compilation, or of a project it references, whose fields a spec may name.</summary>
     private SemanticModel? ModelOf(SyntaxTree tree)
     {
         var compilation = _context.Compilation;

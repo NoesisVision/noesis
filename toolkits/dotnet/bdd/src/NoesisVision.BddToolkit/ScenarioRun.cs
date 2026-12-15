@@ -3,10 +3,6 @@ using System.Text;
 
 namespace NoesisVision.BddToolkit;
 
-/// <summary>
-/// A scenario as it runs. A step runs at once, when the chain reaches it, so an output of one
-/// step is a plain value in the next. Every step is recorded, and a failure lists them.
-/// </summary>
 [Entity]
 internal class ScenarioRun(string title, Driver driver, CancellationToken cancellationToken)
 {
@@ -14,7 +10,6 @@ internal class ScenarioRun(string title, Driver driver, CancellationToken cancel
     private Exception? _keptError;
     private string _lastWhen = "";
 
-    /// <summary>A step of plain code on the subject.</summary>
     public void Run(string keyword, string text, Action step) => Run(keyword, text, () =>
     {
         step();
@@ -34,7 +29,6 @@ internal class ScenarioRun(string title, Driver driver, CancellationToken cancel
         }
     }
 
-    /// <summary>A step that runs a behavior and expects it to succeed.</summary>
     public TOutput Execute<TInput, TOutput>(string keyword, string text, Actor? actor,
         Behavior<TInput, TOutput> behavior, TInput input)
     {
@@ -49,7 +43,6 @@ internal class ScenarioRun(string title, Driver driver, CancellationToken cancel
         }
     }
 
-    /// <summary>A When with output: whoever asks for the output expects success, so an error fails at once.</summary>
     public TOutput Act<TInput, TOutput>(string keyword, string text, Actor? actor,
         Behavior<TInput, TOutput> behavior, TInput input)
     {
@@ -58,10 +51,6 @@ internal class ScenarioRun(string title, Driver driver, CancellationToken cancel
         return output;
     }
 
-    /// <summary>
-    /// A When without output: an error is kept for the ThenThrows after it. A failure of the level
-    /// fails at once: it is never a refusal of the domain.
-    /// </summary>
     public void Attempt<TInput, TOutput>(string keyword, string text, Actor? actor,
         Behavior<TInput, TOutput> behavior, TInput input)
     {
@@ -87,7 +76,6 @@ internal class ScenarioRun(string title, Driver driver, CancellationToken cancel
         if (!holds) throw Failed($"{condition} is false.");
     }
 
-    /// <summary>The When before it must have been refused with this error.</summary>
     public void Throws<TException>(string text, Func<TException, bool>? matches, string condition)
         where TException : Exception
     {
@@ -131,10 +119,6 @@ internal class ScenarioRun(string title, Driver driver, CancellationToken cancel
         return new ScenarioFailed(message.ToString(), error);
     }
 
-    // On the calling thread, so that a value a step sets synchronously (an AsyncLocal) flows on
-    // to the next one; a value set in an async method is restored when the method returns,
-    // whoever waits. Through the thread pool only under a synchronization context or a task
-    // scheduler of the caller, which a blocking wait could deadlock.
     private static void Wait(Func<Task> work)
     {
         if (CanWaitInline) work().GetAwaiter().GetResult();

@@ -8,7 +8,6 @@ import type { Handler } from '#backend/app/handler';
 import { type DesignDocSummary, summarize } from './design-doc-summary';
 import type { DesignDocsReader } from './design-docs.repository';
 
-/** The design documents of one change. */
 export const ListDesignDocsInChange = z.object({ change: ChangeId });
 export type ListDesignDocsInChange = z.infer<typeof ListDesignDocsInChange>;
 
@@ -22,7 +21,6 @@ export function listDesignDocsInChangeHandler(
   changes: ChangesReader,
 ): ListDesignDocsInChangeHandler {
   return {
-    /** Oldest first: the id starts with the creation date. */
     async handle({ change }) {
       await getChangeOrThrow(changes, change);
       return (await designDocs.list(change)).map(summarize);

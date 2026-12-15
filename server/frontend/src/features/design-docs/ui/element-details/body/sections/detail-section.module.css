@@ -2,10 +2,6 @@
   min-width: 0;
 }
 
-/*
- * Sentence case, quiet: the section heads its content, it does not shout. Its
- * layout is the group's props; its colour stays here, for `.muted` to quieten.
- */
 .title {
   font-size: var(--mantine-font-size-sm);
   font-weight: 600;
@@ -22,7 +18,6 @@
   }
 }
 
-/* How many the section holds, in a quiet bubble after its name. */
 .count {
   min-width: 20px;
   height: 20px;
@@ -39,7 +34,6 @@
   );
 }
 
-/* What is said about the element, under a rule and a shade quieter. */
 .muted {
   & .title {
     color: var(--mantine-color-dimmed);

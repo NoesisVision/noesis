@@ -15,17 +15,6 @@ import {
   designDocOverlay,
 } from '../../design-docs.api.ts';
 
-/*
- * The design explored as the system model is: drawn among the elements of
- * the model it changes, the newest scan with the design applied to it, as
- * the backend applies it. It opens on what the design touches and what
- * holds it; the reader brings in the rest of the model around it, by name,
- * by relation, by slot, as on the system model's own exploration. What
- * depends on what is drawn as it would be with the design done. The diagram
- * is kept for the document, apart from any scan's.
- *
- * Mount it under the document's id, as the other views are.
- */
 export function DesignDocExploration({
   changeId,
   detail,
@@ -36,7 +25,6 @@ export function DesignDocExploration({
   const scanned = useQuery(newestSystemModel);
   const scan = scanned.data?.id ?? null;
   const id = detail.document.id;
-  // Read over the scan the page holds, once it holds one or knows there is none.
   const ready = !scanned.isPending;
   const overlay = useQuery({
     ...designDocOverlay(changeId, id, scan),
@@ -46,8 +34,6 @@ export function DesignDocExploration({
     ...designDocDependencies(changeId, id, scan),
     enabled: ready,
   });
-  // A failed first read is thrown to the route's boundary (the query
-  // client's `throwOnError`); a failed refetch keeps what is on screen.
   if (overlay.data === undefined || dependencies.data === undefined)
     return <LoadingPanel label="Loading the system model…" />;
   return (
@@ -59,7 +45,6 @@ export function DesignDocExploration({
         </Text>
       )}
       <OverlaidExploration
-        // A new scan is another model under the design: drawn afresh.
         key={scan ?? 'no-scan'}
         changeId={changeId}
         document={detail.document}
@@ -81,14 +66,8 @@ function OverlaidExploration({
   applied: AppliedDesign;
   dependencies: readonly DesignedDependency[];
 }) {
-  // Redrawn as the design is edited, in this view or another, without
-  // starting the diagram again.
   const overlay = useMemo(() => overlayOf(applied), [applied]);
-  // What it opens on is read once: a diagram with steps kept opens on those.
   const [opensOn] = useState(() => opensOnOf(overlay));
-  // Its cards say what it does to them, and what it speaks of is read from
-  // it — among the model, so a block it changes still reads with what the
-  // model gives it and the design leaves unsaid.
   const design = useMemo(
     () => ({
       document: readingOf(document, designOf(overlay.model)),
@@ -97,7 +76,6 @@ function OverlaidExploration({
     }),
     [document, overlay],
   );
-  // The dependencies with the design done: those it takes away are gone.
   const drawn = useMemo(
     () => dependencies.filter(({ status }) => status !== 'removed'),
     [dependencies],

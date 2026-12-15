@@ -14,14 +14,10 @@ import { ROOT_CATEGORY } from './server-logger';
 
 export { serverLogger } from './server-logger';
 
-// stdout is the MCP transport and is never written to.
-
 export const LOG_FILE_NAME = 'noesis.log';
 
 export interface LoggingOptions {
-  /** Must already exist: created by `NoesisDir.ensureInitialized()`. */
   logDir: string;
-  /** JSON on stderr when true, coloured text otherwise. */
   production: boolean;
   level: LogLevel;
 }
@@ -42,8 +38,6 @@ export async function configureLogging(options: LoggingOptions): Promise<void> {
     formatter: jsonLines,
     maxSize: 5 * 1024 * 1024,
     maxFiles: 5,
-    // Written through: a person tailing the file, or reading it after a
-    // crash, must see every line. Volume is one developer's session.
     bufferSize: 0,
   });
 
@@ -55,8 +49,6 @@ export async function configureLogging(options: LoggingOptions): Promise<void> {
         sinks: ['stderr', 'file'],
         lowestLevel: options.level,
       },
-      // LogTape's own complaints (a sink that throws, a bad config) go to
-      // stderr only; nothing of ours should trip them.
       {
         category: ['logtape', 'meta'],
         sinks: ['stderr'],

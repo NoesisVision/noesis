@@ -1,7 +1,5 @@
 import groovy.json.JsonSlurper
 
-// broken does not compile but is parsed, with the compiler's errors in its model; ok, after it in the reactor, is
-// parsed too.
 def json = new JsonSlurper()
 def manifest = json.parse(new File(basedir, 'target/noesis/code-model/java/manifest.json'))
 assert manifest.artifacts*.id == ['A:broken', 'A:ok'] : "broken and ok expected, got ${manifest.artifacts*.id}"

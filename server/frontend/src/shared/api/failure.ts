@@ -1,14 +1,11 @@
 import { ApiError } from './client.ts';
 
-/** A failure in the words the page shows it in. */
 export interface Failure {
   code: string;
   title: string;
   description: string;
 }
 
-// The `/ui` surface answers a failure with `{ error: '<code>' }`. The code is
-// for the caller, so the page needs a sentence for each one it can meet.
 const API_MESSAGES: Record<string, string> = {
   change_not_found: 'There is no such change in this repository.',
   not_found: 'This item is no longer part of this change.',
@@ -16,7 +13,6 @@ const API_MESSAGES: Record<string, string> = {
 
 export function describeFailure(error: unknown): Failure {
   if (error instanceof ApiError) return apiFailure(error);
-  // `fetch` rejects with a TypeError when it never reached the service.
   if (error instanceof TypeError) {
     return {
       code: 'Offline',
@@ -33,7 +29,6 @@ export function describeFailure(error: unknown): Failure {
 }
 
 function apiFailure(error: ApiError): Failure {
-  // `error.message` is the wire code itself, which is not a sentence.
   const said = API_MESSAGES[codeOf(error.body) ?? ''];
   if (error.status === 404) {
     return {
@@ -46,7 +41,6 @@ function apiFailure(error: ApiError): Failure {
     return {
       code: String(error.status),
       title: 'The service failed',
-      // A scan that failed carries the scanner's own reason in `message`.
       description:
         said ??
         messageIn(error.body) ??

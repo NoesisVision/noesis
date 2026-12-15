@@ -13,10 +13,6 @@ import {
   scenariosUnder,
 } from '../../../rules.ts';
 
-/**
- * One scenario as the column folds it: what the design does to it, and the
- * rule it illustrates, by id and by the name a reader knows it by.
- */
 export type ScenarioEntry = {
   id: string;
   name: string;
@@ -30,7 +26,6 @@ export type ScenarioEntry = {
   | { change: 'removed'; scenario: null }
 );
 
-/** A set of scenarios as the column folds it: added, then modified, then removed. */
 export const scenarioEntriesOf = (
   set: ScenarioSet | undefined,
   rule?: { id: string; name?: string },
@@ -49,7 +44,6 @@ export const scenarioEntriesOf = (
   });
   return [
     ...(set?.added ?? []).map((scenario): ScenarioEntry => ({
-      // One the model has, carried to read in place, is no change.
       change: isKept(scenario) ? 'unchanged' : 'added',
       ...named(scenario),
     })),
@@ -67,13 +61,6 @@ export const scenarioEntriesOf = (
   ];
 };
 
-/**
- * The scenarios the design shows for an element: a manual process's own,
- * then those of the rules shown under it — a behavior's, a manual
- * process's, or a module's for a rule it names no behavior of — each with
- * its rule's name, or a rule's own; none for anything else, and none for an
- * element the design removes.
- */
 export const scenariosOf = (
   node: OutlineNode,
   doc: DesignDocumentInput,

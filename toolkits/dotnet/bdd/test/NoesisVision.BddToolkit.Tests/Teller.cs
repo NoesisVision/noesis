@@ -3,7 +3,6 @@ using NoesisVision.TechToolkit;
 
 namespace NoesisVision.BddToolkit.Tests;
 
-/// <summary>An application service whose behaviors are use cases, and methods that are none.</summary>
 [ApplicationService]
 public sealed class Teller
 {

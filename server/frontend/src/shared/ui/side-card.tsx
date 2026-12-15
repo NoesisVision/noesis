@@ -6,18 +6,12 @@ import { Text } from '#/shared/design-system/text.tsx';
 import { UnstyledButton } from '#/shared/design-system/unstyled-button.tsx';
 import classes from './side-card.module.css';
 
-/**
- * A small card beside a read text, saying something about it: what its
- * links mean, what it links to, what it is made of. Its title is a heading
- * a level under the page's, with how many it holds after it.
- */
 export function SideCard({
   title,
   count,
   children,
 }: {
   title: string;
-  /** How many it lists; none for a card that lists nothing. */
   count?: number;
   children: ReactNode;
 }) {
@@ -38,7 +32,6 @@ export function SideCard({
   );
 }
 
-/** What a side card lists, one under another. */
 export function SideRows({ children }: { children: ReactNode }) {
   return <Stack gap={2}>{children}</Stack>;
 }
@@ -46,17 +39,12 @@ export function SideRows({ children }: { children: ReactNode }) {
 interface SideRowProps {
   icon: ReactNode;
   label: string;
-  /** Takes the reader to it on the page… */
   onClick?: () => void;
-  /** …or away from it, in a tab of its own. */
   href?: string;
-  /** Where the reader is, among the rows: marked, and said to be. */
   current?: boolean;
-  /** For the row's own colour, read by `--side-row-icon`. */
   'data-view'?: string;
 }
 
-/** One thing a side card lists, which opens it. */
 export function SideRow({
   icon,
   label,
@@ -74,7 +62,6 @@ export function SideRow({
     </>
   );
   return href === undefined ? (
-    // Its whole name on hover, where the row cuts it short.
     <UnstyledButton
       className={classes.row}
       title={label}

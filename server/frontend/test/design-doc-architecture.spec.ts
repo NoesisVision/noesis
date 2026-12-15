@@ -30,11 +30,6 @@ import { qdocArchitectureFixture } from './fixtures/design-doc-architecture.fixt
 
 const agent = <const T>(value: T) => ({ value, author: 'agent' as const });
 
-/*
- * A block or a behavior is written here with its slots beside it, as the
- * shorthand `slots`; `flat` moves them to the document's relations, where a
- * design keeps them, before the design is read.
- */
 type Slot = string | { many: string };
 
 const many = (type: string): Slot => ({ many: type });
@@ -101,7 +96,6 @@ const behavior = (
   };
 };
 
-/** An actor invoking behaviors. */
 const invoking = (
   actor: string,
   ...addresses: string[]
@@ -112,7 +106,6 @@ const invoking = (
     to: `behavior|${address}`,
   }));
 
-/** A manual process invoking behaviors, in no order. */
 const processInvoking = (
   process: string,
   ...addresses: string[]
@@ -123,7 +116,6 @@ const processInvoking = (
     to: `behavior|${address}`,
   }));
 
-/** The document with every shorthand `slots` moved to its relations. */
 function flat(document: DesignDocumentInput): DesignDocumentInput {
   const moved: DesignedRelationInput[] = [];
   const strip = <Item extends object>(items: Item[] | undefined) =>
@@ -163,7 +155,6 @@ const inferredFlowOf: typeof inferredFlowOfDesign = (
   elementId,
 ) => inferredFlowOfDesign(flat(document), outline, elementId);
 
-/** A design of two hexagons that keeps to the architecture. */
 const clean = {
   id: '2026-01-01-orders',
   name: 'Orders',
@@ -460,7 +451,6 @@ describe('an element the design leaves the type of alone', () => {
         ({ id }) => id === 'only-application-services-are-public',
       )?.level,
     ).toBe('pass');
-    // And no hexagon is drawn for a module nothing is placed in.
     expect(withPublic.hexagons.map(({ module }) => module.name)).toEqual([
       'orders',
       'billing',

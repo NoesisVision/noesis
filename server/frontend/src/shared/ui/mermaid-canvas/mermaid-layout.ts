@@ -7,14 +7,6 @@ import { elkOf } from '#/shared/ui/diagram-canvas/elk.ts';
 import type { Point, Rect } from '#/shared/ui/diagram-canvas/geometry.ts';
 import type { DiagramBox, DiagramGraph } from './mermaid-graph.ts';
 
-/*
- * Where every box, frame and line of a diagram stands, placed by ELK's
- * layered layout as the exploration's cards are: a box sized to its words,
- * a frame round what it holds, every line routed at right angles round the
- * boxes, its words where ELK left room for them. Everything is in the
- * diagram's own coordinates, its top left at 0, 0.
- */
-
 export type { Point, Rect } from '#/shared/ui/diagram-canvas/geometry.ts';
 
 export interface PlacedLine {
@@ -28,15 +20,12 @@ export interface PlacedLine {
 export interface DiagramLayout {
   width: number;
   height: number;
-  /** Every box and frame, by id; a frame's depth is how many frames hold it. */
   rects: Map<string, Rect & { depth: number }>;
   lines: PlacedLine[];
 }
 
-/** How wide a line of words is, in pixels, in a given font. */
 export type Measure = (text: string, font: string) => number;
 
-/** The fonts the canvas draws in (mermaid-canvas.module.css). */
 const FONTS = {
   label: '600 13px "Raleway Variable", sans-serif',
   row: '12px "Raleway Variable", sans-serif',
@@ -48,14 +37,12 @@ const ROW_HEIGHT = 20;
 const HEADER_HEIGHT = 34;
 const PAD_X = 16;
 const PAD_Y = 11;
-/** A frame's room for its title over what it holds. */
 const FRAME_TOP = 40;
 const FRAME_PAD = 16;
 const DOT = 20;
 const BAR = { long: 72, short: 8 };
 const MIN_WIDTH = 64;
 
-/** A box's size, from its words. */
 function sizeOf(
   box: DiagramBox,
   measure: Measure,
@@ -159,13 +146,11 @@ const labelOf = (
           height: 20,
           layoutOptions: {
             'elk.edgeLabels.placement': placement,
-            // A line's words on it, as the exploration's are; its ends', beside.
             'elk.edgeLabels.inline': String(placement === 'CENTER'),
           },
         },
       ];
 
-/** The diagram laid out, as ELK places it. */
 export async function layoutDiagram(
   graph: DiagramGraph,
   measure: Measure,
@@ -218,7 +203,6 @@ export async function layoutDiagram(
       'elk.spacing.edgeLabel': '4',
       'elk.spacing.componentComponent': '48',
       'elk.padding': '[top=8,left=8,bottom=8,right=8]',
-      // Every position on the diagram's own grid, whatever holds it.
       'elk.json.shapeCoords': 'ROOT',
       'elk.json.edgeCoords': 'ROOT',
     },

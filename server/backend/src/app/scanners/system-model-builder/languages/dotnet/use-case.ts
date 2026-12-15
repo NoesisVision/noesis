@@ -3,7 +3,6 @@ import type { KnownDelegateSignature } from '../language-profile';
 
 const USE_CASE = 'T:NoesisVision.TechToolkit.UseCase`2';
 
-/** `UseCase<TInput, TOutput>` of the tech toolkit: `Task<TOutput> Invoke(TInput input)`. */
 export const useCaseSignature: KnownDelegateSignature = (
   delegate,
   typeArguments,

@@ -3,7 +3,6 @@ import { DesignDocId } from '#backend/app/design-docs/design-doc-id';
 import { DocumentId } from '#backend/app/information-sources/document-id';
 import { ChangeSchema } from './change';
 
-/** One design document or document of a change, as a list of them names it. */
 const ChangeEntrySchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('design-doc'),

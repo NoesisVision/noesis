@@ -1,14 +1,8 @@
-/*
- * The filter's dropdown: a head, a fieldset per ring, a word on what stays.
- * Spacing and type are the components' props; what is here is what props
- * cannot say.
- */
 .head {
   border-bottom: 1px solid
     light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
 }
 
-/* Named with what holds them, to win over the unstyled button's own reset, which loads later. */
 .head .link,
 .row .only {
   border-radius: var(--mantine-radius-sm);
@@ -37,7 +31,6 @@
   min-width: 0;
 }
 
-/* The ring's own checkbox reads as the group's heading. */
 .ring label {
   color: var(--noesis-secondary-text);
   font-size: 11px;
@@ -67,7 +60,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Out of the way until the row is pointed at or reached by keyboard; always there without a pointer. */
 @media (hover: hover) {
   .only {
     opacity: 0;

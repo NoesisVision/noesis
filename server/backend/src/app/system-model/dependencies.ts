@@ -3,13 +3,6 @@ import { BuildingBlockId, ModuleId } from '#backend/app/element-id';
 import { relationKeyOf } from './relation-key';
 import type { SystemModel } from './system-model';
 
-/*
- * What depends on what: relations no scan finds in the code, worked out from
- * the ones it does each time they are asked for, and never stored. They are
- * no member of the model's `Relation` union, so a design cannot write one by
- * hand: a dependency changes only when what it follows from changes.
- */
-
 const Via = z
   .array(z.string())
   .min(1)
@@ -53,10 +46,6 @@ export const Dependency = z
   );
 export type Dependency = z.infer<typeof Dependency>;
 
-/**
- * Gathers the evidence of each ordered pair, in the order the pairs are
- * first found: one dependency for each, however much it follows from.
- */
 class Gathered<From extends string, To extends string> {
   private readonly pairs = new Map<
     string,
@@ -79,18 +68,6 @@ class Gathered<From extends string, To extends string> {
   }
 }
 
-/**
- * The model's dependencies: building blocks first, then the modules they
- * give.
- *
- * Building block A depends on building block B when A holds state typed by
- * B, a behavior A exposes calls a behavior B exposes, takes B as an input or
- * gives B back, or A extends or implements B. Module A depends on
- * module B when a building block inside A, at any depth, depends on one
- * inside B, at any depth, and neither module contains the other: one
- * building-block dependency gives a module dependency at each level where
- * the two module trees part.
- */
 export function dependenciesOf(model: SystemModel): Dependency[] {
   const buildingBlocks = new Set<string>(
     model.buildingBlocks.map(({ id }) => id),
@@ -114,8 +91,6 @@ export function dependenciesOf(model: SystemModel): Dependency[] {
   for (const relation of model.relations) {
     let from: BuildingBlockId | undefined;
     let to: BuildingBlockId | undefined;
-    // A slot typed by a primitive types no building block, and gives no
-    // dependency; nor does a building block the model does not list.
     const listed = (id: string) =>
       buildingBlocks.has(id) ? (id as BuildingBlockId) : undefined;
     if (relation.kind === 'has_state' || relation.kind === 'extends') {
@@ -140,7 +115,6 @@ export function dependenciesOf(model: SystemModel): Dependency[] {
       ...pair,
     }));
 
-  /** The modules round a building block, from its own module out to the top. */
   const modulesRound = (id: string): ModuleId[] => {
     const chain: ModuleId[] = [];
     const seen = new Set<string>();
@@ -159,8 +133,6 @@ export function dependenciesOf(model: SystemModel): Dependency[] {
     const fromChain = modulesRound(dependency.from);
     const toChain = modulesRound(dependency.to);
     const evidence = relationKeyOf(dependency);
-    // A module in both chains holds both ends: it, and every module round
-    // it, contains the other end, so neither depends on the other.
     for (const from of fromChain) {
       if (toChain.includes(from)) continue;
       for (const to of toChain)

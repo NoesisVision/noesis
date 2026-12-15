@@ -1,9 +1,7 @@
 namespace NoesisVision.BddToolkit.Analyzers.Tests;
 
-/// <summary>Code that the specs of a test run on: a block, a block of another type and an application service.</summary>
 internal static class Support
 {
-    /// <summary>The usings a spec has.</summary>
     public const string Usings = """
         using NoesisVision.Annotations.Logical;
         using NoesisVision.BddToolkit;

@@ -5,11 +5,9 @@ using NoesisVision.Annotations.Logical;
 
 namespace NoesisVision.BddToolkit.Shared.Specs;
 
-/// <summary>A fluent chain of calls, <c>Bdd.Rule(kind).For(behavior)</c>, read from its syntax.</summary>
 [TechnicalService]
 internal static class Chain
 {
-    /// <summary>The call and every call chained on it, in order.</summary>
     public static List<InvocationExpressionSyntax> From(InvocationExpressionSyntax first)
     {
         var links = new List<InvocationExpressionSyntax> { first };
@@ -24,7 +22,6 @@ internal static class Chain
         return links;
     }
 
-    /// <summary>The first call of the chain an expression ends, or null when the expression is no call.</summary>
     public static InvocationExpressionSyntax? Innermost(ExpressionSyntax expression)
     {
         var current = Unwrapped(expression) as InvocationExpressionSyntax;
@@ -33,7 +30,6 @@ internal static class Chain
         return current;
     }
 
-    /// <summary>The outermost node that is still the value of the chain: parentheses and casts around it.</summary>
     public static SyntaxNode Outermost(ExpressionSyntax top)
     {
         SyntaxNode node = top;
@@ -41,7 +37,6 @@ internal static class Chain
         return node;
     }
 
-    /// <summary>The name of the called method, where the location of a step starts.</summary>
     public static SyntaxNode NameOf(InvocationExpressionSyntax link) =>
         link.Expression is MemberAccessExpressionSyntax access ? access.Name : link.Expression;
 

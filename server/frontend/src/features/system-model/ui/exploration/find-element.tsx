@@ -13,21 +13,10 @@ import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts
 import { useThemedSurface } from './themes/diagram-theme-context.ts';
 import classes from './exploration.module.css';
 
-/** How Find lists the model, as the reader last left it. */
 const LISTING_KEY = 'noesis.exploration.find-listing';
 
-/** At first: what is drawn, flat, by name. */
 const FIRST_LISTING: Listing = { flat: true, onlyOnDiagram: true };
 
-/*
- * Finding an element on the exploration: a button at the start of the
- * toolbar, or Ctrl+F, opens the model's elements under a search box, which
- * takes the focus. Listing all of them, each one drawn says so; any picked is taken in
- * hand in the middle of the canvas — put on the diagram first when it was
- * not on it — and the search shuts. Two switches under it list the
- * elements flat, by name, and only those on the diagram: both on at first,
- * and kept as the reader leaves them.
- */
 export function FindElement({
   opened,
   onOpened,
@@ -38,9 +27,7 @@ export function FindElement({
   opened: boolean;
   onOpened: (opened: boolean) => void;
   document: DesignDocumentInput;
-  /** Whether the diagram draws an element already, which its row says. */
   isDrawn: (id: string) => boolean;
-  /** The element picked: drawn if it is not, then in hand in the middle. */
   onFind: (id: string) => void;
 }) {
   const surface = useThemedSurface('find', `nowheel nopan ${classes.find}`);
@@ -61,7 +48,6 @@ export function FindElement({
       shadow="md"
       trapFocus
       returnFocus
-      // The canvas stops a mouse press from reaching the page; a pointer's does.
       clickOutsideEvents={['pointerdown']}
     >
       <Popover.Target>

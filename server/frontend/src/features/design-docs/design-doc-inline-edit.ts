@@ -16,15 +16,6 @@ import {
   type UnitTarget,
 } from './design-doc-unit.ts';
 
-/*
- * Edits made in place rather than in the editor: a field written where it
- * is read, a rule added with its classic scenarios.
- */
-
-/**
- * A rule to write in place: added under a behavior, which governs it, with a
- * name no rule of its module has, and nothing said of it yet.
- */
 export function newRuleOf(
   doc: DesignDocumentInput,
   owner: PartOwner,
@@ -55,11 +46,6 @@ export function newRuleOf(
   };
 }
 
-/**
- * One unit with some of its fields written in place, as a human, the rest
- * as the design has them: the edit that saves it, and the id the unit has
- * after it — an added element renamed moves — or what is wrong with it.
- */
 export function inlineEditOf(
   doc: DesignDocumentInput,
   ref: UnitRef,

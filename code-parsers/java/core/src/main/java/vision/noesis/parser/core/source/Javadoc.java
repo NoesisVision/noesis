@@ -9,7 +9,6 @@ import com.sun.source.doctree.TextTree;
 import com.sun.source.util.TreePath;
 import java.util.List;
 
-/** The doc comment's body as plain text: inline tags unwrapped, HTML tags dropped, whitespace collapsed; null when there is none. */
 final class Javadoc {
 
     private Javadoc() {}

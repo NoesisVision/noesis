@@ -14,7 +14,6 @@ interface Holding {
   readonly parameter: string | null;
 }
 
-/** The members a member reads off its own object or type. */
 type OwnReadsOf = (member: DeclarationNode) => ReadonlySet<NodeId>;
 
 export type HoldingIdiom = (
@@ -42,12 +41,6 @@ export function heldProperties(): HoldingIdiom {
     );
 }
 
-/**
- * A property and what it exposes are held once, through the property: a
- * field or a captured parameter of its type whose name is the property's up
- * to convention, and a field of its type and staticness that it reads.
- * `sameType` says when two types are one.
- */
 export function heldBackingFoldedIntoProperties(
   idiom: HoldingIdiom,
   sameType: SameType,
@@ -113,7 +106,6 @@ class BackedProperties {
   }
 }
 
-/** Whether the member is a property that can stand for a value it keeps: not a generated one, an event or an indexer. */
 function canBack(member: Holding['member']): member is PropertyNode {
   return (
     member.kind === 'property' &&

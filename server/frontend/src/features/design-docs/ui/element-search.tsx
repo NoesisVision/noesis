@@ -26,7 +26,6 @@ import type { OutlineNode } from './model-tree/model-outline.ts';
 import { Outline } from './outline.tsx';
 import classes from './element-search.module.css';
 
-/** The rows that stand for an element of a view; a group only opens and shuts. */
 const SHOWABLE = new Set([
   'module',
   'building_block',
@@ -35,60 +34,30 @@ const SHOWABLE = new Set([
   'manual_process',
 ]);
 
-/** The element a row stands for; a row of none stands for its path. */
 const elementOf = (node: { path: string; elementId: string | null }) =>
   node.elementId ?? node.path;
 
-/**
- * A model's tree, its modules down to their building blocks and behaviors,
- * narrowed by what is typed in the box above it: names and patterns, each
- * match with the line of modules down to it. Arrow Down from the box steps
- * into the tree; the box is what takes the focus when a dialog round it
- * opens. For a model read as it stands, so nothing in it is a change.
- *
- * Read one of two ways. Ticking: each element's row starts with a tick box
- * saying how much of it the view draws — ticked for all of it, a dash for
- * only part, empty for none; a click on the row or its box, or Enter or
- * Space on the row, puts it in or takes it out. Picking: no boxes, and a click on an element's row, or Enter on
- * it, picks that element; a group's row only opens and shuts. A search
- * that picks can list its rows flat, by name, and only what the view draws.
- */
 export type ElementSearchProps = {
   document: DesignDocumentInput;
 } & (
   | {
-      /** How much of an element the view draws now: all, none, or — `mixed` — only part. */
       isShown: (id: string) => Ticked;
-      /** Adds the element to the view — more of it, when only part is in — or removes it. */
       onShow: (id: string, shown: boolean) => void;
       onPick?: never;
       isOnDiagram?: never;
       listing?: never;
     }
   | {
-      /** The element a row stands for, clicked. */
       onPick: (id: string) => void;
-      /**
-       * Whether the view draws an element already, for a search that finds
-       * it there: one that is keeps its row, says so, and is picked as any
-       * other.
-       */
       isOnDiagram?: (id: string) => boolean;
-      /** How the rows are listed; the model's tree, all of it, by default. */
       listing?: Listing;
       isShown?: never;
       onShow?: never;
     }
 );
 
-/** How a search that picks lists its rows. */
 export interface Listing {
-  /**
-   * The elements alone, one under another, by name: no modules round them,
-   * a behavior named with its block's name (`Order.place`).
-   */
   flat: boolean;
-  /** Only what the view draws (`isOnDiagram`); in a tree, with the way down to it. */
   onlyOnDiagram: boolean;
 }
 
@@ -117,9 +86,6 @@ export function ElementSearch({
       change: 'unchanged' as const,
     }));
     if (flat) {
-      // Each element, at the top, by name. A behavior, with nothing
-      // round it to say whose it is, is named with its block's name before
-      // its own, and found by either.
       const parentOf = new Map(all.map((node) => [node.path, node]));
       const nameOf = (node: (typeof all)[number]) => {
         const owner =
@@ -139,7 +105,6 @@ export function ElementSearch({
         .toSorted((a, b) => byName.compare(a.name, b.name));
     }
     if (!only) return all;
-    // What is drawn, with the line of rows down to it.
     const byPath = new Map(all.map((node) => [node.path, node]));
     const kept = new Set<string>();
     for (const node of all) {
@@ -153,8 +118,6 @@ export function ElementSearch({
     }
     return all.filter(({ path }) => kept.has(path));
   }, [document, flat, only, drawn]);
-  // Listing only what is drawn, a row on the way down to it that is not is
-  // there to be opened, not picked.
   const inactive = useMemo<TreeInactive | undefined>(
     () =>
       only && !flat
@@ -204,7 +167,6 @@ export function ElementSearch({
           onChange={(event) => setQuery(event.currentTarget.value)}
           onKeyDown={intoTree}
           aria-label="Filter the model"
-          // Where a focus trap opening round it puts the focus first.
           data-autofocus
           placeholder="Filter the model by name or pattern"
           leftSection={<IconSearch size={16} stroke={1.6} aria-hidden />}
@@ -224,8 +186,6 @@ export function ElementSearch({
       </Box>
       <Box ref={tree} px="xs" py={6} flex={1} className={classes.tree}>
         <SearchTree
-          // Opened as a tree opens, afresh, when the rows are listed another
-          // way: a tree that came after a list would show only its top row.
           key={`${flat}-${only}`}
           nodes={nodes}
           query={query}
@@ -250,7 +210,6 @@ export function ElementSearch({
   );
 }
 
-/** The rows themselves, as one listing of them opens. */
 function SearchTree({
   nodes,
   query,
@@ -291,7 +250,6 @@ function SearchTree({
     [onPick, kinds],
   );
   const controller = useModelTree(nodes, {
-    // Nothing is read here: a row is put in or taken out, or picked.
     selected: null,
     onSelect,
     query,

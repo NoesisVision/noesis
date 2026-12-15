@@ -54,9 +54,7 @@ describe('a card’s badges, written as its signature', () => {
     expect(signatureLinesOf([offer], true)).toEqual([
       ['(', { badge: offer, named: true }, ') → ', NO_OUTPUT],
     ]);
-    // With no input either, it is still written: `() → void`.
     expect(signatureLinesOf([], true)).toEqual([['(', ') → ', NO_OUTPUT]]);
-    // One whose output is not known to be missing ends at its bracket.
     expect(signatureLinesOf([offer])).toEqual([
       ['(', { badge: offer, named: true }, ')'],
     ]);
@@ -82,7 +80,6 @@ describe('a card’s badges, written as its signature', () => {
 
   it('makes a card the room its signature takes', () => {
     const badges = new Map([[CALCULATE, [offer, user, result]]]);
-    // One line of 20px in a box 9px each side, under the card's name.
     expect(cardSizeOf(calculate, { badges }).height).toBe(32 + 20 + 18 + 10);
   });
 

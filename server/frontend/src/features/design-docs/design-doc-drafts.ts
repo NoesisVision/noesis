@@ -32,11 +32,6 @@ import {
   type RelationPartKind,
 } from './relations.ts';
 
-/*
- * A unit as the editor's form holds it — a draft of its fields — and the
- * unit a draft writes back.
- */
-
 interface UnitFieldValues {
   name: string;
   stakeholder: string;
@@ -44,26 +39,17 @@ interface UnitFieldValues {
   definition: string;
   diagram: string;
   type: string;
-  /** A rule's kind. */
   kind: string;
   description: string;
   needs: string[];
   rationale: string;
-  /** A scenario's steps, in the order they are read. */
   steps: ScenarioStep[];
-  /** A slot's type — a property's, an input's, an output's — or a block extended. */
   ref: string;
-  /** How many values a property, an input or an output holds. */
   cardinality: Cardinality | '';
 }
 
 export type UnitFieldName = keyof UnitFieldValues;
 
-/**
- * A field a form shows, and the property of the unit it writes. A key is the
- * part's own name for itself — plain, not a field the design may leave alone
- * — and it changes only while the design adds the part.
- */
 export interface FieldSpec {
   name: UnitFieldName;
   prop: string;
@@ -109,7 +95,6 @@ export const UNIT_FIELDS: Record<UnitKind, readonly FieldSpec[]> = {
   extends: [key('ref', 'to')],
 };
 
-/** The types an element may be, as the model spells them. */
 export const TYPES_OF: Partial<Record<UnitKind, readonly string[]>> = {
   building_block: BUILDING_BLOCK_KINDS,
 };
@@ -125,7 +110,6 @@ export const PRIMITIVES = [
   'primitive|uuid',
 ] as const satisfies readonly `primitive|${PrimitiveName}`[];
 
-/** What a new unit may leave out: the model never has them, so there is nothing to keep. */
 const isOptionalField = (name: UnitFieldName): boolean =>
   name === 'diagram' || name === 'rationale';
 
@@ -140,7 +124,6 @@ const BLANK: UnitFieldValues = {
   description: '',
   needs: [],
   rationale: '',
-  // A new scenario starts as the classic three, each to be written or removed.
   steps: [
     { kind: 'given', text: '' },
     { kind: 'when', text: '' },
@@ -151,16 +134,10 @@ const BLANK: UnitFieldValues = {
 };
 
 export interface UnitDraft {
-  /** A need's id, which its writer chooses; anything else's follows from its fields. */
   id: string;
   fields: { [Field in UnitFieldName]?: FieldDraft<UnitFieldValues[Field]> };
 }
 
-/**
- * The form a unit opens in. A unit the model has may leave a field as the
- * model says it; a unit the design adds writes every field it shows, and a
- * blank optional one is dropped when it is saved.
- */
 export function draftOfUnit(
   kind: UnitKind,
   unit: Unit | null,
@@ -185,7 +162,6 @@ export function draftOfUnit(
   return { id: kind === 'need' ? (keyOf(unit) ?? '') : '', fields };
 }
 
-/** The id the draft gives its unit: an added element's moves with its name, a part's is its key. */
 export function idOfDraft(
   doc: DesignDocumentInput,
   target: UnitTarget,
@@ -213,11 +189,6 @@ export function idOfDraft(
   return childIdOf(kind, parentOf(current.id), name.value.trim());
 }
 
-/**
- * A rule's id is its name under the module of the behavior that governs it,
- * a scenario's its name under its rule; it moves with the name while the
- * design adds the unit.
- */
 function ownedIdOf(
   doc: DesignDocumentInput,
   target: UnitTarget,
@@ -241,10 +212,6 @@ function ownedIdOf(
   return childIdOf(kind, parentOf(current.id), written);
 }
 
-/**
- * The unit a draft writes, everything it does not edit kept. A relation part is written from the element that owns
- * it, which the draft does not hold.
- */
 export function unitFromDraft(
   kind: UnitKind,
   draft: UnitDraft,
@@ -298,7 +265,6 @@ function relationFromDraft(
     to: written('ref', 'to'),
     cardinality: written('cardinality', 'cardinality'),
   };
-  // A parameter keeps the place it has; a new one is placed when it is added.
   return (
     kind === 'parameter' && original !== null
       ? { ...slot, position: fieldOf(original, 'position') }
@@ -306,24 +272,18 @@ function relationFromDraft(
   ) as Unit;
 }
 
-/** Whether a field may be changed: a key only while the design adds its part. */
 export const isEditableField = (spec: FieldSpec, state: UnitState): boolean =>
   !spec.key || state === 'added';
 
-/** Fields written in place, by name, each with its new value. */
 export type InlineFields = Partial<UnitFieldValues>;
 
-/** A need's id from its name, while its writer has not chosen one. */
 export const needIdOf = (name: string): string =>
   name
     .toLowerCase()
     .replaceAll(/[^a-z0-9]+/g, '-')
-    // Runs are one dash by now: at most one to drop at either end.
     .replace(/^-/, '')
     .replace(/-$/, '')
     .slice(0, 64);
-
-// --- Violations: the server's answer, laid over the form ---
 
 const keyValueOf = (unit: Unit, spec: FieldSpec): unknown =>
   spec.prop === '' ? unit : (unit as unknown as Container)[spec.prop];

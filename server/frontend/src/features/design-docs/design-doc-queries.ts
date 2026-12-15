@@ -12,12 +12,6 @@ import {
 import { type RelationLike, typeOf } from './relations.ts';
 import { rulesUnder } from './rules.ts';
 
-/*
- * What a design says about a unit, without changing it: its name, what it
- * holds, the rules that trace to it.
- */
-
-/** A unit by the name a reader knows it by. */
 export function unitNameOf(doc: DesignDocumentInput, ref: UnitRef): string {
   switch (ref.kind) {
     case 'need': {
@@ -48,7 +42,6 @@ export function unitNameOf(doc: DesignDocumentInput, ref: UnitRef): string {
   }
 }
 
-/** The names of the rules that answer a need, which lose it when it goes. */
 export function rulesTracing(
   doc: DesignDocumentInput,
   needId: string,
@@ -58,10 +51,6 @@ export function rulesTracing(
     .map((rule) => valueOf(rule.name) ?? nameOf(rule.id));
 }
 
-/**
- * What the design writes under a unit, which goes with it: the elements under
- * an element, the scenarios of a rule.
- */
 export function unitsWithin(doc: DesignDocumentInput, ref: UnitRef): number {
   if (!isElementId(ref.id) || (isPart(ref.kind) && ref.kind !== 'rule'))
     return 0;
@@ -70,6 +59,5 @@ export function unitsWithin(doc: DesignDocumentInput, ref: UnitRef): number {
   ).length;
 }
 
-/** The ids of the rules the design shows under an element: added, then modified. */
 export const rulesOf = (doc: DesignDocumentInput, owner: PartOwner): string[] =>
   writtenIn(rulesUnder(doc, owner.id)).map(({ id }) => id);

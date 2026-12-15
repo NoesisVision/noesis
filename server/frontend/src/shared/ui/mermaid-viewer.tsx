@@ -35,15 +35,11 @@ interface Point {
 
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 8;
-/** A small diagram fitted to a monitor would be all boxes and no context. */
 const MAX_FIT_SCALE = 2;
-/** What fitting leaves around the diagram, so its edges do not touch the frame. */
 const FIT_SHARE = 0.95;
 const BUTTON_STEP = 1.25;
-/** How far an arrow key moves the picture, in screen pixels; Shift moves further. */
 const KEY_STEP = 40;
 const SHIFT_KEY_STEP = 200;
-/** Which way each arrow key moves the view, as scrolling would. */
 const KEY_DIRECTION: Readonly<Record<string, Point>> = {
   ArrowLeft: { x: 1, y: 0 },
   ArrowRight: { x: -1, y: 0 },
@@ -54,7 +50,6 @@ const KEY_DIRECTION: Readonly<Record<string, Point>> = {
 const clampScale = (scale: number) =>
   Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
 
-/** The whole picture, as large as the box allows, centred in it. */
 export function fitView(picture: Size, box: Size): View {
   const scale = clampScale(
     Math.min(
@@ -66,7 +61,6 @@ export function fitView(picture: Size, box: Size): View {
   return centred(picture, box, scale);
 }
 
-/** The picture at the size mermaid drew it, centred in the box. */
 export function actualView(picture: Size, box: Size): View {
   return centred(picture, box, 1);
 }
@@ -79,7 +73,6 @@ function centred(picture: Size, box: Size, scale: number): View {
   };
 }
 
-/** Scaled by `factor`, with what lies under `point` staying under it. */
 export function zoomAt(view: View, factor: number, point: Point): View {
   const scale = clampScale(view.scale * factor);
   const change = scale / view.scale;
@@ -91,19 +84,13 @@ export function zoomAt(view: View, factor: number, point: Point): View {
 }
 
 interface MermaidViewerProps {
-  /** Mermaid's own drawing, zoomed and dragged here; or, in its place, */
   svg?: string;
-  /** a canvas that zooms and pans itself (mermaid-canvas). */
   children?: ReactNode;
   name: string;
   opened: boolean;
   onClose: () => void;
 }
 
-/**
- * A drawn diagram over the whole screen, to be zoomed and dragged around: the
- * column a diagram sits in shrinks a wide one past reading.
- */
 export function MermaidViewer({
   svg,
   children,
@@ -113,11 +100,6 @@ export function MermaidViewer({
 }: MermaidViewerProps) {
   const root = useFullscreenRoot();
 
-  // In full screen the browser takes Escape for itself and leaves full screen
-  // before the dialog hears it, so the key meant to close the diagram takes
-  // the page out of full screen instead. The diagram goes too: one press
-  // should not need a second to finish what it was meant to do. Going into
-  // full screen leaves it open.
   const shownIn = useRef(root);
   useEffect(() => {
     const left = shownIn.current !== null && root === null;
@@ -131,8 +113,6 @@ export function MermaidViewer({
       onClose={onClose}
       fullScreen
       title={
-        // The frame's title type; the frame itself is for dialogs, not a
-        // canvas over the whole screen.
         <Text span fz="h3" fw={600}>
           {name}
         </Text>
@@ -156,9 +136,6 @@ function Canvas({ svg, name }: { svg: string; name: string }) {
   const size = useRef<Size>({ width: 1, height: 1 });
   const dragFrom = useRef<Point | null>(null);
   const [view, setView] = useState<View>({ scale: 1, x: 0, y: 0 });
-  // React writes `innerHTML` again whenever this object is a new one, which
-  // would parse the picture afresh on every step of a drag and undo the size
-  // it is given below.
   const html = useMemo(() => ({ __html: svg }), [svg]);
 
   const boxOf = useCallback((): Size => {
@@ -173,8 +150,6 @@ function Canvas({ svg, name }: { svg: string; name: string }) {
     [boxOf],
   );
 
-  // Mermaid sizes its SVG to the column it was drawn for; here it is given
-  // back the size it was drawn at, and the scale does the rest.
   useLayoutEffect(() => {
     const drawn = picture.current?.querySelector('svg');
     if (drawn === null || drawn === undefined) return;
@@ -188,18 +163,13 @@ function Canvas({ svg, name }: { svg: string; name: string }) {
     fit();
   }, [svg, fit]);
 
-  // React attaches wheel listeners as passive, and a passive one cannot stop
-  // the page behind from scrolling, so this one is attached by hand.
   useEffect(() => {
     const element = frame.current;
     if (element === null) return;
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       const bounds = element.getBoundingClientRect();
-      // Firefox counts some wheels in lines; a line is about 16 pixels.
       const delta = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
-      // A trackpad pinch arrives as a wheel with Control held and small
-      // deltas, so it is given more weight than a mouse wheel's notches.
       const factor = Math.exp(-delta * (event.ctrlKey ? 0.01 : 0.002));
       setView((current) =>
         zoomAt(current, factor, {
@@ -229,7 +199,6 @@ function Canvas({ svg, name }: { svg: string; name: string }) {
   return (
     <>
       <Group justify="flex-end">
-        {/* As a canvas's toolbar draws them, the exploration's and the architecture's. */}
         <ZoomControls
           quiet
           zoom={view.scale}
@@ -242,13 +211,10 @@ function Canvas({ svg, name }: { svg: string; name: string }) {
       <Box
         ref={frame}
         className={classes.canvas}
-        // Not an `img`: the picture is an inline SVG document mounted below,
-        // and an `img` cannot hold one. The role is what names it.
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
         role="img"
         aria-label={name}
         aria-describedby={hint}
-        // Focusable so the arrow keys can move the picture as a drag does.
         tabIndex={0}
         onKeyDown={(event) => {
           const direction = KEY_DIRECTION[event.key];
@@ -281,8 +247,6 @@ function Canvas({ svg, name }: { svg: string; name: string }) {
           style={{
             transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
           }}
-          // The same inline SVG document `MermaidDiagram` mounts; the canvas
-          // around it carries the name.
           // oxlint-disable-next-line react/no-danger
           dangerouslySetInnerHTML={html}
         />

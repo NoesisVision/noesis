@@ -3,7 +3,6 @@ import { HeadingNode } from '@lexical/rich-text';
 import { createEditor, type LexicalNode } from 'lexical';
 import { nestOnImport, unnestOnExport } from '../src/shared/ui/nested-headings';
 
-/** The level a document's `#` lands on when the page heading is the `h1`. */
 const UNDER_THE_PAGE = 1;
 
 const editor = createEditor({
@@ -13,7 +12,6 @@ const editor = createEditor({
   },
 });
 
-/** The tag the import visitor builds for a `#`-count of `depth`. */
 function imported(depth: number, step = UNDER_THE_PAGE): string {
   let tag = '';
   editor.update(
@@ -32,7 +30,6 @@ function imported(depth: number, step = UNDER_THE_PAGE): string {
   return tag;
 }
 
-/** The `#`-count the export visitor writes back for a heading shown at `tag`. */
 function exported(tag: string, step = UNDER_THE_PAGE): number {
   let depth = 0;
   editor.update(
@@ -52,8 +49,6 @@ function exported(tag: string, step = UNDER_THE_PAGE): number {
 }
 
 it('nests the document under the heading the page already has', () => {
-  // The page's own h1 is the document title; a second one beside it would open
-  // a second outline.
   expect(imported(1)).toBe('h2');
   expect(imported(2)).toBe('h3');
   expect(imported(3)).toBe('h4');

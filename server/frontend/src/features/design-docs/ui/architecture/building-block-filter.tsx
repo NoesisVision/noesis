@@ -14,11 +14,6 @@ import { VisuallyHidden } from '#/shared/design-system/visually-hidden.tsx';
 import type { TypeRing } from '../../building-block-types.ts';
 import classes from './building-block-filter.module.css';
 
-/*
- * The building block types the hexagons draw, each a checkbox, grouped by the
- * ring they sit in. The dropdown is the one place to change them; the
- * button says how many types show.
- */
 export function BuildingBlockFilter({
   rings,
   hidden,
@@ -40,12 +35,10 @@ export function BuildingBlockFilter({
   };
 
   return (
-    // Drawn as the toolbar's other options are (ToolbarOptions).
     <Popover
       position="bottom-start"
       shadow="md"
       trapFocus
-      // The canvas stops a mouse press from reaching the page; a pointer's does.
       clickOutsideEvents={['pointerdown']}
     >
       <Popover.Target>

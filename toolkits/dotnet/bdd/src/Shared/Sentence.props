@@ -1,7 +1,5 @@
 <Project>
 
-  <!-- The name of a spec element from its identifier, compiled into the toolkit, its analyzers and
-       the parser: <Import Project="...\Shared\Sentence.props" />. -->
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)Sentence.cs" LinkBase="Shared" />
   </ItemGroup>

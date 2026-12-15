@@ -21,11 +21,6 @@ export * from './ref-input.tsx';
 export * from './diagram-input.tsx';
 export * from './field-input.tsx';
 
-/**
- * The fields of one unit, each in the input its value needs. A part's key is
- * fixed once the model has the part; a new need takes its id from its name
- * until its writer chooses one.
- */
 export function UnitFields({
   kind,
   form,
@@ -36,7 +31,6 @@ export function UnitFields({
 }: {
   kind: UnitKind;
   form: UnitForm;
-  /** The unit as the design writes it now; null for a new one. */
   original: Unit | null;
   state: UnitState;
   document: DesignDocumentInput;

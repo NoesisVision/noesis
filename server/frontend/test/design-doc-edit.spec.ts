@@ -94,7 +94,6 @@ const doc = (): DesignDocumentInput => ({
   },
 });
 
-/** The type a slot from `from` named `name` has in what the design adds. */
 const slotTypeIn = (doc: DesignDocumentInput, from: string, name: string) => {
   const slot = doc.relations?.added?.find(
     (relation) =>
@@ -235,7 +234,6 @@ describe('a draft', () => {
       definition: { changed: true, value: 'A card hold.', author: 'human' },
       diagram: { changed: false },
     });
-    // What the form does not edit stays.
     expect(unit).toMatchObject({ id: HOLD, name: { value: 'Hold' } });
   });
 
@@ -273,7 +271,6 @@ describe('a draft', () => {
       ref: { kind: 'building_block', id },
       unit: unitFromDraft('building_block', draft, null, id),
     });
-    // The fixture's own modifications have no scan to stand on; the new block breaks nothing.
     expect(
       DesignDocument.validateHumanEdited(DesignDocument.parse(next)).filter(
         ({ path }) => path.includes(id),
@@ -306,7 +303,6 @@ describe('a draft', () => {
           definition: { changed: true, value: 'By hand.', author: 'human' },
         },
       ]);
-      // An element of no module is contained by nothing.
       expect(next.relations).toEqual(doc().relations);
     }
   });
@@ -365,7 +361,6 @@ describe('a draft', () => {
       owner: { kind: 'behavior', id: SETTLE, rule: HELD_ONCE },
     } as const;
     const draft = draftOfUnit('scenario', null, 'added');
-    // A new scenario starts as the classic three.
     expect(draft.fields.steps?.value.map(({ kind }) => kind)).toEqual([
       'given',
       'when',
@@ -456,7 +451,6 @@ describe('a part', () => {
     draft.fields.kind = { written: true, value: 'validation' };
     draft.fields.description = { written: true, value: 'Debits meet credits.' };
     expect(draftErrors(doc(), target, draft)).toEqual({});
-    // A rule is named in the module of the behavior that governs it.
     const id = idOfDraft(doc(), target, draft);
     expect(id).toBe('rule|pay.balanced');
     const ref = { kind: 'rule', id, owner } as const;
@@ -483,7 +477,6 @@ describe('a part', () => {
       to: id,
     });
     expect(unitStateOf(next, ref)).toBe('added');
-    // Discarding the rule takes the relation that joined it with it.
     const back = applyEdit(next, { op: 'discard', ref });
     expect(back.rules?.added).toEqual(doc().rules?.added);
     expect(back.relations?.added).toEqual(doc().relations?.added);
@@ -519,14 +512,12 @@ describe('a part', () => {
       to: HELD_ONCE,
     });
     expect(unitsWithin(next, holdRule)).toBe(1);
-    // The rule removed from the system takes its scenarios out of the design.
     const removed = applyEdit(next, { op: 'removeFromSystem', ref: holdRule });
     expect(removed.scenarios?.added).toEqual([]);
     expect(removed.rules?.removed).toEqual([HELD_ONCE]);
   });
 
   it('takes another id with its name while the design adds it, what names it following', () => {
-    // A rule's name is a field of its own, written whatever the design does to it.
     expect(isEditableField(UNIT_FIELDS.rule[0]!, 'modified')).toBe(true);
     const rule = unitOf(doc(), holdRule);
     const draft = draftOfUnit('rule', rule, 'added');
@@ -567,7 +558,6 @@ describe('a part', () => {
         name: 'result',
       },
     ]);
-    // The behavior itself is left as the model has it.
     expect(removed.behaviors).toEqual(doc().behaviors);
     expect(unitStateOf(removed, ref)).toBe('removed');
     expect(
@@ -600,7 +590,6 @@ describe('a part', () => {
       applyEdit(added, { op: 'discard', ref }).relations?.added,
     ).not.toContainEqual(relation);
 
-    // A behavior moved to another block leaves the one and is exposed by the other.
     const settle = { kind: 'behavior', id: SETTLE } as const;
     const moved = applyEdit(
       applyEdit(doc(), {
@@ -621,7 +610,6 @@ describe('a part', () => {
       { kind: 'exposes', from: HOLD, to: 'behavior|pay.Hold.release' },
       { kind: 'exposes', from: LEDGER, to: 'behavior|pay.Ledger.settle' },
     ]);
-    // The element the behavior is on is left alone: the relation says it all.
     expect(moved.buildingBlocks?.modified).toEqual(
       doc().buildingBlocks?.modified,
     );
@@ -652,7 +640,6 @@ describe('a part', () => {
       to: ref.id,
     });
     expect(unitNameOf(next, ref)).toBe('Lockable');
-    // Taking it out leaves the type it extended in the design.
     const discarded = applyEdit(next, { op: 'discard', ref });
     expect(discarded.relations?.added).toEqual(doc().relations?.added);
     expect(discarded.buildingBlocks).toEqual(doc().buildingBlocks);
@@ -682,9 +669,7 @@ describe('a part', () => {
       cardinality: { changed: true, value: '*', author: 'human' },
     });
     expect(unitStateOf(next, ref)).toBe('added');
-    // The block it is on is left alone.
     expect(next.buildingBlocks).toEqual(doc().buildingBlocks);
-    // A second one of that name is refused.
     expect(draftErrors(next, target, draft)).toEqual({
       'fields.name.value': 'This design already has this property here.',
     });
@@ -710,7 +695,6 @@ describe('a part', () => {
       { name: 'amount', position: { value: 1 } },
       { name: 'fee', position: { value: 2 } },
     ]);
-    // Rewritten, an input keeps its place.
     const ref = { kind: 'parameter', id: 'amount', owner } as const;
     const original = unitOf(next, ref);
     const draft = draftOfUnit('parameter', original, 'added');
@@ -804,7 +788,6 @@ describe('moving an element', () => {
       unit: { id: 'module|refunds', name: { value: 'refunds' } },
     });
     expect(moveDestinationsOf(next, hold)).toEqual(['module|refunds']);
-    // A root module may go into another module, not to the top it is at.
     expect(
       moveDestinationsOf(next, { kind: 'module', id: 'module|refunds' }),
     ).toEqual([MODULE]);

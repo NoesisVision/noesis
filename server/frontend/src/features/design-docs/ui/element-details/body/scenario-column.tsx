@@ -25,20 +25,8 @@ import type { ScenarioEntry } from './scenarios-of.ts';
 import { ScenarioSteps } from './sections/scenario-steps-section.tsx';
 import classes from './scenario-column.module.css';
 
-/** Where a rule's count of scenarios points. One panel shows at a time. */
 export const SCENARIO_COLUMN_ID = 'element-scenarios';
 
-/**
- * An element's scenarios, in a column of their own beside its sections: each
- * one folded to its name — under it, quietly, the rule it verifies — and
- * opened to what it says. Which are open is the panel's, so that a rule
- * can open its own.
- *
- * The requirements view draws a rule's scenarios with it too, where many sit
- * on one page and no panel holds them: there it keeps which are open itself,
- * takes no id, opens on what each scenario says, and heads the list at the
- * level the page has reached.
- */
 export function ScenarioColumn({
   scenarios,
   id,
@@ -47,16 +35,11 @@ export function ScenarioColumn({
   owner,
 }: {
   scenarios: ScenarioEntry[];
-  /** What a link to the column points at; only one on a page may have it. */
   id?: string;
-  /** Every scenario open to begin with, rather than folded to its name. */
   defaultOpen?: boolean;
-  /** The title as a heading of this level; a plain label when not given. */
   headingOrder?: 3 | 4 | 5 | 6;
-  /** The element the scenarios are written in; none where they are only read. */
   owner?: PartOwner;
 }) {
-  // The value goes into the ids Mantine writes, which take no spaces.
   const values = scenarios.map((_, index) => String(index));
   const focus = useScenarioFocus();
   const marked = useChangeMarks();
@@ -74,7 +57,6 @@ export function ScenarioColumn({
       component="section"
       id={id}
       className={classes.column}
-      // In an element's panel the scenarios are boxes on its grey; alone, a list.
       data-panel={focus !== null || undefined}
     >
       <Group gap="xs" px="sm" className={classes.header}>
@@ -93,7 +75,6 @@ export function ScenarioColumn({
             size="xs"
             ml="auto"
             onClick={() => {
-              // Every scenario alike again: no rule stands out of all or none.
               focus?.release();
               setOpen(allOpen ? [] : values);
             }}
@@ -122,35 +103,27 @@ export function ScenarioColumn({
           <Accordion.Item
             key={`${entry.change}:${entry.id}`}
             value={values[index]!}
-            // What a rule's count looks for to bring it into view.
             data-scenario={values[index]}
-            // Another rule's, while one rule's scenarios stand out.
             data-dimmed={
               (focus?.rule != null && entry.rule !== focus.rule) || undefined
             }
-            // Edged in a panel in the colour of what the design does to it.
             data-change={
               marked && entry.change !== 'unchanged' ? entry.change : undefined
             }
           >
-            {/* The buttons sit beside the control, not in it: a button holds no other. */}
             <div className={classes.head}>
               <Accordion.Control>
                 <span className={classes.text}>
                   <span className={classes.nameLine}>
-                    {/* The name has no writer of its own: marked only where
-                        a human made the whole scenario. */}
                     <WrittenBy fields={nameFieldsOf(entry.scenario)}>
                       <span
                         className={classes.name}
-                        // Cut short where the column is narrow: whole on hover.
                         title={entry.name}
                         data-removed={entry.change === 'removed' || undefined}
                       >
                         {entry.name}
                       </span>
                     </WrittenBy>
-                    {/* After the name; in a panel, on the box's top edge. */}
                     <span className={classes.change}>
                       <ChangeBadge change={entry.change} inline />
                     </span>
@@ -188,13 +161,11 @@ export function ScenarioColumn({
           </Accordion.Item>
         ))}
       </Accordion>
-      {/* Under the scenarios, where the new one goes, as a new rule does. */}
       {owner !== undefined && <NewScenarioButton owner={owner} />}
     </Box>
   );
 }
 
-/** A sentence as it reads, whatever its case, spacing and closing punctuation. */
 const plain = (text: string) =>
   text
     .trim()
@@ -204,8 +175,6 @@ const plain = (text: string) =>
 
 function ScenarioBody({ scenario }: { scenario: DesignedScenarioInput }) {
   const description = valueOf(scenario.description)?.trim();
-  // The control above already names it; a description that only repeats the
-  // name — give or take its case, spacing or a full stop — says nothing more.
   const says =
     description && plain(description) !== plain(ruleNameOf(scenario));
   return (

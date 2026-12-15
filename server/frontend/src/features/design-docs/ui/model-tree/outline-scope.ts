@@ -4,17 +4,8 @@ import { writtenIn } from '../../change-set.ts';
 import { valueOf } from '../../design-doc-field.ts';
 import type { OutlineNode } from './model-outline.ts';
 
-/** How much of the model the tree shows: all of it, or the face it turns outward. */
 export type OutlineScope = 'all' | 'public';
 
-/**
- * The model as another subsystem meets it: the behaviors of the blocks the
- * design makes application services — its driving ports — those blocks, and
- * the modules down to them. A module with no driving port in it is left
- * out, and so is every other row. Kept in reading order; a block whose type
- * the design leaves alone says nothing of what it is here, so its behaviors
- * are not counted.
- */
 export function publicOutline(
   outline: readonly OutlineNode[],
   doc: DesignDocumentInput,
@@ -34,7 +25,6 @@ export function publicOutline(
   for (const node of outline) {
     if (node.kind !== 'behavior' || node.elementId === null) continue;
     if (!isPublic.has(node.elementId)) continue;
-    // The behavior, and the way down to it.
     for (
       let step: OutlineNode | undefined = node;
       step !== undefined && !kept.has(step.path);

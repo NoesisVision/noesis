@@ -8,7 +8,6 @@ export function findNewestSystemModelHandler(
   systemModels: SystemModelsReader,
 ): FindNewestSystemModelHandler {
   return {
-    /** The model scanned last; `null` before the first scan. */
     handle: () => systemModels.findNewest(),
   };
 }

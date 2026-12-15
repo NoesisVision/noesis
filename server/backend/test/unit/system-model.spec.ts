@@ -11,13 +11,6 @@ import {
   TypeId,
 } from '#backend/app/system-model/system-model';
 
-/*
- * The system model is what a scanner found in the code of one unit: its
- * modules, building blocks and behaviors, each flat, and the relations
- * between them in one list beside them. A design document is a diff
- * against it.
- */
-
 const MODULE = 'module|sales.orders';
 const ORDER = 'building_block|sales.orders.Order';
 const PLACE = 'behavior|sales.orders.Order.place';
@@ -405,7 +398,6 @@ describe('A named slot', () => {
       sourceOfTruth: false,
     });
     expect(isRelation(state({ sourceOfTruth: 'no' }))).toBe(false);
-    // A whole model saved before the field was there.
     expect(SystemModel.parse(withRelation(state({}))).relations).toMatchObject([
       { kind: 'has_state', sourceOfTruth: true },
     ]);

@@ -1,13 +1,5 @@
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 
-/*
- * A design read as requirements: a need two rules answer, a need one rule
- * shares with it, a need nothing answers, a rule no behavior of the design
- * governs, which sits under its module, a rule with no scenario, a rule no
- * need asks for, and a rule the design modifies — its trace changed — and
- * one it removes, both governed by behaviors only the model has.
- */
-
 const agent = <const T>(value: T) => ({ value, author: 'agent' as const });
 
 const ISSUE = 'behavior|sales.refunds.Refund.issue';

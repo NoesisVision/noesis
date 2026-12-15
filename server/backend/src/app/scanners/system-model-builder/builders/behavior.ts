@@ -17,7 +17,6 @@ export type Behaviors = Elements<BehaviorId, ScannedBehavior, MethodNode> & {
   readonly signatures: readonly BehaviorSignature[];
 };
 
-/** A behavior, its method, and what it takes and gives. */
 interface BehaviorSignature {
   readonly id: BehaviorId;
   readonly method: MethodNode;
@@ -28,7 +27,6 @@ interface Found extends BehaviorSignature {
   readonly name: ElementName;
 }
 
-/** Every method that is a behavior is one, overloads included (D21). */
 export function behaviorsOf(
   blocks: BuildingBlocks,
   context: BuildContext,

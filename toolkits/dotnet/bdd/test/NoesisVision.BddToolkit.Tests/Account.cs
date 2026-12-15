@@ -1,6 +1,5 @@
 namespace NoesisVision.BddToolkit.Tests;
 
-/// <summary>A building block the tests run behaviors on.</summary>
 public sealed class Account
 {
     private int _balance;

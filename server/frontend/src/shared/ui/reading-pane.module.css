@@ -1,50 +1,22 @@
 .surface {
-  /* What the shell insets its content by, which the header bleeds over. */
   --reading-gutter: var(--app-shell-padding, var(--mantine-spacing-lg));
-  /* As wide as a design's overview is read at, title and document alike. */
   --reading-measure: 1180px;
 }
 
-/*
- * One header for the page: what the document is. It stays as the document scrolls past its own title, so it has to
- * be opaque, and it sticks straight under the shell's header rather than a
- * gutter's distance below it, where the content would show through the gap.
- * It reaches past the gutter on both sides, because a card's shadow spills
- * over the content's own edge and must not appear beside the header.
- */
 .header {
   position: sticky;
   top: var(--app-shell-header-offset, 0rem);
   z-index: 1;
   margin-inline: calc(-1 * var(--reading-gutter));
-  /*
-   * A gutter on every side. At the start and the end because the title is
-   * centred in this box, and a narrower end would drift it off the column
-   * beneath by half the difference; at the top because the bar pulled a
-   * gutter back above, and putting back anything else would leave the title
-   * of a document sitting higher than the title of the list it came from,
-   * which `ViewHeader` draws at exactly the shell's own padding.
-   */
   padding: var(--reading-gutter);
   background-color: light-dark(
     var(--mantine-color-gray-0),
     var(--mantine-color-gray-9)
   );
-  /*
-   * `AppShell.Main` pads its content down from the shell's header by exactly a
-   * gutter, and the bar takes that back — all of it, so that where it rests is
-   * where it sticks. Any other amount and the bar slides by the difference the
-   * moment the reader scrolls, then pins.
-   */
   margin-top: calc(-1 * var(--reading-gutter));
   transition: box-shadow 150ms ease;
 }
 
-/*
- * Once the document runs on underneath it, the header says where it ends: a
- * hairline and the softest lift under it. A shadow rather than a border, so
- * nothing below moves by a pixel the moment it appears.
- */
 .header[data-stuck] {
   box-shadow:
     0 1px 0 0
@@ -52,7 +24,6 @@
     0 8px 12px -12px light-dark(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.7));
 }
 
-/* The title over the column it heads. */
 .headerColumn {
   width: 100%;
   max-width: var(--reading-measure);

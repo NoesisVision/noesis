@@ -13,9 +13,7 @@ import { DetailSection } from './detail-section.tsx';
 interface DescriptionSectionProps {
   element: ElementRef;
   field: DesignDocFieldInput<string>;
-  /** A module, building block or behavior is defined; anything else described, and a rule reasoned for. */
   title?: 'Description' | 'Definition' | 'Rationale';
-  /** A property's description is plain text, not markdown. */
   plain?: boolean;
   slots?: {
     top?: ReactNode;
@@ -23,16 +21,6 @@ interface DescriptionSectionProps {
   };
 }
 
-/**
- * A description or definition is markdown, and the diagrams in it are drawn: it is the one
- * field long enough to be written rather than named. A property's description
- * is the exception: plain text, its lines kept. The editor reads its
- * markdown once, on mount, so another element is another editor — which is
- * why `ElementDetail` keys the sections by the element's own path.
- *
- * `headingLevel` puts the document's own `#` at `h3`: the page is headed by
- * the design, the panel by the element, and the prose nests under both.
- */
 export function DescriptionSection({
   field,
   title = 'Description',
@@ -41,10 +29,6 @@ export function DescriptionSection({
 }: DescriptionSectionProps) {
   const value = valueOf(field);
 
-  /*
-   * Left alone, the description is whatever the model already says; written
-   * but blank, there is nothing to read.
-   */
   return (
     <DetailSection title={title} field={field} muted>
       {slots?.top}

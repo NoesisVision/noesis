@@ -5,7 +5,6 @@ using Noesis.Parser.Model;
 
 namespace Noesis.Parser.CSharp.Mapping;
 
-/// <summary>Attributes as annotations: every argument named by its parameter or property, constants as source-like text.</summary>
 internal sealed class AnnotationMapper(ParseContext context)
 {
     public IReadOnlyList<Annotation> Of(ISymbol symbol) => Of(symbol.GetAttributes());

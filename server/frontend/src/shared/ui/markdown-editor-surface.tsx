@@ -37,26 +37,16 @@ import classes from './markdown-editor.module.css';
 import '@mdxeditor/editor/style.css';
 
 export interface MarkdownEditorProps {
-  /** Read once, when the editor mounts. */
   markdown: string;
   onChange?: (markdown: string) => void;
   readOnly?: boolean;
-  /**
-   * What the document's own `#` becomes on screen. The page around it is
-   * already headed, so its first heading nests under that one rather than
-   * opening a second outline beside it.
-   */
   headingLevel?: HeadingDepth;
   noMargin?: boolean;
-  /** Offer the kind of block — a heading, a quote — in the toolbar; a field of plain paragraphs needs none. */
   blockTypes?: boolean;
-  /** Written in place: as tall as its text, with no room kept below it. */
   inline?: boolean;
-  /** Take the focus on mount, the caret at the end of the text: for an editor the user just opened. */
   focusOnOpen?: boolean;
 }
 
-/** The fences the plain code editor offers, past the diagram of its own. */
 const CODE_LANGUAGES = {
   '': 'Plain text',
   ts: 'TypeScript',
@@ -84,14 +74,8 @@ export default function MarkdownEditorSurface({
       markdown={markdown}
       onChange={onChange}
       readOnly={readOnly}
-      // Only where the user opened the editor themselves: the focus goes
-      // where they asked to write, not somewhere they did not look.
       // oxlint-disable-next-line jsx-a11y/no-autofocus
       autoFocus={focusOnOpen ? { defaultSelection: 'rootEnd' } : false}
-      // `dark-theme` is MDXEditor's own switch, not a Mantine class: the
-      // editor is the one part of the page Mantine does not dress. The class
-      // also lands on the box its dialogs open in, at the end of the body,
-      // where `popups` lifts them over a modal the editor is in.
       className={clsx(scheme === 'dark' && 'dark-theme', classes.popups)}
       contentEditableClassName={clsx(
         classes.content,
@@ -102,9 +86,6 @@ export default function MarkdownEditorSurface({
       plugins={documentPlugins(headingLevel, readOnly, blockTypes)}
     />
   );
-  // Written, the toolbar and the text share one field, drawn as an input is.
-  // The frame is a box of its own: the editor's class also dresses the box
-  // its dialogs open in.
   return readOnly ? editor : <div className={classes.frame}>{editor}</div>;
 }
 
@@ -128,8 +109,6 @@ function documentPlugins(
     }),
     codeMirrorPlugin({ codeBlockLanguages: CODE_LANGUAGES }),
     markdownShortcutPlugin(),
-    // A toolbar of controls that cannot be used is worse than none. The text
-    // is only ever written as it reads: no source or diff view to switch to.
     ...(readOnly
       ? []
       : [
@@ -141,10 +120,6 @@ function documentPlugins(
   ];
 }
 
-/**
- * How the text reads — history, emphasis, the kind of block — then what goes
- * into it.
- */
 function Toolbar({ blockTypes }: { blockTypes: boolean }) {
   return (
     <>
@@ -168,10 +143,6 @@ function Toolbar({ blockTypes }: { blockTypes: boolean }) {
   );
 }
 
-/**
- * The toolbar's own entry to a mermaid fence: the language select only reaches
- * a diagram once a code block is already there.
- */
 function InsertDiagram() {
   const insertCodeBlock = usePublisher(insertCodeBlock$);
 

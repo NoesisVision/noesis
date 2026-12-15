@@ -48,7 +48,7 @@ code that should not exist.
 7. **Proof.** For each new behavior, name the test that fails without it.
 8. **What the diff does not show.** List what should have changed with it and
    did not: the same construct in the other parser, a golden file, a contract
-   list, `AGENT.md`, `docs/arch/`, a skill that names a moved file.
+   list, `AGENT.md`, a README, a skill that names a moved file.
 
 Leave to the machines what they check: formatting, lint, types, unused code.
 Run them if nobody has. Report their failures, not your own style remarks.

@@ -1,6 +1,5 @@
 namespace NoesisVision.BddToolkit.Tests;
 
-/// <summary>A driver that records the context of every step and runs it on the account.</summary>
 public sealed class RecordingDriver(Account account) : Driver
 {
     private readonly DirectDriver _direct = DirectDriver.Of(account);

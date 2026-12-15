@@ -4,11 +4,6 @@ using Noesis.Parser.Model;
 
 namespace Noesis.Parser.CSharp.Specs;
 
-/// <summary>
-/// What a scenario's test method is to xunit: whether it is a test at all, and its examples, the
-/// <c>[InlineData]</c> rows of a theory under the names of the method's parameters. A theory with
-/// another source of data has none, and a reason why.
-/// </summary>
 internal static class XunitTests
 {
     private const string Fact = "Xunit.FactAttribute";
@@ -17,7 +12,6 @@ internal static class XunitTests
     private const string DataAttributeOfV3 = "Xunit.v3.IDataAttribute";
     private const string DataAttributeOfV2 = "Xunit.Sdk.DataAttribute";
 
-    /// <summary>A fact or a theory: a <c>[Theory]</c> is a <c>[Fact]</c>.</summary>
     public static bool IsTest(IMethodSymbol method) =>
         method.GetAttributes().Any(attribute => IsOrDerivesFrom(attribute.AttributeClass, Fact));
 
@@ -39,7 +33,6 @@ internal static class XunitTests
             data.Select(Row).ToArray());
     }
 
-    /// <summary>The values of a row; <c>[InlineData(null)]</c> is one null value, as xunit runs it.</summary>
     private static IReadOnlyList<string> Row(AttributeData inlineData) => inlineData.ConstructorArguments switch
     {
         [{ Kind: TypedConstantKind.Array, IsNull: true }] => ["null"],

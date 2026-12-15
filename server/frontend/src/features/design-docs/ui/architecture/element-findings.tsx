@@ -18,7 +18,6 @@ import { InferredFlows } from './inferred-flows.tsx';
 import type { LaidOutNode } from './layout-architecture.ts';
 import classes from './architecture-details.module.css';
 
-/** What the architecture finds about one element: its checks, its types, the flow its types suggest. */
 export function ElementFindings({
   id,
   outline,
@@ -30,7 +29,6 @@ export function ElementFindings({
   outline: ArchitectureOutline;
   document: DesignDocumentInput;
   cards: ReadonlyMap<string, LaidOutNode>;
-  /** The model's own tree, where each type it speaks in finds its row. */
   modelTree: OutlineTree;
 }) {
   const checks = outline.checks.filter(
@@ -41,7 +39,6 @@ export function ElementFindings({
     () => inferredFlowOf(doc, outline, id),
     [doc, outline, id],
   );
-  // Not every element has a card of its own; the outline holds the rest.
   const uses =
     cards.get(id)?.element?.uses ?? placedById(outline).get(id)?.uses ?? [];
   return (
@@ -68,7 +65,6 @@ export function ElementFindings({
           </Findings>
         </DetailSection>
       )}
-      {/* As the model reads what a block implements: a box of type links. */}
       <ElementRelations
         relations={[
           {
@@ -90,7 +86,6 @@ export function ElementFindings({
   );
 }
 
-/** A list of findings, one to a line. */
 function Findings({ children }: { children: ReactNode }) {
   return (
     <Stack component="ul" gap={6} m={0} p={0} fz="sm" className={classes.list}>
@@ -99,7 +94,6 @@ function Findings({ children }: { children: ReactNode }) {
   );
 }
 
-/** One finding: its mark, then what it says, on one baseline. */
 function Finding({ children }: { children: ReactNode }) {
   return (
     <Group component="li" align="baseline" gap="xs" wrap="nowrap">

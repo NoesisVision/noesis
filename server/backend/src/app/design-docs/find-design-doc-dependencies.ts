@@ -11,7 +11,6 @@ import {
 } from './designed-dependency';
 import { FindDesignDoc } from './find-design-doc';
 
-/** One design document of a change, its dependencies against the newest scan's. */
 export const FindDesignDocDependencies = FindDesignDoc;
 export type FindDesignDocDependencies = FindDesignDoc;
 

@@ -19,22 +19,16 @@ import {
 } from '../fixtures/design-doc.fixture';
 import { NOW, type TestNoesis, testNoesis } from './test-noesis';
 
-// The test clock reads 2026-09-24.
 const CHANGE = ChangeId.parse('2026-01-01-booking');
 const NOPE = ChangeId.parse('2026-01-01-nope');
 const MINTED = DesignDocId.parse('2026-09-24-partial-refunds-for-orders');
-/** The fixture's own id, as it is stored. */
 const STORED = decodedDesignDocFixture.id;
 
-/** A design as an agent's working file holds it: everything but the id. */
 const contentOf = ({ id: _id, ...content }: DesignDocumentInput) =>
   DesignDocumentContent.parse(content);
 
-/** What an agent may write while nothing is scanned: every field its own, adding elements only. */
 const byAgent = contentOf(greenFieldDesignDocFixture);
-/** The same additions with fields a human wrote in their own name. */
 const byHuman = contentOf(humanEditedDesignDocFixture);
-/** The same design, removing an element: nothing is scanned that it could remove. */
 const CREDIT_NOTE = 'building_block|sales.credit-notes.CreditNote';
 const removing = contentOf({
   ...greenFieldDesignDocFixture,
@@ -44,7 +38,6 @@ const removing = contentOf({
   },
 });
 
-/** The root module, as the green field adds it. */
 const [salesRoot] = greenFieldDesignDocFixture.modules!.added! as [
   DesignedDomainModuleInput,
 ];
@@ -52,7 +45,6 @@ const [salesRoot] = greenFieldDesignDocFixture.modules!.added! as [
 const OLDER_SCAN = '01a0d22d-7f47-76b9-abd4-bd21d66a1d17';
 const NEWER_SCAN = '01a0d22e-0000-7000-8000-000000000000';
 
-/** Stores a scan at `id`, holding the credit note or nothing. */
 async function scan(
   id: string,
   { withCreditNote }: { withCreditNote: boolean },
@@ -88,7 +80,6 @@ beforeEach(async () => {
 
 afterEach(() => t.cleanup());
 
-/** The rules a refused write broke; throws when the write went through. */
 async function brokenRules(
   write: Promise<unknown>,
 ): Promise<DesignDocViolation['reason'][]> {
@@ -437,7 +428,6 @@ describe('Updating a design document', () => {
     const NEED = 'refund-single-lines';
     const STATEMENT = 'Support agents need to refund one line of an order.';
 
-    /** byHuman with the statement of its need, a human's field, replaced. */
     const withStatement = (statement: Record<string, unknown>) =>
       DesignDocumentContent.parse({
         ...byHuman,

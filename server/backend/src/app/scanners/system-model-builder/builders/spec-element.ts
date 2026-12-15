@@ -11,20 +11,12 @@ import { sentenceOf } from '../shared/sentence';
 import { locationOrNull, locationOrUnknown } from '../shared/source-location';
 import type { BuildContext } from './build-context';
 
-/** An entry of a `specs` section, with the artifact that declares it and its node. */
 export interface SpecEntry<Entry> {
   readonly artifact: CodeArtifact;
   readonly entry: Entry;
   readonly declaration: DeclarationNode | null;
 }
 
-/**
- * The entries of one list of every artifact's specs, in node id order, so
- * the first of two is always the same. An entry whose field or method is
- * excluded from the scan, by a mark or by a namespace of the settings (R3.2),
- * declares nothing (R12.1): it is reported at debug and recorded in
- * `dropped`, so what names it can say why it is missing.
- */
 export function specEntriesOf<Entry extends { readonly node: NodeId }>(
   list: (specs: Specs) => readonly Entry[],
   what: string,
@@ -72,7 +64,6 @@ function inExcludedNamespace(
   return namespace !== null && context.config.namespaces.excludes(namespace);
 }
 
-/** Why a declaration of a spec gave no element, by its node. */
 export class DroppedSpecs {
   private readonly reasons = new Map<NodeId, string>();
 
@@ -85,10 +76,6 @@ export class DroppedSpecs {
   }
 }
 
-/**
- * The name of a spec element: the one the parser read, else, when a given
- * name is no element name, its identifier as a sentence (R12.3).
- */
 export function specNameOf(
   { entry, declaration }: SpecEntry<{ node: NodeId; name: string }>,
   what: string,
@@ -124,15 +111,9 @@ export function reportAt(
   );
 }
 
-/**
- * Spec elements found by the node that declares them. Keyed by node id, not
- * by node as `ElementIndex` is: a spec names a declaration of another
- * artifact by its id, and several declarations may give one element.
- */
 export interface SpecElements<Id, Record> {
   readonly records: readonly Record[];
   ofNode(node: NodeId): Id | null;
-  /** Why the node gave no element: a phrase that follows its id. */
   whyNot(node: NodeId): string;
 }
 
@@ -143,11 +124,6 @@ type NamedRecord<Id> = {
   source: SourceLocation;
 };
 
-/**
- * The actors or manual processes of the specs: one for each name, from the
- * first field in node id order that gives it; later ones are the same
- * element.
- */
 export function namedSpecElementsOf<Id extends string>(
   list: (specs: Specs) => readonly { node: NodeId; name: string }[],
   idOf: (name: ElementName) => Id,

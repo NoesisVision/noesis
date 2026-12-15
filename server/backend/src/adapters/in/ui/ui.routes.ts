@@ -16,7 +16,6 @@ import {
   type SystemModelsDeps,
 } from './system-models/system-models.routes';
 
-/** Every handler the surface's routes call. */
 export type UiDeps = SearchDeps &
   ChangesDeps &
   DesignDocsDeps &
@@ -25,7 +24,6 @@ export type UiDeps = SearchDeps &
   ProjectDeps;
 
 export function createUiApp(deps: UiDeps) {
-  // Keep the chain unbroken so Hono can infer the route types for the RPC client.
   return new Hono()
     .onError(answerError)
     .route('/project', createProjectApp(deps))

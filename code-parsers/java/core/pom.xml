@@ -34,13 +34,11 @@
       <artifactId>junit-jupiter</artifactId>
       <scope>test</scope>
     </dependency>
-    <!-- ArchUnit logs through slf4j; a binding keeps its warnings visible in the tests. -->
     <dependency>
       <groupId>org.slf4j</groupId>
       <artifactId>slf4j-simple</artifactId>
       <scope>test</scope>
     </dependency>
-    <!-- The fixture modules the golden tests parse; test-scoped so the reactor builds them first. -->
     <dependency>
       <groupId>vision.noesis.fixtures</groupId>
       <artifactId>java-syntax</artifactId>
@@ -59,7 +57,6 @@
       <version>${project.version}</version>
       <scope>test</scope>
     </dependency>
-    <!-- On the Lombok fixture's parse classpath only, so its annotations resolve; the engines run no processor. -->
     <dependency>
       <groupId>org.projectlombok</groupId>
       <artifactId>lombok</artifactId>
@@ -69,7 +66,6 @@
 
   <build>
     <plugins>
-      <!-- Exposes each dependency's path as ${groupId:artifactId:jar}, so the tests hand the engines the same classpath Maven resolved. -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-dependency-plugin</artifactId>

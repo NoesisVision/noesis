@@ -11,7 +11,6 @@ assert manifest.generator.name == 'noesis-parse-java'
 assert manifest.repository.name == 'multi-module'
 assert manifest.repository.revision == '0123456789abcdef'
 assert manifest.root == 'pom.xml'
-// Two modules are named a: their ids say their groups, their files are told apart by ~2; b keeps its short id.
 assert manifest.artifacts*.id == ['A:com.example:a', 'A:b', 'A:com.example.extra:a'] : "reactor order expected, got ${manifest.artifacts*.id}"
 assert manifest.artifacts*.file == ['code-model/java/a.code-model.json', 'code-model/java/b.code-model.json', 'code-model/java/a~2.code-model.json']
 assert manifest.diagnostics == []

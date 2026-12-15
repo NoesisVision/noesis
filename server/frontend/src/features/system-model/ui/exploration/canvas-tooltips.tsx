@@ -3,26 +3,14 @@ import { ElementTooltip } from '#/features/design-docs/element-reader.ts';
 import { Tooltip } from '#/shared/design-system/tooltip.tsx';
 import { useThemedSurface } from './themes/diagram-theme-context.ts';
 
-/** How long the pointer rests on a card before it says what it is, in ms. */
 const ELEMENT_DELAY = 600;
 
-/** What the canvas's tooltip says, and over what it stands. */
 type Tip =
   | { kind: 'plain'; label: string; rect: DOMRect }
   | { kind: 'element'; name: string; what: string | undefined; rect: DOMRect };
 
 const TIPPED = '[data-tip], [data-element-tip]';
 
-/*
- * The canvas's one tooltip, for every card on it: a button names its own in
- * `data-tip`, and a card's element in `data-element-tip` — with its kind in
- * a word in `data-element-kind` — said after a rest: a pointer crosses
- * cards on its way about the canvas. A card then holds
- * no tooltip of its own, so drawing it again is cheap, and the canvas
- * listens once for all of them. It opens on hover or focus, and shuts when
- * the pointer leaves, presses, scrolls or opens a menu, and for as long as
- * a card is dragged.
- */
 export function CanvasTooltips({
   within,
   dragging,
@@ -83,7 +71,6 @@ export function CanvasTooltips({
     root.addEventListener('focusin', show);
     root.addEventListener('pointerleave', hide);
     root.addEventListener('focusout', hide);
-    // Before the canvas or a menu takes the press.
     root.addEventListener('pointerdown', hide, true);
     root.addEventListener('contextmenu', hide, true);
     root.addEventListener('wheel', hide, { passive: true });
@@ -100,7 +87,6 @@ export function CanvasTooltips({
   }, [within]);
 
   if (tip === null) return null;
-  // Where the hovered control stands, for the tooltip to point at.
   const anchor = (
     <span
       aria-hidden
@@ -122,7 +108,6 @@ export function CanvasTooltips({
     <ElementTooltip
       name={tip.name}
       kind={tip.what}
-      // Drawn inside what holds it, the card shows where it sits.
       placed={false}
       opened
       openDelay={0}

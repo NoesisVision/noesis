@@ -1,6 +1,5 @@
 namespace Noesis.Parser.Tests.Infrastructure;
 
-/// <summary>Where the checkout is: the ancestor of the test binaries that holds the parser solution.</summary>
 public static class RepositoryPaths
 {
     public static readonly string Root = Locate();
@@ -15,7 +14,6 @@ public static class RepositoryPaths
 
     public static string Fixture(string relativePath) => Path.Combine(FixturesDirectory, relativePath);
 
-    /// <summary>The 1-based line of the one fixture line containing <paramref name="text"/>; tests pin sites by what they say, not by line number.</summary>
     public static int FixtureLine(string relativePath, string text)
     {
         var lines = File.ReadAllLines(Fixture(relativePath));

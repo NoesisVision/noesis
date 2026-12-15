@@ -23,13 +23,6 @@ const OUTPUT_TAIL = 4000;
 const CODE_MODEL_DIR = 'code-model';
 const MANIFEST_FILE = 'manifest.json';
 
-/**
- * A parser that runs a tool of one language, which writes the common code
- * model into a fresh `.noesis/tmp/<uuid>/`, removed once read. A model of
- * another language is refused. A subclass says only which command line to
- * run, and what to tell someone who cannot run it; every tool that writes
- * the model is read the same way.
- */
 export abstract class CommandCodeParser implements CodeParser {
   private readonly log;
 
@@ -40,17 +33,14 @@ export abstract class CommandCodeParser implements CodeParser {
     this.log = serverLogger('scanner', language);
   }
 
-  /** The whole command line that scans `root` into `outDir` as `name`, run from `root`. */
   protected abstract commandLine(
     root: string,
     name: string,
     outDir: string,
   ): Promise<readonly string[]>;
 
-  /** What to do when the tool cannot be started. */
   protected abstract installHint(): string;
 
-  /** Runs the tool into a fresh tmp directory, reads what it wrote and removes it. */
   async parse(): Promise<ParsedCode> {
     const outDir = this.noesis.resolve('tmp', randomUUID());
     try {
@@ -118,26 +108,17 @@ export abstract class CommandCodeParser implements CodeParser {
   }
 
   private logToolDiagnostics({ manifest, files }: ParsedCode): void {
-    // The message is a property, not the template: javac's messages may hold braces.
     for (const { level, message } of parserDiagnostics(manifest, files)) {
       this.log[level]('{message}', { message });
     }
   }
 }
 
-/** What the service logs of the diagnostics the tool wrote. */
 export interface ParserDiagnosticLine {
   level: 'error' | 'warning';
   message: string;
 }
 
-/**
- * The tool's own errors and warnings, one line each: a module it could not
- * scan, a JDK it could not bind against. A module still gets a file then,
- * so without these lines it would only be missing from the system model.
- * The compiler's are many and repeat what the build says, so each artifact
- * gets one line counting them, with the first error. Info is left out.
- */
 export function parserDiagnostics(
   manifest: ParseManifest,
   files: readonly CodeModelFile[],
@@ -178,7 +159,6 @@ function describe({ code, message, location }: Diagnostic): string {
   return `${code} ${message}${where}`;
 }
 
-/** Fills `{out}`, `{root}` and `{name}` in a configured command line. */
 export function fillCommand(
   command: readonly string[],
   values: { out: string; root: string; name: string },
@@ -191,7 +171,6 @@ export function fillCommand(
   );
 }
 
-/** `code-model/<language>/manifest.json`, refusing a tool that wrote a model of another language. */
 async function manifestIn(
   codeModelDir: string,
   language: Language,
@@ -215,11 +194,6 @@ async function manifestIn(
   return join(codeModelDir, language, MANIFEST_FILE);
 }
 
-/**
- * Reads the manifest in two steps: first only the schema version and the
- * tool that wrote it, refusing a schema this service does not read, then the
- * whole manifest, so a mismatch is not buried under the fields that differ.
- */
 async function readCodeModel(manifestPath: string): Promise<ParsedCode> {
   const unreadable = (message: string): never => {
     throw new Error(

@@ -18,12 +18,6 @@ import {
   Title,
 } from '@noesis/design-system';
 
-/*
- * The brand book v4 mark, as the app's top bar draws it
- * (src/shell/noesis-mark.tsx, which is not a design-system module, so it is
- * drawn here): a hexagon with the N as a small graph, on a 24-unit grid, in
- * the mark's colour — navy in light, cyan in dark.
- */
 const NoesisMark = () => (
   <svg
     width={24}

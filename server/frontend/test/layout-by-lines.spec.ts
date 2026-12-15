@@ -12,11 +12,9 @@ import {
 } from '../src/features/system-model/ui/exploration/layout-exploration';
 import { card, graphOf } from './drawn-graph';
 import { linesRead } from './drawn-lines';
-// Copies of the examples' committed scans, kept with the specs.
 import discounts from './fixtures/discounts-java.system-model.json';
 import ecommerce from './fixtures/ecommerce-dotnet.system-model.json';
 
-/** Everything in a scan drawn, with the relations the exploration opens with. */
 const allDrawnOf = (scanned: unknown): ExplorationGraph => {
   const exploration = explorationOf(SystemModel.parse(scanned));
   return drawnOf(exploration, {
@@ -36,7 +34,6 @@ const allDrawnOf = (scanned: unknown): ExplorationGraph => {
   });
 };
 
-/** Whether no two elements of one container overlap. */
 const apart = (placed: readonly PlacedElement[]) =>
   placed.every((one) =>
     placed.every(
@@ -52,7 +49,6 @@ const apart = (placed: readonly PlacedElement[]) =>
 
 describe('reading the lines of a placed exploration', () => {
   it('counts a line between two frames through a third, once for all its relations', () => {
-    // Three frames in a row, as the placing by kinds sets them out.
     const frames = ['One', 'Two', 'Three'].map((name) => card(name));
     const held = frames.map(({ id }) => card(`${id}.does`, id));
     const graph = graphOf(
@@ -137,7 +133,6 @@ describe('placing the exploration by its lines', () => {
     expect(linesRead(graph, inside).cardsThrough).toBe(0);
   });
 
-  // Not yet none: a few lines of the scan with specs still pass an element.
   it('runs far fewer lines through the elements of ecommerce-dotnet, drawn whole', () => {
     const graph = allDrawnOf(ecommerce);
     const byKinds = linesRead(graph, layoutExploration(graph).elements);
@@ -148,7 +143,6 @@ describe('placing the exploration by its lines', () => {
     expect(byLines.cardsThrough).toBe(0);
     expect(placed).toHaveLength(graph.elements.length);
     expect(apart(placed)).toBe(true);
-    // Placed again, it is placed the same.
     expect(layoutByLines(graph).elements).toEqual(placed);
   });
 

@@ -1,12 +1,3 @@
-// Stands in for a code model tool (`noesis-parse-csharp`, `mvn … noesis:parse`)
-// in the scanner adapters' unit tests. Its own flags come first, the
-// adapter's follow: `--source <dir>` copies that directory's committed
-// code-model/ into the output directory (`--out <dir>`, Maven's `-Dnoesis.out=<dir>` or
-// Gradle's `-Pnoesis.out=<dir>`),
-// `--fail <code>` exits with that code instead. The arguments are recorded
-// in `fake-parse-args.json` in the working directory, the repository root,
-// since the output directory is removed after the scan. The real tools run
-// in test/e2e.
 import { cp, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 

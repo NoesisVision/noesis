@@ -8,7 +8,6 @@ import {
   isDesignDocView,
 } from '../design-docs.model.ts';
 
-/** Each view by its icon and its name, written out. */
 const VIEWS = DESIGN_DOC_VIEWS.map((value) => {
   const Icon = DESIGN_DOC_VIEW_ICONS[value];
   return {
@@ -22,10 +21,6 @@ const VIEWS = DESIGN_DOC_VIEWS.map((value) => {
   };
 });
 
-/**
- * Which way the design document is read, in the header of every view: the
- * same control in the same place, so switching never moves it.
- */
 export function ViewSwitch({
   view,
   onView,

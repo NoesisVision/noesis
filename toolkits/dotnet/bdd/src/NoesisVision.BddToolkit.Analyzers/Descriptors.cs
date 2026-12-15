@@ -3,10 +3,6 @@ using NoesisVision.Annotations.Logical;
 
 namespace NoesisVision.BddToolkit.Analyzers;
 
-/// <summary>
-/// The rules of the analyzers. A spec that the scan cannot read, or that fails as soon as it runs,
-/// is a compile error; the message says what is wrong with this spec.
-/// </summary>
 [ValueObject]
 internal static class Descriptors
 {

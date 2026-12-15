@@ -50,8 +50,6 @@ builder.Services.AddBehaviorsOf(typeof(OnlineOrderingService));
 
 var app = builder.Build();
 
-// A behavior is injected into its endpoint, so a request creates only the dependencies of that behavior.
-// A refusal of the domain is 422 Unprocessable Entity, with problem details.
 var wholesaleOrders = app.MapGroup("/wholesale/orders").AddEndpointFilter(UseCaseEndpoints.Refusing<DomainError>);
 wholesaleOrders.MapPost<CreateOrder, OrderCreated>("");
 wholesaleOrders.MapPost<AddToOrder, AddedToOrder>("/items");

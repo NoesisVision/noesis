@@ -28,6 +28,6 @@ public sealed record ParseRequest
 
     public bool NoRestore { get; init; }
 
-    /// <summary>Where cached model files live, `--cache`; null keeps no cache. Layout in docs/plans/code-model-cache.md.</summary>
+    /// <summary>Where cached model files live, `--cache`; null keeps no cache.</summary>
     public string? CacheDirectory { get; init; }
 }

@@ -2,7 +2,7 @@
 
 A small annotated Maven build the Java parser's unit tests project onto the
 system model (`test/unit/java-parser.spec.ts`). Every type and member
-is there to show one rule of `docs/plans/code-model-to-system-model.md` in
+is there to show one rule of the system model builder in
 Java: the nested `Order.Repository`, the `@Event` record, record components
 as properties (R5.7) beside a public field, `OrderLine`'s private `product`
 behind its fluent getter (R5.8), the `Map` field no word in the

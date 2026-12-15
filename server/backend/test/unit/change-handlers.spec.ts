@@ -146,7 +146,6 @@ describe('CreateChangeHandler', () => {
   });
 
   it('gives creates of one name from two sessions different ids', async () => {
-    // Another session's service over the same files, as its own process has.
     const otherSession = createChangeHandler(
       new ChangesFileRepository(t.noesis),
       fixedClock(NOW),

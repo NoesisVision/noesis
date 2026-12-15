@@ -1,11 +1,3 @@
-/**
- * The Noesis mark, as the brand book (v4) draws it on its 24-unit grid: the
- * system's boundary, a hexagon, and inside it the letter N written as a small
- * graph — four nodes, three edges. One line weight, one colour, no fill; the
- * colour is the text's, so whoever places it says which (`--noesis-brand-mark`
- * in the bar). Under 24px the book thickens the outline and the nodes so the
- * hexagon keeps its shape; `small` is that version.
- */
 export function NoesisMark({
   size = 24,
   small = size < 24,

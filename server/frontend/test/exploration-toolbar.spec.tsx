@@ -38,12 +38,10 @@ describe('the exploration toolbar', () => {
     expect(html).not.toContain('role="radiogroup"');
     expect(html).not.toContain('Direction');
     expect(html.match(/Reorder diagram/g)).toHaveLength(1);
-    // The name it had, and the trial beside it, are gone.
     expect(html).not.toContain('Auto-place');
   });
 
   it('keeps reordering everything as quiet as the rest of the row', () => {
-    // The button that holds the words itself, not one before it in the row.
     expect(html).toMatch(
       /<button[^>]*data-variant="subtle"[^>]*>(?:(?!<button).)*Reorder diagram/s,
     );
@@ -52,7 +50,6 @@ describe('the exploration toolbar', () => {
 
 describe('the toolbar over a design drawn among the model', () => {
   const drawing = { orthogonal: true, animated: true };
-  /** The button that holds the words itself, not one before it in the row. */
   const button = (html: string) =>
     /<button(?:(?!<button)[^>])*>(?:(?!<button).)*Only the design/s.exec(
       html,

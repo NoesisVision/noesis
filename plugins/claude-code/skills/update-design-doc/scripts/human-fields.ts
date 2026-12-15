@@ -1,9 +1,3 @@
-// Lists the fields of a design document's working file that a person wrote
-// or accepted in the Noesis page, each by the path the service's issue list
-// names it by, with its value. An agent asks before changing any of them and
-// keeps every other one exactly as it is.
-//
-//   bun human-fields.ts <working-file.json>
 import { readFile } from 'node:fs/promises';
 
 export interface HumanField {
@@ -42,7 +36,6 @@ function isHumanField(node: object): node is { value: unknown } {
   );
 }
 
-/** Names an item the way the service's issue list does: by id, else name, else type. */
 function keyOf(item: unknown, index: number): string {
   if (typeof item === 'string') return item;
   if (typeof item !== 'object' || item === null) return String(index);

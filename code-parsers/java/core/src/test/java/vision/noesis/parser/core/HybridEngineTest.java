@@ -21,17 +21,10 @@ import vision.noesis.parser.model.Origin;
 import vision.noesis.parser.model.StubNode;
 import vision.noesis.parser.model.TypeNode;
 
-/**
- * The hybrid engine: the source model, plus what only the class files hold. On the syntax fixture (no annotation
- * processors) that is nothing, so the model is the source engine's; on the Lombok fixture it is the generated members
- * and the calls to them.
- */
 class HybridEngineTest {
 
     private static final String MEMBERS = Models.LOMBOK + "GeneratedMembers";
     private static final String CALLERS = Models.LOMBOK + "GeneratedMemberCallers";
-
-    // --- Syntax fixture: the source model, exactly ------------------------------------------------------------------
 
     @Test
     void onTheSyntaxFixtureTheHybridModelIsTheSourceModel() {
@@ -51,8 +44,6 @@ class HybridEngineTest {
         assertEquals("source", Models.lombok(EngineKind.SOURCE).artifact().languageSpecific().get("java.engine"));
         assertEquals("bytecode", Models.lombok(EngineKind.BYTECODE).artifact().languageSpecific().get("java.engine"));
     }
-
-    // --- Lombok fixture: generated members --------------------------------------------------------------------------
 
     @Test
     void theSourceEngineLacksTheGeneratedMembersAndTheHybridEngineHasThem() {
@@ -97,7 +88,6 @@ class HybridEngineTest {
         assertTrue(hybrid.edges().stream().anyMatch(e -> e instanceof Edge.Contains c && c.from().value().equals(type) && c.to().value().equals("M:" + MEMBERS + "+DataHolder#equals(java.lang.Object)")));
         assertTrue(hybrid.edges().stream().anyMatch(e -> e instanceof Edge.Overrides o && o.from().value().equals("M:" + MEMBERS + "+DataHolder#toString()") && o.to().value().equals("M:java.lang.Object#toString()")));
         assertTrue(hybrid.edges().stream().anyMatch(e -> e instanceof Edge.ImplementsMember m && m.from().value().equals("M:" + MEMBERS + "+Delegating#size()") && m.to().value().equals("M:java.util.List`1#size()")));
-        // Written in the source, not generated: the generated members above implement it.
         assertTrue(hybrid.edges().stream().anyMatch(e -> e instanceof Edge.Implements i && i.from().value().equals("T:" + MEMBERS + "+Delegating") && i.to().canonical().equals("java.util.List`1[java.lang.String]")));
         assertTrue(hybrid.edges().stream().anyMatch(e -> e instanceof Edge.Contains c && c.from().value().equals("T:" + MEMBERS + "+Built") && c.to().value().equals("T:" + MEMBERS + "+Built+BuiltBuilder")));
     }
@@ -124,7 +114,6 @@ class HybridEngineTest {
         assertEquals(vision.noesis.parser.model.Visibility.PRIVATE, name.visibility());
         assertTrue(name.modifiers().contains(vision.noesis.parser.model.Modifier.READONLY));
         assertEquals(true, name.languageSpecific().get("java.processorModified"));
-        // Lombok annotates these too, but leaves their modifiers as written.
         for (String unchanged : List.of("T:" + MEMBERS + "+Plain", "T:" + MEMBERS + "+Built", "T:" + MEMBERS + "+DataHolder", "F:" + MEMBERS + "+DataHolder.name")) {
             assertNull(Models.node(Models.lombok(EngineKind.HYBRID), DeclarationNode.class, unchanged).languageSpecific().get("java.processorModified"), unchanged);
         }
@@ -152,7 +141,6 @@ class HybridEngineTest {
         assertNull(kept.get(0).site().languageSpecific().get("java.engine"));
     }
 
-    /** javac binds the calls to the supertype's member; the hybrid model has them all on the generated one, from bytecode. */
     private static void assertRebound(String caller, String javacs, String generated, int calls) {
         String from = "M:" + CALLERS + "#" + caller;
         assertEquals(calls, Models.invokesTo(Models.lombok(EngineKind.SOURCE), from, javacs).size(), caller + " -> " + javacs + " in the source model");
@@ -166,8 +154,6 @@ class HybridEngineTest {
     void noStaticInitializerIsAddedToATypeTheSourceEngineDeclared() {
         assertTrue(Models.lombok(EngineKind.HYBRID).nodes().stream().noneMatch(n -> n.id().value().endsWith("#.cctor()")));
     }
-
-    // --- Lombok fixture: calls to generated members -----------------------------------------------------------------
 
     @Test
     void aCallToAGeneratedMemberIsUnboundInSourceAndBoundInHybrid() {
@@ -256,7 +242,6 @@ class HybridEngineTest {
         assertTrue(body.stream().anyMatch(e -> e instanceof Edge.Accesses a && a.to().value().equals("F:" + MEMBERS + "+Constructed.name")
                 && a.access() == vision.noesis.parser.model.AccessKind.WRITE && a.site().location().startLine() == 70), "force = true writes null: " + body);
         assertTrue(body.stream().noneMatch(e -> e instanceof Edge.Invokes i && i.site().location().startLine() == 73), "no implicit super call on the class line: " + body);
-        // A default constructor javac compiled keeps the source engine's facts.
         String plain = "M:" + MEMBERS + "+Plain#.ctor()";
         assertEquals(Models.node(Models.lombok(EngineKind.SOURCE), MethodNode.class, plain), Models.node(hybrid, MethodNode.class, plain));
     }
@@ -339,8 +324,6 @@ class HybridEngineTest {
         assertTrue(hybrid.stubs().stream().anyMatch(s -> s.id().value().equals("F:java.lang.Integer.TYPE")));
         assertTrue(hybrid.stubs().stream().anyMatch(s -> s.id().value().equals("T:java.lang.Integer")));
     }
-
-    // --- Lombok fixture: stubs ----------------------------------------------------------------------------------------
 
     @Test
     void stubsReachedOnlyThroughGeneratedMembersAreAddedWithTheirContainers() {

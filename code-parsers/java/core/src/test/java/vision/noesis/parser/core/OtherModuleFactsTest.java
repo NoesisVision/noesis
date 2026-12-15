@@ -30,7 +30,6 @@ import vision.noesis.parser.model.StubNode;
 import vision.noesis.parser.model.TypeKind;
 import vision.noesis.parser.model.TypeNode;
 
-/** The {@code java-syntax-other} model, and how the syntax model reaches its members across the module boundary. */
 class OtherModuleFactsTest {
 
     private static final String USAGE = SYNTAX + "typeusage.OtherModuleTypeUsage";

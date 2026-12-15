@@ -22,7 +22,6 @@ export class NoesisDir {
     return this.resolve('logs');
   }
 
-  /** An existing `.gitignore` only gains the lines it lacks. */
   async ensureInitialized(): Promise<void> {
     await this.createDirectories();
     await this.excludeUnversionedDirsFromGit();
@@ -35,7 +34,6 @@ export class NoesisDir {
     }
   }
 
-  /** Sessions booting at once may both append; Git tolerates the duplicate lines. */
   private async excludeUnversionedDirsFromGit(): Promise<void> {
     const existing = await this.readGitignore();
     const missing = MissingLines.of(GITIGNORE_LINES, existing);
@@ -69,7 +67,6 @@ class MissingLines {
     return this.lines.length === 0;
   }
 
-  /** Starts on a fresh line even when `content` lacks a trailing newline. */
   appendableTo(content: string): string {
     const lineBreak = content === '' || content.endsWith('\n') ? '' : '\n';
     return `${lineBreak}${this.lines.join('\n')}\n`;

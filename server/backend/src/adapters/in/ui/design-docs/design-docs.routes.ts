@@ -30,13 +30,6 @@ export interface DesignDocsDeps {
   updateDesignDocInChange: UpdateDesignDocInChangeHandler;
 }
 
-/**
- * Mounted at `/ui/changes/:change/design-docs`. The agent creates design
- * documents through the MCP tools; the page revises one, as a human, so it
- * may write fields in its own name. It reads a design applied to the newest
- * scan, and what the design does to the dependencies, as the backend works
- * them out: the page draws them and repeats no rule.
- */
 export function createDesignDocsApp(deps: DesignDocsDeps) {
   const {
     listDesignDocsInChange,
@@ -46,7 +39,6 @@ export function createDesignDocsApp(deps: DesignDocsDeps) {
     updateDesignDocInChange,
   } = deps;
 
-  // Keep the chain unbroken so Hono can infer the route types for the RPC client.
   return new Hono()
     .get('/', routeParams(ListDesignDocsInChange.shape), async (c) => {
       return c.json({

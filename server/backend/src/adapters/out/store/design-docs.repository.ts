@@ -7,7 +7,6 @@ import { byId, JsonCollection } from '#backend/platform/files/json-collection';
 import type { NoesisDir } from '#backend/platform/files/noesis-dir';
 import { changesDir } from './changes.repository';
 
-/** `graph/changes/<change>/<id>.design-doc.json`. */
 export class DesignDocsFileRepository implements DesignDocsRepository {
   private readonly changesDir: string;
 

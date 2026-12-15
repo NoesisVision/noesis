@@ -13,8 +13,6 @@ export const NOESIS_JAVA: Vocabulary = {
       [`${ANNOTATIONS}.ApplicationService`]: 'application_service',
       [`${ANNOTATIONS}.Repository`]: 'repository',
       [`${ANNOTATIONS}.Factory`]: 'factory',
-      // Until the Java library follows the .NET one: its outgoing port is a
-      // gateway, and its Adapter, whose direction is an argument, is no block.
       [`${ANNOTATIONS}.ExternalIntegration`]: 'gateway',
       [`${ANNOTATIONS}.Command`]: 'command',
       [`${ANNOTATIONS}.Query`]: 'query',

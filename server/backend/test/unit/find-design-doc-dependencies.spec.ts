@@ -24,7 +24,6 @@ const scan = modelOf(
   [invokes(PLACE, PRICE_OF)],
 );
 
-/** Each dependency between modules as `from -> to: status`. */
 const modulesOf = (dependencies: DesignedDependency[]) =>
   dependencies
     .filter(({ kind }) => kind === 'module_depends_on_module')

@@ -8,7 +8,6 @@ import {
   OVERVIEW_ROUTE_ID,
 } from '../src/shared/routing/route-ids';
 
-/** What `useActiveRoute` reads as the leaf; loaders do not run for a match. */
 function leafRouteId(url: string): string | undefined {
   const context = getContext();
   const router = getRouter(context);

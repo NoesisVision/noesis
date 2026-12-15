@@ -4,7 +4,6 @@ public static class BankBehaviors
 {
     public static readonly Behavior<string, int> Open = Bdd.Behavior(Bank.Open);
 
-    /// <summary>A second declaration of the same behavior.</summary>
     public static readonly Behavior<string, int> OpenAgain = Bdd.Behavior(Bank.Open);
 
     public static readonly Behavior<int, Nothing> Close = Bdd.Behavior(Bank.Close);

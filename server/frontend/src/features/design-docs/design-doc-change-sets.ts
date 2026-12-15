@@ -15,12 +15,6 @@ import {
 } from './design-doc-unit.ts';
 import { isRelation, relationKeyOf, relationKeyOfPart } from './relations.ts';
 
-/*
- * Reading and writing a unit in its change set, wherever that set is in
- * the document: finding it, its state, and updating it in place.
- */
-
-/** Whether an item of a change set is the unit: a relation by its key, anything else by its own. */
 export function matchesRef(ref: UnitRef, item: unknown): boolean {
   if (isRelationPart(ref.kind) && 'owner' in ref)
     return (
@@ -40,13 +34,11 @@ export function unitStateOf(doc: DesignDocumentInput, ref: UnitRef): UnitState {
   return 'unchanged';
 }
 
-/** Whether a unit may be written: not while it, or what it hangs under, is removed. */
 export function isWritable(doc: DesignDocumentInput, ref: UnitRef): boolean {
   const owner = ownerRefOf(ref);
   return owner === null || unitStateOf(doc, owner) !== 'removed';
 }
 
-/** What the design writes for a unit; null for one it removes or leaves alone. */
 export function unitOf(doc: DesignDocumentInput, ref: UnitRef): Unit | null {
   const set = setAt(doc, ref);
   const matches = (item: unknown) => matchesRef(ref, item);
@@ -76,8 +68,6 @@ export interface RuleInput {
   needs?: DesignDocFieldInput<string[]>;
 }
 
-/** The key a change set knows an item by, as the server reads it. */
-/** The key of everything a loose set names: added, modified and removed. */
 export const keysOf = (set: LooseSet): string[] =>
   [...(set.added ?? []), ...(set.modified ?? []), ...(set.removed ?? [])].map(
     keyOf,
@@ -99,7 +89,6 @@ export const fieldOf = (
 ): DesignDocFieldInput<unknown> =>
   (unit as unknown as Record<string, DesignDocFieldInput<unknown>>)[prop];
 
-/** The sets from the top of the document down to the unit's own, and the owners between them. */
 function locationOf(ref: UnitRef): { sets: string[]; keys: string[] } {
   if (!('owner' in ref)) return { sets: [COLLECTION_OF[ref.kind]], keys: [] };
   if (isRelationPart(ref.kind)) return { sets: ['relations'], keys: [] };
@@ -111,7 +100,6 @@ export const topSetOf = (
   kind: 'need' | ContainedKind,
 ) => (doc[SET_OF[kind]] ?? {}) as LooseSet;
 
-/** The unit's change set; null while the design writes nothing of what it hangs under. */
 function setAt(doc: DesignDocumentInput, ref: UnitRef): LooseSet | null {
   const { sets, keys } = locationOf(ref);
   let container: unknown = doc;
@@ -124,11 +112,6 @@ function setAt(doc: DesignDocumentInput, ref: UnitRef): LooseSet | null {
   return ((container as Container)[sets.at(-1)!] ?? {}) as LooseSet;
 }
 
-/**
- * The document with the unit's change set changed. An owner the design left
- * alone is written as a modification that changes nothing else, and one that
- * comes out changing nothing is dropped.
- */
 export function updateAt<Doc extends DesignDocumentInput>(
   doc: Doc,
   ref: UnitRef,
@@ -175,7 +158,6 @@ function updateIn(
   };
 }
 
-/** A modification that leaves every field as the model has it and changes nothing under it. */
 function changesNothing(item: Container): boolean {
   return Object.entries(item).every(([prop, value]) => {
     if ((prop === 'id' || prop === 'name') && typeof value === 'string')

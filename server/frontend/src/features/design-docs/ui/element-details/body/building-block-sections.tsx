@@ -18,7 +18,6 @@ export const buildingBlockSections = (
 ): ReactElement[] => {
   const element: ElementRef = { collection: 'buildingBlocks', id: block.id };
   return [
-    // What it does reads before what it holds.
     ...childSections(element, 'building_block', block.id, tree, doc),
     ...section(ChangeListSection, 'properties', {
       element,

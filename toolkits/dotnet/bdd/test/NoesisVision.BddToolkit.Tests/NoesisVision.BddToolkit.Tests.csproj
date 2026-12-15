@@ -16,7 +16,6 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
-  <!-- The shape reader of specs, tested on its own; Sentence comes from the toolkit. -->
   <Import Project="../../src/Shared/Specs/Specs.props" />
 
   <ItemGroup>

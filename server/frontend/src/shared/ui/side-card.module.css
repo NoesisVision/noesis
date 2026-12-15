@@ -1,8 +1,3 @@
-/*
- * A small card beside a read text, saying something about it: what its links
- * mean, what it links to, what it is made of. White, softly rounded, a quiet
- * capitalised title with how many it holds.
- */
 .card {
   display: flex;
   flex-direction: column;
@@ -44,10 +39,6 @@
   );
 }
 
-/*
- * One thing it lists, which opens it: its icon in its own colour
- * (`--side-row-icon`), then its name, cut short on one line.
- */
 .row.row {
   display: flex;
   box-sizing: border-box;
@@ -79,7 +70,6 @@
   }
 }
 
-/* The row of where the reader is: tinted, firmer, its icon in the page's colour. */
 .row.row[aria-current='location'] {
   font-weight: 600;
   background-color: light-dark(

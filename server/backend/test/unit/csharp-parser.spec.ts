@@ -56,16 +56,6 @@ import {
 import { scannerOver } from '../support/test-scanner';
 import { NOW, type TestNoesis, testNoesis } from './test-noesis';
 
-/*
- * The C# parser runs `noesis-parse-csharp`; the scanner builds the system
- * model of what it wrote. Here
- * the tool is a bun script (test/support/fake-parse-csharp.ts) that copies the
- * .NET parser's golden code model of the fixture solution under
- * code-parsers/dotnet/test/fixtures into `--out`, so the whole chain runs without
- * .NET. The real tool runs over the same fixture in
- * test/e2e-toolchain/csharp-parser.e2e.spec.ts.
- */
-
 const REPOSITORY = join(import.meta.dir, '..', '..', '..', '..');
 const FIXTURE = join(REPOSITORY, 'code-parsers', 'dotnet', 'test', 'fixtures');
 const GOLDEN = join(
@@ -88,12 +78,10 @@ const SOURCES = `${FIXTURE_SOURCES}/CSharpSyntax/Projection`;
 let t: TestNoesis;
 let scanner: Scanner;
 
-/** The fixture's own namespace settings. */
 const FIXTURE_NAMESPACES = NamespaceConfig.of(
   await Bun.file(join(FIXTURE, '.noesis', 'settings.json')).json(),
 );
 
-/** What the builder reports of the golden code model, which a scan only logs. */
 async function buildDiagnosticsOfGolden(): Promise<readonly BuildDiagnostic[]> {
   const manifest = ParseManifest.parse(
     await Bun.file(join(GOLDEN, 'manifest.json')).json(),
@@ -108,7 +96,6 @@ async function buildDiagnosticsOfGolden(): Promise<readonly BuildDiagnostic[]> {
   ).diagnostics;
 }
 
-/** A scanner whose parser runs the fake tool with `flags` of its own. */
 const scannerWith = (
   flags: string[],
   namespaces: NamespaceConfig = FIXTURE_NAMESPACES,
@@ -169,8 +156,6 @@ describe('Scanning through the C# parser', () => {
     expect<unknown>(model.name).toBe(basename(t.root));
     expect<unknown>(model.scanned_at).toBe(NOW);
 
-    // CSharpSyntax is skipped by .noesis/settings.json, *.ExcludedNamespace
-    // excluded; only namespaces that hold a block become modules.
     expect<unknown>(ids(model.modules)).toEqual(MODULES);
     expect<unknown>(
       model.modules.find((m) => m.id === 'module|Projection.Blocks')?.source,
@@ -180,10 +165,6 @@ describe('Scanning through the C# parser', () => {
       endLine: 5,
     });
 
-    // One block per annotation; nested types get the enclosing type's name
-    // first; a name override that is no element name gives way to the code's
-    // name; neither the delegate, the unannotated types nor the excluded
-    // namespace's block appear.
     expect<unknown>(
       model.buildingBlocks
         .filter((b) => b.id.startsWith('building_block|Projection.Blocks.'))
@@ -232,9 +213,6 @@ describe('Scanning through the C# parser', () => {
         endLine: 47,
       },
     });
-    // Members of any visibility, the static one too; `_entities` is one
-    // with `Entities`, and the dictionary and the unannotated interface have
-    // no word in the model.
     expect<unknown>(stateOf(model, block('AggregateBlock'))).toEqual([
       ['Entities', block('EntityBlock'), '*'],
       ['Enum', block('EnumBlock'), '1'],
@@ -243,31 +221,23 @@ describe('Scanning through the C# parser', () => {
       ['InternalIsProperty', 'primitive|integer', '1'],
       ['StaticIsProperty', 'primitive|integer', '1'],
     ]);
-    // Positional record properties are properties too.
     expect<unknown>(stateOf(model, block('CommandBlock'))).toEqual([
       ['Id', block('ValueObjectBlock'), '1'],
       ['Note', 'primitive|string', '0..1'],
     ]);
     expect<unknown>(stateOf(model, block('EnumBlock'))).toEqual([]);
-    // An interface is a value object or an event with the state it declares.
     expect<unknown>(stateOf(model, block('ValueObjectInterfaceBlock'))).toEqual(
       [['Value', 'primitive|integer', '1']],
     );
     expect<unknown>(stateOf(model, block('EventInterfaceBlock'))).toEqual([
       ['Id', block('ValueObjectBlock'), '1'],
     ]);
-    // A class, a record struct and an interface are dtos with the state they
-    // declare, and a command holds a dto as state.
     for (const [id, expected] of Object.entries(DTOS.state))
       expect<unknown>(stateOf(model, id)).toEqual(expected);
-    // Direct supertypes that are blocks only (R4.4).
     expect<unknown>(
       extendsOf(model, block('ImplementsBlocksAndOthers')),
     ).toEqual([block('AbstractBlock'), block('ExternalIntegrationBlock')]);
 
-    // Public methods become behaviors: static ones too;
-    // not the technical, non-public ones nor the operator. Each overload is a
-    // behavior of its own; Task<T> is unwrapped, Task is void.
     expect<unknown>(
       model.behaviors
         .filter((b) => b.id.startsWith('behavior|Projection.Behaviors.'))
@@ -305,9 +275,6 @@ describe('Scanning through the C# parser', () => {
       ],
       [form('TaskOutputIsVoid'), [], []],
       [form('TaskOutputUnwrapped'), [], [[block('ValueObjectBlock'), '1']]],
-      // A behavior of an application service that returns a delegate takes the
-      // delegate's input and gives its output; its own parameters are none. A
-      // delegate outside the scan other than a use case gives neither.
       [
         'behavior|Projection.Behaviors.UseCaseService.Accepts',
         [['value', block('ValueObjectBlock'), '1']],
@@ -325,7 +292,6 @@ describe('Scanning through the C# parser', () => {
         [[block('ValueObjectBlock'), '1']],
       ],
     ]);
-    // The calls of a use case's lambda are those of the behavior that returns it.
     expect<unknown>(
       invokedTargetsOf(
         model,
@@ -342,9 +308,6 @@ describe('Scanning through the C# parser', () => {
         endLine: 18,
       },
     });
-    // An annotated private method is a behavior with nothing on it to say so;
-    // an explicit interface implementation and a member inherited from a
-    // non-block base give the block no behavior of their own.
     expect<unknown>(ids(model.behaviors)).toContain(
       invocation('CallChains.Private behavior'),
     );
@@ -361,9 +324,6 @@ describe('Scanning through the C# parser', () => {
     const rule = (name: string) => `rule|Projection.Behaviors.${name}`;
     const otherRule = 'rule|OtherProject.Projection.Targets are reached';
 
-    // Two fields that agree are one rule; a rule whose behavior is no
-    // behavior of the scan is dropped with its scenario; a given name that is
-    // no element name gives way to the field's.
     expect<unknown>(
       model.rules.map(({ id, kind, source }) => [id, kind, source.path]),
     ).toEqual([
@@ -425,8 +385,6 @@ describe('Scanning through the C# parser', () => {
       ],
     });
 
-    // Each pair once, however many fields or steps give it; a step naming no
-    // behavior of the scan gives none.
     expect<unknown>(specRelationsOf(model)).toEqual(SPECS.relations);
     expect<unknown>(
       model.relations
@@ -453,8 +411,6 @@ describe('Scanning through the C# parser', () => {
         invocations.map((b) => [b.id, invokedTargetsOf(model, b.id)]),
       ),
     ).toEqual(INVOKES);
-    // In the order of the calls: the implementors' calls, attributed to the
-    // interface's behavior, by their place in the source (R11.3).
     expect<unknown>(
       invokesOf(model, invocation('GenericBlockInterface.Load')),
     ).toEqual([
@@ -464,7 +420,6 @@ describe('Scanning through the C# parser', () => {
       invocation('Reached.ByImplementedTwiceB'),
     ]);
 
-    // The leaves invoke nothing, and some of them nothing reaches.
     const leaves = model.behaviors.filter((b) =>
       b.id.startsWith('behavior|Projection.Invocations.Reached.'),
     );
@@ -570,7 +525,6 @@ describe('Scanning through the C# parser', () => {
         )
         .map(({ level, message }) => [level, message]),
     ).toEqual(EXCLUSIONS.diagnostics.map((message) => ['info', message]));
-    // The excluded delegate declares nothing, so nothing is said of it.
     expect<unknown>(
       diagnostics.filter(({ message }) =>
         message.includes('ExcludedDelegateBlock'),
@@ -622,7 +576,6 @@ describe('Scanning through the C# parser', () => {
         id,
         layer === null ? [] : [`layer|${layer}`],
       ]);
-    // No other block is in a layer.
     expect<unknown>(
       model.relations
         .filter(({ kind }) => kind === 'layer_contains_block')
@@ -643,7 +596,6 @@ describe('Scanning through the C# parser', () => {
         `${FIXTURE_SOURCES}/${path}`,
       ]),
     );
-    // A type's annotation gives its lines, an assembly's the project directory alone.
     expect<unknown>(
       model.layers.find((layer) => layer.name === 'Assembly')?.source,
     ).toEqual({
@@ -692,7 +644,6 @@ describe('Scanning through the C# parser', () => {
     ).toEqual([]);
     expect(
       (await buildDiagnosticsOfGolden()).filter(({ message }) =>
-        // The word, not the fixture's identifiers that carry it.
         /\bcollaborators?\b/.test(message),
       ),
     ).toEqual([]);
@@ -737,7 +688,6 @@ describe('Scanning through the C# parser', () => {
       endLine: null,
     });
 
-    // The library that declares no block is not written.
     expect<unknown>(model.libraries).toEqual(
       LIBRARIES.map(({ name, sourcePath }) => ({
         id: `library|${name}`,
@@ -752,7 +702,6 @@ describe('Scanning through the C# parser', () => {
         blocksOfLibrary(model, `library|${name}`),
       ]).toEqual([name, [...blocks].sort(byCodeUnit)]);
 
-    // The unit without modules is written.
     expect<unknown>(model.deployableUnits).toEqual(
       UNITS.map(({ name, sourcePath }) => ({
         id: `deployable_unit|${name}`,

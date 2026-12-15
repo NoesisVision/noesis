@@ -6,7 +6,6 @@ import type { BuildContext } from './build-context';
 import type { BuildingBlocks } from './building-block';
 import type { RelationOf } from './relation';
 
-/** The inputs of each behavior; a dependency of a behavior that returns a delegate is none. */
 export function inputRelationsOf(
   behaviors: Behaviors,
   blocks: BuildingBlocks,

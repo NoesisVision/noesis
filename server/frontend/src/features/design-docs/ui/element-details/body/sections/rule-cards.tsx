@@ -35,19 +35,11 @@ import { SCENARIO_COLUMN_ID } from '../scenario-column.tsx';
 import { useScenarioFocus } from '../scenario-focus.tsx';
 import classes from './rule-cards.module.css';
 
-/**
- * Rules as cards, each read in full: its name — which opens its row — what
- * kind of rule it is, what it says, the needs it answers, and how many
- * scenarios cover it, which points to the column of them and opens those,
- * closing the rest. Where the design may be written, its name, kind and
- * description are written in place.
- */
 export function RuleCards({
   items,
   owner = null,
 }: {
   items: ChangeListItem[];
-  /** The element they are written in; none where they are only read. */
   owner?: PartOwner | null;
 }) {
   return (
@@ -80,7 +72,6 @@ function RuleCard({
     classification,
     needs,
   } = item;
-  // A rule is known by its id; its name is what a reader reads.
   const id = item.key ?? label;
   const { has, select } = useElementNavigation();
   const focus = useScenarioFocus();
@@ -89,7 +80,6 @@ function RuleCard({
   );
   const rule = writable?.unit as DesignedRuleInput | null | undefined;
   const document = useUnitEditing()?.document;
-  // The needs of this design a rule may answer, by name.
   const needChoices =
     document === undefined
       ? []
@@ -97,21 +87,17 @@ function RuleCard({
           value: need.id,
           label: valueOf(need.name) ?? need.id,
         }));
-  // What the design writes of the rule, for who wrote it — read only or not.
   const doc = useDesignDocument();
   const designed =
     doc === null || owner === null
       ? null
       : (unitOf(doc, { kind: 'rule', id, owner }) as DesignedRuleInput | null);
-  // The rule's kind, for who wrote it.
   const kind = [designed?.kind];
   const whole = [designed?.name];
   const removed = change === 'removed' || undefined;
-  // Its edge in the colour of what the design does to it, as its badge is.
   const marked = useChangeMarks() && change !== 'unchanged';
   return (
     <li className={classes.card} data-change={marked ? change : undefined}>
-      {/* What the design does to it, on the card's edge at its top right. */}
       <span className={classes.change}>
         <ChangeBadge change={change} inline />
       </span>
@@ -120,7 +106,6 @@ function RuleCard({
       </span>
       <div className={classes.body}>
         <div className={classes.head}>
-          {/* The name; the buttons keep the end. */}
           <span className={classes.titleLine}>
             {path !== null && has(path) ? (
               <WrittenBy fields={whole}>
@@ -134,7 +119,6 @@ function RuleCard({
                 </UnstyledButton>
               </WrittenBy>
             ) : writable !== null && writable.state === 'added' ? (
-              // A rule's id follows its name: only one the design adds is renamed.
               <InlineText
                 label="Name"
                 human={writtenByHuman(whole)}
@@ -231,7 +215,6 @@ function RuleCard({
           </InlineChips>
         )}
         {scenarios !== undefined && (
-          // Pointed at, the count names the scenarios it would open.
           <ListTooltip
             title={label}
             label="Scenarios"
@@ -241,10 +224,7 @@ function RuleCard({
               href={`#${SCENARIO_COLUMN_ID}`}
               underline="never"
               className={classes.scenarios}
-              // Its scenarios stand out: the same count again lets go of them.
               data-active={focus?.rule === id || undefined}
-              // Straight to the rule's first scenario, not the top of the
-              // column; the link alone is for a rule drawn without one.
               onClick={(event) => {
                 if (focus === null) return;
                 event.preventDefault();
@@ -265,17 +245,12 @@ function RuleCard({
   );
 }
 
-/**
- * A rule's description, folded behind a link while the rule is read at a
- * glance, sliding open under it; in the panel, as it is.
- */
 function Folded({ children }: { children: ReactNode }) {
   const glance = useGlanceReading();
   const [open, setOpen] = useState(false);
   const id = useId();
   if (!glance) return children;
   return (
-    // One child of the card's body, so a folded description leaves no gap.
     <div>
       <Collapse id={id} expanded={open}>
         <Box pb={4}>{children}</Box>
@@ -294,7 +269,6 @@ function Folded({ children }: { children: ReactNode }) {
   );
 }
 
-/** Every kind a rule may be, as a reader reads it. */
 const RULE_KIND_CHOICES = RULE_KINDS.map((kind) => ({
   value: kind,
   label: ruleKindLabelOf(kind) ?? kind,

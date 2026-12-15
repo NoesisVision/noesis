@@ -9,7 +9,6 @@ import {
   getDocumentOrThrow,
 } from './documents.repository';
 
-/** One document of a change, whole. */
 export const FindDocument = z.object({ change: ChangeId, id: DocumentId });
 export type FindDocument = z.infer<typeof FindDocument>;
 

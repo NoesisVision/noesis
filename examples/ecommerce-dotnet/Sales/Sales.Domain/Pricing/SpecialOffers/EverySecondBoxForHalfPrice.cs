@@ -13,7 +13,6 @@ public class EverySecondBoxForHalfPrice : SpecialOffer
 
     public override Offer ApplyOn(Offer offer)
     {
-        // implementation coming soon
         return base.ApplyOn(offer);
     }
 }

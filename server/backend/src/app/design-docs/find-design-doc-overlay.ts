@@ -6,7 +6,6 @@ import type { DesignDocsReader } from './design-docs.repository';
 import { designOverNewestScan } from './design-over-newest-scan';
 import { FindDesignDoc } from './find-design-doc';
 
-/** One design document of a change, applied to the newest scan: what the page draws. */
 export const FindDesignDocOverlay = FindDesignDoc;
 export type FindDesignDocOverlay = FindDesignDoc;
 

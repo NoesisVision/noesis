@@ -24,17 +24,6 @@ import {
 } from './use-reaches.ts';
 import classes from './exploration.module.css';
 
-/*
- * The controls round a card: the way to what it contains, and its cross.
- */
-
-/*
- * On the middle of the bottom border of the card, or the frame, in its
- * colours, so it plainly belongs to that box: what it contains that is not
- * drawn yet, as a small round plus. It opens a menu of them: all at once
- * first, then each by name and
- * kind. What it contains, once on the diagram inside it, is arranged there.
- */
 export function Contains({
   element,
   holds,
@@ -44,8 +33,6 @@ export function Contains({
 }) {
   const { id, name } = element;
   const contains = useMissing(id)?.find(({ each }) => each === 'contains');
-  // Held here, so the button can say so: the menu's own word on it. The
-  // menu itself is drawn once it is first asked for (use-lazy-opening.ts).
   const [open, setOpen] = useState(false);
   const { mounted, opener } = useLazyOpening(open, setOpen);
   const surface = useThemedSurface('menu', `nowheel ${classes.reachMenu}`);
@@ -73,7 +60,6 @@ export function Contains({
           position="bottom"
           shadow="md"
           withinPortal
-          // The canvas stops a mouse press from reaching the page; a pointer's does.
           clickOutsideEvents={['pointerdown']}
         >
           <Menu.Target>
@@ -89,14 +75,6 @@ export function Contains({
   );
 }
 
-/*
- * In the top right corner: the way to show again the slots hidden on the
- * card, while any are; the way to the sequence of its calls, while it has
- * any; its own menu; then the way to its parent while that
- * is not on the diagram; apart from them the way off the diagram, its
- * cross. A frame's cross takes it with everything inside: what
- * holds something never leaves without it.
- */
 export function Remove({
   id,
   name,
@@ -120,21 +98,17 @@ export function Remove({
   return (
     <div
       className={`nodrag nopan ${classes.corner}`}
-      // How many buttons it holds besides its menu and cross, for the room
-      // the card leaves its name (exploration.module.css).
       data-extra={
         [hid.length > 0, sequenced, parent !== null].filter(Boolean).length ||
         undefined
       }
     >
-      {/* Apart from the ways off, so a click meant for it never takes one. */}
       <div className={classes.strip}>
         {hid.length > 0 && (
           <ActionIcon
             variant="subtle"
             color="gray"
             size="sm"
-            // How the card leaves the room for it (exploration.module.css).
             data-part="slots-hidden"
             aria-label={`Show ${hiddenSlotsWord(hid)} of ${name}`}
             data-tip={`Show ${hiddenSlotsWord(hid)}`}
@@ -164,7 +138,6 @@ export function Remove({
             variant="subtle"
             color="gray"
             size="sm"
-            // How the card leaves the room for it (exploration.module.css).
             data-part="parent"
             aria-label={`${showParentLabel(parent)} of ${name}, ${parent.name}`}
             data-tip={`${showParentLabel(parent)} · ${parent.name}`}

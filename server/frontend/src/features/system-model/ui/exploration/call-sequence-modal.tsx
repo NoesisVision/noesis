@@ -48,27 +48,13 @@ import { EntrySidebar, EVERY_ENTRY } from './entry-sidebar.tsx';
 import { NODE_MENU } from './reach-menu.tsx';
 import classes from './exploration.module.css';
 
-/*
- * The whole run of calls a behavior — or any of a block's behaviors — takes
- * part in, as a sequence diagram over the whole screen: from each entry
- * point that reaches it down to where the calls end. It opens folded
- * (`foldOf`): a click on a fold's badge shows what it leaves out, and Show
- * all shows everything; either way the diagram moves to its new drawing.
- * Each call to the behavior is drawn in the highlight, and its lifeline
- * ringed, so it is found wherever it falls — a block's as well: nothing is
- * in hand as it opens, as the ring and tint already say what it is read
- * for. A lifeline, right-clicked, offers to be shown on the exploration.
- */
-
 const LIFELINES = [
   { value: 'block', label: 'Blocks' },
   { value: 'module', label: 'Modules' },
 ] satisfies { value: Lifelines; label: string }[];
 
-/** How the canvas names a lifeline's box (mermaid-sequence.ts). */
 const LANE = 'p:';
 
-/** A behavior named with its block, as its calls are read: `Order.Place`. */
 const nameOf = (
   elements: ReadonlyMap<string, ExploredElement>,
   id: string,
@@ -91,27 +77,21 @@ export function CallSequenceModal({
   onClose,
   onShowOnExploration,
 }: {
-  /** A behavior, or a building block for all its behaviors. */
   id: string;
   calls: CallIndex;
   elements: ReadonlyMap<string, ExploredElement>;
   onClose: () => void;
-  /** Closes the diagram and takes the element in hand on the exploration. */
   onShowOnExploration: (id: string) => void;
 }) {
   const [lifelines, setLifelines] = useState<Lifelines>('block');
   const [all, setAll] = useState(false);
-  // The folds opened one by one; Show all turned off folds them again.
   const [opened, setOpened] = useState(NOTHING_OPEN);
   const whole = useMemo(
     () => callSequenceOf(calls, elements, id, lifelines),
     [calls, elements, id, lifelines],
   );
-  // With more than one entry point, one run of calls at a time — the
-  // nearest first — or all of them, as picked.
   const [entry, setEntry] = useState<string | null>(null);
   const [entriesShown, setEntriesShown] = useState(true);
-  // Another entry point, or all of them, is read afresh: folded again.
   const pickEntry = (picking: string) => {
     setEntry(picking);
     setAll(false);
@@ -138,11 +118,7 @@ export function CallSequenceModal({
     () => foldOf(sequence, all ? 'all' : opened),
     [sequence, all, opened],
   );
-  // Everything is shown however it came to be — Show all, or each fold
-  // opened by its badge — so the switch says so, and one click folds again.
   const showsAll = folded.shown === folded.total;
-  // With nothing to fold, there is nothing for the switch to do.
-  // Every fold there is, by id.
   const everyFold = useMemo(
     () =>
       foldOf(sequence, NOTHING_OPEN).runs.flatMap(({ items }) =>
@@ -167,8 +143,6 @@ export function CallSequenceModal({
     (fold: string) => setOpened((now) => new Set([...now, fold])),
     [],
   );
-  // Folded again from the marking over its calls, named for the fold: the
-  // rest stay as they are, Show all or not.
   const closeFold = useCallback(
     (band: string) => {
       const fold = band.replace(/:band$/, '');
@@ -182,7 +156,6 @@ export function CallSequenceModal({
   );
   const subject = nameOf(elements, id);
   const name = `Calls through ${subject}`;
-  // Each call's line, for the behavior it calls.
   const callees = useMemo(
     () =>
       new Map(
@@ -194,8 +167,6 @@ export function CallSequenceModal({
       ),
     [sequence],
   );
-  // Each call folded by default, by its line, for the fold it falls in: the
-  // run of such calls it is one of, named for the first.
   const sections = useMemo(() => {
     const byLine = new Map<string, string>();
     for (const { calls: made } of sequence.runs) {
@@ -207,7 +178,6 @@ export function CallSequenceModal({
     }
     return byLine;
   }, [sequence]);
-  // The folds open now: those the drawing does not fold.
   const openFolds = useMemo(() => {
     const closed = new Set(
       folded.runs.flatMap(({ items }) =>
@@ -220,9 +190,6 @@ export function CallSequenceModal({
     setAll(false);
     setOpened(NOTHING_OPEN);
   }, []);
-  // A lifeline's box shows its element as the exploration's card does: its
-  // kind's icon before its name, and the same tooltip on a rest; a call's
-  // line and its words, the behavior called.
   const elementOf = useCallback(
     (drawn: string) => {
       const at = drawn.startsWith(LANE)
@@ -255,7 +222,6 @@ export function CallSequenceModal({
           onChange={(value) => setLifelines(value as Lifelines)}
           data={LIFELINES}
         />
-        {/* Nothing folded, nothing for it to show. */}
         {folds && (
           <Switch
             label="Show all"
@@ -266,8 +232,6 @@ export function CallSequenceModal({
             }}
           />
         )}
-        {/* The limits stopped it before the calls ended: said, so what is
-            drawn is not read as all there is. */}
         {sequence.cut && (
           <Group component="output" gap={6} wrap="nowrap">
             <IconAlertTriangle
@@ -316,27 +280,23 @@ export function CallSequenceModal({
               onFold={(fold) => closeFold(fold)}
               onExpand={openFold}
               onFoldAll={openFolds.size > 0 ? foldAll : null}
-              // With every entry point drawn, a press on one's frame shows it alone.
               onPick={
                 picked === EVERY_ENTRY
                   ? (frame) => {
                       if (!frame.startsWith(ENTRY_FRAME)) return;
                       pickEntry(frame.slice(ENTRY_FRAME.length));
-                      // The list opens on the pick, to say what is drawn.
                       setEntriesShown(true);
                     }
                   : null
               }
             >
               <MermaidCanvas
-                // Drawn anew for other lifelines, so it is fitted to them.
                 key={lifelines}
                 graph={drawn.graph}
                 layout={drawn.layout}
                 marked={drawn.marked}
                 onOpenFold={openFold}
                 onCloseFold={closeFold}
-                // One entry point picked of several: the way back to them all.
                 {...(picked === EVERY_ENTRY
                   ? {}
                   : {
@@ -366,13 +326,8 @@ export function CallSequenceModal({
   );
 }
 
-/** What a right-click is on: a lifeline, or a call's line or its words. */
 type Subject = { id: string; name: string };
 
-/**
- * What was right-clicked: a lifeline's box stands for its block or module,
- * a call's line and its words for the behavior called.
- */
 function subjectOf(
   target: EventTarget,
   elements: ReadonlyMap<string, ExploredElement>,
@@ -393,10 +348,6 @@ function subjectOf(
   return id === undefined || name === undefined ? null : { id, name };
 }
 
-/**
- * The open fold a right-click falls in: the one its call is folded in by
- * default, or the one whose hatch is under the pointer.
- */
 function sectionOf(
   event: MouseEvent,
   sections: ReadonlyMap<string, string>,
@@ -417,10 +368,8 @@ function sectionOf(
       : folds.has(fold)
         ? { section: null, closed: fold }
         : none;
-  // A fold's badge, by its own id.
   const box = target?.closest('.react-flow__node')?.getAttribute('data-id');
   if (box != null && folds.has(box)) return read(box);
-  // A hatch takes no pointer of its own: found by where it is drawn.
   const canvas = target?.closest('.react-flow');
   for (const band of canvas?.querySelectorAll('.react-flow__node') ?? []) {
     const fold = band
@@ -439,20 +388,12 @@ function sectionOf(
   return none;
 }
 
-/** What a right-click on the diagram is on: what it names, and the open fold it falls in. */
 type Press = {
   subject: Subject | null;
-  /** The open fold it falls in, to fold again. */
   section: string | null;
-  /** The fold, still folded, it falls on, to open. */
   closed: string | null;
 };
 
-/**
- * The diagram's own menu, wherever it is right-clicked, in place of the
- * browser's: the way to a lifeline or call on the exploration, and to fold
- * the calls shown again — those round the pointer, or all of them.
- */
 function ExplorationMenu({
   pressOn,
   onShow,
@@ -465,11 +406,8 @@ function ExplorationMenu({
   pressOn: (event: MouseEvent) => Press;
   onShow: (id: string) => void;
   onFold: (fold: string) => void;
-  /** Shows the calls a fold leaves out. */
   onExpand: (fold: string) => void;
-  /** None while nothing is open. */
   onFoldAll: (() => void) | null;
-  /** What a press on a box or frame does besides taking it in hand, by its id. */
   onPick: ((id: string) => void) | null;
   children: ReactNode;
 }) {
@@ -478,7 +416,6 @@ function ExplorationMenu({
   const subject = press?.subject ?? null;
   const section = press?.section ?? null;
   const closed = press?.closed ?? null;
-  // Nothing to offer, no menu: the browser's own stays away all the same.
   const offers =
     subject !== null ||
     section !== null ||
@@ -490,8 +427,6 @@ function ExplorationMenu({
         <Lanes
           onPress={(event) => setPress(pressOn(event))}
           onPick={onPick}
-          // A call has its menu on a click too, not only on the right
-          // button; a lifeline behind the button on its box.
           hasMenu={(event) =>
             event.target instanceof Element &&
             event.target.closest('[data-line]') !== null &&
@@ -551,7 +486,6 @@ function ExplorationMenu({
   );
 }
 
-/** The canvas, as what the menu opens on: any right-click on it. */
 function Lanes({
   onPress,
   onPick,
@@ -561,12 +495,10 @@ function Lanes({
 }: Pick<ComponentProps<'div'>, 'onContextMenu'> & {
   onPress: (event: MouseEvent) => void;
   onPick: ((id: string) => void) | null;
-  /** Whether a click opens the menu, as the right button does. */
   hasMenu: (event: MouseEvent) => boolean;
   children: ReactNode;
 }) {
   return (
-    // Nothing of its own to a reader: the presses it hears are the diagram's.
     <div
       role="presentation"
       className={classes.lanes}
@@ -581,7 +513,6 @@ function Lanes({
             : null;
         const id = box?.getAttribute('data-id');
         if (onPick !== null && id != null) onPick(id);
-        // Opened where the click was, as a right-click opens it.
         if (hasMenu(event) && event.target instanceof Element)
           event.target.dispatchEvent(
             new globalThis.MouseEvent('contextmenu', {
@@ -598,7 +529,6 @@ function Lanes({
   );
 }
 
-/** What the diagram's marks mean, beside the switches. */
 function SequenceKey({ subject }: { subject: string }) {
   return (
     <Group component="ul" gap="md" ml="auto" className={classes.sequenceKey}>

@@ -17,8 +17,6 @@ import { explorationOf } from '../src/features/system-model/system-model-explora
 import { designOf as modelDesignOf } from '../src/features/system-model/system-model.model';
 import { MantineProvider } from '../src/shared/design-system/provider';
 import scanned from './fixtures/discounts-java.system-model.json';
-// A copy of the discounts example's weather-based discount design, over the
-// copy of its scan the other specs read.
 import weather from './fixtures/discounts-weather-based-discount.design-doc.json';
 
 const model = SystemModel.parse(scanned);
@@ -32,14 +30,12 @@ const WEATHER = 'building_block|discounts.weather.Weather';
 const GET_CURRENT = 'behavior|discounts.weather.WeatherProvider.getCurrent';
 const PROVIDER = 'building_block|discounts.weather.WeatherProvider';
 
-/** The design applied as the backend applies it, read as the page reads the answer. */
 const overlayOf = (under: SystemModel, doc: DesignDocumentInput) =>
   overlayOfApplied(applyDesignDoc(under, DesignDocument.parse(doc)));
 
 const blockOf = (overlaid: SystemModel, id: string) =>
   overlaid.buildingBlocks.find((block) => block.id === id);
 
-/** A design that writes only what a case needs. */
 const designOf = (content: Partial<DesignDocumentInput>): DesignDocumentInput =>
   ({
     id: '2026-12-15-d',
@@ -232,7 +228,6 @@ describe('A design read among the model', () => {
     );
     expect(html).toContain('getDiscountsConfig');
     expect(html).not.toContain('Nothing in it');
-    // The model's behavior is no change: no badge on it, the block's own only.
     expect(html.match(/mantine-Badge-root/g)).toHaveLength(1);
   });
 });

@@ -35,7 +35,6 @@ describe('shortLabel', () => {
 });
 
 describe('QualifiedName', () => {
-  // Text alone: no provider needed, and nothing drawn around it.
   const render = (name: string) =>
     renderToStaticMarkup(<QualifiedName name={name} />);
 

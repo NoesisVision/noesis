@@ -1,8 +1,3 @@
-/*
- * The editor sets its own type; read in a card or a column, the markdown
- * takes the size, height and colour of the text it stands for. Named twice,
- * and with the editable root, to win over the editor's own rule.
- */
 .reading.reading [contenteditable] {
   font-size: inherit;
   line-height: inherit;

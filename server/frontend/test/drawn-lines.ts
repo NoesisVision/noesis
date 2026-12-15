@@ -1,27 +1,13 @@
 import type { ExplorationGraph } from '../src/features/system-model/system-model-exploration';
 import type { PlacedElement } from '../src/features/system-model/ui/exploration/layout-exploration';
 
-/*
- * How the lines of a placed exploration run, as the diagram draws them: a
- * relation that leaves a frame is drawn as one line between the two
- * elements of the container its ends share — the frames, or a card and a
- * frame, they are drawn in — however many relations it stands for; one
- * between two elements of one container runs card to card. Each line is
- * read straight, from the middle of one end to the middle of the other.
- */
-
 export interface LinesRead {
-  /** Lines between two frames, or a card and a frame, that run through a third element of their container. */
   bundlesThrough: number;
-  /** The same, each counted for as many relations as it stands for. */
   bundlesThroughWeighted: number;
-  /** Lines from card to card in one container that run through another element there. */
   cardsThrough: number;
-  /** Pairs of lines in one container that cross each other. */
   crossings: number;
   bundles: number;
   cardLines: number;
-  /** Each line through an element: its ends, and what it runs through. */
   through: string[];
 }
 
@@ -91,7 +77,6 @@ export function linesRead(
   return read;
 }
 
-/** Each line drawn once: by the two elements of one container it joins, and whether it is a bundle. */
 function linesOf(graph: ExplorationGraph): Line[] {
   const parentOf = new Map(
     graph.elements.map(({ id, parent }) => [id, parent]),
@@ -156,7 +141,6 @@ const middleOf = ({ left, top, right, bottom }: Rect): Point => ({
   y: (top + bottom) / 2,
 });
 
-/** Whether the segment from a to b passes through the rectangle's inside. */
 function runsThrough(a: Point, b: Point, rect: Rect): boolean {
   let enter = 0;
   let leave = 1;

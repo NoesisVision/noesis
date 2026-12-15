@@ -1,10 +1,3 @@
-/**
- * The name of a rule, manual process, actor or scenario, from the identifier
- * that declares it: `PricesOfPlacedOrderAreFinal` gives "Prices of placed
- * order are final". A port of the BDD toolkit's `Sentence.cs`, checked
- * against the same cases, `Sentence.cases.json`. It reads UTF-16 code units,
- * as C# reads `char`s.
- */
 export function sentenceOf(identifier: string): string {
   const words: string[] = [];
   let word = '';
@@ -34,9 +27,6 @@ const LOWER = /^\p{Ll}$/u;
 const LETTER = /^\p{L}$/u;
 const DIGIT = /^\p{Nd}$/u;
 
-// A word starts at an upper-case letter after a lower-case letter or a digit,
-// at the last capital of a run that a lower-case letter follows, and at a
-// digit after a letter.
 function startsWord(identifier: string, at: number): boolean {
   const current = identifier.charAt(at);
   const previous = identifier.charAt(at - 1);

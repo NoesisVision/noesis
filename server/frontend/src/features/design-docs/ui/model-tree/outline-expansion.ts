@@ -1,15 +1,6 @@
 import type { OutlineSearch } from './outline-search.ts';
 import type { OutlineTree } from './outline-tree.ts';
 
-/*
- * What is open, which is two different questions. With no query it is simply
- * the set the reader has opened. Under a query the tree has been arranged for
- * them — the line down to every match is open — so what is kept is only how
- * they have since departed from that: what they opened past it and what they
- * shut. Both are thrown away when the query goes, and the set they had before
- * comes back untouched.
- */
-
 export interface SearchShape {
   readonly opened: ReadonlySet<string>;
   readonly closed: ReadonlySet<string>;
@@ -17,7 +8,6 @@ export interface SearchShape {
 
 export const UNTOUCHED: SearchShape = { opened: new Set(), closed: new Set() };
 
-/** Every path with something under it: what can be opened at all. */
 export function expandablePaths(tree: OutlineTree): Set<string> {
   return new Set(
     tree.nodes
@@ -26,13 +16,6 @@ export function expandablePaths(tree: OutlineTree): Set<string> {
   );
 }
 
-/**
- * What a reader who has opened nothing sees: the modules down to the building
- * blocks they hold, and no further. That is the shape the tree is for — which
- * context, which module, what is in it — with a block's own properties, rules
- * and scenarios folded away until asked for. A tree of another shape says its
- * own, where it is made.
- */
 export function defaultExpansion(tree: OutlineTree): Set<string> {
   return new Set(
     tree.nodes
@@ -44,7 +27,6 @@ export function defaultExpansion(tree: OutlineTree): Set<string> {
   );
 }
 
-/** Every path with something under it that the query has left on screen. */
 export function openablePaths(
   tree: OutlineTree,
   search: OutlineSearch,
@@ -62,7 +44,6 @@ export function openablePaths(
   );
 }
 
-/** Open everything the query has left standing. */
 export function openEverything(
   tree: OutlineTree,
   search: OutlineSearch,
@@ -70,11 +51,6 @@ export function openEverything(
   return { opened: openablePaths(tree, search), closed: new Set() };
 }
 
-/**
- * Shut everything back to the matches themselves. The line down to each stays
- * open, because collapsing a search must never hide what it found: the reader
- * asked which parts of the design answer, and that is what is left.
- */
 export function closeToMatches(
   tree: OutlineTree,
   search: OutlineSearch,
@@ -87,11 +63,6 @@ export function closeToMatches(
   };
 }
 
-/**
- * The open set with the way down to a row added: every ancestor, never the
- * row itself, which the reader only asked to see. The same set when it was
- * already open all the way, so a state that has not changed does not render.
- */
 export function withWayDown(
   open: Set<string>,
   tree: OutlineTree,
@@ -104,7 +75,6 @@ export function withWayDown(
   return next;
 }
 
-/** The same, under a query: the way down opened past what the query opened. */
 export function shapeWithWayDown(
   shape: SearchShape,
   tree: OutlineTree,

@@ -1,24 +1,15 @@
 import type { PlatformType, TypeRef } from '../code-parsers/code-model';
 
-/** A member's name without what a naming convention adds: `_total`, `Total` and `total` are one name. */
 export function foldedName(name: string): string {
   return name.replace(/^_+/, '').toLowerCase();
 }
 
-/** Whether two references name one type, nullable or not. */
 function sameType(a: TypeRef, b: TypeRef): boolean {
   return typeKey(a) === typeKey(b);
 }
 
 export type SameType = (a: TypeRef, b: TypeRef) => boolean;
 
-/**
- * Whether two references hold one type and as many of it, whatever
- * collection or wrapper of the platform each holds it in: `List<Order>` and
- * `IReadOnlyList<Order>` both hold many `Order`. A collection and an array
- * hold many, a wrapper as many as what it wraps: `List<Order>` and `Order`
- * are not the same.
- */
 export function sameHeldType(platformTypes: readonly PlatformType[]): SameType {
   const kinds = new Map(platformTypes.map(({ type, kind }) => [type, kind]));
   const heldBy = (ref: TypeRef, many: boolean): Held => {

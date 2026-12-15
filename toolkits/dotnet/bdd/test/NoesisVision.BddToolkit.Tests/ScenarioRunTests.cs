@@ -196,7 +196,6 @@ public sealed class ScenarioRunTests
         Assert.StartsWith("\"Balance never goes below zero\" runs on Account, not on String.", refused.Message);
     }
 
-    // A scenario runs as the chain is built, so it fails before there is a task to await.
     [Fact]
     public void AnErrorOfTheMatchOfThenThrowsFailsTheScenario()
     {

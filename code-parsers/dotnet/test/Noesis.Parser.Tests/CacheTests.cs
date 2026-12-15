@@ -6,10 +6,6 @@ using Noesis.Parser.Tests.Infrastructure;
 
 namespace Noesis.Parser.Tests;
 
-/// <summary>
-/// The model cache end to end, on a private copy of the fixture solution that the test edits between parses. One
-/// test method: every step builds on the cache state the step before left, and a restore plus six parses is paid once.
-/// </summary>
 public sealed class CacheTests : IAsyncLifetime
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "noesis-parser-tests", Guid.NewGuid().ToString("N"));
@@ -29,7 +25,6 @@ public sealed class CacheTests : IAsyncLifetime
     private static readonly NodeId[] EverythingButMain = [Library, TransitiveLibrary, UnitWithoutModules, UnreferencedExecutable, Other];
     private static readonly NodeId[] EverythingButOtherAndMain = [Library, TransitiveLibrary, UnitWithoutModules, UnreferencedExecutable];
 
-    /// <summary>The copy keeps `obj/` (the restore output, which names only global package folders) so no restore runs inside the test host, where `dotnet restore` hangs.</summary>
     public ValueTask InitializeAsync()
     {
         CopyWithoutBinaries(RepositoryPaths.FixturesDirectory, Fixtures);
@@ -54,23 +49,18 @@ public sealed class CacheTests : IAsyncLifetime
         foreach (var (artifact, model) in second.Manifest.Artifacts.Zip(second.Models))
             Assert.Equal(CodeModelJson.Serialize(first.Model(model.Artifact.Name)), await File.ReadAllTextAsync(Path.Combine(second.OutputDirectory, artifact.File), TestContext.Current.CancellationToken));
 
-        // A change in the referenced project reparses it and its dependent.
         var otherOriginal = await File.ReadAllTextAsync(OtherFile, TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(OtherFile, otherOriginal + "\n// cache test: other edited\n", TestContext.Current.CancellationToken);
         Assert.Equal(EverythingButOtherAndMain, (await Parse()).CachedArtifacts);
 
-        // A change in the dependent alone reparses the dependent alone.
         var mainOriginal = await File.ReadAllTextAsync(MainFile, TestContext.Current.CancellationToken);
         await Edit(1);
         Assert.Equal(EverythingButMain, (await Parse()).CachedArtifacts);
 
-        // Reverting hits the entry of the step before, still in the ring; the hit counts as a use. The ring now
-        // holds three versions of the dependent: original, over the edited reference, edit 1.
         await File.WriteAllTextAsync(MainFile, mainOriginal, TestContext.Current.CancellationToken);
         Assert.Equal(Everything, (await Parse()).CachedArtifacts);
         Assert.Equal(3, Entries(MainCacheDirectory).Count);
 
-        // Two more versions evict the two least recently used; the just-hit entry survives because the hit refreshed it.
         await Edit(2);
         await Parse();
         await Edit(3);
@@ -79,7 +69,6 @@ public sealed class CacheTests : IAsyncLifetime
         await File.WriteAllTextAsync(MainFile, mainOriginal, TestContext.Current.CancellationToken);
         Assert.Equal(Everything, (await Parse()).CachedArtifacts);
 
-        // Three versions after its last use, it is gone.
         await Edit(4);
         await Parse();
         await Edit(5);
@@ -90,7 +79,6 @@ public sealed class CacheTests : IAsyncLifetime
         await File.WriteAllTextAsync(MainFile, mainOriginal, TestContext.Current.CancellationToken);
         Assert.Equal(EverythingButMain, (await Parse()).CachedArtifacts);
 
-        // A full parse sweeps the directory of a project that is no longer there; a filtered parse sweeps nothing.
         var stale = Path.Combine(Cache, "Gone.Project");
         Directory.CreateDirectory(stale);
         await Parse(projects: ["CSharpSyntax"]);

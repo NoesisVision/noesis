@@ -19,10 +19,6 @@ import {
 } from './design-docs.repository';
 import { assertDesignDocFollowsRules } from './invalid-design-doc-error';
 
-/**
- * A new version of a design document, by whoever writes it. `designDoc` is
- * the working file: the id travels beside it.
- */
 export const UpdateDesignDocInChange = z.object({
   change: ChangeId,
   id: DesignDocId,
@@ -43,11 +39,6 @@ export function updateDesignDocInChangeHandler(
   clock: Clock,
 ): UpdateDesignDocInChangeHandler {
   return {
-    /**
-     * Replaces the design document at `id` whole; never creates one. Throws
-     * `InvalidDesignDocError` when the new version breaks the rules `writer`
-     * follows against the newest scan. The time it is marked implemented is the server's to keep.
-     */
     async handle({ change, id, designDoc, writer }) {
       const before = await getDesignDocOrThrow(designDocs, changes, change, id);
       await assertDesignDocFollowsRules(

@@ -116,7 +116,6 @@ describe('layoutArchitecture', () => {
         [callerId(NOTIFY), adapterInId(NOTIFY), 'drives'],
       ]),
     );
-    // Two ports, each with its driver, adapter and service; four driven ports.
     expect(layout.edges).toHaveLength(2 * 3 + 4);
   });
 

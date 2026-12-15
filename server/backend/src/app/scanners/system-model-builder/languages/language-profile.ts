@@ -11,7 +11,6 @@ export type TechnicalMemberPolicy = (
   code: CodeIndex,
 ) => boolean;
 
-/** The signature of a delegate outside the scan that the language knows by its id, with the type arguments of its use put in. */
 export type KnownDelegateSignature = (
   delegate: NodeId,
   typeArguments: readonly TypeRef[],

@@ -4,12 +4,6 @@ using Noesis.Parser.Model;
 
 namespace Noesis.Parser.CSharp.Caching;
 
-/// <summary>
-/// The model files of earlier parses, by artifact and key: `&lt;directory&gt;/&lt;artifact&gt;/&lt;key&gt;.code-model.json.gz`,
-/// at most <see cref="RingSize"/> entries per artifact, the least recently used evicted. Entries are added, never
-/// replaced: the same key always holds the same bytes, so concurrent parses need no lock. Without a directory every
-/// call is a no-op. Layout in docs/plans/code-model-cache.md, section 3.
-/// </summary>
 internal sealed class ModelCache(string? directory, ParseLog log)
 {
     public const int RingSize = 3;
@@ -17,7 +11,6 @@ internal sealed class ModelCache(string? directory, ParseLog log)
 
     public bool Enabled => directory is not null;
 
-    /// <summary>The cached model for this artifact and key, or null; a hit counts as a use.</summary>
     public CodeModelFile? TryRead(string artifact, string key)
     {
         if (directory is null) return null;
@@ -40,7 +33,6 @@ internal sealed class ModelCache(string? directory, ParseLog log)
         }
     }
 
-    /// <summary>Writes the entry through a temp file and a rename, then evicts the oldest entries beyond the ring.</summary>
     public void Write(string artifact, string key, CodeModelFile model)
     {
         if (directory is null) return;
@@ -63,7 +55,6 @@ internal sealed class ModelCache(string? directory, ParseLog log)
         Evict(artifactDirectory);
     }
 
-    /// <summary>Removes the directories of artifacts not in <paramref name="keep"/>: projects that left the solution.</summary>
     public void Sweep(IReadOnlySet<string> keep)
     {
         if (directory is null || !Directory.Exists(directory)) return;
@@ -101,7 +92,6 @@ internal sealed class ModelCache(string? directory, ParseLog log)
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // Another parse may have removed it already; the next eviction will see it.
         }
     }
 }

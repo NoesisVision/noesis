@@ -1,5 +1,3 @@
-// The service owns the contracts and generates them; the plugin only decides
-// where they land and what ships beside them.
 import { spawnSync } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -12,7 +10,6 @@ const serviceRoot = fileURLToPath(
 export const DESTINATION_README = 'README.md';
 
 export async function buildContracts(destination: string): Promise<void> {
-  // Start clean so a contract the service no longer generates disappears.
   await mkdir(destination, { recursive: true });
   for (const entry of await readdir(destination)) {
     if (entry === DESTINATION_README) continue;

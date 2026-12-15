@@ -1,10 +1,3 @@
-/*
- * Moving between rows with the keyboard. A collapsed subtree is not rendered
- * at all, so every row in the document is a row the reader can see, and the
- * order they are in is the order to move in — which is why this reads the
- * tree rather than the outline behind it.
- */
-
 function rowsAround(row: HTMLElement): HTMLElement[] {
   const root = row.closest('[role="tree"]');
   return root === null

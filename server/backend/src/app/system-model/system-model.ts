@@ -16,12 +16,6 @@ import {
 } from '#backend/app/element-id';
 import { SystemModelId } from './system-model-id';
 
-/*
- * What every element and every relation of the model is built from. The
- * elements follow, each kind with the vocabulary it alone uses, then what
- * types a slot, then the relations, then the model that holds them all.
- */
-
 export const SourceLocation = z
   .strictObject({
     path: z.string(),
@@ -47,11 +41,6 @@ export const SourceLocation = z
   );
 export type SourceLocation = z.infer<typeof SourceLocation>;
 
-/**
- * What every element of the model carries: its id, its name, an optional
- * definition and where it was found. Each kind of element narrows the id
- * and adds what is its own.
- */
 const ScannedElement = z.strictObject({
   id: z.string(),
   name: ElementName,
@@ -59,30 +48,17 @@ const ScannedElement = z.strictObject({
   source: SourceLocation,
 });
 
-/** A rule and a scenario carry a description, no definition. */
 const ScannedGherkinElement = ScannedElement.omit({ definition: true }).extend({
   description: z.string().nullable().default(null),
 });
 
-/**
- * What every relation of the model carries: its kind and its two ends. Each
- * kind of relation fixes the kind, narrows the ends and adds its edge data.
- * The relations between elements are one list for all of them: an element
- * carries only what is its own, and a relation carries what the diagram
- * puts on its edge — a name, a cardinality, an order. Containment is in the
- * id too (`building_block|sales.orders.Order` is in `module|sales.orders`)
- * and is written as a relation as well, so the list is complete.
- */
 const ScannedRelation = z.strictObject({
   kind: z.string(),
   from: z.string(),
   to: z.string(),
 });
 
-/** What a behavior's output is named: the code gives a return value no name of its own. */
 export const OUTPUT_NAME = 'result';
-
-/* The elements, in the order the model lists them. */
 
 export const ScannedDomainModule = ScannedElement.extend({
   id: ModuleId,
@@ -116,7 +92,6 @@ export const BuildingBlockKind = z
   );
 export type BuildingBlockKind = z.infer<typeof BuildingBlockKind>;
 
-/** What a building block of each kind is there for: to be data, or to do work. A block of either purpose may hold data, its state; a worker it holds gives no relation. */
 export const BUILDING_BLOCK_PURPOSES = {
   aggregate: 'data',
   entity: 'data',
@@ -264,11 +239,8 @@ export type ScannedDeploymentContainer = z.infer<
   typeof ScannedDeploymentContainer
 >;
 
-/* What types a slot — a piece of state, an input, an output — and how many values it holds. */
-
 const PRIMITIVE_KIND = 'primitive';
 
-/** The model's built-in types, the part after `primitive|`. */
 export const PrimitiveName = z.enum([
   'string',
   'integer',
@@ -303,18 +275,10 @@ export const Cardinality = z
   );
 export type Cardinality = z.infer<typeof Cardinality>;
 
-/**
- * A named slot: a relation its holder may have several of to one type, so
- * it is one of a kind by its holder and `name`, never by `to`, and holds
- * `cardinality` of what it points at. A design may then change what it
- * points at, and how many, in place.
- */
 const NamedSlotRelation = ScannedRelation.extend({
   name: ElementName,
   cardinality: Cardinality,
 });
-
-/* The relations, one schema a kind, then their union. */
 
 export const ModuleContainsModuleRelation = ScannedRelation.extend({
   kind: z.literal('module_contains_module'),

@@ -9,14 +9,6 @@ import {
 } from '../../system-model-exploration.ts';
 import classes from './exploration.module.css';
 
-/*
- * The relations the exploration draws, each a checkbox, all in sight. One
- * the scan holds nothing for stays in the list, switched off, and says so.
- * What an element contains is always drawn inside it, so containment —
- * read either way round, Contains or Is part of — is not one to switch;
- * and a behavior's input and output are its signature, switched as one,
- * as a card's own menu has them.
- */
 interface Row {
   kinds: readonly RelationKind[];
   label: string;

@@ -9,12 +9,6 @@ using Diagnostic = Noesis.Parser.Model.Diagnostic;
 
 namespace Noesis.Parser.CSharp.Caching;
 
-/// <summary>
-/// The key of a project's model: one SHA-256 over every input the model is a function of, one line per input,
-/// computed before the compilation exists. A referenced project's key is an input to its dependents' key, so the
-/// keys of every project a parsed project references are computed too, parsed or not. Memoised per project.
-/// Rules in docs/plans/code-model-cache.md, section 3.2.
-/// </summary>
 internal sealed class CacheKeys(ParseRequest request, IReadOnlySet<string> sourceAssemblyNames, Func<Project, IReadOnlyList<Diagnostic>> problemsOf)
 {
     private static readonly string ParserIdentity = string.Join(' ',
@@ -36,7 +30,6 @@ internal sealed class CacheKeys(ParseRequest request, IReadOnlySet<string> sourc
         return key;
     }
 
-    /// <summary>The text the key hashes; exposed for the tests, which assert what changes it.</summary>
     internal async Task<string> CanonicalTextOf(Project project, CancellationToken cancellationToken)
     {
         var lines = new List<string>
@@ -115,7 +108,6 @@ internal sealed class CacheKeys(ParseRequest request, IReadOnlySet<string> sourc
         return lines;
     }
 
-    /// <summary>Path, length and last write: enough for package and reference-pack files, which never change in place.</summary>
     private static string FileLine(string kind, string? path)
     {
         if (path is null) return $"{kind} -";

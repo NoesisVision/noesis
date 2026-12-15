@@ -5,8 +5,6 @@
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
     <OutputType>Exe</OutputType>
-    <!-- On the newest runtime installed: the source generators of the newest SDK, such as the one that
-         makes a top-level Program public, need its libraries, and fail to load on an older one. -->
     <RollForward>LatestMajor</RollForward>
   </PropertyGroup>
 
@@ -19,7 +17,6 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
-  <!-- The tests parse the fixture solution without restoring it (dotnet restore hangs inside the test host), and no solution of the parser lists its projects. -->
   <Target Name="RestoreFixtureSolution" BeforeTargets="Build">
     <Exec Command="dotnet restore &quot;$(MSBuildProjectDirectory)/../fixtures/CSharpSyntax.slnx&quot; --verbosity quiet" />
   </Target>

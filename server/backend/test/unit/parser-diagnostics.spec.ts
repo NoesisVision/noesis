@@ -6,12 +6,6 @@ import type {
   ParseManifest,
 } from '#backend/app/scanners/code-parsers/code-model';
 
-/*
- * What the service logs of the diagnostics a parser wrote: a module the
- * engine failed on still gets a file, so without these lines it would only be
- * missing from the system model.
- */
-
 const diagnostic = (overrides: Partial<Diagnostic>): Diagnostic => ({
   severity: 'error',
   code: 'NS1001',

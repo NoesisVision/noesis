@@ -19,11 +19,6 @@ import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * {@code src/test/resources/broken-project} has a file that does not compile. A build that asks for {@code noesisParse}
- * compiles past the error and parses the whole project, with the compiler's errors in its model; any other build fails
- * on it, as the build's own compile does.
- */
 class BrokenProjectFunctionalTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();

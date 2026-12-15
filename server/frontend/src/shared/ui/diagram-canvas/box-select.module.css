@@ -1,8 +1,3 @@
-/*
- * The box a reader draws over a canvas to take several cards in hand: in the
- * diagrams' accent (theme.ts), over the cards, and never in the pointer's
- * way. Placed and sized on the page directly as it is drawn (box-select.tsx).
- */
 .box {
   position: absolute;
   top: 0;

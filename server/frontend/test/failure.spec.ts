@@ -19,7 +19,6 @@ it('falls back to the status when the body carries no code it knows', () => {
   expect(unknownCode.code).toBe('404');
   expect(unknownCode.description).not.toContain('whatever');
 
-  // Hono's own 500 is plain text, so the client parses no body at all.
   const failed = describeFailure(new ApiError(500, null));
   expect(failed.code).toBe('500');
   expect(failed.title).toBe('The service failed');

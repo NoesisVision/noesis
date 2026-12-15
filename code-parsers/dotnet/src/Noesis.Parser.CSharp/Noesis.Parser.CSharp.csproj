@@ -12,11 +12,9 @@
     <PackageReference Include="Microsoft.Build.Locator" Version="1.9.1" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
     <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="5.12.0" />
-    <!-- The annotations on the shared sources below, by which Noesis scans the BDD toolkit. -->
     <PackageReference Include="NoesisVision.Annotations" Version="0.2.3" />
   </ItemGroup>
 
-  <!-- The names and the shape reader of specs, shared with the BDD toolkit and its analyzers. -->
   <Import Project="../../../../toolkits/dotnet/bdd/src/Shared/Sentence.props" />
   <Import Project="../../../../toolkits/dotnet/bdd/src/Shared/Specs/Specs.props" />
 

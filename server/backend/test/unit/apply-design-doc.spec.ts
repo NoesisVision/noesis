@@ -29,7 +29,6 @@ const model = modelOf(
   [state(ORDER, ORDER_LINE, 'lines'), invokes(PLACE, PRICE_OF)],
 );
 
-/** A design that writes only what a case needs. */
 const designOf = (content: Partial<DesignDocumentInput>) =>
   DesignDocument.parse({
     id: '2026-12-15-refunds',
@@ -67,7 +66,6 @@ describe('A design applied to the model', () => {
     expect(blockOf(applied, REFUND)?.type).toBe('aggregate');
     expect(changes[REFUND]).toBe('added');
     expect(changes[ISSUE]).toBe('added');
-    // The module the ids name, conjured unmarked, and the containment they say.
     expect(applied.modules.map(({ id }): string => id)).toContain(
       'module|sales.refunds',
     );

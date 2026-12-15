@@ -139,7 +139,6 @@ describe('the fields of a unit', () => {
     const html = render(<Fields kind="building_block" id={BLOCK} />);
     expect(html).toContain('Definition: unchanged — click to write');
     expect(html).toContain('Name: unchanged — click to write');
-    // The type is written, so it is the input itself.
     expect(html).toContain('value="Aggregate"');
   });
 
@@ -176,7 +175,6 @@ describe('the fields of a unit', () => {
 describe('the fields of a part', () => {
   it('give a rule its kind and trace it to needs', () => {
     const html = render(<Fields kind="rule" id={null} />);
-    // One kind from a list, any number of needs as chips.
     expect(html).toMatch(/aria-label="Kind"/);
     expect(html).not.toMatch(/aria-label="Category"/);
     expect(html).toMatch(/<fieldset[^>]*aria-label="Answers the needs"/);
@@ -201,7 +199,6 @@ describe('the fields of a part', () => {
       );
       expect(html).toContain(`aria-label="Remove step ${index + 1}"`);
     });
-    // A step goes in between any two, but there is nothing after the last.
     expect(html).toContain('aria-label="Add a step after step 1"');
     expect(html).toContain('aria-label="Add a step after step 2"');
     expect(html).not.toContain('aria-label="Add a step after step 3"');
@@ -314,7 +311,6 @@ describe('a property tile', () => {
         {grid}
       </UnitEditingContext.Provider>,
     );
-    // `amount` is added: its name; `currency` is the model's, kept by name.
     expect(editable(html)).toEqual(['name']);
   });
 
@@ -456,7 +452,6 @@ describe('the details over a card, where the design is written', () => {
   it("says what the design does to each of a block's behaviors", () => {
     const html = panel(BLOCK);
     const behaviors = html.slice(html.indexOf('Behaviors'));
-    // Edged in the change's colour, its badge on the edge, before its name.
     expect(behaviors).toMatch(
       /<li[^>]*data-change="modified"[^>]*>(?:(?!<\/li>)[\s\S])*mantine-Badge-root(?:(?!<\/li>)[\s\S])*modified(?:(?!<\/li>)[\s\S])*settle/,
     );

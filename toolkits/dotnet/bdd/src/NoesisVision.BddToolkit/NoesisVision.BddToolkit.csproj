@@ -1,7 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The BDD toolkit: specs that are tests and business requirements at once. A behavior of an
-       application service is a use case of the tech toolkit. Its package carries the analyzers. -->
   <PropertyGroup>
     <RootNamespace>NoesisVision.BddToolkit</RootNamespace>
     <IsPackable>true</IsPackable>
@@ -18,7 +16,6 @@
                       ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
 
-  <!-- The annotations that let Noesis scan the toolkit itself; the tests use them as a spec does. -->
   <ItemGroup>
     <PackageReference Include="NoesisVision.Annotations" Version="0.2.3" />
   </ItemGroup>
@@ -33,8 +30,6 @@
     <InternalsVisibleTo Include="NoesisVision.BddToolkit.Tests" />
   </ItemGroup>
 
-  <!-- The analyzers ship as analyzers of this package, so a spec that a scan cannot read does not
-       compile wherever the toolkit is referenced. -->
   <Target Name="AnalyzerAssembly">
     <MSBuild Projects="..\NoesisVision.BddToolkit.Analyzers\NoesisVision.BddToolkit.Analyzers.csproj" Targets="GetTargetPath"
              RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained">

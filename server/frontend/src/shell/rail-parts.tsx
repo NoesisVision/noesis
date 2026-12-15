@@ -18,7 +18,6 @@ import {
 import type { ChangeNavChild } from '#/shell/navigation/use-change-nav.ts';
 import classes from './rail.module.css';
 
-/** A design doc's tile: filled in its colour while the doc is open. */
 export function DesignDocTile({ open }: { open: boolean }) {
   return (
     <ThemeIcon
@@ -39,12 +38,6 @@ interface DesignDocViewsProps {
   onNavigate: (() => void) | undefined;
 }
 
-/**
- * The ways a design doc is read, hanging off a line under its tile, each a
- * link. Only the open doc has a view being read; it links to the address as
- * it stands, so it alone matches it, and the others keep every view's place
- * and switch only the view.
- */
 export function DesignDocViews({ item, onNavigate }: DesignDocViewsProps) {
   const search =
     useSearch({
@@ -82,10 +75,6 @@ export function DesignDocViews({ item, onNavigate }: DesignDocViewsProps) {
   );
 }
 
-/**
- * What makes an app-level row a link: the route it opens, or — while the
- * entry is not open yet — nothing to follow, so it stays named but inert.
- */
 export function appLinkTo(
   entry: (typeof APP_PUBLIC_NAV.documentation)[number],
   onNavigate: (() => void) | undefined,

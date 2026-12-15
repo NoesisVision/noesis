@@ -21,19 +21,7 @@ import vision.noesis.parser.model.Language;
 import vision.noesis.parser.model.ManifestArtifact;
 import vision.noesis.parser.model.ParseManifest;
 
-/**
- * What the modules of one reactor build share: the files written so far in reactor order, so the manifest is complete
- * after the last module and partial after a stopped build. Under {@code -T} modules finish in parallel, so the manifest
- * is written under the same lock that records them.
- */
 final class ReactorState {
-
-    /**
-     * By the build's request, which every module's session shares (older Maven clones the session per module). Not the
-     * top-level project's plugin context: {@link MavenSession#getPluginContext} creates it without a lock, so two
-     * modules starting together under {@code -T} could each get a context, and a state, of their own. Weak, so a
-     * long-lived JVM (mvnd) lets a finished build's state go.
-     */
     private static final Map<MavenExecutionRequest, ReactorState> BY_BUILD = Collections.synchronizedMap(new WeakHashMap<>());
 
     private final List<MavenProject> order;
@@ -49,7 +37,6 @@ final class ReactorState {
         return BY_BUILD.computeIfAbsent(session.getRequest(), request -> new ReactorState(session.getProjects()));
     }
 
-    /** Reserves the file name for a module's model, {@code ~2} when another module of the same name came first. */
     synchronized String fileFor(MavenProject project) {
         String name = project.getArtifactId();
         String candidate = name;
@@ -57,7 +44,6 @@ final class ReactorState {
         return CodeModelWriter.artifactFile(Language.JAVA, candidate);
     }
 
-    /** Records a module whose model file is complete, so the manifest never lists a file still being written. */
     synchronized void written(MavenProject project, ManifestArtifact artifact) {
         written.put(order.indexOf(project), artifact);
     }
@@ -66,10 +52,6 @@ final class ReactorState {
         diagnostics.add(diagnostic);
     }
 
-    /**
-     * Writes the manifest of the modules written so far, in reactor order. One module at a time, so a module that
-     * finishes later never overwrites the list with an older one.
-     */
     synchronized void writeManifest(Path outputRoot, BiFunction<List<ManifestArtifact>, List<Diagnostic>, ParseManifest> manifest)
             throws IOException {
         CodeModelWriter.writeManifest(outputRoot, manifest.apply(new ArrayList<>(written.values()), new ArrayList<>(diagnostics)));

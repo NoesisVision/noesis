@@ -26,34 +26,16 @@ import {
 } from '#/shared/routing/route-ids.ts';
 import type { IconComponent, PageTone } from '#/shared/ui/icon-heading.tsx';
 
-/**
- * How every navigation link decides whether it is the one you are on.
- * One mechanism, stated once: the link's own match against the address.
- *
- * `exact`, so a heading stops being active the moment one of its items opens
- * — the heading marks that some other way, and a fuzzy match would light the
- * heading and the item both.
- *
- * Search left out, because a navigation link names a view and never a reading
- * position inside it. A design document keeps the element in hand and the
- * search in the address, and the link that led there is still the link you
- * are on.
- */
 export const ACTIVE_OPTIONS = { exact: true, includeSearch: false } as const;
 
-/** What a view is called wherever the shell names it: sidebar, view header. */
 export interface NavItem {
   to: FileRouteTypes['fullPaths'];
-  /** The leaf route's id: present in the matches only while that view is on. */
   routeId: AppRouteIds;
   label: string;
   description?: string;
   icon: IconComponent;
-  /** The colour its tab, its page's rule and its heading are marked with. */
   tone: PageTone;
-  /** The route also matches under its children, so match the leaf exactly. */
   exact?: boolean;
-  /** Named in the navigation, but not yet open to a reader. */
   disabled?: boolean;
 }
 
@@ -125,7 +107,6 @@ const DEV_TOOLS_NAV = {
   tone: 'gray',
 } satisfies NavItem;
 
-/** The two groups the sidebar renders, in the order it renders them. */
 export const APP_PUBLIC_NAV = {
   changes: [OVERVIEW_NAV, DOCUMENTS_NAV, DESIGN_DOCS_NAV],
   documentation: [WIKI_NAV, SYSTEM_MODEL_NAV, DESIGN_BUFFER_NAV],

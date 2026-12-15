@@ -31,10 +31,6 @@ import vision.noesis.parser.model.SourceSpan;
 import vision.noesis.parser.model.TypeRef;
 import vision.noesis.parser.model.TypeUseRole;
 
-/**
- * Code shapes that once crashed the source engine or walked a body under the wrong member, each parsed as a module of
- * its own: one ordinary line of user code must not cost the parse of a module, let alone of every module.
- */
 class SourceEdgeCaseTest {
 
     @TempDir
@@ -76,7 +72,6 @@ class SourceEdgeCaseTest {
         assertEquals(1, invokes(model, "M:p.C#.ctor()").stream().filter(call -> call.to().value().equals("M:p.C#t()")).count(), "the second initializer's call");
     }
 
-    /** A cast and a type test inside a lambda body are the enclosing member's, through the closure. */
     @Test
     void aCastAndATypeTestInALambdaAreUsedThroughTheClosure() throws IOException {
         CodeModelFile model = parse(17, """
@@ -161,11 +156,8 @@ class SourceEdgeCaseTest {
                 .orElseThrow(() -> new AssertionError(model.diagnostics().toString()));
         assertTrue(warning.message().startsWith("Release 6 ") && warning.message().contains(", the oldest it supports. Run the build on an older JDK whose javac still supports release 6."),
                 warning.message());
-        // javac's warnings that the old --release the parser passed is obsolete describe the parser, not the code.
         assertEquals(List.of(), model.diagnostics().stream().map(Diagnostic::code).filter(code -> code.startsWith("compiler.warn.option.obsolete")).toList());
     }
-
-    // --- Patterns (Java 21): a type pattern, a record pattern and its nested patterns are type tests --------------------
 
     private static final String SHAPES = """
             package p;
@@ -227,8 +219,6 @@ class SourceEdgeCaseTest {
         assertEquals(List.of("java.lang.String"), typeTests(model, "M:p.C#f(java.lang.Object)"));
     }
 
-    // --- Modules ------------------------------------------------------------------------------------------------------
-
     @Test
     void aModuleInfoDoesNotCutTheSourcesOffTheirClasspath() throws IOException {
         Files.createDirectories(root.resolve("src"));
@@ -246,8 +236,6 @@ class SourceEdgeCaseTest {
         assertTrue(invokes(model, "M:p.C#f(java.lang.String)").stream().anyMatch(call -> call.to().value().equals("M:com.google.common.base.Strings#nullToEmpty(java.lang.String)")),
                 model.diagnostics().toString());
     }
-
-    // --- Columns, ids, inputs -----------------------------------------------------------------------------------------
 
     @Test
     void columnsCountCharactersNotTabStops() throws IOException {
@@ -287,7 +275,6 @@ class SourceEdgeCaseTest {
         assertEquals(Origin.DECLARED, model.nodes().stream().filter(node -> node.id().value().equals("M:p.C#put`1(!!0)")).findFirst().orElseThrow().origin());
     }
 
-    /** javac gives a superclass it cannot bind an error type, as it does a missing interface; both are unresolved bases. */
     @Test
     void aSuperclassJavacCannotBindIsAnUnresolvedExtends() throws IOException {
         CodeModelFile model = parse(17, """
@@ -325,7 +312,6 @@ class SourceEdgeCaseTest {
 
         JavaCompiler javac = ToolProvider.getSystemJavaCompiler();
         assertEquals(0, javac.run(null, null, null, "-d", lib.toString(), lib.resolve("lib/L.java").toString()));
-        // A source newer than its class is the one javac would prefer, were it allowed to read it.
         Files.setLastModifiedTime(lib.resolve("lib/L.java"), FileTime.from(Instant.now().plusSeconds(60)));
         CodeModelFile withClass = parse(17, List.of(new ClasspathEntry(lib, dependency)), caller);
         assertParsed(withClass);

@@ -25,16 +25,11 @@ import vision.noesis.parser.model.MethodNode;
 import vision.noesis.parser.model.Origin;
 import vision.noesis.parser.model.TypeParameterConstraint;
 
-/** Class directories the fixtures do not have, compiled here and read by the bytecode engine as a module of their own. */
 class BytecodeEdgeCaseTest {
 
     @TempDir
     Path root;
 
-    /**
-     * A multi-release module keeps a second {@code A/K.class} under {@code META-INF/versions/17}. The package sorts
-     * before {@code META-INF}, so a reader that took both would end on the versioned copy and its extra method.
-     */
     @Test
     void aMultiReleaseModuleIsReadFromItsBaseClasses() throws IOException {
         Path classes = root.resolve("classes");
@@ -47,7 +42,6 @@ class BytecodeEdgeCaseTest {
         assertEquals(List.of("M:A.K#.ctor()", "M:A.K#base()"), methods);
     }
 
-    /** {@code C#m(String)} overrides {@code B<String>#m(T)} through its bridge; the nearer superclass wins over {@code A#m(String)}. */
     @Test
     void anOverrideThroughABridgeBindsTheNearestSuperclassMethod() throws IOException {
         List<String> overrides = assertAgrees(17, Map.of(
@@ -58,7 +52,6 @@ class BytecodeEdgeCaseTest {
         assertEquals(List.of("M:p.C#m(java.lang.String) -> M:p.B`1#m(!0)"), overrides);
     }
 
-    /** A package-private method is not inherited into another package, so nothing there overrides it. */
     @Test
     void aMethodOfAnotherPackageDoesNotOverrideAPackagePrivateOne() throws IOException {
         List<String> overrides = assertAgrees(17, Map.of(
@@ -68,7 +61,6 @@ class BytecodeEdgeCaseTest {
         assertEquals(List.of("M:b.B#prot() -> M:a.A#prot()"), overrides);
     }
 
-    /** A superclass method the class does not inherit, private or package-private elsewhere, fills no interface slot. */
     @Test
     void aMethodTheClassDoesNotInheritImplementsNoInterfaceMember() throws IOException {
         List<String> implementations = assertAgrees(17, Map.of(
@@ -79,10 +71,6 @@ class BytecodeEdgeCaseTest {
         assertEquals(List.of("M:q.Base#o() -> M:p.I#o()"), implementations);
     }
 
-    /**
-     * Before nestmates (release 10 and older) {@code new Nested()} on a private constructor compiles to a call of a
-     * synthetic access constructor that takes an extra {@code Outer$1}; the call is to the constructor the source names.
-     */
     @Test
     void aCallOfAPrivateNestedConstructorBindsTheDeclaredConstructorBeforeNestmates() throws IOException {
         Models models = parseBoth(8, Map.of(
@@ -103,10 +91,6 @@ class BytecodeEdgeCaseTest {
         assertEquals(List.of(), rules.differences());
     }
 
-    /**
-     * Release 8 has no modules, but ct.sym files its classes by the module that holds them from 9 on; both engines name
-     * that module for a platform stub and list it as a platform dependency.
-     */
     @Test
     void aPlatformClassBeforeModulesIsStubbedInItsLaterModule() throws IOException {
         Models models = parseBoth(8, Map.of("p/C.java", "package p;\npublic class C { java.sql.Connection connection; String name; }\n"));
@@ -120,10 +104,6 @@ class BytecodeEdgeCaseTest {
         }
     }
 
-    /**
-     * A release newer than the running JDK: javac binds the sources against the running JDK's ({@code NS1009}) and the
-     * bytecode engine reads the running JDK's classes ({@code NS1008}); the platform is labelled with that release.
-     */
     @Test
     void aReleaseNewerThanTheRunningJdkLabelsThePlatformWithTheRunningOne() throws IOException {
         int running = Runtime.version().feature();
@@ -139,10 +119,6 @@ class BytecodeEdgeCaseTest {
         }
     }
 
-    /**
-     * Overloads that differ only in a type parameter's bound share an id. Both engines keep the first declared and warn
-     * with an {@code NS1004} naming both; members of local and anonymous classes, met once each, are no duplicates.
-     */
     @Test
     void overloadsThatShareAnIdAreReportedAndTheFirstDeclaredIsKept() throws IOException {
         Models models = parseBoth(17, Map.of("r/G.java", """
@@ -183,7 +159,6 @@ class BytecodeEdgeCaseTest {
         }
     }
 
-    /** Parses the sources with both engines, asserts they agree, and returns the bytecode model's edges of a kind. */
     private List<String> assertAgrees(int release, Map<String, String> files, Class<? extends Edge> kind) throws IOException {
         Models models = parseBoth(release, files);
         AgreementRules rules = new AgreementRules(List.of(models.source()));

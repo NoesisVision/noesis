@@ -25,24 +25,6 @@ import {
   scenariosUnder,
 } from './rules.ts';
 
-/*
- * The other half of the design document's own sentence: the hierarchy is
- * rebuilt from the ids when a reader wants it. What contains what is in the
- * ids — the containment relations the document writes agree with them — so
- * the hierarchy is read back out of the ids, and an ancestor the document
- * never mentions is conjured unchanged rather than left as a hole under one
- * of its descendants. A block's state hangs under it, read from the
- * relations.
- *
- * The document is read as the wire carries it — ids are plain strings, and a
- * field the writer left out is absent rather than defaulted.
- *
- * A rule is no part of what its id names: it hangs under each behavior that
- * governs it (rules.ts), its scenarios under it. An actor and a manual
- * process stand at the top; a manual process holds its scenarios and the
- * rules it keeps by hand.
- */
-
 export function outlineOf(document: DesignDocumentInput): OutlineNode[] {
   const nodes = new Map<string, OutlineNode>();
   addModules(nodes, document.modules);
@@ -86,7 +68,6 @@ function addBehaviors(
   for (const id of behaviors?.removed ?? []) put(nodes, element(id, 'removed'));
 }
 
-/** Every actor the design names; one only an invocation it adds or removes names is there unchanged. */
 function addActors(
   nodes: Map<string, OutlineNode>,
   document: DesignDocumentInput,
@@ -100,10 +81,6 @@ function addActors(
       put(nodes, element(relation.from, 'unchanged'));
 }
 
-/**
- * Every manual process the design names, its scenarios under it; one only a
- * scenario or an invocation names is there unchanged.
- */
 function addManualProcesses(
   nodes: Map<string, OutlineNode>,
   document: DesignDocumentInput,
@@ -121,11 +98,6 @@ function addManualProcesses(
   }
 }
 
-/**
- * A block's state hangs under it as its properties: the `has_state` relations
- * from it, wherever the document writes them — from a block it names, or from
- * one it leaves alone, which is then implied like any ancestor.
- */
 function addProperties(
   nodes: Map<string, OutlineNode>,
   relations: DesignDocumentInput['relations'],
@@ -149,10 +121,6 @@ function addProperties(
       put(nodes, part(key.from, 'property', key.name, 'removed'));
 }
 
-/**
- * Every rule the design names, under each element it is shown at, its
- * scenarios under it; a rule only a scenario names is there unchanged.
- */
 function addRules(
   nodes: Map<string, OutlineNode>,
   document: DesignDocumentInput,
@@ -168,7 +136,6 @@ function addRules(
       found?.change ?? (removed.has(id) ? 'removed' : 'unchanged');
     const rows = placesOf(document, id);
     for (const place of rows) {
-      // A manual process the design leaves alone is there unchanged.
       if (kindOf(place) === 'manual_process')
         put(nodes, element(place, 'unchanged'));
       const node = part(
@@ -210,14 +177,6 @@ function addScenarios(
     put(nodes, part(owner, 'scenario', id, 'removed', null, null, nameOf(id)));
 }
 
-/**
- * A module the document never names still has to be there, or the element
- * whose id names it has nowhere to hang. Walking up from each element stops at
- * the first ancestor already present: one the document named is walked up from
- * in its own turn, and one conjured here had its own line completed when it
- * was made. They are gathered apart and merged after, so the walk reads a
- * settled map.
- */
 function addImpliedAncestors(nodes: Map<string, OutlineNode>): void {
   const implied = new Map<string, OutlineNode>();
   const present = (path: string) => nodes.has(path) || implied.has(path);
@@ -233,15 +192,10 @@ function addImpliedAncestors(nodes: Map<string, OutlineNode>): void {
   for (const [path, ancestor] of implied) nodes.set(path, ancestor);
 }
 
-/** An id named twice keeps its first entry; ancestors are only implied later. */
 function put(nodes: Map<string, OutlineNode>, node: OutlineNode): void {
   if (!nodes.has(node.path)) nodes.set(node.path, node);
 }
 
-/**
- * An element draws its diagram in a field of its own; a definition written
- * before it had one may still carry the fence.
- */
 function isDrawn(designed: {
   definition?: DesignDocFieldInput<string>;
   diagram?: DesignDocFieldInput<string>;
@@ -282,9 +236,6 @@ function part(
   name: string = key,
 ): OutlineNode {
   return {
-    // A part is named under the element — or, for a rule's scenario, the
-    // rule — it is shown under, by its key: a property's name, a rule's or a
-    // scenario's id. A rule shown under two behaviors is two rows.
     path: partPathOf(owner, kind, key),
     parentPath: owner,
     elementId: null,
@@ -293,8 +244,6 @@ function part(
     depth: 0,
     change,
     pattern,
-    // A property's pattern is its type, spelled by whoever wrote it —
-    // `OrderId`, `RefundLine [*]`, `date [0..1]`; a rule's is its kind.
     patternLabel: kind === 'rule' ? ruleKindLabelOf(pattern) : pattern,
     hasDiagram: drawsDiagram(description),
   };
@@ -303,20 +252,14 @@ function part(
 const PART_MARK = '#';
 const RULE_MARK = `${PART_MARK}rule:`;
 
-/** Where a part sits in the outline: under its owner, by its kind and key. */
 export const partPathOf = (owner: string, kind: OutlineKind, key: string) =>
   `${owner}${PART_MARK}${kind}:${key}`;
 
-/** A part's key, read back off its path: a property's name, a rule's or a scenario's id. */
 export const partKeyOf = (node: OutlineNode): string => {
   const mark = `${PART_MARK}${node.kind}:`;
   return node.path.slice(node.path.lastIndexOf(mark) + mark.length);
 };
 
-/**
- * What a part hangs under, read back off the path `part` gave its parent: the
- * element it is shown under and, for a scenario, its rule's id.
- */
 export function ownerOfPart(parentPath: string): {
   elementId: string;
   rule: string | null;

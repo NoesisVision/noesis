@@ -1,14 +1,5 @@
 import { createReactComponent } from '@tabler/icons-react';
 
-/*
- * Icons Tabler does not draw, made the way Tabler makes its own: the paths of
- * the `.svg` beside this file, handed to the same factory, so they take
- * `size`, `stroke` and `color` and sit on the same 24-unit grid as every
- * Tabler icon next to them. Change a drawing in its `.svg` and copy the paths
- * here; the spec fails while the two differ.
- */
-
-/** Two chevrons pointing apart: open everything. */
 export const IconChevronsUpDown = createReactComponent(
   'outline',
   'chevrons-up-down',
@@ -19,7 +10,6 @@ export const IconChevronsUpDown = createReactComponent(
   ],
 );
 
-/** Two chevrons pointing together: close everything. */
 export const IconChevronsDownUp = createReactComponent(
   'outline',
   'chevrons-down-up',
@@ -30,7 +20,6 @@ export const IconChevronsDownUp = createReactComponent(
   ],
 );
 
-/** A broom: tidy up, setting out again what is there. */
 export const IconBroom = createReactComponent('outline', 'broom', 'Broom', [
   ['path', { d: 'M12 3v7', key: 'svg-0' }],
   [
@@ -42,7 +31,6 @@ export const IconBroom = createReactComponent('outline', 'broom', 'Broom', [
   ['path', { d: 'M14 17l0.5 4', key: 'svg-4' }],
 ]);
 
-/** A card inside a frame: what holds it — its parent block or module. */
 export const IconParentFrame = createReactComponent(
   'outline',
   'parent-frame',
@@ -65,7 +53,6 @@ export const IconParentFrame = createReactComponent(
   ],
 );
 
-/** Four squares in a tidy two by two, a sparkle in their corner: set this out for me. */
 export const IconAutoPlace = createReactComponent(
   'outline',
   'auto-place',

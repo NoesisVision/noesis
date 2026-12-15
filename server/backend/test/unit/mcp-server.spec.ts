@@ -26,9 +26,6 @@ import { modelOf, state } from '../support/system-model-of';
 import { scannerFinding } from '../support/test-scanner';
 import { type TestNoesis, testNoesis } from './test-noesis';
 
-// A linked InMemoryTransport pair speaks the 2025 era only; the modern
-// revision is covered against the real stdio service in test/e2e.
-
 let noesis: TestNoesis;
 let files: SessionFiles;
 let client: Client;
@@ -52,7 +49,6 @@ afterEach(async () => {
   await noesis.cleanup();
 });
 
-/** The working file the agent writes before calling a tool. */
 async function workingFile(name: string, contents: unknown): Promise<string> {
   const path = join(files.dir, name);
   await writeFile(
@@ -63,7 +59,6 @@ async function workingFile(name: string, contents: unknown): Promise<string> {
 }
 
 const CHANGE = '2026-01-01-payment-retry';
-/** What the services mint from: `testNoesis` pins today to this day. */
 const TODAY = '2026-09-24';
 const DOCUMENT_ID = `${TODAY}-retry-interview`;
 
@@ -85,7 +80,6 @@ describe('the MCP surface', () => {
     const instructions = client.getInstructions() ?? '';
     expect(instructions).toContain(noesis.root);
     expect(instructions).toContain('.noesis/sessions/');
-    // A session path here would be stale on a modern stdio connection.
     expect(instructions).not.toContain(files.dir);
   });
 
@@ -360,7 +354,6 @@ describe('scan_system_model', () => {
     ],
   });
 
-  /** A client whose server scans with a scanner that finds `found`. */
   async function scanningClient(): Promise<Client> {
     const systemModels = new SystemModelsFileRepository(noesis.noesis);
     const server = createMcpServer({

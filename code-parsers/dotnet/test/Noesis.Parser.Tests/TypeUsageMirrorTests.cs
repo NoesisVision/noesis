@@ -4,26 +4,17 @@ using Noesis.Parser.Tests.Infrastructure;
 
 namespace Noesis.Parser.Tests;
 
-/// <summary>
-/// The three `TypeUsage` fixtures put a type from the own project, from the referenced project and from NuGet
-/// in the same positions under the same member names; the models must differ only in the ids the references point at.
-/// </summary>
 public partial class TypeUsageMirrorTests(ParsedFixture parsed)
 {
     private const string OwnType = "CSharpSyntax.TypeUsage.OwnProjectTypeUsage";
     private const string OtherType = "CSharpSyntax.TypeUsage.OtherProjectTypeUsage";
     private const string NuGetType = "CSharpSyntax.TypeUsage.NuGetPackageTypeUsage";
 
-    /// <summary>
-    /// Members whose shapes differ by the fixtures' own choice, not by where the type comes from: constant and default
-    /// texts spell the enum member, and the attributes used in the three files have different arguments.
-    /// </summary>
     private static readonly HashSet<string> OwnVersusOtherExclusions =
     [
         "ConstEnumField", "OptionalEnumParameter", "AttributedParameter", "AttributedReturn",
     ];
 
-    /// <summary>As above, plus the tuple element names and indexer parameter names the NuGet fixture spells differently.</summary>
     private static readonly HashSet<string> OwnVersusNuGetExclusions =
     [
         "ConstEnumField", "OptionalEnumParameter", "AttributedParameter", "AttributedReturn", "TupleField", "TupleParameter", "this[]",

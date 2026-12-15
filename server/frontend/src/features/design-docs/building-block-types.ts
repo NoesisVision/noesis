@@ -5,13 +5,6 @@ import {
   type PlacedBlock,
 } from './architecture-outline.ts';
 
-/*
- * The building block types a reader may leave out of the hexagons. Driving
- * ports are behaviors, not building blocks, so they are always drawn, as are
- * the actors and callers before them; an element whose type the design leaves
- * unset has nothing to be left out by.
- */
-
 export interface TypeRing {
   ring: 'Application' | typeof DOMAIN_CORE_NAME | 'Driven ports';
   types: { pattern: BuildingBlockKind; count: number }[];
@@ -26,7 +19,6 @@ const RINGS = [
   (hexagon: Hexagon) => PlacedBlock[],
 ][];
 
-/** Every type the hexagons draw, by the ring it sits in, in the order the cards are drawn. */
 export function buildingBlockTypesOf(hexagons: Hexagon[]): TypeRing[] {
   return RINGS.map(([ring, elementsIn]) => {
     const counts = new Map<BuildingBlockKind, number>();
@@ -39,7 +31,6 @@ export function buildingBlockTypesOf(hexagons: Hexagon[]): TypeRing[] {
   }).filter(({ types }) => types.length > 0);
 }
 
-/** The hexagons without the building blocks of the hidden types, to be laid out afresh. */
 export function withoutTypes(
   hexagons: Hexagon[],
   hidden: ReadonlySet<string>,

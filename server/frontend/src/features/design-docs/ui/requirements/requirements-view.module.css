@@ -1,25 +1,11 @@
-/*
- * A document to read down, in the pane the model's element detail stands in:
- * it scrolls there, beside the tree of needs and rules, padded as that detail
- * is padded (by the `Stack`'s props).
- *
- * What a row of the tree brings into view: clear of the pane's top edge when
- * it arrives. Where it is, is the tree's to show; `aria-current` names the
- * entry in hand for a screen reader.
- */
 .page [data-entry] {
   scroll-margin-top: var(--mantine-spacing-md);
 }
 
-/*
- * Nothing in the page marks the entry in hand or the section being read: the
- * tree beside it does, as a document's Contents does (the scroll spy).
- */
 .sectionHead {
   padding: 24px var(--mantine-spacing-sm);
 }
 
-/* The counts in a row, wrapping; its margin, size and colour are the list's props. */
 .summary {
   display: flex;
   flex-wrap: wrap;
@@ -42,12 +28,10 @@
   color: var(--noesis-requirement-gap);
 }
 
-/* A need, then its rules, and so on down: well apart. */
 .section + .section {
   margin-top: 40px;
 }
 
-/* A section's heading: what it is, its name, what it asks and how covered it is. */
 .sectionHead {
   display: flex;
   flex-direction: column;
@@ -59,13 +43,11 @@
   color: var(--noesis-secondary-text);
 }
 
-/* Named with the line, to win over the text's own weight. */
 .needEyebrow .needKind {
   font-weight: 600;
   color: light-dark(var(--mantine-color-brand-7), var(--mantine-color-brand-4));
 }
 
-/* Named with what holds it, to win over the title's own type scale. */
 .sectionHead .needName {
   margin: 0;
   font-size: 26px;
@@ -87,7 +69,6 @@
   }
 }
 
-/* How many rules a scenario verifies: red while any is not, green once all are. */
 .coverage {
   display: flex;
   flex-wrap: wrap;
@@ -128,7 +109,6 @@
   background-color: var(--mantine-color-green-6);
 }
 
-/* The quiet label over a need's rules. */
 .rulesLabel {
   margin: 28px var(--mantine-spacing-sm) 16px;
   font-size: 13px;
@@ -138,10 +118,6 @@
   color: var(--noesis-secondary-text);
 }
 
-/*
- * What a section says when it holds nothing, on a card where its rules would
- * be — the same edge and inset — so a section reads the same either way.
- */
 .emptyCard.emptyCard {
   margin: 0;
   padding: 20px 24px;
@@ -165,15 +141,8 @@
   margin-top: 16px;
 }
 
-/*
- * A rule on a card of its own: its head ruled off from what it says, and what
- * verifies it on a band at its foot. The rule in hand looks as the rest do:
- * the tree beside it marks it.
- */
 .rule {
   position: relative;
-  /* Clipped to its corners, but not a scroller of its own, so its head can
-     stick to the pane's. */
   overflow: clip;
   border: 1px solid
     light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
@@ -182,11 +151,6 @@
   box-shadow: var(--mantine-shadow-xs);
 }
 
-/*
- * A rule's head stays at the top of the pane while what it says is read
- * under it, and goes with its card: the reader always knows which rule the
- * lines in view belong to.
- */
 .ruleHead {
   position: sticky;
   top: 0;
@@ -204,7 +168,6 @@
   min-width: 0;
 }
 
-/* Named with the card, to win over the title's own type scale. */
 .rule .ruleName {
   margin: 0;
   font-size: 17px;
@@ -231,10 +194,6 @@
   padding: 16px 24px;
 }
 
-/*
- * What the rule says, part by part: each part's name in a column as wide in
- * every rule, beside what it says, a hairline between parts.
- */
 .parts {
   display: grid;
   grid-template-columns: minmax(100px, 140px) minmax(0, 1fr);
@@ -279,7 +238,6 @@
   padding-left: 20px;
 }
 
-/* Too narrow for two columns, a part's name stands over what it says. */
 @media (max-width: 32em) {
   .parts {
     grid-template-columns: minmax(0, 1fr);
@@ -295,7 +253,6 @@
   }
 }
 
-/* At the card's foot: a red band where nothing verifies the rule. */
 .unverified {
   display: flex;
   flex-wrap: wrap;
@@ -330,7 +287,6 @@
     light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
 }
 
-/* A removed rule's fields, inside its card. */
 .rule .fields {
   margin: 0;
   padding: 16px 24px;

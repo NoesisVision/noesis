@@ -27,15 +27,6 @@ import { EDGE_WORD } from './relation-colors.ts';
 import { RelationSample, RelationWires } from './relation-wires.tsx';
 import classes from './bundle-details.module.css';
 
-/*
- * A bundle read in the details dock: the two ends it joins, and the
- * relations it carries, a section for each kind — under its word, the cards
- * they leave on the left and those they reach on the right, each drawn once,
- * joined by curves in the relation's colour and dash. A card pointed at
- * keeps its own relations clear and the rest steps back; clicked, it is
- * taken in hand and brought into view.
- */
-
 type Elements = ReadonlyMap<string, ExploredElement>;
 
 export function BundleDetails({
@@ -52,7 +43,6 @@ export function BundleDetails({
   const nameOf = (id: string) => elements.get(id)?.name ?? id;
   const [one, other] = bundle.ends;
   const total = bundle.relations.length;
-  // Each way the relations run, from one end to the other, the busier first.
   const ways = [
     { from: one, to: other },
     { from: other, to: one },
@@ -140,7 +130,6 @@ export function BundleDetails({
   );
 }
 
-/** One end of the bundle, as a small frame: a module in stone, a block in grey. */
 function End({ id, elements }: { id: string; elements: Elements }) {
   const element = elements.get(id);
   const name = element?.name ?? id;
@@ -156,11 +145,9 @@ function End({ id, elements }: { id: string; elements: Elements }) {
   );
 }
 
-/** A card's height, in pixels: of one line, and with a behavior's block under its name. */
 const ROW = { plain: 36, held: 44 };
 const ROW_GAP = 8;
 
-/** The relations of one kind, one way: its word and count, then what it joins. */
 function RelationsOfKind({
   kind,
   relations,
@@ -182,8 +169,6 @@ function RelationsOfKind({
     : ROW.plain;
   const heightOf = (count: number) => count * (row + ROW_GAP) - ROW_GAP;
   const height = heightOf(Math.max(sources.length, targets.length));
-  // Where each card's middle is: a side with fewer stands in the middle,
-  // as the stylesheet sets its column.
   const middlesOf = (side: readonly string[]) =>
     new Map(
       side.map((id, place) => [
@@ -253,7 +238,6 @@ function RelationsOfKind({
   );
 }
 
-/** Whether the element stands in this one, or is it. */
 function isWithin(id: string, around: string, elements: Elements) {
   for (let at = elements.get(id); at !== undefined;) {
     if (at.id === around) return true;
@@ -262,7 +246,6 @@ function isWithin(id: string, around: string, elements: Elements) {
   return false;
 }
 
-/** The name of the block a behavior belongs to; nothing for any other element. */
 function blockOf(id: string, elements: Elements) {
   const element = elements.get(id);
   return element?.kind === 'behavior' && element.container !== null
@@ -270,7 +253,6 @@ function blockOf(id: string, elements: Elements) {
     : undefined;
 }
 
-/** One end of a relation, as a small card: its kind's icon, its name, and a behavior's block. */
 function EndCard({
   id,
   elements,
@@ -282,7 +264,6 @@ function EndCard({
 }: {
   id: string;
   elements: Elements;
-  /** What its relations here reach, read out in place of the curves. */
   reaches: readonly string[];
   word: string;
   faded: boolean;

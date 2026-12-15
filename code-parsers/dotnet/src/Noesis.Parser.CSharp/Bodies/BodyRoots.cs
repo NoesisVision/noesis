@@ -3,7 +3,6 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Noesis.Parser.CSharp.Bodies;
 
-/// <summary>Finds every body and initializer of a syntax tree and the member it attributes to.</summary>
 internal static class BodyRoots
 {
     public static IEnumerable<BodyRoot> Of(SyntaxTree tree, SemanticModel model, IMethodSymbol? entryPoint, CancellationToken cancellationToken)
@@ -27,14 +26,12 @@ internal static class BodyRoots
     private static bool IsContainer(SyntaxNode node) =>
         node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax or TypeDeclarationSyntax;
 
-    /// <summary>Methods, constructors (with their `: this(...)`/`: base(...)` initializer), operators and finalizers.</summary>
     private static IEnumerable<BodyRoot> MethodBody(BaseMethodDeclarationSyntax method, SemanticModel model, CancellationToken cancellationToken)
     {
         if (model.GetDeclaredSymbol(method, cancellationToken) is { } symbol && model.GetOperation(method, cancellationToken) is { } body)
             yield return new BodyRoot(symbol, body);
     }
 
-    /// <summary>Every accessor, the expression body and the initializer of a property, indexer or event, all attributed to the property.</summary>
     private static IEnumerable<BodyRoot> PropertyBodies(BasePropertyDeclarationSyntax property, SemanticModel model, CancellationToken cancellationToken)
     {
         if (model.GetDeclaredSymbol(property, cancellationToken) is not { } symbol) yield break;
@@ -47,7 +44,6 @@ internal static class BodyRoots
             yield return new BodyRoot(symbol, propertyInitializer);
     }
 
-    /// <summary>Field and event-field initializers; constants are folded by the compiler and have no body.</summary>
     private static IEnumerable<BodyRoot> FieldInitializers(BaseFieldDeclarationSyntax field, SemanticModel model, CancellationToken cancellationToken)
     {
         foreach (var declarator in field.Declaration.Variables)
@@ -59,7 +55,6 @@ internal static class BodyRoots
         }
     }
 
-    /// <summary>`class D(int x) : Base(x)`: the base call is the primary constructor's body.</summary>
     private static IEnumerable<BodyRoot> PrimaryConstructorBaseCall(TypeDeclarationSyntax type, SemanticModel model, CancellationToken cancellationToken)
     {
         var baseCall = type.BaseList?.Types.OfType<PrimaryConstructorBaseTypeSyntax>().FirstOrDefault();
@@ -69,7 +64,6 @@ internal static class BodyRoots
             yield return new BodyRoot(primaryConstructor, baseInvocation);
     }
 
-    /// <summary>Top-level statements are the body of the generated `&lt;Main&gt;$`.</summary>
     private static IEnumerable<BodyRoot> TopLevelStatement(GlobalStatementSyntax global, SemanticModel model, IMethodSymbol? entryPoint, CancellationToken cancellationToken)
     {
         if (entryPoint is not null && model.GetOperation(global.Statement, cancellationToken) is { } statement)

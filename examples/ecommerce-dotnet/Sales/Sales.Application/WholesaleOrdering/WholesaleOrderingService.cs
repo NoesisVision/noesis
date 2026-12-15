@@ -53,9 +53,6 @@ public static class WholesaleOrderingService
         var order = await orders.GetBy(orderId);
         order.Add(productAmount);
         await orders.Save(order);
-        // var allOrderDetails = _readModels.Get(orderId)
-        // allOrderDetails.AddProductAmount(productAmount)
-        // _readModels.Save(allOrderDetails)
         var addedToOrder = new AddedToOrder(
             orderId.Value,
             productAmount.ProductId.Value,

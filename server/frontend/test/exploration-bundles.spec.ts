@@ -6,11 +6,6 @@ import {
 } from '../src/features/system-model/system-model-exploration';
 import { drawingOf, element, relation } from './drawn-graph';
 
-/*
- *   sales ─ orders ─ Order ─ place        payments ─ Payments ─ pay
- *         ├ pricing ─ Price ─ of          Clerk (an actor, in no module)
- *         └ Catalog                       Loose ─ run (a block in no module)
- */
 const graph = drawingOf(
   [
     element('module', 'sales'),

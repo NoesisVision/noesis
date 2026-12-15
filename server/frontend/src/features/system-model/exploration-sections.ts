@@ -5,17 +5,11 @@ import {
   groupOf,
 } from './exploration.model.ts';
 
-/*
- * The kinds filter's sections: what may be hidden, a section a kind.
- */
-
 export interface ElementSection {
-  /** Its kind, many of it, as a label: `Building Blocks`. */
   title: string;
   groups: { group: string; count: number }[];
 }
 
-/** The filter's sections, one a kind, in the order it lists them. */
 const SECTIONS = [
   'module',
   'building_block',
@@ -28,7 +22,6 @@ const SECTIONS = [
   'deployment_container',
 ] as const satisfies readonly ExploredKind[];
 
-/** The groups a reader may hide, by kind of element, as many as the model holds. */
 export function elementSectionsOf(exploration: Exploration): ElementSection[] {
   return SECTIONS.map((kind) => {
     const counts = new Map<string, number>();

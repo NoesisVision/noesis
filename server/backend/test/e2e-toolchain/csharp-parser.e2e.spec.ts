@@ -5,11 +5,6 @@ import { join, resolve } from 'node:path';
 import { CSharpParser } from '#backend/adapters/out/scanners/code-parsers/csharp-parser';
 import { ScannerSettingsFileRepository } from '#backend/adapters/out/store/scanner-settings.repository';
 import { systemClock } from '#backend/app/clock';
-// The C# parser end to end: the real `noesis-parse-csharp` (built from
-// code-parsers/dotnet) over the fixture solution under code-parsers/dotnet/test/fixtures,
-// then the system model builder. Needs the .NET SDK. Besides the model, the test measures
-// both stages against a budget, so a performance regression in either fails
-// here and the timings are printed for the record.
 import { normalizeCode } from '#backend/app/scanners/code-normalizer/code-normalizer';
 import {
   CodeModelFile,
@@ -62,17 +57,11 @@ const CLI_PROJECT = join(
   'Noesis.Parser.Cli',
 );
 
-/** Generous: the first stage restores packages and loads MSBuild; a cold run takes ~20 s here. */
 const FIRST_STAGE_BUDGET_MS = 180_000;
-/** The builder is in-memory over a few thousand nodes; it takes ~10 ms here. */
 const BUILD_BUDGET_MS = 2_000;
 
 let command: string[];
 
-/**
- * The fixture's specs reference the BDD and tech toolkits by path; the parse
- * skips them, so they are stubs as they will be once released as packages.
- */
 const SKIP_TOOLKITS = ['--exclude-projects', 'NoesisVision.*'];
 
 async function run(
@@ -126,8 +115,6 @@ describe('the fixture solution through the C# parser (e2e)', () => {
         systemClock,
       );
 
-      // The first stage alone, into a directory of the test's own: the
-      // scanner removes its tmp directory once it has read it.
       const outDir = await mkdtemp(join(tmpdir(), 'noesis-e2e-csharp-'));
       let manifest: ParseManifest;
       let files: CodeModelFile[];
@@ -158,8 +145,6 @@ describe('the fixture solution through the C# parser (e2e)', () => {
           ),
         );
 
-        // The cache: the first run with --cache fills it, the second reuses
-        // every model and writes the same files.
         const cacheDir = join(outDir, 'cache');
         const cached = [
           ...command,
@@ -192,7 +177,6 @@ describe('the fixture solution through the C# parser (e2e)', () => {
       }).build(readMetadata(normalizeCode({ manifest, files })));
       const building = performance.now() - buildStart;
 
-      // Both stages through the scanner, which leaves no tmp directory behind.
       const model = SystemModel.parse(await scanner.scan());
       expect<unknown>(await readdir(noesis.resolve('tmp'))).toEqual([]);
 
@@ -204,8 +188,6 @@ describe('the fixture solution through the C# parser (e2e)', () => {
       expect<unknown>(built.buildingBlocks).toEqual(model.buildingBlocks);
       expect<unknown>(built.relations).toEqual(model.relations);
 
-      // What the real scan gives the builder, by the rules; the unit test
-      // over the golden model checks the same expectations in full.
       expect<unknown>(model.name).toBe('fixtures');
       expect<unknown>(manifest.artifacts.map((a) => a.id)).toEqual([
         'A:CSharpSyntax.LibraryWithoutBlocks',
@@ -216,7 +198,6 @@ describe('the fixture solution through the C# parser (e2e)', () => {
         'A:CSharpSyntax',
       ]);
       expect<unknown>(model.modules.map((m) => m.id)).toEqual(MODULES);
-      // The specs: rules, scenarios, manual processes and actors.
       const idsOf = (items: readonly { id: string }[]) =>
         items.map(({ id }) => id);
       expect<unknown>(idsOf(model.rules)).toEqual(SPECS.rules);
@@ -236,8 +217,6 @@ describe('the fixture solution through the C# parser (e2e)', () => {
         definition: 'An aggregate with a *short* description.',
         source: { path: 'CSharpSyntax/Projection/Blocks/BlockKinds.cs' },
       });
-      // The annotations package allows a value object and an event on an
-      // interface since 0.2.2, and has the dto since 0.2.3.
       expect<unknown>(
         block('building_block|Projection.Blocks.ValueObjectInterfaceBlock'),
       ).toMatchObject({ type: 'value_object' });
@@ -289,10 +268,8 @@ describe('the fixture solution through the C# parser (e2e)', () => {
           SOURCE_OF_TRUTH_FALSE[id] ?? [],
         ]);
       }
-      // A block that does the work, held by a block, gives no relation.
       expect<unknown>(workersHeldBy(model)).toEqual([]);
 
-      // A delegate is no block and has no behavior, whatever it carries.
       expect<unknown>(blocksUnder(model, 'Projection.Delegates')).toEqual(
         DELEGATES.blocks,
       );
