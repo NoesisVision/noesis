@@ -10,7 +10,6 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackAnalyzers</TargetsForTfmSpecificContentInPackage>
-    <TargetsForTfmSpecificDebugSymbolsInPackage>$(TargetsForTfmSpecificDebugSymbolsInPackage);PackAnalyzerSymbols</TargetsForTfmSpecificDebugSymbolsInPackage>
   </PropertyGroup>
 
   <ItemGroup>
@@ -41,13 +40,6 @@
   <Target Name="PackAnalyzers" DependsOnTargets="AnalyzerAssembly">
     <ItemGroup>
       <TfmSpecificPackageFile Include="@(AnalyzerAssembly)" PackagePath="analyzers/dotnet/cs" />
-    </ItemGroup>
-  </Target>
-
-  <Target Name="PackAnalyzerSymbols" DependsOnTargets="AnalyzerAssembly">
-    <ItemGroup>
-      <TfmSpecificDebugSymbolsFile Include="@(AnalyzerAssembly->'%(RootDir)%(Directory)%(Filename).pdb')"
-                                   TargetPath="/analyzers/dotnet/cs/%(Filename).pdb" TargetFramework="$(TargetFramework)" />
     </ItemGroup>
   </Target>
 

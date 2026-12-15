@@ -26,9 +26,7 @@
     <RepositoryUrl>https://github.com/NoesisVision/noesis.git</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>noesis;ddd;bdd;architecture</PackageTags>
-    <IncludeSymbols>true</IncludeSymbols>
-    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
-    <!-- A release pack maps its sources to the commit, not to the machine that packed it. -->
+    <!-- A release pack carries no paths of the machine that packed it. -->
     <ContinuousIntegrationBuild Condition="'$(Configuration)' == 'Release'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 

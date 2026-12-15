@@ -1138,16 +1138,18 @@ As built:
 
 - Both toolkits pack, version 0.1.0 for both from
   `toolkits/dotnet/Directory.Build.props`, with a README each, XML
-  documentation and symbols, the analyzer's included. The assembly version
+  documentation, the analyzer's included. The assembly version
   is 0.0.0.0 and moves with a breaking major only, so an upgrade keeps the
   id of the library in a scanned model. A Release build is a
-  `ContinuousIntegrationBuild`: its symbols map the sources to the commit. `NoesisVision.BddToolkit` depends on
+  `ContinuousIntegrationBuild`, so no path of the machine that packed it
+  ends up in the assemblies. No symbol package while the toolkits are an
+  internal proof of concept. `NoesisVision.BddToolkit` depends on
   `NoesisVision.TechToolkit` and carries `NoesisVision.BddToolkit.Analyzers.dll`
   in `analyzers/dotnet/cs`; the analyzer project is not a package of its
   own. A project that references the package from a local folder gets
   `BDD102` for an actor in a field that is not `readonly`.
 - No release workflow: the packages are published by hand, from a clean
-  commit that is pushed, so the symbols point at sources that exist:
+  commit:
 
   ```bash
   dotnet pack toolkits/dotnet/tech/src/NoesisVision.TechToolkit -c Release -o packages
