@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 using Microsoft.CodeAnalysis.Text;
+using NoesisVision.Annotations.Logical;
 
 namespace NoesisVision.BddToolkit.Shared.Specs;
 
@@ -23,6 +24,7 @@ namespace NoesisVision.BddToolkit.Shared.Specs;
 /// </para>
 /// </summary>
 /// <param name="semanticModelOf">The semantic model of a tree of the compilation or of a compilation it references; null for any other tree.</param>
+[DomainService]
 internal sealed class SpecShapeReader(SpecGrammar grammar, Func<SyntaxTree, SemanticModel?> semanticModelOf)
 {
     private readonly ConcurrentDictionary<IFieldSymbol, FieldReading> _fields = new(SymbolEqualityComparer.Default);

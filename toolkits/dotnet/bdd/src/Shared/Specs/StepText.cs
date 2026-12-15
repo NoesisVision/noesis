@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
+using NoesisVision.Annotations.Logical;
 
 namespace NoesisVision.BddToolkit.Shared.Specs;
 
@@ -12,6 +13,7 @@ namespace NoesisVision.BddToolkit.Shared.Specs;
 /// test method (<c>&lt;ordered&gt;</c>), constants (their value) or static members (their name as
 /// lower-case words). Nothing else is read, so no run-time value is ever needed.
 /// </summary>
+[DomainService]
 internal static class StepText
 {
     /// <summary>The text, or null with the reason in <paramref name="problem"/>.</summary>

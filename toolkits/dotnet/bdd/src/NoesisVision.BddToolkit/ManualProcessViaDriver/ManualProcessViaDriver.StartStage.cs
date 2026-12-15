@@ -1,9 +1,11 @@
+using NoesisVision.Annotations.Logical;
 using NoesisVision.BddToolkit.Grammar;
 
 namespace NoesisVision.BddToolkit;
 
 public static partial class ManualProcessViaDriver
 {
+    [ValueObject]
     public readonly struct StartStage
     {
         private readonly ScenarioRun _run;

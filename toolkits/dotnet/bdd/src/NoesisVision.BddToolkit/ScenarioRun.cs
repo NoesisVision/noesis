@@ -1,3 +1,4 @@
+using NoesisVision.Annotations.Logical;
 using System.Text;
 
 namespace NoesisVision.BddToolkit;
@@ -6,6 +7,7 @@ namespace NoesisVision.BddToolkit;
 /// A scenario as it runs. A step runs at once, when the chain reaches it, so an output of one
 /// step is a plain value in the next. Every step is recorded, and a failure lists them.
 /// </summary>
+[Entity]
 internal class ScenarioRun(string title, Driver driver, CancellationToken cancellationToken)
 {
     private readonly List<string> _steps = [];

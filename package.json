@@ -9,6 +9,7 @@
     "dev:discounts-java": "NOESIS_ROOT=$PWD/examples/discounts-java bun run dev",
     "dev:ecommerce-dotnet": "NOESIS_ROOT=$PWD/examples/ecommerce-dotnet bun run dev",
     "dev:qdoc-java": "NOESIS_ROOT=$PWD/examples/qdoc-java bun run dev",
+    "dev:toolkits-dotnet": "NOESIS_ROOT=$PWD/toolkits/dotnet bun run dev",
     "preview": "bun run build && PORT=3000 bun run --cwd server/backend start",
     "start:debug": "bun run --cwd server/backend start:debug",
     "lint": "oxlint",

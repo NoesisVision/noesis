@@ -15,6 +15,11 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
+  <!-- The annotations that let Noesis scan the toolkit itself. -->
+  <ItemGroup>
+    <PackageReference Include="NoesisVision.Annotations" Version="0.2.3" />
+  </ItemGroup>
+
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>

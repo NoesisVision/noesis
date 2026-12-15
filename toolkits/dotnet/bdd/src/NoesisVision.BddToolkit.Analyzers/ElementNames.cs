@@ -1,5 +1,8 @@
+using NoesisVision.Annotations.Logical;
+
 namespace NoesisVision.BddToolkit.Analyzers;
 
+[DomainService]
 internal static class ElementNames
 {
     /// <summary>

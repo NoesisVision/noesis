@@ -1,8 +1,10 @@
 using System;
 using Microsoft.CodeAnalysis;
+using NoesisVision.Annotations.Logical;
 
 namespace NoesisVision.BddToolkit.Analyzers;
 
+[TechnicalService]
 internal static class SemanticModels
 {
     /// <summary>

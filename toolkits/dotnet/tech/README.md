@@ -58,3 +58,11 @@ orders.MapPost<PlaceOrder, OrderPlaced>("/placements");
 ```bash
 dotnet test toolkits/dotnet/tech/NoesisVision.TechToolkit.slnx
 ```
+
+Noesis develops both toolkits: `bun run dev:toolkits-dotnet`, from the
+repository's root, runs it on `toolkits/dotnet`, whose `.noesis/settings.json`
+scans `NoesisVision.Toolkits.slnx`, both toolkits with their tests. It leaves
+out the namespaces `*.Tests.*`, whose sample domains are no part of the
+toolkits. Every class, struct, interface and enum of the toolkits carries an
+attribute of `NoesisVision.Annotations`, so that the scan finds it: a new type
+takes one too.

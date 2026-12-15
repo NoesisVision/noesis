@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using NoesisVision.Annotations.Logical;
 
 namespace NoesisVision.BddToolkit.Shared.Specs;
 
 /// <summary>A fluent chain of calls, <c>Bdd.Rule(kind).For(behavior)</c>, read from its syntax.</summary>
+[TechnicalService]
 internal static class Chain
 {
     /// <summary>The call and every call chained on it, in order.</summary>

@@ -12,10 +12,10 @@ dotnet add package NoesisVision.BddToolkit
 ```
 
 The package brings `NoesisVision.TechToolkit`, whose `UseCase<TInput,
-TOutput>` is the behavior of an application service, and the analyzers
-`BDD101` to `BDD107`. The domain code carries the attributes of
-`NoesisVision.Annotations` (`[Aggregate]`, `[ApplicationService]`, …),
-which tell the scanner what a behavior runs on.
+TOutput>` is the behavior of an application service, `NoesisVision.Annotations`
+and the analyzers `BDD101` to `BDD107`. The domain code carries the
+attributes of `NoesisVision.Annotations` (`[Aggregate]`,
+`[ApplicationService]`, …), which tell the scanner what a behavior runs on.
 
 ## A spec
 
@@ -126,3 +126,11 @@ not compile:
 ```bash
 dotnet test toolkits/dotnet/bdd/NoesisVision.BddToolkit.slnx
 ```
+
+Noesis develops both toolkits: `bun run dev:toolkits-dotnet`, from the
+repository's root, runs it on `toolkits/dotnet`, whose `.noesis/settings.json`
+scans `NoesisVision.Toolkits.slnx`, both toolkits with their tests. It leaves
+out the namespaces `*.Tests.*`, whose sample domains are no part of the
+toolkits. Every class, struct, interface and enum of the toolkits carries an
+attribute of `NoesisVision.Annotations`, so that the scan finds it: a new type
+takes one too.

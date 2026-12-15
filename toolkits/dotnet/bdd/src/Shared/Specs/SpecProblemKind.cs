@@ -1,6 +1,9 @@
+using NoesisVision.Annotations.Logical;
+
 namespace NoesisVision.BddToolkit.Shared.Specs;
 
 /// <summary>Why a spec cannot be read. The C# parser and the analyzers each give a kind a code of their own.</summary>
+[ValueObject]
 internal enum SpecProblemKind
 {
     /// <summary>A scenario chain is not the value its test method returns.</summary>

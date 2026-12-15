@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/tech/">
+    <Project Path="tech/src/NoesisVision.TechToolkit/NoesisVision.TechToolkit.csproj" />
+    <Project Path="tech/test/NoesisVision.TechToolkit.Tests/NoesisVision.TechToolkit.Tests.csproj" />
+  </Folder>
+  <Folder Name="/bdd/">
+    <Project Path="bdd/src/NoesisVision.BddToolkit/NoesisVision.BddToolkit.csproj" />
+    <Project Path="bdd/src/NoesisVision.BddToolkit.Analyzers/NoesisVision.BddToolkit.Analyzers.csproj" />
+    <Project Path="bdd/test/NoesisVision.BddToolkit.Tests/NoesisVision.BddToolkit.Tests.csproj" />
+    <Project Path="bdd/test/NoesisVision.BddToolkit.Analyzers.Tests/NoesisVision.BddToolkit.Analyzers.Tests.csproj" />
+  </Folder>
+</Solution>

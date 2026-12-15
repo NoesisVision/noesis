@@ -1,3 +1,4 @@
+using NoesisVision.Annotations.Logical;
 using System.Reflection;
 using NoesisVision.TechToolkit;
 
@@ -13,6 +14,7 @@ namespace NoesisVision.BddToolkit;
 /// method are equal, and two overloads of a method are two behaviors.
 /// </para>
 /// </summary>
+[ValueObject]
 public abstract class Behavior<TInput, TOutput>
 {
     private protected Behavior(string name, MethodInfo method, Type subject)

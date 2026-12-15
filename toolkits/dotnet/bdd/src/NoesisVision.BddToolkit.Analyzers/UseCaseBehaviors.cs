@@ -2,6 +2,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
+using NoesisVision.Annotations.Logical;
 using NoesisVision.BddToolkit.Shared.Specs;
 
 namespace NoesisVision.BddToolkit.Analyzers;
@@ -10,6 +11,7 @@ namespace NoesisVision.BddToolkit.Analyzers;
 /// BDD106: <c>Bdd.Behavior(method)</c> names a use case. The checks of the conversion of
 /// <c>UseCaseFactory</c> at run time, at compile time, with the same messages.
 /// </summary>
+[DomainService]
 internal static class UseCaseBehaviors
 {
     private const string ApplicationService = "NoesisVision.Annotations.Logical.ApplicationServiceAttribute";

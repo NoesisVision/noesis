@@ -2,9 +2,11 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using NoesisVision.Annotations.Logical;
 
 namespace NoesisVision.TechToolkit;
 
+[InAdapter]
 public static class UseCaseEndpoints
 {
     /// <summary>

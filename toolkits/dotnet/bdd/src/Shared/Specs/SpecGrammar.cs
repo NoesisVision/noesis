@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Linq;
 using Microsoft.CodeAnalysis;
+using NoesisVision.Annotations.Logical;
 
 namespace NoesisVision.BddToolkit.Shared.Specs;
 
@@ -9,6 +10,7 @@ namespace NoesisVision.BddToolkit.Shared.Specs;
 /// <c>[ScenarioStart]</c>, <c>[Illustrates]</c> and <c>[Step]</c>, and the types of the parts of
 /// a step. A compilation that does not reference the toolkit has none.
 /// </summary>
+[DomainService]
 internal sealed class SpecGrammar
 {
     private const string Toolkit = "NoesisVision.BddToolkit.";

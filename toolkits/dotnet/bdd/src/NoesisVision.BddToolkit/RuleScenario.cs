@@ -1,6 +1,9 @@
+using NoesisVision.Annotations.Logical;
+
 namespace NoesisVision.BddToolkit;
 
 /// <summary>Second link of a rule scenario: where the behavior of the rule runs.</summary>
+[ValueObject]
 public readonly struct RuleScenario<TInput, TOutput>(string name, Rule<TInput, TOutput> rule)
 {
     /// <summary>

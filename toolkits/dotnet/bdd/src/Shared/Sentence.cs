@@ -1,3 +1,4 @@
+using NoesisVision.Annotations.Logical;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -12,6 +13,7 @@ namespace NoesisVision.BddToolkit.Shared;
 /// so a name shown in test output is the name in the system model. Its cases are in <c>Sentence.cases.json</c>.
 /// </para>
 /// </summary>
+[DomainService]
 internal static class Sentence
 {
     public static string FromIdentifier(string identifier)

@@ -1,3 +1,4 @@
+using NoesisVision.Annotations.Logical;
 using System.Reflection;
 
 namespace NoesisVision.BddToolkit;
@@ -7,6 +8,7 @@ namespace NoesisVision.BddToolkit;
 /// <see cref="Behavior{TInput, TOutput}"/> only through the conversion of the field it is
 /// assigned to, which checks that it is a proper use case behavior.
 /// </summary>
+[ValueObject]
 public readonly struct UseCaseFactory
 {
     private const string ApplicationService = "NoesisVision.Annotations.Logical.ApplicationServiceAttribute";

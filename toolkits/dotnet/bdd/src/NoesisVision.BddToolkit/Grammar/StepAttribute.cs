@@ -1,3 +1,5 @@
+using NoesisVision.Annotations.Logical;
+
 namespace NoesisVision.BddToolkit.Grammar;
 
 /// <summary>
@@ -6,6 +8,7 @@ namespace NoesisVision.BddToolkit.Grammar;
 /// <see cref="Behavior{TInput, TOutput}"/> the behavior.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method, Inherited = false)]
+[ValueObject]
 public sealed class StepAttribute(StepKind kind) : Attribute
 {
     public StepKind Kind { get; } = kind;

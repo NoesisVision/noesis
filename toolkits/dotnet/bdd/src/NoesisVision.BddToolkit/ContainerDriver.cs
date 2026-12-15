@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using NoesisVision.Annotations.Logical;
 
 namespace NoesisVision.BddToolkit;
 
@@ -8,6 +9,7 @@ namespace NoesisVision.BddToolkit;
 /// application service is its use case, so a step creates only the dependencies of the behavior
 /// it runs. A subject the container lacks, or cannot create, fails the scenario.
 /// </summary>
+[OutAdapter]
 public sealed class ContainerDriver(IServiceProvider services) : Driver
 {
     public async Task<TOutput> Execute<TInput, TOutput>(Behavior<TInput, TOutput> behavior, TInput input, StepContext context)

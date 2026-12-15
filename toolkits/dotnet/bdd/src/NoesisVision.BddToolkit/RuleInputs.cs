@@ -1,8 +1,10 @@
+using NoesisVision.Annotations.Logical;
 using NoesisVision.BddToolkit.Grammar;
 
 namespace NoesisVision.BddToolkit;
 
 /// <summary>The When of a rule whose behavior takes no input, or more than one, with plain arguments.</summary>
+[DomainService]
 public static class RuleInputs
 {
     extension<TOutput>(RuleOnSubject<Nothing, TOutput>.StartStage stage)

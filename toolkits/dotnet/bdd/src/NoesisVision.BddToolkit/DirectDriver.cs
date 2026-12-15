@@ -1,6 +1,9 @@
+using NoesisVision.Annotations.Logical;
+
 namespace NoesisVision.BddToolkit;
 
 /// <summary>The lowest level: calls the behavior on a building block the test created.</summary>
+[OutAdapter]
 public sealed class DirectDriver(Func<Type, object?> find) : Driver
 {
     /// <summary>Building blocks created by the test itself.</summary>

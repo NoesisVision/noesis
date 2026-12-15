@@ -1,8 +1,10 @@
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
+using NoesisVision.Annotations.Logical;
 
 namespace NoesisVision.TechToolkit;
 
+[TechnicalService]
 public static class UseCaseRegistration
 {
     /// <summary>

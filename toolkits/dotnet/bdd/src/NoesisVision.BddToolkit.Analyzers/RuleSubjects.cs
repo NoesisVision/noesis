@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
+using NoesisVision.Annotations.Logical;
 using NoesisVision.BddToolkit.Shared.Specs;
 
 namespace NoesisVision.BddToolkit.Analyzers;
@@ -11,6 +12,7 @@ namespace NoesisVision.BddToolkit.Analyzers;
 /// compile time, for a subject whose type cannot be one. A rule declared outside the source, and a
 /// subject or behavior of a type parameter, are not checked.
 /// </summary>
+[DomainService]
 internal static class RuleSubjects
 {
     public static void Analyze(OperationAnalysisContext analysis, IInvocationOperation call, SpecGrammar grammar, SpecShapeReader reader, INamedTypeSymbol ruleScenario)

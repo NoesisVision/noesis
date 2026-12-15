@@ -1,3 +1,4 @@
+using NoesisVision.Annotations.Logical;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -11,6 +12,7 @@ namespace NoesisVision.BddToolkit;
 /// scenario is a test method. Each is named by its identifier as a sentence, unless the spec
 /// gives the name: <c>Bdd.Actor("B2B client")</c>.
 /// </summary>
+[Factory]
 public static partial class Bdd
 {
     [Declares(SpecElement.Rule)]

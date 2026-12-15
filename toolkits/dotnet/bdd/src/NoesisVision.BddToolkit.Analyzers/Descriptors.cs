@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using NoesisVision.Annotations.Logical;
 
 namespace NoesisVision.BddToolkit.Analyzers;
 
@@ -6,6 +7,7 @@ namespace NoesisVision.BddToolkit.Analyzers;
 /// The rules of the analyzers. A spec that the scan cannot read, or that fails as soon as it runs,
 /// is a compile error; the message says what is wrong with this spec.
 /// </summary>
+[ValueObject]
 internal static class Descriptors
 {
     private const string Category = "NoesisVision.BddToolkit";

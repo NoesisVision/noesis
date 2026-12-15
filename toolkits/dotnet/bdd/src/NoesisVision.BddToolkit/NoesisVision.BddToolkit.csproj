@@ -18,6 +18,11 @@
                       ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
 
+  <!-- The annotations that let Noesis scan the toolkit itself; the tests use them as a spec does. -->
+  <ItemGroup>
+    <PackageReference Include="NoesisVision.Annotations" Version="0.2.3" />
+  </ItemGroup>
+
   <Import Project="..\Shared\Sentence.props" />
 
   <ItemGroup>

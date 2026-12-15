@@ -1,5 +1,8 @@
+using NoesisVision.Annotations.Logical;
+
 namespace NoesisVision.BddToolkit;
 
+[TechnicalService]
 internal static class TypeNames
 {
     private static readonly Dictionary<Type, string> Keywords = new()

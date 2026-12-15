@@ -1,3 +1,4 @@
+using NoesisVision.Annotations.Logical;
 using NoesisVision.BddToolkit.Grammar;
 
 namespace NoesisVision.BddToolkit;
@@ -10,6 +11,7 @@ namespace NoesisVision.BddToolkit;
 // output expects success. Only the Then stage converts to Task.
 
 /// <summary>First link of a scenario: what it illustrates.</summary>
+[ValueObject]
 public readonly struct NewScenario(string name)
 {
     [Illustrates]

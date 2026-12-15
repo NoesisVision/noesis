@@ -1,3 +1,4 @@
+using NoesisVision.Annotations.Logical;
 using System.Net;
 
 namespace NoesisVision.BddToolkit;
@@ -7,6 +8,7 @@ namespace NoesisVision.BddToolkit;
 /// the application, a route that does not exist, or a refusal whose code no
 /// <see cref="ApiDriver.Refusal"/> names.
 /// </summary>
+[ValueObject]
 public sealed class ApiRequestFailed(string behavior, HttpStatusCode statusCode, string? code, string? detail)
     : LevelFailed(behavior, DriverLevel.Api, MessageOf(behavior, statusCode, code, detail))
 {

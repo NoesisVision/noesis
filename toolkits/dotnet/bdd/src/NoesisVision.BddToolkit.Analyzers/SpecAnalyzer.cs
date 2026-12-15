@@ -4,6 +4,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
+using NoesisVision.Annotations.Logical;
 using NoesisVision.BddToolkit.Shared.Specs;
 
 namespace NoesisVision.BddToolkit.Analyzers;
@@ -13,6 +14,7 @@ namespace NoesisVision.BddToolkit.Analyzers;
 /// parser uses, so the analyzers and the scan agree on what a spec is. Generated code is not analyzed.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
+[InAdapter]
 public sealed class SpecAnalyzer : DiagnosticAnalyzer
 {
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(

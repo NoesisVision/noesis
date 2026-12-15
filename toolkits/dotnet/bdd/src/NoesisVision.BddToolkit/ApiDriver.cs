@@ -1,3 +1,4 @@
+using NoesisVision.Annotations.Logical;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -20,6 +21,7 @@ namespace NoesisVision.BddToolkit;
 /// returns, since an endpoint may return less than its use case.
 /// </para>
 /// </summary>
+[OutAdapter]
 public sealed class ApiDriver(HttpClient http, JsonSerializerOptions? json = null) : Driver
 {
     private const string ProblemDetails = "application/problem+json";

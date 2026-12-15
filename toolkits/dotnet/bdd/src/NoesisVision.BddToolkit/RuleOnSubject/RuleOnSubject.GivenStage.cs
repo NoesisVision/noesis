@@ -1,9 +1,11 @@
+using NoesisVision.Annotations.Logical;
 using NoesisVision.BddToolkit.Grammar;
 
 namespace NoesisVision.BddToolkit;
 
 public static partial class RuleOnSubject<TInput, TOutput>
 {
+    [ValueObject]
     public readonly struct GivenStage
     {
         private readonly RuleRun<TInput, TOutput> _run;

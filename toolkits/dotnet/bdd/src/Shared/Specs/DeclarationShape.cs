@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using NoesisVision.Annotations.Logical;
 
 namespace NoesisVision.BddToolkit.Shared.Specs;
 
@@ -8,6 +9,7 @@ namespace NoesisVision.BddToolkit.Shared.Specs;
 /// <see cref="Subject"/> is the type that behavior runs on: the first parameter of its lambda, or the
 /// use case its method returns.
 /// </summary>
+[ValueObject]
 internal sealed class DeclarationShape(IFieldSymbol field, DeclaredElement element, string name, string? ruleKind, IMethodSymbol? behavior, ITypeSymbol? subject)
 {
     public IFieldSymbol Field { get; } = field;

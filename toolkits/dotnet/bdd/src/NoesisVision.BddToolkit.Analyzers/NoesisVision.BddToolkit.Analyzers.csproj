@@ -13,6 +13,9 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" PrivateAssets="all" />
     <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0" PrivateAssets="all" />
+    <!-- The annotations that let Noesis scan the analyzers. Only metadata: Roslyn never resolves
+         them when it loads the analyzers, so the package does not ship beside them. -->
+    <PackageReference Include="NoesisVision.Annotations" Version="0.2.3" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
