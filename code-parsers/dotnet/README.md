@@ -72,7 +72,12 @@ dotnet pack src/Noesis.Parser.Cli                             # the `dotnet tool
 Building and running the parser takes the .NET 10 SDK or later. Its tests
 need the .NET 11 SDK, because the fixture solution targets `net11.0` and
 C# 15. A repository the parser scans needs the SDK of its own target
-framework installed, whatever the parser was built with.
+framework installed, whatever the parser was built with. The parser runs on
+the newest .NET runtime installed (`RollForward` `LatestMajor`): it runs the
+source generators of the scanned projects, and those of the newest SDK load
+only on its runtime. On an older one they fail without a word, and what they
+generate is missing, such as the `public partial class Program` that a test
+of an ASP.NET Core application needs for `WebApplicationFactory<Program>`.
 
 The tests parse the fixture solution with `--no-restore`; building the test
 project restores it first (`dotnet restore test/fixtures` by hand does the

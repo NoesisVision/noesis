@@ -121039,6 +121039,13 @@
           "startColumn": 1,
           "endLine": 13,
           "endColumn": 1
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/obj/Debug/net11.0/Microsoft.AspNetCore.App.SourceGenerators/Microsoft.AspNetCore.SourceGenerators.PublicProgramSourceGenerator/PublicTopLevelProgram.Generated.g.cs",
+          "startLine": 5,
+          "startColumn": 1,
+          "endLine": 5,
+          "endColumn": 33
         }
       ],
       "annotations": [],
@@ -163866,7 +163873,7 @@
     {
       "kind": "type",
       "typeKind": "class",
-      "visibility": "artifact",
+      "visibility": "public",
       "modifiers": [],
       "typeParameters": [],
       "underlyingType": null,
@@ -163882,11 +163889,20 @@
           "startColumn": 1,
           "endLine": 18,
           "endColumn": 1
+        },
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/obj/Debug/net11.0/Microsoft.AspNetCore.App.SourceGenerators/Microsoft.AspNetCore.SourceGenerators.PublicProgramSourceGenerator/PublicTopLevelProgram.Generated.g.cs",
+          "startLine": 5,
+          "startColumn": 1,
+          "endLine": 5,
+          "endColumn": 33
         }
       ],
       "annotations": [],
-      "documentation": null,
-      "languageSpecific": {}
+      "documentation": "Auto-generated public partial Program class for top-level statement apps.",
+      "languageSpecific": {
+        "csharp.partial": true
+      }
     }
   ],
   "edges": [

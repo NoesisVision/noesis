@@ -5,7 +5,9 @@
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
     <OutputType>Exe</OutputType>
-    <RollForward>Major</RollForward>
+    <!-- On the newest runtime installed: the source generators of the newest SDK, such as the one that
+         makes a top-level Program public, need its libraries, and fail to load on an older one. -->
+    <RollForward>LatestMajor</RollForward>
   </PropertyGroup>
 
   <ItemGroup>
