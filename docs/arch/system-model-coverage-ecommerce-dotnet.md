@@ -1,7 +1,6 @@
 # System model coverage: C# scanner and the ecommerce-dotnet example
 
-Status as of 2026-12-14, on top of `7d3acbea`, with phase 4 of
-`examples/ecommerce-dotnet/Sales/Sales.Specs/PRODUCTION-READINESS.md`: the
+Status as of 2026-12-14, on top of `7d3acbea`, with the BDD toolkit (`toolkits/dotnet/bdd`): the
 builder maps the specs of the BDD toolkit to rules, scenarios, manual
 processes and actors, every overload is a behavior of its own, and a
 behavior that returns its use case takes the use case's input and output.
@@ -477,8 +476,7 @@ enums, interfaces and delegates, and has the properties `Name` and
 
 What a block holds is read once, from the `HOLDS` edges (R15), and its
 state is read from it. A member typed by a block that does work gives no
-relation and no diagnostic: D23 of
-`examples/ecommerce-dotnet/Sales/Sales.Specs/PRODUCTION-READINESS.md` removed the
+relation and no diagnostic: commit `fd06792e` removed the
 `has_collaborator` relation it gave before.
 
 - The member can be a field, a property or a captured primary-constructor
@@ -670,7 +668,7 @@ dictionary fields are the only members the scan reports as left out.
 
 ## Decisions
 
-D23 of `examples/ecommerce-dotnet/Sales/Sales.Specs/PRODUCTION-READINESS.md` later removed
+Commit `fd06792e` later removed
 `has_collaborator` from the system model. The rows it touches say so.
 
 | Question | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |

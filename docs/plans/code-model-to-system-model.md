@@ -304,8 +304,8 @@ the block or primitive its type resolves to, `cardinality` (R5.4) and
   a block of either purpose has state. It says what a held member is: one
   whose type resolves to a data block or a primitive is state
   (`has_state`); one whose type resolves to a block that does work gives no
-  relation and no diagnostic (D23 of
-  `examples/ecommerce-dotnet/Sales/Sales.Specs/PRODUCTION-READINESS.md`; it gave
+  relation and no diagnostic (commit
+  `fd06792e`; it gave
   `has_collaborator`, R15, before). So `has_state` goes from any block to a
   data block or a primitive, and the private `TimeSpan` of a handler is its
   state. `memberRelationsOf` writes it; it asks `BlockKinds` (`isData`,
@@ -696,8 +696,7 @@ and behaviors (step 2 of `new-system-model.md` on the
 | the `scenario` role                                           | no role                                                                                          |
 
 Rules, scenarios, manual processes and actors come from the specs of the
-BDD toolkit (`examples/ecommerce-dotnet/Sales/Sales.Specs/PRODUCTION-READINESS.md`,
-section 3.4). The C# parser reads a spec's shape into the `specs` section of
+BDD toolkit (`toolkits/dotnet/bdd/README.md`). The C# parser reads a spec's shape into the `specs` section of
 a code model of schema 2 (`docs/arch/code-model.md`, section 11), every
 reference a node id; the builder maps that section and reads no call chain.
 The system model stays a projection of the code model alone.
@@ -785,8 +784,7 @@ process are elements of their own: an actor invokes behaviors
 | Java: an "Actors:" line in a Javadoc                | `@Actor("<name>")`, repeatable; the scan does not read it yet      |
 
 The first version had `performs` (actor to process) and
-`process_invokes_behavior` with an `order`. D5 and D6 of
-`examples/ecommerce-dotnet/Sales/Sales.Specs/PRODUCTION-READINESS.md` replaced them: an
+`process_invokes_behavior` with an `order`. Commit `fd06792e` replaced them: an
 actor invokes behaviors itself, and a process's steps have no order.
 
 ## 16. Layers
@@ -893,8 +891,7 @@ holds.
 ## 18. What a block holds
 
 Numbered R15. This section first stated collaborators: a `has_collaborator`
-relation from any block to a block that does work it holds. D23 of
-`examples/ecommerce-dotnet/Sales/Sales.Specs/PRODUCTION-READINESS.md` withdrew the
+relation from any block to a block that does work it holds. Commit `fd06792e` withdrew the
 relation: a member typed by a block that does work gives no relation and no
 diagnostic. R15.1, R15.7 and R15.8 are withdrawn with it. The rest still
 says what a block holds, which its state is read from (section 5):
