@@ -1,16 +1,8 @@
-/*
- * What a document is made of and where it points, read from its markdown for
- * the cards beside it: its sections by their headings, and the pages it links
- * to. A fenced block is code, never a heading or a link.
- */
-
-/** A heading of the document: its words, and how deep it sits (1 to 6). */
 export interface DocumentHeading {
   text: string;
   depth: number;
 }
 
-/** A page the document links to: the words it is linked by, and where. */
 export interface DocumentLink {
   label: string;
   href: string;
@@ -21,7 +13,6 @@ const HEADING = /^(#{1,6})[ \t]+(\S.*)$/;
 const LINK = /\[([^[\]]+)\]\((https?:\/\/[^)\s]+)(?:\s+"[^"]*")?\)/g;
 const BARE = /(?<![(<"\w])(https?:\/\/[^\s)>\]]+)/g;
 
-/** The lines of the markdown that are prose, not code. */
 function proseLines(markdown: string): string[] {
   let fenced = false;
   return markdown.split('\n').filter((line) => {
@@ -33,14 +24,12 @@ function proseLines(markdown: string): string[] {
   });
 }
 
-/** Markdown's inline marks taken off, as a heading reads on the page. */
 const plain = (text: string) =>
   text
     .replace(/\[([^[\]]+)\]\([^)]*\)/g, '$1')
     .replace(/[*_`]/g, '')
     .trim();
 
-/** The document's headings, in order, as far down as `deepest`. */
 export function documentHeadings(
   markdown: string,
   deepest = 3,
@@ -49,17 +38,11 @@ export function documentHeadings(
     const match = HEADING.exec(line.trimEnd());
     if (!match) return [];
     const depth = match[1]!.length;
-    // A heading may close with a run of #s, which is not part of its words.
     const text = plain(trimTrailing(match[2]!, '#'));
     return depth <= deepest && text ? [{ text, depth }] : [];
   });
 }
 
-/**
- * The fragment a link in the document names a heading by, as GitHub writes
- * it: the heading's words in lower case, their marks and punctuation left
- * out, a hyphen for each space.
- */
 export function headingSlug(text: string): string {
   return text
     .toLowerCase()
@@ -67,11 +50,6 @@ export function headingSlug(text: string): string {
     .replace(/\s/g, '-');
 }
 
-/**
- * Which of the headings a fragment (`#glossary`) names: the first with that
- * slug, or, for `-1`, `-2`… on the end, the second, the third… with it, as
- * GitHub tells headings with the same words apart. None for no heading.
- */
 export function headingOfFragment(
   headings: DocumentHeading[],
   fragment: string,
@@ -87,12 +65,9 @@ export function headingOfFragment(
   return null;
 }
 
-/** Every web page the document links to, once each, in the order first linked. */
 export function documentLinks(markdown: string): DocumentLink[] {
   const seen = new Map<string, DocumentLink>();
   for (const line of proseLines(markdown)) {
-    // A code span that is an address alone reads as one, and the page draws
-    // it as a link; any other code span is code.
     const prose = line.replace(/`([^`]*)`/g, (_, code: string) =>
       /^https?:\/\/\S+$/.test(code.trim()) ? ` ${code.trim()} ` : '',
     );
@@ -109,17 +84,12 @@ export function documentLinks(markdown: string): DocumentLink[] {
   return [...seen.values()];
 }
 
-/**
- * The text with any run of `chars` at its end taken off — by hand, since a
- * regular expression anchored at the end backtracks on long runs.
- */
 function trimTrailing(text: string, chars: string): string {
   let end = text.length;
   while (end > 0 && chars.includes(text[end - 1]!)) end--;
   return text.slice(0, end).trimEnd();
 }
 
-/** A bare address by its host, which is what a reader recognises it by. */
 function hostOf(href: string): string {
   try {
     return new URL(href).host;

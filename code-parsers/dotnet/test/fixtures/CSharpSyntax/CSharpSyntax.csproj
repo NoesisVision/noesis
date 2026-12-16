@@ -13,6 +13,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Specs under Projection/Specs: the BDD toolkit and the tech toolkit by path, as a specs project
+         references them before their first release, and the attributes of xunit. -->
+    <ProjectReference Include="../../../../../toolkits/dotnet/bdd/src/NoesisVision.BddToolkit/NoesisVision.BddToolkit.csproj" />
+    <ProjectReference Include="../../../../../toolkits/dotnet/tech/src/NoesisVision.TechToolkit/NoesisVision.TechToolkit.csproj" />
+    <PackageReference Include="xunit.v3.extensibility.core" Version="3.2.2" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Type usage from NuGet packages: attribute types from JetBrains.Annotations, value types, classes,
          interfaces, enums and operators from NodaTime. -->
     <PackageReference Include="JetBrains.Annotations" Version="2025.2.4" />

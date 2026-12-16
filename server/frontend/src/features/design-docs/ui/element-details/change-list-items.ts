@@ -3,6 +3,7 @@ import {
   addressOf,
   behaviorLabelOf,
   blockOfRef,
+  kindOf,
   nameOf,
   ownerOf,
   parentAddressOf,
@@ -13,7 +14,7 @@ import { changed } from '../../change-set.ts';
 import { valueOf } from '../../design-doc-field.ts';
 import { partPathOf } from '../../design-doc-outline.ts';
 import { needNamesOf } from '../../design-doc-requirements.ts';
-import { processPathOf, processPathUnder, stepsOf } from '../../people.ts';
+import { type InvocationKind, invokedBy, isInvocation } from '../../people.ts';
 import {
   OUTPUT_NAME,
   type RelationLike,
@@ -29,37 +30,22 @@ import {
 } from '../../rules.ts';
 import { isMarked, type MarkedCardinality } from './cardinality-mark.tsx';
 
-/*
- * What a list section shows, one line per thing the design touches: what it
- * does to it, how it reads, the row of the tree it opens, if any, and — for a
- * rule — the description the design gives it.
- */
 export interface ChangeListItem {
   change: OutlineChange;
   label: string;
   path: string | null;
   description?: string;
-  /** The key its change set knows it by: a property's or an input's name, an output's `result`, a rule's id. */
   key?: string;
-  /** A property's or an input's name, apart from its type. */
   name?: string;
-  /** The type it is declared with, by address. */
   type?: string;
-  /** How many of the type it holds, when not exactly one: `*` or `0..1` (`CardinalityMark`). */
   cardinality?: MarkedCardinality;
-  /** The row that type has in the tree, when it is a building block. */
   typePath?: string;
-  /** How many scenarios a rule has, to point at them. */
   scenarios?: number;
-  /** Those scenarios by name, to list where the count is pointed at. */
   scenarioNames?: string[];
-  /** A rule's kind, as far as the design writes it. */
   classification?: string;
-  /** The needs a rule answers, by name; none for a design decision. */
   needs?: string[];
 }
 
-/** A declaration's name and type, apart, for a reader that sets them apart. */
 const declared = (name: string, type: string, cardinality: string | null) => ({
   name,
   type: addressOf(type),
@@ -70,13 +56,11 @@ const declared = (name: string, type: string, cardinality: string | null) => ({
 const withCardinality = (cardinality: string | null) =>
   isMarked(cardinality) ? { cardinality } : {};
 
-/** How many a slot holds as the design writes it; a removal's key says nothing of it. */
 const cardinalityOf = (slot: RelationLike): string | null =>
   'cardinality' in slot
     ? valueOf(slot.cardinality as { value: string } | undefined)
     : null;
 
-/** The building blocks a block extends, each by its address, opening its row. */
 export const extendedItems = (
   doc: DesignDocumentInput,
   blockId: string,
@@ -89,10 +73,6 @@ export const extendedItems = (
     }),
   );
 
-/**
- * The building blocks the document says extend a type, each by its address
- * and opening its row; one the design stops extending it is listed as removed.
- */
 export const extenderItems = (
   doc: DesignDocumentInput,
   id: string,
@@ -103,7 +83,6 @@ export const extenderItems = (
     path: relation.from,
   }));
 
-/** A named slot — a property, an input — as it would be declared, or by name when the type is kept. */
 function slotItem(
   slot: RelationLike & { name: string },
   change: OutlineChange,
@@ -122,7 +101,6 @@ function slotItem(
   };
 }
 
-/** A behavior's inputs in the order of its signature, each opening its type. */
 export const parameterItems = (
   doc: DesignDocumentInput,
   behaviorId: string,
@@ -131,7 +109,6 @@ export const parameterItems = (
     ([parameter, change]) => slotItem(parameter, change, null),
   );
 
-/** What a behavior gives back, by its type, which it opens; by its name while the design keeps the type. */
 export const resultItems = (
   doc: DesignDocumentInput,
   behaviorId: string,
@@ -154,7 +131,6 @@ export const resultItems = (
     },
   );
 
-/** A block's properties as they would be declared, or by name when the type is kept. */
 export const propertyItems = (
   doc: DesignDocumentInput,
   blockId: string,
@@ -168,19 +144,13 @@ export const propertyItems = (
       ),
   );
 
-/**
- * The rules shown under an element, each by its name with what the design
- * says of it, the needs it answers and the scenarios that illustrate it.
- */
 export const ruleItems = (
   doc: DesignDocumentInput,
   owner: string,
-  /** The row the rules hang under, when it is not the owner's id: a manual process under its actor. */
-  at: string = owner,
 ): ChangeListItem[] =>
   [...changed(rulesUnder(doc, owner))].map(([rule, change]) => {
     const id = typeof rule === 'string' ? rule : rule.id;
-    const path = partPathOf(at, 'rule', id);
+    const path = partPathOf(owner, 'rule', id);
     if (typeof rule === 'string')
       return { change, label: nameOf(id), key: id, path };
     const description = valueOf(rule.description)?.trim();
@@ -203,67 +173,30 @@ export const ruleItems = (
     };
   });
 
-/** The `performs` and `process_invokes_behavior` relations of a design, each with what the design does to it. */
-const peopleRelations = (doc: DesignDocumentInput) =>
-  [...changed(doc.relations)].filter(
-    ([relation]) =>
-      relation.kind === 'performs' ||
-      relation.kind === 'process_invokes_behavior',
-  );
-
-/** The manual processes an actor performs, each opening its row under the actor. */
-export const performedItems = (
+export const invocationItems = (
   doc: DesignDocumentInput,
-  actorId: string,
+  kind: InvocationKind,
+  invokerId: string,
 ): ChangeListItem[] =>
-  peopleRelations(doc).flatMap(([relation, change]) =>
-    relation.kind === 'performs' && relation.from === actorId
-      ? [
-          {
-            change,
-            label: nameOf(relation.to),
-            path: processPathUnder(actorId, relation.to),
-          },
-        ]
-      : [],
-  );
+  invokedBy(doc, kind, invokerId).map(({ behavior, change }) => ({
+    change,
+    label: behaviorLabelOf(behavior),
+    path: behavior,
+    description: parentAddressOf(ownerOf(behavior)),
+  }));
 
-/** The actors who perform a manual process, each opening its row. */
-export const performerItems = (
-  doc: DesignDocumentInput,
-  processId: string,
-): ChangeListItem[] =>
-  peopleRelations(doc).flatMap(([relation, change]) =>
-    relation.kind === 'performs' && relation.to === processId
-      ? [{ change, label: nameOf(relation.from), path: relation.from }]
-      : [],
-  );
-
-/** The manual processes that invoke a behavior, each opening its first row. */
 export const invokerItems = (
   doc: DesignDocumentInput,
   behaviorId: string,
 ): ChangeListItem[] =>
-  peopleRelations(doc).flatMap(([relation, change]) =>
-    relation.kind === 'process_invokes_behavior' && relation.to === behaviorId
-      ? [
-          {
-            change,
-            label: nameOf(relation.from),
-            path: processPathOf(doc, relation.from),
-          },
-        ]
-      : [],
-  );
-
-/** The behaviors a manual process invokes, in order, each by its block and name, its module under it. */
-export const stepItems = (
-  doc: DesignDocumentInput,
-  processId: string,
-): ChangeListItem[] =>
-  stepsOf(doc, processId).map(({ behavior, order, change }) => ({
-    change,
-    label: `${order === null ? '–' : order}. ${behaviorLabelOf(behavior)}`,
-    path: behavior,
-    description: parentAddressOf(ownerOf(behavior)),
-  }));
+  [...changed(doc.relations)]
+    .flatMap(([relation, change]) =>
+      isInvocation(relation) && relation.to === behaviorId
+        ? [{ change, label: nameOf(relation.from), path: relation.from }]
+        : [],
+    )
+    .sort(
+      (a, b) =>
+        Number(kindOf(a.path) !== 'actor') -
+          Number(kindOf(b.path) !== 'actor') || a.label.localeCompare(b.label),
+    );

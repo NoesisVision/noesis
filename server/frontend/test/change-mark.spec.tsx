@@ -20,7 +20,6 @@ describe('ChangeMark', () => {
     expect(added).toContain('<path');
     expect(added).not.toContain('rotate');
     expect(modified).toContain('<circle');
-    // The x is the plus turned a quarter of the way round.
     expect(removed).toContain('<path');
     expect(removed).toContain('rotate(45');
     for (const html of [added, modified, removed])

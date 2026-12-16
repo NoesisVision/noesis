@@ -18,10 +18,6 @@ import org.apache.maven.execution.MavenSession;
 import org.apache.maven.project.MavenProject;
 import org.junit.jupiter.api.Test;
 
-/**
- * Under {@code -T} the first modules start at once, each asking for the reactor's state before any of them has made it;
- * a second state would write a manifest of its own modules only, over the first one's.
- */
 class ReactorStateTest {
 
     private static final int THREADS = 8;

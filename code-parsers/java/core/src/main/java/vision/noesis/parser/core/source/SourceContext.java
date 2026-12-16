@@ -16,7 +16,6 @@ import vision.noesis.parser.model.ArtifactDependency;
 import vision.noesis.parser.model.ArtifactKind;
 import vision.noesis.parser.model.NodeId;
 
-/** Everything the source engine's mappers of one artifact share. */
 final class SourceContext {
 
     final ArtifactInput input;
@@ -43,10 +42,6 @@ final class SourceContext {
         this.locations = new SourceLocations(this);
     }
 
-    /**
-     * Declared outside this compilation: read from the classpath or the platform. A tree alone does not make a type
-     * the artifact's own; it must come from one of the units parsed from the source roots.
-     */
     boolean isExternal(Element element) {
         TypeElement top = topLevelTypeOf(element);
         if (top == null) return false;
@@ -54,14 +49,12 @@ final class SourceContext {
         return path == null || javac.unitOf(path.getCompilationUnit().getSourceFile().toUri()) != path.getCompilationUnit();
     }
 
-    /** External and not a sibling module of the build: the symbol has no model file and is referenced through a stub. */
     boolean isStubbed(Element element) {
         if (!isExternal(element)) return false;
         Optional<ArtifactDependency> dependency = dependencyOf(element);
         return dependency.map(d -> d.kind() != ArtifactKind.SOURCE).orElse(true);
     }
 
-    /** The artifact an external element comes from: a JDK module, a classpath jar or a sibling module's classes. */
     Optional<ArtifactDependency> dependencyOf(Element element) {
         TypeElement top = topLevelTypeOf(element);
         if (top == null) return Optional.empty();
@@ -72,10 +65,6 @@ final class SourceContext {
         return dependencyOf(element).map(ArtifactDependency::id).orElse(null);
     }
 
-    /**
-     * A platform module is labelled with the release the sources were bound against, which is not the requested one
-     * when javac does not support that ({@code NS1009}).
-     */
     private Optional<ArtifactDependency> locate(TypeElement top) {
         ModuleElement module = javac.elements().getModuleOf(top);
         if (module != null && !module.isUnnamed()) {
@@ -83,7 +72,6 @@ final class SourceContext {
         }
         String binaryName = javac.elements().getBinaryName(top).toString();
         URI location = javac.classFileOf(binaryName);
-        // No module at all: a release before modules, whose platform classes are not on the classpath.
         if (location == null && module == null) {
             return javac.platformModuleOf(binaryName).map(name -> session.classpath().platform(name, javac.release()));
         }

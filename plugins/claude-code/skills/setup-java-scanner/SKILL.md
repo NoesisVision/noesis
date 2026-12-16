@@ -338,8 +338,9 @@ what it does is read from the messages it takes.
 
 `@Actor("<name>")` on a method, or on a type for all its behaviors, names
 who calls it, e.g. `@Actor("Quality manager")`; repeat it for several. Each
-name becomes an actor of the model; which manual process the actor performs
-and which behaviors that process invokes, a design document says. `@Actor`
+name becomes an actor of the model who invokes the behavior
+(`actor_invokes_behavior`); which behaviors a manual process invokes, a
+design document says. `@Actor`
 is in the annotations after 0.1.0.
 
 Modules come from the package structure; the scanner does not read

@@ -37,13 +37,8 @@ import { useDesignDocEdit, violationsIn } from '../../design-docs.api.ts';
 import { KindIcon } from '../model-tree/kind-icon.tsx';
 import classes from './move-modal.module.css';
 
-/** The top of the design, as a value a select can hold. */
 const TOP = '';
 
-/**
- * The places, grouped by what holds them — `a.b.Service` under `a.b` — each
- * by its own name; the top of the design first, in a group of none.
- */
 function choicesOf(destinations: readonly (string | null)[]) {
   const top = destinations.includes(null)
     ? [{ value: TOP, label: 'The top of the design' }]
@@ -60,7 +55,6 @@ function choicesOf(destinations: readonly (string | null)[]) {
   return [...top, ...[...groups].map(([group, items]) => ({ group, items }))];
 }
 
-/** The icon the tree draws a place with: a module, or a block by its pattern. */
 function PlaceIcon({
   document: doc,
   id,
@@ -76,7 +70,6 @@ function PlaceIcon({
   return <KindIcon kind={kind} pattern={pattern} />;
 }
 
-/** What is typed finds a place by its whole address, not its name alone. */
 const byAddress: OptionsFilter = ({ options, search }) => {
   const wanted = search.trim().toLowerCase();
   const fits = (option: ComboboxItem) =>
@@ -90,11 +83,6 @@ const byAddress: OptionsFilter = ({ options, search }) => {
   });
 };
 
-/**
- * Moves an element the design adds under another parent, chosen here or by
- * dropping it on one in the tree. What is under it moves with it, and
- * whatever names it follows.
- */
 export function MoveModal({
   changeId,
   docId,
@@ -108,14 +96,11 @@ export function MoveModal({
   docId: string;
   document: DesignDocumentInput;
   unit: UnitRef;
-  /** Where a drop proposes it goes; undefined when it is to be chosen. */
   to?: string | null;
   onClose: () => void;
-  /** The element's id once it has moved, for the page to follow it there. */
   onMoved?: (id: string) => void;
 }) {
   const destinations = moveDestinationsOf(doc, unit);
-  // A drop has already said where: the dialog only confirms it.
   const proposedHere =
     proposed !== undefined && destinations.includes(proposed);
   const [to, setTo] = useState<string | null | undefined>(
@@ -160,7 +145,6 @@ export function MoveModal({
           placeholder="Choose where it goes"
           searchable
           allowDeselect={false}
-          // Focused, it opens its list: only when there is a choice to make.
           data-autofocus={proposedHere ? undefined : true}
           nothingFoundMessage="Nowhere in this design is called that"
           data={choicesOf(destinations)}
@@ -168,7 +152,6 @@ export function MoveModal({
           classNames={{ groupLabel: classes.groupLabel }}
           renderOption={({ option, checked }) => (
             <Group gap="xs" wrap="nowrap">
-              {/* The chosen place keeps the tick the list gives it otherwise, first. */}
               {checked && <IconCheck size={16} aria-hidden />}
               {option.value !== TOP && (
                 <PlaceIcon document={doc} id={option.value} />

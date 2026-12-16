@@ -23,12 +23,6 @@ export const designDocsList = (change: string | null) =>
     },
   });
 
-/**
- * The document with its outline beside it: the tree the reader navigates by
- * and the bodies it opens are one snapshot, and asking twice would give them
- * two. The tree is the document itself rebuilt, so it is projected here, once
- * per answer, rather than on every render of the page that reads it.
- */
 export const designDocById = (change: string, id: string) =>
   queryOptions({
     queryKey: ['changes', change, 'design-docs', id] as const,
@@ -42,16 +36,47 @@ export const designDocById = (change: string, id: string) =>
     retry: false,
   });
 
-/** The document as the route answers it, with the outline rebuilt beside it. */
+export const designDocOverlay = (
+  change: string,
+  id: string,
+  scan: string | null,
+) =>
+  queryOptions({
+    queryKey: ['changes', change, 'design-docs', id, 'overlay', scan] as const,
+    queryFn: async ({ signal }) => {
+      const data = await api.changes[':change']['design-docs'][
+        ':id'
+      ].overlay.$get({ param: { change, id } }, { init: { signal } });
+      return data.overlay;
+    },
+  });
+
+export const designDocDependencies = (
+  change: string,
+  id: string,
+  scan: string | null,
+) =>
+  queryOptions({
+    queryKey: [
+      'changes',
+      change,
+      'design-docs',
+      id,
+      'dependencies',
+      scan,
+    ] as const,
+    queryFn: async ({ signal }) => {
+      const data = await api.changes[':change']['design-docs'][
+        ':id'
+      ].dependencies.$get({ param: { change, id } }, { init: { signal } });
+      return data.dependencies;
+    },
+  });
+
 export type DesignDocDetail = Awaited<
   ReturnType<NonNullable<ReturnType<typeof designDocById>['queryFn']>>
 >;
 
-/**
- * Saves one edit as a human. The server replaces the document whole, so the
- * edit is applied to the newest version rather than to the one on screen: what
- * an agent wrote since is kept.
- */
 export function useDesignDocEdit(change: string, id: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -77,7 +102,6 @@ export function useDesignDocEdit(change: string, id: string) {
   });
 }
 
-/** The rules a refused edit breaks; null when it failed for another reason. */
 export function violationsIn(error: unknown): DesignDocViolation[] | null {
   if (!(error instanceof ApiError)) return null;
   const body = error.body as { error?: unknown; violations?: unknown } | null;

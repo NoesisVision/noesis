@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "generator": {
     "name": "noesis-parse-csharp",
     "version": "1.0.0"
@@ -1535,5 +1535,11 @@
       "artifact": "A:System.Runtime@11.0.0.0"
     }
   ],
+  "specs": {
+    "rules": [],
+    "manualProcesses": [],
+    "actors": [],
+    "scenarios": []
+  },
   "diagnostics": []
 }

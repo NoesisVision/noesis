@@ -20,19 +20,13 @@ import {
 import { useTreeFold } from './tree-fold.tsx';
 import classes from './outline-search-box.module.css';
 
-/**
- * Names and patterns, never descriptions: typing `service` reaches every
- * application service in the design without a filter control beside the box.
- */
 export function OutlineSearchBox({
   controller,
   counts = 'elements',
   scope,
 }: {
   controller: ModelTreeController;
-  /** What the tree's rows are, in the plural, for the count of those found. */
   counts?: string;
-  /** Whether the tree shows everything or only the public face; no switch without it. */
   scope?: { value: OutlineScope; onChange: (scope: OutlineScope) => void };
 }) {
   const { query, ask, search, tree, expandAll, collapseAll } = controller;
@@ -51,10 +45,6 @@ export function OutlineSearchBox({
         rightSectionWidth={query === '' ? 64 : 92}
         rightSectionPointerEvents="all"
         rightSection={
-          // Inside the field, after what is typed: clearing it, then the
-          // two buttons that fold the tree. Two and not one switch: half a
-          // tree is open as often as not, and a switch would have to guess
-          // which way that counts.
           <Group gap={2} wrap="nowrap">
             {query !== '' && (
               <ActionIcon
@@ -95,8 +85,6 @@ export function OutlineSearchBox({
       {(scope !== undefined || fold !== null) && (
         <Group gap={6} wrap="nowrap" px={2}>
           {scope !== undefined && (
-            // A chip that stays pressed: the tree shows the public face
-            // while it is down, and everything again once it is let up.
             <Tooltip
               label={scope.value === 'public' ? 'Show all' : 'Public only'}
               openDelay={300}
@@ -115,8 +103,6 @@ export function OutlineSearchBox({
             </Tooltip>
           )}
           {fold !== null && (
-            // At the end of the line: the one that puts the tree away
-            // altogether, to a rail at the pane's edge.
             <Tooltip label={`Hide tree ${fold.shortcut}`} openDelay={300}>
               <ActionIcon
                 variant="subtle"

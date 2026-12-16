@@ -21,7 +21,6 @@ describe('TextSpoiler', () => {
     const html = render(
       'The sum held on the card until the booking is confirmed.',
     );
-    // 20 characters end mid-word in "card"; the cut falls back to "the".
     expect(html).toMatch(
       /<span[^>]*>The sum held on the… <button[^>]*aria-expanded="false"[^>]*>Show more<\/button><\/span>/,
     );

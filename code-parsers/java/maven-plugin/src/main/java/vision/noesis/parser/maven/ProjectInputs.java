@@ -23,7 +23,6 @@ import vision.noesis.parser.model.ArtifactDependency;
 import vision.noesis.parser.model.ArtifactKind;
 import vision.noesis.parser.model.PackageReference;
 
-/** What the engines need about a Maven module, read off the resolved project. */
 final class ProjectInputs {
 
     private ProjectInputs() {}
@@ -56,7 +55,6 @@ final class ProjectInputs {
                 Path.of(project.getBuild().getDirectory()));
     }
 
-    /** The artifact ids of the reactor's parsed modules (every packaging but {@code pom}), once per module. */
     static List<String> moduleNames(MavenSession session) {
         List<String> names = new ArrayList<>();
         for (MavenProject other : session.getProjects()) {
@@ -65,12 +63,10 @@ final class ProjectInputs {
         return names;
     }
 
-    /** The module's artifact id, or {@code groupId:artifactId} when another module of the reactor has the same artifact id. */
     static String uniqueName(String groupId, String artifactId, List<String> names) {
         return JavaIds.moduleName(artifactId, groupId + ":" + artifactId, names);
     }
 
-    /** A reactor sibling is a source artifact; anything else is a library named by its Maven coordinates. */
     private static ArtifactDependency dependencyOf(Artifact artifact, Set<String> reactor, List<String> names) {
         if (reactor.contains(artifact.getGroupId() + ":" + artifact.getArtifactId())) {
             return new ArtifactDependency(JavaIds.artifact(uniqueName(artifact.getGroupId(), artifact.getArtifactId(), names)), ArtifactKind.SOURCE, null);
@@ -80,11 +76,6 @@ final class ProjectInputs {
         return new ArtifactDependency(JavaIds.libraryArtifact(packageId, version), ArtifactKind.LIBRARY, new PackageReference(packageId, version));
     }
 
-    /**
-     * The compiler plugin's {@code release}, else its {@code target}, else its {@code source}, else the running JVM. Each
-     * is read as the compiler plugin reads it: its {@code default-compile} execution's configuration, else the plugin's,
-     * else the {@code maven.compiler.*} property from the command line, else from the POM.
-     */
     static int releaseOf(MavenProject project, Properties userProperties) {
         Plugin compiler = project.getPlugin("org.apache.maven.plugins:maven-compiler-plugin");
         PluginExecution compile = compiler == null ? null : compiler.getExecutionsAsMap().get("default-compile");
@@ -97,7 +88,6 @@ final class ProjectInputs {
             try {
                 return Integer.parseInt(feature.trim());
             } catch (NumberFormatException ignored) {
-                // Not a number: try the next parameter.
             }
         }
         return Runtime.version().feature();
@@ -112,19 +102,12 @@ final class ProjectInputs {
         }
     }
 
-    /**
-     * The jar plugin's {@code archive/manifest/mainClass} or the Spring Boot plugin's {@code mainClass}, with
-     * {@code ${property}} references resolved from the command line's and the project's properties; null when none is
-     * configured or a reference is unresolved (the Spring Boot parent's {@code ${start-class}} when the project does not
-     * set it).
-     */
     private static String mainClassOf(MavenProject project, Properties userProperties) {
         String jarMain = configured(project.getPlugin("org.apache.maven.plugins:maven-jar-plugin"), "archive", "manifest", "mainClass");
         String configured = jarMain != null ? jarMain : configured(project.getPlugin("org.springframework.boot:spring-boot-maven-plugin"), "mainClass");
         return configured == null ? null : interpolated(configured, project, userProperties);
     }
 
-    /** The value with its {@code ${property}} references resolved as Maven resolves a plugin parameter; null when one is unresolved. */
     private static String interpolated(String value, MavenProject project, Properties userProperties) {
         Matcher matcher = PROPERTY_REFERENCE.matcher(value);
         StringBuilder resolved = new StringBuilder();
@@ -137,7 +120,6 @@ final class ProjectInputs {
         return resolved.toString();
     }
 
-    /** A property from the command line, else from the POM; null when neither sets it. */
     private static String property(String name, MavenProject project, Properties userProperties) {
         String value = userProperties.getProperty(name);
         if (value == null || value.isBlank()) value = project.getProperties().getProperty(name);

@@ -3,7 +3,6 @@ using Noesis.Parser.Tests.Infrastructure;
 
 namespace Noesis.Parser.Tests;
 
-/// <summary>The code model facts the system model builder reads off the annotated part of the fixture.</summary>
 public class ProjectionFixtureTests(ParsedFixture parsed)
 {
     private const string Projection = "CSharpSyntax.Projection.";

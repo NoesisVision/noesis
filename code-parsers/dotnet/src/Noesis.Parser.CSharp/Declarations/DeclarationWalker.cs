@@ -10,10 +10,6 @@ using RoslynTypeKind = Microsoft.CodeAnalysis.TypeKind;
 
 namespace Noesis.Parser.CSharp.Declarations;
 
-/// <summary>
-/// Walks the assembly's symbol tree into nodes and structural edges: namespaces, types, members, CONTAINS, EXTENDS,
-/// IMPLEMENTS, OVERRIDES and IMPLEMENTS_MEMBER. Bodies are the body walker's job.
-/// </summary>
 internal sealed class DeclarationWalker(ParseContext context, CancellationToken cancellationToken)
 {
     private readonly List<DeclarationNode> _nodes = [];
@@ -95,7 +91,6 @@ internal sealed class DeclarationWalker(ParseContext context, CancellationToken 
         }
     }
 
-    /// <summary>Hoists every member of a C# 14 `extension(...)` block onto the enclosing static class; the block itself is no node.</summary>
     private NodeId? WalkExtensionBlock(INamedTypeSymbol extension, NodeId ownerId)
     {
         var receiver = extension.ExtensionParameter?.Type;
@@ -221,13 +216,9 @@ internal sealed class DeclarationWalker(ParseContext context, CancellationToken 
         return id;
     }
 
-    // --- What is emitted ---------------------------------------------------------------------------------------------
-
-    /// <summary>Extension blocks are hoisted, anonymous types are structural references, and of the compiler's own types only the top-level `Program` is a node.</summary>
     private static bool ShouldEmit(INamedTypeSymbol type) =>
         !type.IsExtension && !type.IsAnonymousType && (!type.IsImplicitlyDeclared || IsTopLevelProgram(type));
 
-    /// <summary>Callable surface only: no accessors, no synthesised extension implementations, no implicit constructors of enums and delegates.</summary>
     private bool ShouldEmit(IMethodSymbol method)
     {
         switch (method.MethodKind)
@@ -252,15 +243,11 @@ internal sealed class DeclarationWalker(ParseContext context, CancellationToken 
         return !context.Extensions.IsImplementation(method);
     }
 
-    /// <summary>Of the synthesised properties only a record's `EqualityContract` and a union's `Value` are callable surface.</summary>
     private static bool ShouldEmit(IPropertySymbol property) =>
         !property.IsImplicitlyDeclared || property.Name == "EqualityContract" || property is { Name: "Value", ContainingType.IsUnion: true };
 
-    /// <summary>Backing fields, `value__` and other compiler storage are never nodes.</summary>
     private static bool ShouldEmit(IFieldSymbol field) =>
         !field.IsImplicitlyDeclared && field.AssociatedSymbol is null;
-
-    // --- Language bags -----------------------------------------------------------------------------------------------
 
     private static Dictionary<string, object> TypeBag(INamedTypeSymbol type, SyntaxTokenList syntaxModifiers)
     {
@@ -325,7 +312,6 @@ internal sealed class DeclarationWalker(ParseContext context, CancellationToken 
         return bag;
     }
 
-    /// <summary>`[field: X]` sits on the synthesised backing field, which is not emitted; its attribute types travel on the member.</summary>
     private void AddBackingFieldAnnotations(Dictionary<string, object> bag, ISymbol member)
     {
         var backingField = member.ContainingType.GetMembers().OfType<IFieldSymbol>().FirstOrDefault(field => field.IsImplicitlyDeclared && SymbolEqualityComparer.Default.Equals(field.AssociatedSymbol, member));
@@ -333,8 +319,6 @@ internal sealed class DeclarationWalker(ParseContext context, CancellationToken 
         var annotations = backingField.GetAttributes().Where(attribute => attribute.AttributeClass is not null).Select(attribute => context.Ids.Type(attribute.AttributeClass!).Value).ToArray();
         if (annotations.Length > 0) bag["csharp.backingFieldAnnotations"] = annotations;
     }
-
-    // --- Modifiers and kinds -----------------------------------------------------------------------------------------
 
     private static IReadOnlyList<Modifier> TypeModifiers(INamedTypeSymbol type, SyntaxTokenList syntaxModifiers)
     {
@@ -350,7 +334,6 @@ internal sealed class DeclarationWalker(ParseContext context, CancellationToken 
     private static IReadOnlyList<Modifier> MethodModifiers(IMethodSymbol method, SyntaxTokenList syntaxModifiers) =>
         MemberModifiers(method.IsStatic, method.IsAbstract, method.IsSealed, method.IsVirtual, method.IsOverride, method.IsExtern, syntaxModifiers, method.IsAsync);
 
-    /// <summary>Shared by methods, properties and events: `sealed` is `final`, `new` is `hiding`, `extern` is `external`; `override` is an edge, not a modifier.</summary>
     private static IReadOnlyList<Modifier> MemberModifiers(bool isStatic, bool isAbstract, bool isSealed, bool isVirtual, bool isOverride, bool isExtern, SyntaxTokenList syntaxModifiers, bool isAsync = false)
     {
         var modifiers = new List<Modifier>();
@@ -383,7 +366,6 @@ internal sealed class DeclarationWalker(ParseContext context, CancellationToken 
         _ => MethodKind.Method,
     };
 
-    /// <summary>An extension block's type parameters come first, as the hoisted member's own.</summary>
     private IReadOnlyList<TypeParameter> MethodTypeParameters(IMethodSymbol method, RefContext refContext)
     {
         var typeParameters = new List<TypeParameter>();
@@ -393,7 +375,6 @@ internal sealed class DeclarationWalker(ParseContext context, CancellationToken 
         return typeParameters;
     }
 
-    /// <summary>A primary constructor's captured parameters are state of the type, held without a member.</summary>
     private Signature SignatureOf(IMethodSymbol method, RefContext refContext) =>
         IsPrimaryConstructor(method)
             ? context.Signatures.SignatureOf(method, refContext, CapturedParameters.Of(method, context, cancellationToken))
@@ -407,11 +388,8 @@ internal sealed class DeclarationWalker(ParseContext context, CancellationToken 
         return accessors;
     }
 
-    /// <summary>A fixed buffer is typed by its element: `fixed byte Buffer[16]` is a `byte` field with `csharp.fixedSize`.</summary>
     private static ITypeSymbol FieldType(IFieldSymbol field) =>
         field.IsFixedSizeBuffer && field.Type is IPointerTypeSymbol pointer ? pointer.PointedAtType : field.Type;
-
-    // --- Edges -------------------------------------------------------------------------------------------------------
 
     private void AddBaseEdges(INamedTypeSymbol type, NodeId id)
     {
@@ -427,7 +405,6 @@ internal sealed class DeclarationWalker(ParseContext context, CancellationToken 
     private void AddOverridesEdge(NodeId id, ISymbol overridden) =>
         _edges.Add(new OverridesEdge { From = id, To = context.Ids.Member(overridden.OriginalDefinition) });
 
-    /// <summary>One edge per interface member the type satisfies, over every interface including inherited ones, from the member that fills the slot.</summary>
     private void AddInterfaceMemberEdges(INamedTypeSymbol type, NodeId id)
     {
         if (type.TypeKind is RoslynTypeKind.Enum or RoslynTypeKind.Delegate || type.IsStatic) return;
@@ -450,15 +427,12 @@ internal sealed class DeclarationWalker(ParseContext context, CancellationToken 
         }
     }
 
-    /// <summary>Methods, properties and events that a type can satisfy: accessors and non-virtual statics are not slots.</summary>
     private static bool IsImplementableInterfaceMember(ISymbol member)
     {
         if (member is not (IMethodSymbol { AssociatedSymbol: null } or IPropertySymbol or IEventSymbol)) return false;
         if (member is IMethodSymbol { MethodKind: not (RoslynMethodKind.Ordinary or RoslynMethodKind.UserDefinedOperator or RoslynMethodKind.Conversion) }) return false;
         return !member.IsStatic || member.IsAbstract || member.IsVirtual;
     }
-
-    // --- Reading the syntax ------------------------------------------------------------------------------------------
 
     private static string? ConstantText(IFieldSymbol field)
     {
@@ -482,7 +456,6 @@ internal sealed class DeclarationWalker(ParseContext context, CancellationToken 
     private static bool IsPositional(IPropertySymbol property) =>
         property.DeclaringSyntaxReferences.Any(reference => reference.GetSyntax() is ParameterSyntax);
 
-    /// <summary>Top-level statements declare `Program` and `&lt;Main&gt;$` on the compilation unit itself.</summary>
     private static bool IsTopLevelProgram(INamedTypeSymbol type) => IsDeclaredByCompilationUnit(type);
 
     private static bool IsTopLevelEntryPoint(IMethodSymbol method) => IsDeclaredByCompilationUnit(method);
@@ -490,7 +463,6 @@ internal sealed class DeclarationWalker(ParseContext context, CancellationToken 
     private static bool IsDeclaredByCompilationUnit(ISymbol symbol) =>
         symbol.DeclaringSyntaxReferences.Any(reference => reference.GetSyntax() is CompilationUnitSyntax);
 
-    /// <summary>The modifier tokens of the member declaration; none for positional parameters and primary constructors, which have no modifier list of their own.</summary>
     private static SyntaxTokenList SyntaxModifiers(ISymbol symbol)
     {
         foreach (var reference in symbol.DeclaringSyntaxReferences)
@@ -502,7 +474,6 @@ internal sealed class DeclarationWalker(ParseContext context, CancellationToken 
         return default;
     }
 
-    /// <summary>The `&lt;summary&gt;` text of the doc comment, whitespace collapsed; null when there is none.</summary>
     private static string? Documentation(ISymbol symbol)
     {
         var xml = symbol.GetDocumentationCommentXml();

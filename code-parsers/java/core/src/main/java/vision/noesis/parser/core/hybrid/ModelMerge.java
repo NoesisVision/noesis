@@ -47,52 +47,6 @@ import vision.noesis.parser.model.TypeParameterConstraint;
 import vision.noesis.parser.model.TypeRef;
 import vision.noesis.parser.model.UsageSite;
 
-/**
- * The rules of the hybrid engine: the source model is kept whole, and the bytecode model contributes only what the
- * sources cannot show.
- *
- * <ul>
- *   <li>Before the merge, {@link MergeInputs} gives a source method that names a processor-generated type the id
- *       bytecode has for it, and moves bytecode's field initializer edges from the constructors to the fields, a
- *       generated field's (Lombok's logger, {@code @Synchronized}'s lock) included.</li>
- *   <li>A declaration only the class files have (a member or type an annotation processor generated) is added with
- *       {@code origin = generated} and {@code java.engine = bytecode}; one of a file whose declarations the source
- *       engine dropped ({@code NS1010}) keeps bytecode's origin, and that {@code NS1010} becomes a warning that the
- *       file's types come from the class files. A {@code .cctor} of a type the source engine declared is not added,
- *       since the source engine attributes static initializers to the fields, unless generated static fields of the
- *       type are initialized on one line, which does not tell their initializers apart. An implicit member the source engine assumed but the
- *       class files lack (the default constructor of a class Lombok gave constructors) is dropped with its edges; a
- *       default constructor it assumed whose class file version a processor wrote (another access, or another line)
- *       is taken from bytecode with its body.</li>
- *   <li>A declaration in both models keeps the source engine's facts, except that where the class file has a modifier
- *       the sources lack, its modifiers are taken, and a visibility it changes too (Lombok's {@code @Value} makes the
- *       class final and the fields private, {@code @UtilityClass} a method static); the node is marked
- *       {@code java.processorModified = true}.</li>
- *   <li>Structural edges of an added declaration (containment, bases, overrides, interface member mapping) come
- *       from bytecode, as do the edges onto an added declaration from a source one. A base the source engine left
- *       {@code unresolved} is replaced by the bytecode engine's bases of that kind, if it has any.</li>
- *   <li>Body edges from an added declaration come from bytecode. Body edges from a source declaration come from
- *       bytecode only where they target an added declaration or sit within the lines of an expression the source
- *       engine reported an {@code NS1002} for (a call it could not bind, and every call chained after it, on whatever
- *       line); within such an expression bytecode's sites are counted against the source engine's of the same caller
- *       and target, since the two put a continued line's sites on different lines. A taken site is marked
- *       {@code java.engine = bytecode}; its receiver and type arguments are bytecode's. A source call on that line
- *       to a member of the same name and arity that the class file does not make (javac bound {@code equals} to
- *       {@code Object}'s, not knowing the generated override) is replaced. An {@code NS1002} whose lines gained an
- *       edge, or whose statement's first line did within the same declaration (javac attributes a continued-line
- *       {@code new} to it), is dropped, as is a compiler error at its position or on lines that gained an edge, and
- *       an abstract method javac says a class does not implement where the merge added it ({@code @Delegate}). A
- *       file whose bodies alone the source engine dropped ({@code NS1010} warning, its body edges rolled back) takes
- *       every body edge of its declarations from bytecode, and that {@code NS1010} says so.</li>
- *   <li>Stubs: the source engine's, plus the bytecode engine's for every symbol the added declarations and edges
- *       reference, with their containers and base chains.</li>
- *   <li>Module-level diagnostics of the bytecode engine (classes missing, parameter names missing) are kept; its
- *       {@code NS1001} becomes an {@code NS1011} warning, since the model is the source model, not empty, and its
- *       {@code NS1005} (classes missing) a warning that says so.</li>
- *   <li>Without a source model, no compiler ({@code NS1003}) or a source engine that failed on the module
- *       ({@code NS1001}), the bytecode model is the whole result, with the source engine's diagnostics.</li>
- * </ul>
- */
 final class ModelMerge {
 
     static final String ENGINE_KEY = "java.engine";
@@ -104,7 +58,6 @@ final class ModelMerge {
     private final Map<NodeId, DeclarationNode> bytecodeNodes = new LinkedHashMap<>();
     private final Map<NodeId, DeclarationNode> reconciled = new LinkedHashMap<>();
     private final Set<NodeId> droppedSourceNodes = new HashSet<>();
-    /** Default constructors the source engine assumed but a processor wrote: node and body are taken from bytecode. */
     private final Set<NodeId> replacedSourceNodes = new HashSet<>();
     private final Set<Edge> droppedSourceEdges = new HashSet<>();
     private final Map<NodeId, StubNode> sourceStubs = new LinkedHashMap<>();
@@ -112,20 +65,14 @@ final class ModelMerge {
     private final Map<NodeId, DeclarationNode> added = new LinkedHashMap<>();
     private final List<Edge> addedEdges = new ArrayList<>();
     private final Map<NodeId, StubNode> addedStubs = new LinkedHashMap<>();
-    /** The source engine's {@code NS1002} spans: expressions it could not bind, a call chained over several lines included. */
     private final List<Region> unboundRegions = new ArrayList<>();
-    /** The file and line of every body edge taken from bytecode onto a source declaration. */
     private final Map<String, TreeSet<Integer>> addedLines = new HashMap<>();
-    /** The files whose declarations the source engine dropped ({@code NS1010}), and those of them whose types bytecode supplied. */
     private final Set<String> droppedFiles = new HashSet<>();
     private final Set<String> recoveredFiles = new HashSet<>();
-    /** The files whose bodies alone the source engine dropped ({@code NS1010} warning), and those of them whose bodies bytecode supplied. */
     private final Set<String> bodilessFiles = new HashSet<>();
     private final Set<String> refilledFiles = new HashSet<>();
-    /** The source types whose static initializer stays: their generated static fields store on a line they share. */
     private final Set<NodeId> sharedStaticInitializers;
 
-    /** The lines of an expression the source engine could not bind. */
     private record Region(String file, int start, int end) {
 
         static Region of(SourceSpan span) {
@@ -152,17 +99,14 @@ final class ModelMerge {
         }
     }
 
-    /** The source engine's {@code NS1010} error: the walk failed on the file's declarations, which are rolled back. */
     private static boolean isDroppedFile(Diagnostic diagnostic) {
         return Diagnostics.FILE_NOT_PARSED.equals(diagnostic.code()) && diagnostic.severity() == DiagnosticSeverity.ERROR && diagnostic.location() != null;
     }
 
-    /** The source engine's {@code NS1010} warning: the walk failed on the file's bodies, whose edges are rolled back; its declarations stay. */
     private static boolean isBodilessFile(Diagnostic diagnostic) {
         return Diagnostics.FILE_NOT_PARSED.equals(diagnostic.code()) && diagnostic.severity() == DiagnosticSeverity.WARNING && diagnostic.location() != null;
     }
 
-    /** Without a source model (no compiler, or the source engine failed on the module) the bytecode model is the whole result. */
     static CodeModelFile merge(CodeModelFile source, CodeModelFile bytecode, ArtifactNode artifact, ParseSession session) {
         boolean noSourceModel = source.diagnostics().stream()
                 .anyMatch(d -> Diagnostics.NO_COMPILER.equals(d.code()) || Diagnostics.MODULE_NOT_PARSED.equals(d.code()));
@@ -188,7 +132,6 @@ final class ModelMerge {
         return builder.build(session.generator(), artifact, session);
     }
 
-    /** No compiler in this JVM: the bytecode model under the hybrid artifact, with the source engine's diagnostic kept. */
     private static CodeModelFile bytecodeOnly(CodeModelFile source, CodeModelFile bytecode, ArtifactNode artifact, ParseSession session) {
         ModelBuilder builder = new ModelBuilder();
         for (DeclarationNode node : bytecode.nodes()) builder.node(node);
@@ -199,13 +142,10 @@ final class ModelMerge {
         return builder.build(session.generator(), artifact, session);
     }
 
-    // --- Declarations ------------------------------------------------------------------------------------------------
-
     private void addDeclarations() {
         for (DeclarationNode node : bytecode.nodes()) {
             if (sourceNodes.containsKey(node.id())) continue;
             if (node.id().value().endsWith("#" + JavaIds.STATIC_INITIALIZER_NAME + "()") && sourceNodes.containsKey(declaringType(node.id()))) {
-                // Generated static fields initialized on one line: no line tells which statement initializes which, so their initializers stay here.
                 if (!sharedStaticInitializers.contains(declaringType(node.id()))) continue;
             }
             String droppedFile = droppedFileOf(node.id());
@@ -235,12 +175,6 @@ final class ModelMerge {
         }
     }
 
-    /**
-     * A default constructor the source engine assumed (no location) whose class file version a processor wrote: javac
-     * gives its default constructor the class's access and compiles it onto the class declaration, the line of the
-     * source engine's implicit super call. Lombok's starts on its annotation's line ({@code @NoArgsConstructor}) or
-     * changes the access ({@code @UtilityClass} makes it private).
-     */
     private static boolean writtenByProcessor(DeclarationNode node, DeclarationNode compiled, Set<Integer> sourceSiteLines) {
         if (!(node instanceof MethodNode method) || !(compiled instanceof MethodNode c) || method.methodKind() != MethodKind.CONSTRUCTOR) return false;
         if (node.origin() != Origin.GENERATED || !node.locations().isEmpty()) return false;
@@ -248,7 +182,6 @@ final class ModelMerge {
         return sourceSiteLines != null && !c.locations().isEmpty() && !sourceSiteLines.contains(c.locations().get(0).startLine());
     }
 
-    /** @return the source node with the class file's extra modifiers and visibility, or null when the class file adds nothing. */
     private static DeclarationNode reconcile(DeclarationNode node, DeclarationNode compiled) {
         if (node instanceof TypeNode t && compiled instanceof TypeNode c) {
             List<Modifier> modifiers = modifiers(t.modifiers(), c.modifiers());
@@ -268,12 +201,6 @@ final class ModelMerge {
         return null;
     }
 
-    /**
-     * The class file's modifiers when it has one the sources lack: the processor changed the declaration, and a modifier
-     * it adds can contradict one the sources imply ({@code @UtilityClass} makes a method static, so no longer virtual).
-     * Both engines map the access flags through {@code JavaModifiers}, so the sources hold no modifier the class file
-     * cannot express, and the class file's list is in the canonical order.
-     */
     private static List<Modifier> modifiers(List<Modifier> declared, List<Modifier> compiled) {
         return declared.containsAll(compiled) ? declared : compiled;
     }
@@ -287,10 +214,6 @@ final class ModelMerge {
         return false;
     }
 
-    /**
-     * The file the source engine dropped that a bytecode declaration is written in: its own location's, or for a member
-     * without one (a generated member) its type's; null when the sources lack it for another reason (a processor).
-     */
     private String droppedFileOf(NodeId id) {
         if (droppedFiles.isEmpty()) return null;
         DeclarationNode node = bytecodeNodes.get(id);
@@ -300,7 +223,6 @@ final class ModelMerge {
         return container == null || container.kind() != NodeKindLetter.TYPE ? null : droppedFileOf(container);
     }
 
-    /** The file a source declaration is written in: its own location's, or for one without (an implicit constructor) its type's. */
     private String sourceFileOf(NodeId id) {
         DeclarationNode node = sourceNodes.get(id);
         if (node == null || node instanceof NamespaceNode) return null;
@@ -309,7 +231,6 @@ final class ModelMerge {
         return container == null || container.kind() != NodeKindLetter.TYPE ? null : sourceFileOf(container);
     }
 
-    /** Marked as bytecode's; generated, unless the sources declare it in a file the source engine dropped. */
     private static DeclarationNode fromBytecode(DeclarationNode node, Origin origin) {
         LanguageBag bag = withEngine(node.languageSpecific());
         if (node instanceof TypeNode t) {
@@ -328,12 +249,6 @@ final class ModelMerge {
         return new NamespaceNode(n.id(), n.name(), n.origin(), n.locations(), n.annotations(), n.documentation(), bag);
     }
 
-    // --- Structure ---------------------------------------------------------------------------------------------------
-
-    /**
-     * Bytecode's structural edges of added declarations; a base the source engine left unresolved is replaced by
-     * bytecode's of the same kind, and kept where bytecode has none (no class file, or a stale one).
-     */
     private void addStructure() {
         Set<NodeId> compiledExtends = new HashSet<>();
         Set<NodeId> compiledImplements = new HashSet<>();
@@ -365,14 +280,11 @@ final class ModelMerge {
         }
     }
 
-    // --- Bodies ------------------------------------------------------------------------------------------------------
-
     private void addBodies() {
         Set<String> sourceSites = new HashSet<>();
         Map<String, Integer> sourceInRegion = new HashMap<>();
         for (Edge edge : source.edges()) {
             String site = siteKey(edge);
-            // A constructor a processor wrote has bytecode's body, not javac's implicit super call.
             if (site != null && replacedSourceNodes.contains(edge.from())) droppedSourceEdges.add(edge);
             if (site != null) sourceSites.add(site);
             Region region = widestRegionOf(siteOf(edge));
@@ -395,7 +307,6 @@ final class ModelMerge {
             }
             if (!sourceNodes.containsKey(from)) continue;
             if (!bodilessFiles.isEmpty() && bodilessFiles.contains(sourceFileOf(from))) {
-                // The source engine rolled back every body edge of the file, so none of these duplicates one of its.
                 addedEdges.add(marked(edge));
                 continue;
             }
@@ -406,7 +317,6 @@ final class ModelMerge {
             Region region = widestRegionOf(site);
             if (!ontoAdded && region == null) continue;
             if (region != null) {
-                // Counted per unbound expression, not per line: javac and the source engine put a continued line's sites on different lines.
                 String counted = regionKey(region, edge);
                 if (takenInRegion.merge(counted, 1, Integer::sum) <= sourceInRegion.getOrDefault(counted, 0)) continue;
             } else if (sourceSites.contains(siteKey(edge))) {
@@ -422,7 +332,6 @@ final class ModelMerge {
         }
     }
 
-    /** The widest unbound expression holding the site, so the sites of one chain are counted together. */
     private Region widestRegionOf(UsageSite site) {
         if (site == null) return null;
         Region widest = null;
@@ -437,7 +346,6 @@ final class ModelMerge {
         return region + " " + site.substring(0, site.lastIndexOf(' '));
     }
 
-    /** {@code equals/1} for {@code M:java.lang.Object#equals(java.lang.Object)}: what a call javac bound to a supertype's member shares with the generated override. */
     private static String nameAndArity(NodeId member) {
         String path = member.canonicalPath();
         String signature = path.substring(path.indexOf('#') + 1);
@@ -448,7 +356,6 @@ final class ModelMerge {
         return name + "/" + arity(signature.substring(open + 1, signature.lastIndexOf(')')));
     }
 
-    /** The parameters in a comma-separated list, type arguments ({@code [..]} in ids, {@code <..>} in javac's messages) aside. */
     private static int arity(String parameters) {
         int arity = 0;
         int depth = 0;
@@ -479,7 +386,6 @@ final class ModelMerge {
         return null;
     }
 
-    /** Caller, target and line: what makes a bytecode site the same as a source one. */
     private static String siteKey(Edge edge) {
         if (edge instanceof Edge.Invokes e) return "I " + e.from() + " " + e.to() + " " + key(e.site().location());
         if (edge instanceof Edge.Accesses e) return "A " + e.from() + " " + e.to() + " " + key(e.site().location());
@@ -490,8 +396,6 @@ final class ModelMerge {
     private static String key(SourceSpan location) {
         return location == null ? "" : location.file() + ":" + location.startLine();
     }
-
-    // --- Stubs -------------------------------------------------------------------------------------------------------
 
     private void addStubs() {
         Map<NodeId, List<Edge>> baseEdges = new LinkedHashMap<>();
@@ -519,7 +423,6 @@ final class ModelMerge {
         }
     }
 
-    /** The declaring type of a member, the enclosing type of a nested type, the package of a top-level type, the parent package of a package. */
     private static NodeId containerOf(NodeId id) {
         String path = id.canonicalPath();
         switch (id.kind()) {
@@ -632,15 +535,6 @@ final class ModelMerge {
         }
     }
 
-    // --- Diagnostics -------------------------------------------------------------------------------------------------
-
-    /**
-     * The source engine's diagnostics, less those the bytecode edges answered: an {@code NS1002} whose lines gained an
-     * edge, or whose statement did (javac puts a {@code new} on a continued line on the statement's first line: the
-     * nearest line above with a site, within the same declaration), a compiler error at the same position as such an
-     * {@code NS1002} or on lines that gained an edge, one naming a class the merge added, and one saying a class does not
-     * implement an abstract method the merge added to it. The bytecode engine's module-level diagnostics are added.
-     */
     private List<Diagnostic> diagnostics() {
         Map<String, TreeSet<Integer>> siteLines = new HashMap<>();
         for (Edge edge : source.edges()) addSiteLine(siteLines, siteOf(edge));
@@ -673,17 +567,12 @@ final class ModelMerge {
         return diagnostics;
     }
 
-    /**
-     * A duplicate id both engines report: the source engine's warning, with its declarations' lines, is the one kept. A
-     * class file without a {@code SourceFile} attribute gives bytecode's copy no location, which would otherwise keep both.
-     */
     private boolean reportedBySource(Diagnostic diagnostic) {
         if (!Diagnostics.DUPLICATE_ID.equals(diagnostic.code())) return false;
         String id = duplicatedId(diagnostic);
         return id != null && source.diagnostics().stream().anyMatch(d -> Diagnostics.DUPLICATE_ID.equals(d.code()) && id.equals(duplicatedId(d)));
     }
 
-    /** The id an {@code NS1004} names: "Declared twice: <id>, by ...". */
     private static String duplicatedId(Diagnostic diagnostic) {
         String prefix = "Declared twice: ";
         String message = diagnostic.message();
@@ -691,32 +580,27 @@ final class ModelMerge {
         return message.startsWith(prefix) && end > prefix.length() ? message.substring(prefix.length(), end) : null;
     }
 
-    /** A dropped file whose types bytecode supplied is in the model after all: its {@code NS1010} becomes a warning that says so. */
     private static Diagnostic recovered(Diagnostic dropped) {
         return Diagnostics.warning(Diagnostics.FILE_NOT_PARSED, "The declarations of " + dropped.location().file()
                 + " could not be parsed from the sources, so its types are taken from the class files: " + cause(dropped), dropped.location());
     }
 
-    /** A file whose bodies alone the source engine dropped has them from the class files: its {@code NS1010} says so. */
     private static Diagnostic refilled(Diagnostic dropped) {
         return Diagnostics.warning(Diagnostics.FILE_NOT_PARSED, "The bodies of " + dropped.location().file()
                 + " could not be parsed from the sources, so their calls, accesses and type uses are taken from the class files: " + cause(dropped), dropped.location());
     }
 
-    /** What the source engine's message says after its first {@code ": "}: the exception. */
     private static String cause(Diagnostic dropped) {
         String message = dropped.message();
         int cause = message.indexOf(": ");
         return cause < 0 ? message : message.substring(cause + 2);
     }
 
-    /** No class files is no error of the hybrid model, which is the source model; the code stays, so the advice to build the module is found. */
     private static Diagnostic classesMissing(Diagnostic missing) {
         return Diagnostics.warning(Diagnostics.CLASSES_MISSING, "The hybrid model is the source model, without the members an annotation processor generated: "
                 + missing.message());
     }
 
-    /** The bytecode engine's {@code NS1001} would say the model is empty; it is the source model, without what a processor generated. */
     private static Diagnostic bytecodeUnavailable(Diagnostic failure) {
         return Diagnostics.warning(Diagnostics.BYTECODE_UNAVAILABLE, "The class files could not be read, so the hybrid model is the source model, without the members an annotation processor generated. "
                 + failure.message());
@@ -731,7 +615,6 @@ final class ModelMerge {
         return addedLines.getOrDefault(location.file(), new TreeSet<>()).contains(statementLine);
     }
 
-    /** True when a bytecode edge was taken on one of the span's lines. */
     private boolean gainedEdge(SourceSpan location) {
         Integer line = addedLines.getOrDefault(location.file(), new TreeSet<>()).ceiling(location.startLine());
         return line != null && line <= Math.max(location.startLine(), location.endLine());
@@ -752,11 +635,6 @@ final class ModelMerge {
     private static final Pattern MISSING_CLASS = Pattern.compile("symbol: +class (\\S+)");
     private static final Pattern MISSING_CLASS_OWNER = Pattern.compile("location: +(?:class|interface) (\\S+)");
 
-    /**
-     * javac's "cannot find symbol: class X" for a class the merge added from bytecode: the class a processor generates
-     * ({@code Built.BuiltBuilder} on a parameter or field) exists. The messages are javac's English ones; the location
-     * class, when javac names one, must enclose it.
-     */
     private boolean namesAddedType(Diagnostic diagnostic) {
         if (!diagnostic.code().startsWith("compiler.err.cant.resolve")) return false;
         Matcher symbol = MISSING_CLASS.matcher(diagnostic.message());
@@ -773,11 +651,6 @@ final class ModelMerge {
 
     private static final Pattern MISSING_OVERRIDE = Pattern.compile("^(\\S+) is not abstract and does not override abstract method ([^(\\s]+)\\(([^)]*)\\) in \\S+$");
 
-    /**
-     * javac's "C is not abstract and does not override abstract method m(..) in I" for a class the merge added that
-     * method to: the processor implemented it ({@code @Delegate}). Matched by the class's name and the method's name
-     * and arity, as javac prints its parameters by their own type variables.
-     */
     private boolean implementedByAddedMember(Diagnostic diagnostic) {
         if (!"compiler.err.does.not.override.abstract".equals(diagnostic.code())) return false;
         Matcher missing = MISSING_OVERRIDE.matcher(diagnostic.message());
@@ -790,7 +663,6 @@ final class ModelMerge {
         return false;
     }
 
-    /** {@code p.Outer.Inner} for {@code T:p.Outer+Inner`1}: a type as javac's messages name it. */
     private static String dottedName(NodeId type) {
         return type.canonicalPath().replace('+', '.').replaceAll("`\\d+", "");
     }

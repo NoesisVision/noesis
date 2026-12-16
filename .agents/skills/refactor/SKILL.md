@@ -1,15 +1,13 @@
 ---
 name: refactor
-description: Plan and carry out a refactor in Noesis — pulling out what is written more than once, splitting modules too big to read, moving code to where it belongs — without changing behaviour, as a plan in docs/plans approved first, then one green commit per step. Use when the user asks to refactor, deduplicate, extract, share, split, move or restructure code (frontend or backend), clean up a module, or reduce duplication, even when they only say "this file is too big" or "this is copied everywhere".
+description: Plan and carry out a refactor in Noesis — pulling out what is written more than once, splitting modules too big to read, moving code to where it belongs — without changing behaviour, as a temporary plan in docs/plans approved first, then one green commit per step, the last of which deletes the plan. Use when the user asks to refactor, deduplicate, extract, share, split, move or restructure code (frontend or backend), clean up a module, or reduce duplication, even when they only say "this file is too big" or "this is copied everywhere".
 ---
 
 # Refactor
 
 A refactor changes how code is arranged, not what it does. A reviewer should be
 able to trust each commit without re-testing the app, and when a reader _will_
-see a difference, they decided it. The reference is
-[`docs/plans/frontend-refactor.md`](../../../docs/plans/frontend-refactor.md):
-it shows the plan's shape, its rules, its decisions and its closing record.
+see a difference, they decided it.
 
 Follow the `karpathy-guidelines` skill throughout. The frontend's conventions
 (`frontend` skill) and the boundaries in `AGENT.md` still hold. A refactor
@@ -31,7 +29,9 @@ Read the code before proposing anything, and count:
 ## 2. Write the plan, get it approved
 
 Put it in `docs/plans/<name>.md` with a `Status:` line (`proposed`, then
-`built in part` or `built`). Agree it before writing code. Its sections:
+`built in part` or `built`). Agree it before writing code. The plan is a
+temporary artifact: the final commit of the refactor deletes it (section 7).
+Its sections:
 
 1. **Goals and scope:** what is extracted, what is split, which folders.
    Say that behaviour stays, apart from section 3's decisions.
@@ -122,7 +122,7 @@ Commit one step at a time with the `commit-message` skill, usually as
 Sharing two pieces of code is worth it only if the result reads better than
 the copies did. If the shared version needs more types than it saves, or
 hides the ways the copies differ (for example, each loop treats a removal
-differently), leave the copies as they are. Say why in the closing record,
+differently), leave the copies as they are. Say why in the PR description,
 so the next survey doesn't propose the same share again.
 
 ## 7. Close it out
@@ -130,13 +130,14 @@ so the next survey doesn't propose the same share again.
 - **Point the skills at the new homes.** If a skill names a file that
   moved, update that skill (`frontend`, `design-system`, …). Tokens added to
   `theme.ts` need `/design-sync` after the merge; say so.
-- **Record what was built and what is left.** Add a closing section to the
-  plan and update its `Status:` line. The section holds:
+- **Record what was built and what is left** in the PR description, not
+  in the repository. It holds:
   - what was built, by plan section
   - the exceptions that were kept as they are, and why
   - a before/after table of line counts for each split
   - what is left, each item as a change of its own, with the reason it
     waits (often "nothing tests it, so it needs a check by eye")
+- **Delete the plan** in the final commit. Nothing may link to it.
 - **Open the PR** with the `pull-request` skill. Put the shared pieces, the
   splits table and the visible decisions in the description, with
   screenshots of the visible ones. Also list what was left out on purpose.

@@ -1,14 +1,9 @@
-/*
- * The steps on a line, each on a ring in its kind's colour: what is given in
- * blue, what happens in violet, what follows in green.
- */
 .steps {
   display: flex;
   flex-direction: column;
   margin: 0;
 }
 
-/* Named with the list, to win over DataList's own label and value styles. */
 .steps .step {
   --step-colour: light-dark(
     var(--mantine-color-brand-7),
@@ -35,7 +30,6 @@
     );
   }
 
-  /* The step's ring. */
   &::before {
     content: '';
     position: absolute;
@@ -51,7 +45,6 @@
     box-shadow: inset 0 0 0 2px var(--step-colour);
   }
 
-  /* The line on to the next step. */
   &:not(:last-child)::after {
     content: '';
     position: absolute;

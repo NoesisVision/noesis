@@ -9,11 +9,6 @@ import org.junit.jupiter.api.Test;
 import vision.noesis.parser.core.ArtifactInput;
 import vision.noesis.parser.gradle.ModuleInputs.ClasspathElement;
 
-/**
- * Two projects of one build may have the same name ({@code :billing:api}, {@code :shipping:api}); their artifact ids and
- * the references of the projects that depend on them must still tell them apart, and the dependency order must not lose
- * one of them.
- */
 class ModuleNamesTest {
 
     private static final File ROOT = new File("/build");

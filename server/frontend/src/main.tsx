@@ -19,8 +19,6 @@ import '@fontsource-variable/raleway';
 import '#/styles.css';
 import '#/shared/ui/page-tone.css';
 
-// The backend imports `index.html`, which is how bun finds and bundles this
-// entry.
 configureLogging();
 const context = getContext();
 const router = getRouter(context);

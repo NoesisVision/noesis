@@ -9,9 +9,6 @@ export class ApiError extends Error {
   readonly body: unknown;
 
   constructor(status: number, body: unknown) {
-    // The surfaces answer `{ error: '<code>' }`; the code names the failure
-    // for whoever catches this. `describeFailure` turns it into the sentence
-    // a page shows, so nothing renders this message.
     super(errorText(body) ?? `Request failed with status ${status}`);
     this.name = 'ApiError';
     this.status = status;
@@ -124,7 +121,6 @@ const httpMethods = new Set<string>([
 function jsonClient<T extends object>(client: T): JsonClient<T> {
   return new Proxy(client, {
     get(target, property, receiver) {
-      // Hono routes are proxies too; they must not become promise-like.
       if (property === 'then') return undefined;
       const value = Reflect.get(target, property, receiver);
       if (
@@ -144,7 +140,6 @@ function jsonClient<T extends object>(client: T): JsonClient<T> {
           return response.json();
         };
       }
-      // Leave Hono helpers such as $url untouched.
       if (
         typeof property === 'string' &&
         !property.startsWith('$') &&

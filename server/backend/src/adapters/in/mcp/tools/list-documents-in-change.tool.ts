@@ -57,7 +57,6 @@ function listed(
   return success(summary(change, documents), { documents });
 }
 
-/** The ids are in the text too, for hosts and models that read only that. */
 function summary(change: ChangeId, documents: DocumentSummary[]): string {
   if (documents.length === 0) {
     return `Change ${change} has no documents yet. Add one with ${CREATE_DOCUMENT_IN_CHANGE}.`;

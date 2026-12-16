@@ -79,12 +79,10 @@ describe('static assets', () => {
   });
 
   it('reads a hash off the name without a pattern that can backtrack', async () => {
-    // Immutability is decided per name, and the name comes off the request.
     const immutable = async (path: string) =>
       (await get(path))?.headers.get('cache-control')?.includes('immutable');
     expect(await immutable(HASHED)).toBe(true);
     expect(await immutable('/index.html')).toBe(false);
-    // A hash may hold a `-` of its own.
     expect(await immutable('/assets/index-v-ydJase.js')).toBe(true);
 
     const pathological = `/assets/${'-'.repeat(40_000)}x`;
@@ -103,9 +101,6 @@ describe('static assets', () => {
       new Request('http://localhost/assets/gone-BBBBBBBB.js'),
     );
     expect(missing.status).toBe(404);
-    // The page here reaches the browser as HTML where it asked for
-    // JavaScript, and the error it reports names the syntax rather than the
-    // chunk that is missing.
     expect(await missing.text()).not.toContain('<title>Noesis</title>');
   });
 

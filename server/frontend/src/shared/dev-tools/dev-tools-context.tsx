@@ -17,7 +17,6 @@ if (typeof window !== 'undefined') {
   };
 }
 
-// Each flag says what it turns on (`.describe`), shown under its switch.
 const featuresSchema = z.object({
   outlineDragForBigGroups: z
     .boolean()
@@ -41,7 +40,6 @@ const featuresSchema = z.object({
 
 type Features = z.infer<typeof featuresSchema>;
 
-/** What a flag turns on, as its switch says it; nothing for one not here. */
 export function featureDescription(name: string): string | undefined {
   return Object.hasOwn(featuresSchema.shape, name)
     ? featuresSchema.shape[name as keyof Features].description
@@ -121,7 +119,6 @@ export const DevToolsContextProvider = ({
   );
 };
 
-/** What dev tools say for the current user. Flags are read here, never set. */
 export function useDevToolsContext(): Readonly<{
   enabled: boolean;
   features: Readonly<Features>;
@@ -130,8 +127,6 @@ export function useDevToolsContext(): Readonly<{
   return { enabled, features };
 }
 
-// Oxlint allows this import only in the Dev Tools view: a flag is the user's
-// experiment, and the app flipping it would hide which behavior they see.
 export function useSetDevToolsFeatures() {
   return useContext(DevToolsContext).setFeatures;
 }

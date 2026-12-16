@@ -10,7 +10,6 @@ import vision.noesis.parser.model.ArtifactDependency;
 import vision.noesis.parser.model.ArtifactKind;
 import vision.noesis.parser.model.PackageReference;
 
-/** The fixture modules under {@code test-fixtures/}, parsed once per engine the way the Maven plugin would hand them over: the syntax fixture as one request, the Lombok fixture as another. The syntax module's main class is injected here ({@link #MAIN_CLASS}); the fixture pom declares none. */
 public final class Fixtures {
 
     public static final String REPOSITORY_NAME = "noesis";
@@ -37,17 +36,14 @@ public final class Fixtures {
         return parse(EngineKind.BYTECODE);
     }
 
-    /** The syntax fixture (both modules) parsed with the engine, once per engine. */
     public static synchronized ParseResult parse(EngineKind engine) {
         return syntax.computeIfAbsent(engine, kind -> timed(kind, syntaxMillis, request(kind)));
     }
 
-    /** The Lombok fixture parsed with the engine, once per engine: its own request, so the syntax fixture's manifest stays what it is. */
     public static synchronized ParseResult lombok(EngineKind engine) {
         return lombok.computeIfAbsent(engine, kind -> timed(kind, lombokMillis, lombokRequest(kind)));
     }
 
-    /** Wall-clock time of the first parse of the syntax fixture with the engine, for the comparison report. */
     public static synchronized long parseMillis(EngineKind engine) {
         parse(engine);
         return syntaxMillis.get(engine);
@@ -101,7 +97,6 @@ public final class Fixtures {
                 mainClass);
     }
 
-    /** A library Maven resolved for the tests, as the surefire configuration hands it over. */
     private static ClasspathEntry library(String property, String packageId, String version) {
         return new ClasspathEntry(classpathEntry(property), new ArtifactDependency(JavaIds.libraryArtifact(packageId, version), ArtifactKind.LIBRARY, new PackageReference(packageId, version)));
     }

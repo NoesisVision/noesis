@@ -1,31 +1,20 @@
 import type { OutlineKind, OutlineNode } from './model-outline.ts';
 
-/*
- * The outline comes flat and in reading order, because a node's subtree is
- * then the run of nodes after it. A reader needs it by parent, so the
- * relations are grouped once here and the tree is rendered from them; the
- * order inside each group is the order it was projected in, never re-sorted.
- */
-
 export interface OutlineTree {
-  /** As served: pre-order, already in reading order. */
   readonly nodes: readonly OutlineNode[];
   readonly byPath: ReadonlyMap<string, OutlineNode>;
   readonly roots: readonly OutlineNode[];
   readonly childrenOf: (path: string) => readonly OutlineNode[];
-  /** Root first, the node itself last. Empty when the path is not in the tree. */
   readonly ancestryOf: (path: string) => readonly string[];
 }
 
 const NONE: readonly OutlineNode[] = [];
-/** A model's parts are read in the panel beside its tree, not in the tree. */
 export const EXCLUDED_KINDS: readonly OutlineKind[] = [
   'property',
   'scenario',
   'rule',
 ];
 
-/** For a tree whose every row is one to read: nothing is left out. */
 export const NO_KINDS: readonly OutlineKind[] = [];
 
 export function outlineTree(
@@ -43,8 +32,6 @@ export function outlineTree(
       roots.push(node);
       continue;
     }
-    // A node whose parent did not arrive is unreachable rather than a root:
-    // showing it at the top would claim a place the design never gave it.
     if (!byPath.has(node.parentPath)) continue;
     const siblings = children.get(node.parentPath);
     if (siblings) siblings.push(node);

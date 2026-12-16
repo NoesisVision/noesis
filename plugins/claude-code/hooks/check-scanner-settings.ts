@@ -20,7 +20,6 @@ const SETUP_SKILLS = {
 
 type Stack = keyof typeof SETUP_SKILLS;
 
-/** What the session should know when `.noesis/settings.json` names no parser; null when it does. */
 export async function scannerSetupNotice(
   projectDir: string,
 ): Promise<string | null> {
@@ -64,7 +63,6 @@ function namesParser(settings: unknown): boolean {
   return typeof (parser as Record<string, unknown>).language === 'string';
 }
 
-/** The parsed value, or undefined when the text is not JSON. */
 function parseJson(text: string): unknown {
   try {
     return JSON.parse(text) as unknown;

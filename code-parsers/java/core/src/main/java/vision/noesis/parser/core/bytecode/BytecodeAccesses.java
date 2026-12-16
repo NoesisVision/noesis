@@ -26,10 +26,6 @@ import vision.noesis.parser.model.NodeId;
 import vision.noesis.parser.model.SourceSpan;
 import vision.noesis.parser.model.UsageSite;
 
-/**
- * The body-level facts the class files hold: calls, field accesses and instanceof checks per code unit, with line
- * numbers. ArchUnit attributes a lambda's body to the declaring code unit and flags it, as the model wants.
- */
 final class BytecodeAccesses {
 
     private final BytecodeContext c;
@@ -56,7 +52,6 @@ final class BytecodeAccesses {
     private void walk(JavaCodeUnit unit, NodeId from, JavaClass type) {
         for (JavaMethodCall call : unit.getMethodCallsFromSelf()) {
             Optional<JavaMethod> target = call.getTargetOwner().isArray() ? arrayMemberTarget(call) : call.getTarget().resolveMember();
-            // A call javac compiled against a bridge is a call to the method the bridge stands for.
             if (target.isPresent() && target.get().getModifiers().contains(JavaModifier.BRIDGE)) target = BytecodeDeclarations.bridgedMethod(target.get());
             if (target.isPresent() && BytecodeDeclarations.isSynthetic(target.get())) continue;
             NodeId to = target.map(c.ids::member).orElseGet(() -> unresolved(call.getTarget()));
@@ -85,7 +80,6 @@ final class BytecodeAccesses {
         }
     }
 
-    /** {@code java.lang.Object} as ArchUnit knows it: the top of any parsed class's superclass chain, with its members imported. */
     private JavaClass objectClass(JavaClasses classes) {
         for (JavaClass type : classes) {
             if (type.isInterface()) continue;
@@ -96,7 +90,6 @@ final class BytecodeAccesses {
         return null;
     }
 
-    /** An array's {@code clone()} is called on the array type, which declares nothing; the model binds it to the {@code Object} method it overrides. */
     private Optional<JavaMethod> arrayMemberTarget(JavaMethodCall call) {
         if (object == null) return Optional.empty();
         return object.getMethods().stream()
@@ -104,11 +97,6 @@ final class BytecodeAccesses {
                 .findFirst();
     }
 
-    /**
-     * Before nestmates (release 10 and older) javac compiles a call of a private constructor from another class of the
-     * nest to a synthetic access constructor, which takes one more parameter, an anonymous class standing as a tag; the
-     * call is to the constructor of the parameters before it.
-     */
     private static JavaConstructor accessedConstructor(JavaConstructor constructor) {
         List<JavaClass> parameters = constructor.getRawParameterTypes();
         if (!constructor.getModifiers().contains(JavaModifier.SYNTHETIC) || parameters.isEmpty()) return constructor;
@@ -119,7 +107,6 @@ final class BytecodeAccesses {
         return constructor;
     }
 
-    /** {@code this(...)} targets the own class, {@code super(...)} the superclass; {@code new} has no receiver. */
     private static ExpressionKind constructorReceiver(JavaCodeUnit origin, JavaConstructorCall call) {
         if (!(origin instanceof JavaConstructor)) return null;
         JavaClass owner = origin.getOwner();

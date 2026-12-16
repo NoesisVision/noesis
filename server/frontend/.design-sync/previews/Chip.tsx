@@ -1,6 +1,5 @@
 import { Chip, Group, Stack, Text } from '@noesis/design-system';
 
-/** One of a few: a behavior's visibility, a rule's category. */
 export const SingleChoice = () => (
   <Stack gap="md">
     <Stack gap={6}>
@@ -35,7 +34,6 @@ export const SingleChoice = () => (
   </Stack>
 );
 
-/** Any of many: the needs a rule answers. */
 export const ManyChoices = () => (
   <Stack gap={6} w={420}>
     <Text size="sm" fw={500}>

@@ -65,15 +65,7 @@ import vision.noesis.parser.model.TypeRef;
 import vision.noesis.parser.model.TypeUseRole;
 import vision.noesis.parser.model.UsageSite;
 
-/**
- * Walks every body of a compilation unit for the body-level facts: INVOKES, ACCESSES, USES_TYPE and the diagnostics of
- * sites javac could not bind. Method bodies attribute to the method, field initializers to the field, static blocks to
- * {@code .cctor}, instance initializer blocks to every constructor that does not delegate to {@code this(...)}, lambdas
- * to the enclosing member via closure, and local and anonymous classes to their own members.
- */
 final class SourceBodies extends TreePathScanner<Void, Void> {
-
-    /** The member whose body is being walked. */
     private static final class Frame {
         final NodeId from;
         final ExecutableElement constructor;
@@ -109,21 +101,13 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
         }
     }
 
-    // --- Members -----------------------------------------------------------------------------------------------------
-
-    /** What a class's members leave for the end of the class: its constructors and its instance initializer blocks. */
     private static final class ClassState {
         final Map<MethodTree, ExecutableElement> constructors = new LinkedHashMap<>();
         final List<BlockTree> instanceInitializers = new ArrayList<>();
     }
 
     private ClassState classState;
-    /** The instance initializer block being walked as part of a constructor; any other member block is collected. */
     private BlockTree initializerInConstructor;
-    /**
-     * Classes whose bodies were walked: an instance initializer is walked once per constructor, but a class declared in
-     * it (an anonymous class, a local class, a double-brace initializer) is declared and walked once.
-     */
     private final Set<ClassTree> walkedClasses = new HashSet<>();
 
     @Override
@@ -183,7 +167,6 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
         return null;
     }
 
-    /** A field's initializer belongs to the field; a compile-time constant is folded and has no body. A local variable is just walked. */
     @Override
     public Void visitVariable(VariableTree variable, Void unused) {
         if (!isClassMember()) return scan(variable.getInitializer(), unused);
@@ -198,7 +181,6 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
         return null;
     }
 
-    /** A static block is the body of {@code .cctor}; an instance block runs in every constructor and is walked once per constructor. */
     @Override
     public Void visitBlock(BlockTree block, Void unused) {
         if (!isClassMember() || block == initializerInConstructor) return super.visitBlock(block, unused);
@@ -223,7 +205,6 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
                 && name.getName().contentEquals("this");
     }
 
-    /** A constructor javac declared without a tree still calls its superclass constructor. */
     private void addImplicitSuperCallsOfTreelessConstructors(TypeElement type, ClassTree tree, java.util.Collection<ExecutableElement> withTrees) {
         for (ExecutableElement constructor : ElementFilter.constructorsIn(type.getEnclosedElements())) {
             if (withTrees.contains(constructor)) continue;
@@ -235,7 +216,6 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
         }
     }
 
-    /** The {@code super()} every constructor without an explicit constructor call makes; located at the constructor's start. */
     private void addImplicitSuperCall(ExecutableElement constructor, Tree declaration) {
         TypeElement owner = (TypeElement) constructor.getEnclosingElement();
         ExecutableElement target = implicitSuperConstructor(owner);
@@ -246,7 +226,6 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
         c.builder.edge(new Edge.Invokes(frame.from, c.ids.member(target), List.of(), implicitSite(location), InvocationKind.CALL, ExpressionKind.BASE));
     }
 
-    /** The no-argument constructor of the superclass; {@code Enum(String, int)} for an enum. */
     private ExecutableElement implicitSuperConstructor(TypeElement owner) {
         TypeElement superclass = SourceDeclarations.superclassOf(owner);
         if (superclass == null) return null;
@@ -260,8 +239,6 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
     private static UsageSite implicitSite(SourceSpan location) {
         return new UsageSite(location, false, LanguageBag.of(Map.of("java.implicitSuperCall", true)));
     }
-
-    // --- INVOKES -----------------------------------------------------------------------------------------------------
 
     @Override
     public Void visitMethodInvocation(MethodInvocationTree tree, Void unused) {
@@ -280,7 +257,6 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
         return super.visitMethodInvocation(tree, unused);
     }
 
-    /** An array's {@code clone()} is javac's member of its synthetic {@code Array} class; the model binds it to the {@code Object} method it overrides. */
     private ExecutableElement arrayMemberTarget(ExecutableElement method) {
         if (!(method.getEnclosingElement() instanceof TypeElement owner) || !owner.getQualifiedName().contentEquals("Array") || owner.getEnclosingElement() instanceof TypeElement) return method;
         TypeElement object = c.javac.elements().getTypeElement("java.lang.Object");
@@ -291,7 +267,6 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
         return method;
     }
 
-    /** {@code this(...)}, {@code super(...)}, or the {@code super()} javac inserted, which the source does not spell. */
     private void addConstructorCall(MethodInvocationTree tree, ExecutableElement constructor, ExpressionTree select) {
         frame.sawConstructorCall = true;
         boolean thisCall = select instanceof IdentifierTree name && name.getName().contentEquals("this");
@@ -312,7 +287,6 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
         return method.getModifiers().contains(Modifier.STATIC) ? ExpressionKind.TYPE : ExpressionKind.THIS;
     }
 
-    /** Explicit type arguments as written; inferred ones recovered from the instantiated method type where they bind plainly. */
     private List<TypeRef> typeArgumentsOf(MethodInvocationTree tree, ExecutableElement method) {
         if (method.getTypeParameters().isEmpty()) return List.of();
         List<TypeRef> arguments = new ArrayList<>();
@@ -377,15 +351,12 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
         return null;
     }
 
-    /** An anonymous class's constructor is javac's; it is a node so the creation has a target. */
     private void ensureAnonymousConstructor(ExecutableElement constructor) {
         if (c.builder.hasNode(c.ids.member(constructor))) return;
         TypeElement owner = (TypeElement) constructor.getEnclosingElement();
         NodeId id = declarations.emitMethod(constructor, owner, java.util.Set.of());
         if (id != null) c.builder.edge(new Edge.Contains(c.ids.type(owner), id));
     }
-
-    // --- USES_TYPE ---------------------------------------------------------------------------------------------------
 
     @Override
     public Void visitTypeCast(TypeCastTree tree, Void unused) {
@@ -399,15 +370,10 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
         if (type == null && tree.getPattern() instanceof BindingPatternTree binding) type = binding.getVariable().getType();
         if (type != null) addTypeUse(trees.getTypeMirror(new TreePath(getCurrentPath(), type)), TypeUseRole.TYPE_TEST, tree);
         scan(tree.getExpression(), unused);
-        // A record pattern tests its record type and its nested patterns' types; a plain binding is the test above.
         if (type == null) scan(tree.getPattern(), unused);
         return null;
     }
 
-    /**
-     * A type pattern in a {@code case} label or nested in a record pattern tests its type; {@code var} and a primitive
-     * pattern test nothing. The binding of a plain {@code instanceof} is counted by {@link #visitInstanceOf}.
-     */
     @Override
     public Void visitBindingPattern(BindingPatternTree tree, Void unused) {
         VariableTree variable = tree.getVariable();
@@ -417,17 +383,12 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
         return null;
     }
 
-    /** {@code var x} in a pattern: javac fills in the type tree, at the position of {@code var}. */
     private boolean isVar(VariableTree variable) {
         long start = trees.getSourcePositions().getStartPosition(unit, variable.getType());
         if (start < 0 || !sourceText.startsWith("var", (int) start)) return false;
         return start + 3 >= sourceText.length() || !Character.isJavaIdentifierPart(sourceText.charAt((int) start + 3));
     }
 
-    /**
-     * A record pattern ({@code case Circle(var r)}, {@code o instanceof Box(Circle c)}) tests its record type. Its tree is
-     * JDK 21 API, which the parser's release-17 build cannot name, so it is told by its kind.
-     */
     @Override
     public Void scan(Tree tree, Void unused) {
         if (tree != null && "DECONSTRUCTION_PATTERN".equals(tree.getKind().name())) {
@@ -444,8 +405,6 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
         scan(tree.getInitializers(), unused);
         return null;
     }
-
-    // --- ACCESSES ----------------------------------------------------------------------------------------------------
 
     @Override
     public Void visitMemberSelect(MemberSelectTree tree, Void unused) {
@@ -465,7 +424,6 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
         return null;
     }
 
-    /** Fields and enum constants that are not compile-time constants, which javac folds; an array's {@code length} is no member. */
     private static boolean isFieldAccess(VariableElement variable) {
         if (variable.getKind() != ElementKind.FIELD && variable.getKind() != ElementKind.ENUM_CONSTANT) return false;
         if (variable.getConstantValue() != null) return false;
@@ -473,7 +431,6 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
         return owner instanceof TypeElement type && !(type.getQualifiedName().contentEquals("Array") && variable.getSimpleName().contentEquals("length"));
     }
 
-    /** {@code this}, {@code super} and the {@code class} of a class literal are not members. */
     private static boolean isThisOrSuper(String name) {
         return name.equals("this") || name.equals("super") || name.equals("class");
     }
@@ -482,7 +439,6 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
         c.builder.edge(new Edge.Accesses(frame.from, c.ids.member(field), accessKind(getCurrentPath()), site(tree, null), receiver));
     }
 
-    /** Read, write or both, from what the reference sits in: assignment target, compound assignment, increment. */
     private static AccessKind accessKind(TreePath path) {
         Tree node = path.getLeaf();
         TreePath parentPath = path.getParentPath();
@@ -505,8 +461,6 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
         return AccessKind.READ;
     }
 
-    // --- Closures, skipped trees, unbound sites ----------------------------------------------------------------------
-
     @Override
     public Void visitLambdaExpression(LambdaExpressionTree tree, Void unused) {
         closureDepth++;
@@ -515,7 +469,6 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
         return null;
     }
 
-    /** A method reference is not a call (REFERENCES_METHOD is deferred); only its receiver is walked. */
     @Override
     public Void visitMemberReference(MemberReferenceTree tree, Void unused) {
         return scan(tree.getQualifierExpression(), unused);
@@ -542,8 +495,6 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
         c.builder.diagnostic(Diagnostics.info(Diagnostics.UNBOUND_SITE, "Could not bind '" + text(tree) + "'.", span));
     }
 
-    // --- Emitting ----------------------------------------------------------------------------------------------------
-
     private void addTypeUse(TypeMirror type, TypeUseRole role, Tree tree) {
         if (type == null) return;
         c.builder.edge(new Edge.UsesType(frame.from, c.types.of(type), role, site(tree, null)));
@@ -562,9 +513,6 @@ final class SourceBodies extends TreePathScanner<Void, Void> {
         return text.length() <= 120 ? text : text.substring(0, 120) + "…";
     }
 
-    // --- Classifying expressions -------------------------------------------------------------------------------------
-
-    /** Looks through parentheses and casts to what the receiver expression denotes. */
     private ExpressionKind classify(ExpressionTree expression) {
         ExpressionTree current = expression;
         while (true) {

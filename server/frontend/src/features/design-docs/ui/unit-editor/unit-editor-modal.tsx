@@ -39,11 +39,6 @@ import { ChangeBadge } from '../element-details/change-badge.tsx';
 import { ScenarioFields } from './scenario-fields.tsx';
 import { UnitFields } from './unit-fields.tsx';
 
-/**
- * Adds a unit or revises one, whatever its kind: the kind decides the fields,
- * the rest is the same for all. What the server refuses lands on the field it
- * names, or above the buttons when it names none.
- */
 export function UnitEditorModal({
   changeId,
   docId,
@@ -66,8 +61,6 @@ export function UnitEditorModal({
   });
   const save = useDesignDocEdit(changeId, docId);
   const [problems, setProblems] = useState<string[]>([]);
-  // A scenario's rule is picked in the form; a new one, or one the design
-  // adds, may go to another — the model knows one it has by where it is.
   const opened = ownerOfTarget(target);
   const [owner, setOwner] = useState(opened);
   const relocates =
@@ -75,7 +68,6 @@ export function UnitEditorModal({
     owner !== null &&
     opened !== null &&
     owner.rule !== opened.rule;
-  // Where the unit is written: a scenario moved is new where it goes.
   const placed: UnitTarget =
     relocates || (target.mode === 'add' && owner !== null && 'owner' in target)
       ? { mode: 'add', kind: kind as 'scenario', owner: owner! }
@@ -151,8 +143,6 @@ export function UnitEditorModal({
                   <ScenarioRuleField
                     document={doc}
                     owner={owner}
-                    // The model knows a scenario it has by its rule: only a new
-                    // one, or one the design adds, may go to another.
                     locked={target.mode === 'edit' && state !== 'added'}
                     onChange={setOwner}
                   />
@@ -215,7 +205,6 @@ export function UnitEditorModal({
   );
 }
 
-/** The icon a unit's kind is drawn with: a part that is no row of the tree borrows one. */
 const ICON_KIND: Record<UnitKind, OutlineKind> = {
   need: 'need',
   module: 'module',
@@ -236,7 +225,6 @@ const ownerOfTarget = (target: UnitTarget): PartOwner | null => {
   return 'owner' in target.ref ? target.ref.owner : null;
 };
 
-/** Which rule a scenario illustrates, among those shown under the element. */
 function ScenarioRuleField({
   document: doc,
   owner,

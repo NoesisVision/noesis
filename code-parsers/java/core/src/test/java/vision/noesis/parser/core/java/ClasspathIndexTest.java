@@ -12,7 +12,6 @@ import vision.noesis.parser.model.ArtifactDependency;
 import vision.noesis.parser.model.ArtifactKind;
 import vision.noesis.parser.model.PackageReference;
 
-/** A class file's location names its artifact, whatever characters the path to the jar holds. */
 class ClasspathIndexTest {
 
     @Test

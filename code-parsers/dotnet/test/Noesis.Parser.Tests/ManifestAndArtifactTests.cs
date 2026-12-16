@@ -12,6 +12,8 @@ public class ManifestAndArtifactTests(ParsedFixture parsed)
     private const string TransitiveLibrary = "A:CSharpSyntax.TransitiveLibrary";
     private const string UnitWithoutModules = "A:CSharpSyntax.UnitWithoutModules";
     private const string UnreferencedExecutable = "A:CSharpSyntax.UnreferencedExecutable";
+    private const string BddToolkit = "A:NoesisVision.BddToolkit@0.0.0.0";
+    private const string TechToolkit = "A:NoesisVision.TechToolkit@0.0.0.0";
 
     [Fact]
     public void ParseSucceedsAndWritesEveryFileTheManifestLists()
@@ -26,7 +28,7 @@ public class ManifestAndArtifactTests(ParsedFixture parsed)
     public void ManifestCarriesSchemaRepositoryAndRootRelativeToTheRepository()
     {
         var manifest = parsed.Result.Manifest;
-        Assert.Equal(1, manifest.SchemaVersion);
+        Assert.Equal(2, manifest.SchemaVersion);
         Assert.Equal(Language.CSharp, manifest.Language);
         Assert.Equal("noesis-parse-csharp", manifest.Generator.Name);
         Assert.Equal("noesis", manifest.Repository.Name);
@@ -50,7 +52,7 @@ public class ManifestAndArtifactTests(ParsedFixture parsed)
     {
         foreach (var model in parsed.Result.Models)
         {
-            Assert.Equal(1, model.SchemaVersion);
+            Assert.Equal(2, model.SchemaVersion);
             Assert.DoesNotContain(model.Diagnostics, diagnostic => diagnostic.Source == DiagnosticSource.Compiler);
         }
     }
@@ -111,16 +113,24 @@ public class ManifestAndArtifactTests(ParsedFixture parsed)
     public void OtherArtifactDependsOnItsProjectReferenceTheAnnotationsLibraryAndThePlatformOnly()
     {
         var dependencies = parsed.Other.Artifact.Dependencies;
-        Assert.Equal([Library, TransitiveLibrary], SourceDependenciesOf(parsed.Other));
+        Assert.Equal([Library, TransitiveLibrary, BddToolkit, TechToolkit], SourceDependenciesOf(parsed.Other));
         var annotations = Assert.Single(dependencies, dependency => dependency.Kind == ArtifactKind.Library);
         Assert.Equal(new PackageReference("NoesisVision.Annotations", "0.2.3"), annotations.Package);
     }
 
-    /// <summary>MSBuild flattens a project reference into its dependents, unless it is private: a reader that wants every project a unit reaches walks the dependencies transitively.</summary>
+    [Fact]
+    public void AFrameworkThatAReferencedProjectBringsIsPlatform()
+    {
+        var aspNetCore = parsed.Other.Artifact.Dependencies
+            .Where(dependency => dependency.Id.Value.StartsWith("A:Microsoft.AspNetCore.", StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(aspNetCore);
+        Assert.All(aspNetCore, dependency => Assert.Equal(ArtifactKind.Platform, dependency.Kind));
+    }
+
     [Fact]
     public void SourceDependenciesAreTheProjectReferencesMSBuildResolved()
     {
-        Assert.Equal([Library, Other], SourceDependenciesOf(parsed.Main));
+        Assert.Equal([Library, Other, BddToolkit, TechToolkit], SourceDependenciesOf(parsed.Main));
         Assert.DoesNotContain(parsed.Main.Artifact.Dependencies, dependency => dependency.Id.Value == TransitiveLibrary);
         Assert.Empty(SourceDependenciesOf(parsed.TransitiveLibrary));
         Assert.Empty(SourceDependenciesOf(parsed.LibraryWithoutBlocks));

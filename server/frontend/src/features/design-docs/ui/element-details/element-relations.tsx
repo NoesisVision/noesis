@@ -10,30 +10,20 @@ import { useElementNavigation } from './element-navigation.ts';
 import { ElementTooltip } from './element-tooltip.tsx';
 import classes from './element-relations.module.css';
 
-/** As many types as a relation names before it offers the rest. */
 const NAMED = 8;
 
-/** One type a block is tied to, and the row it stands for when the tree has it. */
 interface Related {
   item: ChangeListItem;
   node: OutlineNode | undefined;
 }
 
-/**
- * The types an element is tied to — what a building block implements and
- * what implements it, say — in a box of their own: each relation's label and
- * count on the left, the types after it as links, in the order of their
- * names. Nothing at all when every relation is empty.
- */
 export function ElementRelations({
   relations,
   tree,
   flush = false,
 }: {
   relations: { label: string; items: ChangeListItem[] }[];
-  /** Where a type finds its row, and so its kind. */
   tree: OutlineTree;
-  /** Set flush with what is around it, rather than inside the panel's gutter. */
   flush?: boolean;
 }) {
   if (relations.every(({ items }) => items.length === 0)) return null;
@@ -57,7 +47,6 @@ export function ElementRelations({
   );
 }
 
-/** One relation: its label and count, then its types. */
 function Relation({ label, related }: { label: string; related: Related[] }) {
   const [open, setOpen] = useState(false);
   if (related.length === 0) return null;
@@ -99,19 +88,13 @@ function Relation({ label, related }: { label: string; related: Related[] }) {
   );
 }
 
-/**
- * A type by its last segment, its address on hover, opening its row when the
- * tree has one; one the design removes is struck through.
- */
 function TypeLink({ item }: { item: ChangeListItem }) {
   const { has, select } = useElementNavigation();
   const { change, label, path } = item;
   const td = change === 'removed' ? 'line-through' : undefined;
   const removed = change === 'removed' || undefined;
-  // The row it opens, when the tree has one.
   const row = path !== null && has(path) ? path : null;
   return (
-    // A bare word gets the help cursor: nothing else says it can be hovered.
     <ElementTooltip name={label} hint={row === null}>
       {row !== null ? (
         <Anchor

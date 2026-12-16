@@ -18,14 +18,6 @@ import { failure } from './tool-result';
 
 const log = serverLogger('mcp');
 
-/**
- * The last resort around a tool. What the handlers throw for a caller's
- * mistake — a missing entity, a design that breaks its rules — is answered
- * here, once, with what to do next. Anything else the SDK would turn into an
- * in-band error silently, leaving nothing in `.noesis/logs/` for the person
- * whose session just failed; every tool is registered through here, so the
- * server keeps the record and the agent still gets an answer it can read.
- */
 export function logged<Input>(
   tool: string,
   handler: (input: Input, ctx: ServerContext) => Promise<CallToolResult>,
@@ -90,7 +82,7 @@ const FIXES: Record<DesignDocViolation['reason'], string> = {
   unknownRelationEnd:
     'this end of the relation is no element of the design or the scanned model; add the element, or point the relation at one that exists',
   containmentOutsideIdPath:
-    'what holds what is in the ids too: a module\'s "to" must be "from"\'s path and its own name, an "illustrates"\' "from" must be "to"\'s path and its own name; point the relation at the element its id names',
+    'what holds what is in the ids too: a module\'s "to" must be "from"\'s path and its own name, a scenario\'s "from" must be the path of the rule or manual process it illustrates and its own name; point the relation at the element its id names',
 };
 
 function message(error: unknown): string {

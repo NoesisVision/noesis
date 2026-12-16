@@ -3,18 +3,9 @@ import type { Point, Rect } from '#/shared/ui/diagram-canvas/geometry.ts';
 import type { DiagramGraph } from './mermaid-graph.ts';
 import type { DiagramLayout, PlacedLine } from './mermaid-layout.ts';
 
-/*
- * A diagram drawn anew moves to its new drawing rather than jumping: each
- * box and line found in both, by its id, goes from where it was to where it
- * is now; what is new fades in where it is, and what is gone fades out
- * where it was. Eased in and out, in EASE_MS. A reader who asks for less
- * motion sees the new drawing at once.
- */
-
 export interface Drawing {
   graph: DiagramGraph;
   layout: DiagramLayout;
-  /** How far each box, frame or line has faded in; one for any not here. */
   fades: ReadonlyMap<string, number>;
 }
 
@@ -56,13 +47,11 @@ const lineBetween = (a: PlacedLine, b: PlacedLine, t: number): PlacedLine =>
         targetLabel: labelBetween(a.targetLabel, b.targetLabel, t),
       };
 
-/** Each of `to`'s, and those of `from`'s it no longer has, by id. */
 const union = <T extends { id: string }>(from: T[], to: T[]): T[] => {
   const kept = new Set(to.map(({ id }) => id));
   return [...to, ...from.filter(({ id }) => !kept.has(id))];
 };
 
-/** The drawing `t` of the way from one to the other, `t` already eased. */
 export function drawingBetween(from: Drawing, to: Drawing, t: number): Drawing {
   const fades = new Map<string, number>();
   const fadeOf = (id: string, inFrom: boolean, inTo: boolean) => {
@@ -108,7 +97,6 @@ export function drawingBetween(from: Drawing, to: Drawing, t: number): Drawing {
   };
 }
 
-/** The drawing as it is shown: on its way to a new one, when asked to ease. */
 export function useEasedDrawing(
   graph: DiagramGraph,
   layout: DiagramLayout,
@@ -119,7 +107,6 @@ export function useEasedDrawing(
     layout,
     fades: NO_FADES,
   });
-  // What is on the screen this moment, half way or not: where a move starts.
   const now = useRef(shown);
   useEffect(() => {
     const to: Drawing = { graph, layout, fades: NO_FADES };

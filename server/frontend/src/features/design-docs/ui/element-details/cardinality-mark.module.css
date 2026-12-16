@@ -1,9 +1,3 @@
-/*
- * The mark a type ends with when the slot holds many or may hold none: its
- * icon alone, no ground behind it, quiet gray beside plain text. Sized by
- * the text it stands before — as tall as the line, the icon three quarters
- * of the letters' size — and centred on it.
- */
 .mark {
   display: inline-flex;
   flex: none;
@@ -15,10 +9,6 @@
   margin-left: 0.45em;
   padding: 0 0.2em;
   border-radius: 5px;
-  /*
-   * In the colour of what it stands in: quiet gray beside plain text; on a
-   * coloured badge, card or tag, that colour's ink, set there with this.
-   */
   color: var(
     --cardinality-mark-ink,
     light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-1))
@@ -32,7 +22,6 @@
   }
 }
 
-/* Many's brackets, `[]`, set as code is, bold, held close together. */
 .glyph {
   font-family: var(--mantine-font-family-monospace);
   font-size: 0.9em;
@@ -40,21 +29,12 @@
   letter-spacing: -0.08em;
 }
 
-/*
- * Close after the type, as code writes it, `UserId[]`, `Money?`: no square
- * round the mark, a hair from the type's last letter. Named twice, to win
- * over where a line or a tag sets the mark's own size and room.
- */
 .mark.mark[data-cardinality] {
   min-width: 0;
   padding: 0;
   margin-left: 0.1em;
 }
 
-/*
- * The mark beside its word, quiet: a note on the title, not a second title.
- * The word in the mark's gray.
- */
 .note {
   display: inline-flex;
   align-items: center;

@@ -3,12 +3,6 @@ import '@xyflow/react/dist/base.css';
 import type { LineEnd } from './mermaid-graph.ts';
 import classes from './mermaid-canvas.module.css';
 
-/*
- * The ends a line may have — arrows, open arrows, triangles — in the
- * normal and the highlighted tone.
- */
-
-/** Every kind of line end, as a marker, in the line's colour and the highlight's. */
 export function Markers({ id }: { id: string }) {
   const shapes: Record<Exclude<LineEnd, 'none'>, ReactNode> = {
     arrow: <path d="M 0 0 L 10 5 L 0 10 z" className={classes.fill} />,
@@ -56,7 +50,6 @@ export function Markers({ id }: { id: string }) {
                 tone === 'h' ? classes.markerHighlight : classes.marker
               }
               viewBox="0 0 10 10"
-              // A source dot sits on the line's start; the rest end at it.
               refX={end === 'source' ? 5 : 10}
               refY="5"
               markerWidth={end === 'source' ? 14 : 11}

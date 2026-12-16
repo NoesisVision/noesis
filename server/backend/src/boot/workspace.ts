@@ -13,7 +13,6 @@ import {
 import { production } from './process';
 import { RepositoryRoot } from './repository-root';
 
-/** Where this process runs: the repository, its `.noesis/` and this session's scratch. */
 export interface Workspace {
   config: ServerConfig;
   noesis: NoesisDir;
@@ -22,11 +21,6 @@ export interface Workspace {
   log: Logger;
 }
 
-/**
- * Everything that has to exist before either half of the server can start.
- * Logging needs `.noesis/logs/`, so a failure before that point prints to
- * stderr and exits; from there on the log says what happened.
- */
 export async function openWorkspace(): Promise<Workspace> {
   const config = loadServerConfig();
   const repositoryRoot = resolveRepositoryRoot(config);

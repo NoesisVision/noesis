@@ -1,4 +1,3 @@
-/* The one card the overview is on, down the rest of the page. */
 .card.card {
   flex: 1;
 }
@@ -10,7 +9,6 @@
   max-width: 1040px;
 }
 
-/* What the change is about, quieter than what it holds and kept to a measure. */
 .description {
   max-width: 760px;
   color: var(--mantine-color-dimmed);
@@ -32,7 +30,6 @@
   }
 }
 
-/* A heading by its place in the page, a quiet line by its look. */
 .sectionTitle.sectionTitle {
   margin: 0;
   font-size: var(--mantine-font-size-md);
@@ -40,7 +37,6 @@
   line-height: 1.5;
 }
 
-/* As many tiles a row as fit, none narrower than 300px. */
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));

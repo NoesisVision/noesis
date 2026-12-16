@@ -49,12 +49,6 @@ export const changeById = (id: string) =>
     retry: false,
   });
 
-/**
- * The open change and the list it came from, each with its entries. The
- * `_shell` loader primes the query, so this is a cache read: the shell gets
- * the change and what hangs under it without binding itself to a route's
- * loader data.
- */
 export function useChangesWithEntries() {
   const { changeId } = useChangeId();
   const { data: changes } = useQuery(changesWithEntriesList);

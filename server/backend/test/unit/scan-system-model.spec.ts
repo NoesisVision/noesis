@@ -36,7 +36,6 @@ const scannerOf = (model: SystemModel): FakeScanner => ({
   scan: () => Promise.resolve(model),
 });
 
-/** A factory that always picks `scanner`. */
 const always = (scanner: FakeScanner): ScannerFactory =>
   fakeScannerFactory(() => Promise.resolve(scanner));
 
@@ -70,7 +69,6 @@ describe('Scanning the system model', () => {
 });
 
 describe('ScannerFactory', () => {
-  /** Parsers that only tell which one was picked, and with what settings. */
   let picked: CodeParserSettings[];
   const parserFor: CreateCodeParser = (settings): CodeParser => {
     picked.push(settings);

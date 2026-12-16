@@ -12,10 +12,6 @@ export function createChangeHandler(
   clock: Clock,
 ): CreateChangeHandler {
   return {
-    /**
-     * Creates the change in discovery, at an id minted from today's date and
-     * its name. A name already used that day gets the next free suffix.
-     */
     async handle(command) {
       const at = (id: ChangeId): Change => ({
         id,

@@ -6,11 +6,6 @@ import {
 } from '../src/features/system-model/system-model-exploration';
 import { drawingOf, element, relation } from './drawn-graph';
 
-/*
- *   sales ─ orders ─ Order ─ place        payments ─ Payments ─ pay
- *         ├ pricing ─ Price ─ of          Clerk (an actor, in no module)
- *         └ Catalog                       Loose ─ run (a block in no module)
- */
 const graph = drawingOf(
   [
     element('module', 'sales'),
@@ -33,12 +28,12 @@ const graph = drawingOf(
   [
     relation('invokes', 'place', 'pay'),
     relation('invokes', 'place', 'of'),
-    relation('collaborator', 'Order', 'Price'),
+    relation('state', 'Order', 'Price'),
     relation('invokes', 'of', 'place'),
-    relation('collaborator', 'Order', 'Catalog'),
-    relation('collaborator', 'Order', 'Basket'),
+    relation('state', 'Order', 'Catalog'),
+    relation('state', 'Order', 'Basket'),
     relation('invokes', 'place', 'run'),
-    relation('performs', 'Clerk', 'alone'),
+    relation('actorInvokes', 'Clerk', 'alone'),
   ],
 );
 const bundled = (detail: Parameters<typeof graphInDetail>[1]) =>
@@ -52,16 +47,16 @@ const summary = (detail: Parameters<typeof graphInDetail>[1]) =>
 describe('relations across a module border, gathered into bundles', () => {
   it('draws a relation inside one module card to card', () => {
     expect(bundled('all').relations.map(({ id }) => id)).toEqual([
-      'collaborator:Order->Basket',
-      'performs:Clerk->alone',
+      'state:Order->Basket',
+      'actorInvokes:Clerk->alone',
     ]);
   });
 
   it('gathers each pair of modules once, either way round, counted by kind', () => {
     expect(summary('all')).toEqual([
       ['sales ~ payments', '1 invokes'],
-      ['orders ~ pricing', '1 collaborator, 2 invokes'],
-      ['orders ~ Catalog', '1 collaborator'],
+      ['orders ~ pricing', '1 state, 2 invokes'],
+      ['orders ~ Catalog', '1 state'],
       ['sales ~ Loose', '1 invokes'],
     ]);
   });
@@ -70,7 +65,7 @@ describe('relations across a module border, gathered into bundles', () => {
     const [, pair] = bundled('all').bundles;
     expect(pair?.relations.map(({ id }) => id)).toEqual([
       'invokes:place->of',
-      'collaborator:Order->Price',
+      'state:Order->Price',
       'invokes:of->place',
     ]);
   });
@@ -79,7 +74,7 @@ describe('relations across a module border, gathered into bundles', () => {
     expect(summary('blocks')).toEqual(summary('all'));
     expect(summary('modules')).toEqual([
       ['sales ~ payments', '1 invokes'],
-      ['orders ~ pricing', '1 collaborator, 2 invokes'],
+      ['orders ~ pricing', '1 state, 2 invokes'],
       ['sales ~ Loose', '1 invokes'],
     ]);
   });

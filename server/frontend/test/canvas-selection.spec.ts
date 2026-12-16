@@ -38,7 +38,6 @@ describe('a box drawn on the canvas', () => {
   ];
 
   it('takes in hand each card it touches, and leaves the rest', () => {
-    // Over the corner of one, the whole of another.
     const box = { x: 100, y: 10, width: 220, height: 70 };
     expect(selectionInBox(box, cards)).toEqual(['a', 'b']);
   });
@@ -50,11 +49,9 @@ describe('a box drawn on the canvas', () => {
   });
 
   it('takes a frame it only touches, as it does a card', () => {
-    // Over the frame's corner from outside it, and the card standing there.
     expect(
       selectionInBox({ x: -50, y: -50, width: 200, height: 200 }, cards),
     ).toEqual(['frame', 'a']);
-    // Across its edge, on no card inside it.
     expect(
       selectionInBox({ x: 380, y: 100, width: 60, height: 40 }, cards),
     ).toEqual(['frame']);

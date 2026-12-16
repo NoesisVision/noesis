@@ -66,7 +66,6 @@ public static class CSharpParser
     private static Diagnostic ParserError(string message) =>
         new(DiagnosticSeverity.Error, "NS1001", message, null, DiagnosticSource.Parser);
 
-    /// <summary>The inputs relative to the repository root, `;`-joined when several were given.</summary>
     private static string Root(ParseRequest request)
     {
         var relative = request.Inputs.Select(input =>
@@ -77,7 +76,6 @@ public static class CSharpParser
         return string.Join(";", relative);
     }
 
-    /// <summary>One file per model, named after the assembly; a second assembly of the same name gets `~2`. The cache directories carry the same names.</summary>
     private sealed class FileStems
     {
         private readonly HashSet<string> _used = new(StringComparer.OrdinalIgnoreCase);

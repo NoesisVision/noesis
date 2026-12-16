@@ -12,17 +12,10 @@ import { DetailSection } from './detail-section.tsx';
 interface RuleTraceSectionProps {
   element: ElementRef;
   kind: DesignDocFieldInput<string>;
-  /** The behaviors the design says follow the rule, by id. */
   governors: string[];
-  /** The needs the rule answers, by name; `null` when the design leaves them as they are. */
   needs: string[] | null;
 }
 
-/**
- * What kind of rule it is, which behaviors follow it, and why it is there:
- * the needs it answers, or none, which makes it a decision of the design's
- * own.
- */
 export function RuleTraceSection({
   kind,
   governors,
@@ -30,7 +23,6 @@ export function RuleTraceSection({
 }: RuleTraceSectionProps) {
   return (
     <DetailSection>
-      {/* Names in a column as wide as the longest of them, `Governed by`. */}
       <DataList gap={6} labelWidth="6.5rem">
         <TraceField name="Kind">
           <Field

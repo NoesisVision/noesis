@@ -57,7 +57,6 @@
           <goalPrefix>noesis</goalPrefix>
         </configuration>
       </plugin>
-      <!-- Runs the goal on src/it/multi-module the way the service invokes it: a lifecycle phase plus the goal's full coordinates. -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-invoker-plugin</artifactId>

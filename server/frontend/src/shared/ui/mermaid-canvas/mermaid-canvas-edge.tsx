@@ -12,27 +12,18 @@ import type { DiagramLine, LineEnd } from './mermaid-graph.ts';
 import type { PlacedLine, Point, Rect } from './mermaid-layout.ts';
 import classes from './mermaid-canvas.module.css';
 
-/*
- * A line through the points the layout gave it, its corners rounded, its
- * words on it.
- */
-
 export type LineEdge = Edge<
   {
     line: DiagramLine;
     placed: PlacedLine;
     markers: string;
-    /** Where it stands to what is in hand; nothing with nothing in hand. */
     tone: 'highlighted' | 'faded' | undefined;
-    /** The step being played, its dashes running along it. */
     playing: boolean;
-    /** How far it has faded in, while a drawing moves to another. */
     fade?: number;
   },
   'line'
 >;
 
-/** A line along its route, its corners rounded as the exploration's are. */
 function pathThrough(points: Point[], radius = 6): string {
   if (points.length === 0) return '';
   const [first, ...rest] = points;
@@ -72,8 +63,6 @@ export function LineEdgeView({ id, data }: EdgeProps<LineEdge>) {
   if (data === undefined) return null;
   const { line, placed, markers } = data;
   const path = pathThrough(placed.points);
-  // The element it stands for, told by the canvas's one tooltip over the
-  // line or its words.
   const tipped = {
     'data-element-tip': element?.tip,
     'data-element-kind': element?.kind,
@@ -89,7 +78,6 @@ export function LineEdgeView({ id, data }: EdgeProps<LineEdge>) {
         markerStart={marker(line.sourceEnd)}
         markerEnd={marker(line.targetEnd)}
         style={data.fade === undefined ? undefined : { opacity: data.fade }}
-        // Its own below, to carry what it stands for.
         interactionWidth={0}
       />
       <path
@@ -108,11 +96,9 @@ export function LineEdgeView({ id, data }: EdgeProps<LineEdge>) {
         ].map(([text, rect, kind], index) =>
           text !== null && rect !== null ? (
             <div
-              // The line's three labels are its own, by their place.
               // oxlint-disable-next-line react/no-array-index-key
               key={index}
               className={clsx(classes.labelBox, kind as string, className)}
-              // Which line it names, for a menu of what the line stands for.
               data-line={id}
               {...tipped}
               style={{

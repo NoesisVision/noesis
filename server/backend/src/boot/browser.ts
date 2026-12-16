@@ -2,7 +2,6 @@ import { serverLogger } from '#backend/platform/logging/logging';
 
 const log = serverLogger('browser');
 
-// Best effort: a missing opener is logged, never fatal.
 export function openBrowser(url: string): void {
   const command =
     process.platform === 'darwin'

@@ -1,10 +1,3 @@
-/*
- * The strip along a side panel's right edge, and a little past it. The
- * toggle sits in its middle, astride the border, so it reads as belonging to
- * the edge it moves; faint until the pointer comes into the strip. Not on a
- * narrow screen, where the app's rail is the whole screen or not there at
- * all — unless its panel folds there too (`data-narrow`).
- */
 .edge {
   position: absolute;
   top: 0;
@@ -24,7 +17,6 @@
 }
 
 .toggle.toggle {
-  /* A tall rounded tab on the edge, its long side along the border. */
   width: 16px;
   height: 40px;
   border-radius: 8px;
@@ -55,7 +47,6 @@
     outline-offset: 2px;
   }
 
-  /* Without a pointer that hovers, there is no coming up: always shown. */
   @media (hover: none) {
     opacity: 1;
   }

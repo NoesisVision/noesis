@@ -4,7 +4,6 @@ using Noesis.Parser.Tests.Infrastructure;
 
 namespace Noesis.Parser.Tests;
 
-/// <summary>A project with a syntax error and a missing reference still yields a model, with the diagnostics.</summary>
 public class BrokenFixtureTests
 {
     [Fact]

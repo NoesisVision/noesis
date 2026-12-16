@@ -41,7 +41,6 @@ import vision.noesis.parser.model.TypeRef;
 import vision.noesis.parser.model.TypeUseRole;
 import vision.noesis.parser.model.Visibility;
 
-/** Facts about fields and methods, pinned against all three engines wherever the class file holds them. */
 class MemberFactsTest {
 
     private static final String FIELDS = SYNTAX + "members.FieldDeclarations";
@@ -99,7 +98,6 @@ class MemberFactsTest {
     @ParameterizedTest
     @EnumSource(EngineKind.class)
     void constantsCarryTheirFormattedValue(EngineKind engine) {
-        // The value is formatted from the constant itself, never copied from the source text, so every engine agrees.
         CodeModelFile model = Models.syntax(engine);
         Map<String, String> expected = Map.of("INT_CONSTANT", "1", "LONG_CONSTANT", "2L", "SHORT_CONSTANT", "3", "BYTE_CONSTANT", "4", "CHAR_CONSTANT", "'c'",
                 "DOUBLE_CONSTANT", "1.5", "BOOLEAN_CONSTANT", "true", "STRING_CONSTANT", "\"text with \\\"quotes\\\" and \\n newline\"");
@@ -184,7 +182,6 @@ class MemberFactsTest {
         assertEquals(ExpressionKind.TYPE, read.receiver());
         assertEquals(2, fromInitializer.size());
         if (engine != EngineKind.BYTECODE) assertEquals(ExpressionKind.THIS, write.receiver());
-        // .ctor(int) starts with this(), so the initializer is not inlined into it.
         assertTrue(accesses(model, "M:" + METHODS + "#.ctor(int)").stream().noneMatch(e -> e.site().location().startLine() == 26));
     }
 
@@ -314,7 +311,6 @@ class MemberFactsTest {
         assertTrue(parameter(trailing, "rest").variadic());
         Parameter finalValue = parameter(method(model, owner + "finalParameter(int)"), "value");
         assertEquals("int", finalValue.type().canonical());
-        // `final` leaves no trace: the parameter equals the one of a method without it.
         assertTrue(finalValue.languageSpecific().isEmpty(), finalValue.languageSpecific().toString());
         assertEquals(parameter(method(model, owner + "singleParameter(int)"), "value"), finalValue);
         assertEquals(List.of("int[]", "int[][]"), parameterTypes(method(model, owner + "arrayParameters(int[],int[][])")));
@@ -380,7 +376,6 @@ class MemberFactsTest {
 
     @Test
     void aTypeUseAnnotationOnTheReturnTypeIsNotReadByTheBytecodeEngine() {
-        // The class file holds it as a RuntimeVisibleTypeAnnotations entry; the bytecode engine does not read those.
         MethodNode method = method(Models.syntax(EngineKind.BYTECODE), METHODS + "#methodWithReturnAttribute()");
         assertTrue(method.annotations().isEmpty());
         assertTrue(method.signature().returnAnnotations().isEmpty());
@@ -448,7 +443,6 @@ class MemberFactsTest {
         List<Edge.Accesses> staticWrites = accesses(model, "M:" + FIELDS + "#.cctor()");
         one(staticWrites, e -> e.to().value().equals("F:" + FIELDS + ".counter") && e.access() == AccessKind.WRITE, "write of counter from .cctor");
         one(staticWrites, e -> e.to().value().equals("F:" + FIELDS + ".NOT_A_CONSTANT") && e.access() == AccessKind.WRITE, "write of NOT_A_CONSTANT from .cctor");
-        // Compile-time constants live in the ConstantValue attribute; .cctor never touches them.
         for (String constant : List.of("INT_CONSTANT", "STRING_CONSTANT", "DERIVED_CONSTANT")) {
             assertTrue(staticWrites.stream().noneMatch(e -> e.to().value().equals("F:" + FIELDS + "." + constant)), constant);
         }

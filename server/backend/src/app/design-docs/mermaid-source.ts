@@ -1,11 +1,5 @@
 import { z } from 'zod';
 
-/**
- * The words a Mermaid diagram opens with, each the root of its kind:
- * `stateDiagram` covers `stateDiagram-v2`, `C4` every C4 view, `xychart` the
- * `-beta` it once had. Mermaid's own detectors are the source of truth; a kind
- * it adds later is added here.
- */
 const DIAGRAM_KINDS = [
   'graph',
   'flowchart',
@@ -42,7 +36,6 @@ const DIAGRAM_KINDS = [
   'agentflow',
 ];
 
-/** An optional front matter, blank or `%%` lines, then the kind's word. */
 const MERMAID_SOURCE = new RegExp(
   String.raw`^(?:---\n[\s\S]*?\n---[ \t]*\n)?(?:[ \t]*(?:%%[^\n]*)?\n)*[ \t]*(?:${DIAGRAM_KINDS.join('|')})[\w-]*(?:\s[\s\S]*)?$`,
 );

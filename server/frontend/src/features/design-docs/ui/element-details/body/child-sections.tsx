@@ -8,19 +8,11 @@ import { section } from './section.ts';
 import { BehaviorsSection } from './sections/behaviors-section.tsx';
 import { ElementCardsSection } from './sections/element-cards-section.tsx';
 
-/**
- * What changed directly under an element, read off the tree: a module's
- * submodules and building blocks as cards, a building block's behaviors —
- * each of those with what the document says it takes, gives and is. The rest of
- * what an element keeps — properties, rules, scenarios — its own sections
- * list from the document, where they say more than a name.
- */
 export const childSections = (
   element: ElementRef,
   kind: OutlineKind,
   path: string,
   tree: OutlineTree,
-  /** Where a card or a behavior finds what the design says about it. */
   doc: DesignDocumentInput,
 ): ReactElement[] => {
   if (kind === 'module')

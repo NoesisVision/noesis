@@ -22,7 +22,6 @@ import vision.noesis.parser.model.TypeNode;
 import vision.noesis.parser.model.TypeParameterConstraint;
 import vision.noesis.parser.model.TypeRef;
 
-/** Class inheritance as the .NET parser's InheritanceTests pin it: bases, overrides, constructor chains, hiding, generic bases. */
 class InheritanceFactsTest {
 
     private static final String CI = Models.SYNTAX + "inheritance.ClassInheritance+";
@@ -72,10 +71,8 @@ class InheritanceFactsTest {
         CodeModelFile model = Models.syntax(engine);
         assertEquals(List.of("M:" + CI + "Base#overridable()"), Models.overridesOf(model, "M:" + CI + "Derived#overridable()"));
         assertEquals(List.of("M:" + CI + "Derived#overridable()"), Models.overridesOf(model, "M:" + CI + "SecondLevelDerivedClass#overridable()"));
-        // AbstractIntermediate does not redeclare these, so the override skips it and names the definition two levels up.
         assertEquals(List.of("M:" + AI + "AbstractBaseWithAllMemberKinds#protectedAbstractMethod()"), Models.overridesOf(model, "M:" + AI + "ConcreteFromAbstractIntermediate#protectedAbstractMethod()"));
         assertEquals(List.of("M:" + AI + "AbstractBaseWithAllMemberKinds#abstractGenericMethod`1(!!0)"), Models.overridesOf(model, "M:" + AI + "ConcreteFromAbstractIntermediate#abstractGenericMethod`1(!!0)"));
-        // A static method hides the base one; it overrides nothing.
         Models.method(model, CI + "Base#staticMethod()");
         assertEquals(List.of(), Models.overridesOf(model, "M:" + CI + "HidingSubclass#staticMethod()"));
         assertEquals(List.of("M:" + CI + "Base#covariant()"), Models.overridesOf(model, "M:" + CI + "Derived#covariant()"));
@@ -232,7 +229,6 @@ class InheritanceFactsTest {
         assertEquals(List.of(GI + "GenericBaseClass`1[" + Models.OTHER + "OtherClass]"), Models.extendsOf(model, "T:" + GI + "DerivedFromGenericBaseOfOtherProjectType"));
         assertEquals(List.of("java.util.ArrayList`1[java.lang.Integer]"), Models.extendsOf(model, "T:" + GI + "DerivedFromFrameworkGenericClass"));
         assertEquals(List.of("java.util.HashMap`2[java.lang.String,!0]"), Models.extendsOf(model, "T:" + GI + "DerivedFromFrameworkGenericClassWithOwnParameter`1"));
-        // canonical() drops the owner of !0; each one is the deriving type.
         for (String derived : List.of("DerivedFromOpenGenericBaseWithRenamedParameter`1", "DerivedFromGenericBaseWithConstraint`1", "DerivedFromGenericBaseWithExtraParameter`2", "DerivedFromFrameworkGenericClassWithOwnParameter`1")) {
             TypeRef.Named base = (TypeRef.Named) Models.edgesFrom(model, Edge.Extends.class, "T:" + GI + derived).get(0).to();
             TypeRef.TypeParameterRef last = (TypeRef.TypeParameterRef) base.typeArguments().get(base.typeArguments().size() - 1);
@@ -263,7 +259,6 @@ class InheritanceFactsTest {
     @EnumSource(EngineKind.class)
     void inheritedMembersFillTheInterfaceSlotsOfALibraryBase(EngineKind engine) {
         CodeModelFile model = Models.syntax(engine);
-        // Converter<A, B> implements both Function interfaces; LengthConverter declares neither apply nor equals.
         List<Edge.ImplementsMember> slots = Models.implementsMembersDeclaredOn(model, "T:" + GI + "LengthConverter");
         assertEquals(List.of(
                 "M:com.google.common.base.Converter`2#apply(!0) -> M:com.google.common.base.Function`2#apply(!0)",

@@ -7,7 +7,6 @@ import { getContext } from '../src/shared/query/query-client';
 const DOC =
   '/changes/2026-01-01-refunds/design-docs/2026-01-01-partial-refunds';
 
-/** A router on one address; loaders do not run for a match. */
 function routerAt(url: string) {
   const context = getContext();
   const router = getRouter(context);
@@ -20,7 +19,6 @@ function routerAt(url: string) {
 
 type AppRouter = ReturnType<typeof routerAt>;
 
-/** The search the design document's route reads off the address it is at. */
 const searchOf = (router: AppRouter) =>
   router.matchRoutes(router.parseLocation(router.history.location)).at(-1)
     ?.search;
@@ -84,7 +82,6 @@ describe('the view of a design document', () => {
 
   it('is returned to by Back from the element a requirement links to', () => {
     const router = routerAt(`${DOC}?view=requirements`);
-    // Where a requirement's element link goes: the model, the element in hand.
     const { href } = router.buildLocation({
       to: '/changes/$changeId/design-docs/$docId',
       params: {

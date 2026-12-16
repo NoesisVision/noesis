@@ -21,9 +21,8 @@ import { ChangeBadge } from './change-badge.tsx';
 import {
   extendedItems,
   extenderItems,
+  invocationItems,
   invokerItems,
-  performedItems,
-  performerItems,
 } from './change-list-items.ts';
 import { OwnerChangeContext } from './change-marks-context.ts';
 import { DesignDocumentContext } from './design-document-context.ts';
@@ -35,12 +34,6 @@ import { ElementRelations } from './element-relations.tsx';
 import { humanText, WrittenBy, writtenByHuman } from './human-mark.tsx';
 import classes from './element-detail.module.css';
 
-/*
- * One element of the design, read whole: where it sits, what it is, and what
- * the document says about it. The tree beside it says what changed; this says
- * what the thing is.
- */
-
 export function ElementDetail({
   node,
   path,
@@ -49,54 +42,37 @@ export function ElementDetail({
   tree,
 }: {
   node: OutlineNode;
-  /** The line from the top of the tree down to the node, the node last. */
   path: readonly OutlineNode[];
   document: DesignDocumentInput;
-  /** Takes the reader to another element, as the tree itself would. */
   onSelect: (path: string) => void;
-  /** The tree beside the panel: what a section may open, and what changed under an element. */
   tree: OutlineTree;
 }) {
   const navigation = useMemo(
     () => ({ has: (path: string) => tree.byPath.has(path), select: onSelect }),
     [tree, onSelect],
   );
-  // Only a building block extends anything, or is extended.
   const extended =
     node.kind === 'building_block' && node.elementId
       ? extendedItems(doc, node.elementId)
       : [];
-  // And what extends it — found in the document even when it leaves the
-  // block itself alone.
   const extenders =
     node.kind === 'building_block' && node.elementId
       ? extenderItems(doc, node.elementId)
       : [];
-  // Who drives the system: what an actor performs, who performs a manual
-  // process, and the processes that invoke a behavior.
   const people = peopleRelationsOf(doc, node);
-  // What the element is, under its name: a module's, a block's, a behavior's.
   const designed = designedOf(doc, node);
-  // An element the design leaves alone is still shown: its definition is too.
   const definition: DesignDocFieldInput<string> | undefined =
     designed === undefined
       ? undefined
       : (designed?.definition ?? { changed: false });
-  // Scenarios read beside the sections, not as one more of them.
   const scenarios = scenariosOf(node, doc);
-  // Where the element may be written, the column shows with none yet, for
-  // the first to be added there.
-  // The column shows for the scenarios it has, or for one that may be added.
   const scenariosAddable = useNewScenarioOwner(ownerOfScenarios(node)) !== null;
-  // Measured outside the key below, so the width is known on every element.
   const { ref: bodyRef, width: bodyWidth } = useElementSize();
   const badges = (
     <Group gap="xs" className={classes.badges}>
       <ChangeBadge change={node.change} />
     </Group>
   );
-  // What the element is, over its sections: in the middle column with them,
-  // so that the scenarios beside it run the panel's whole height.
   const lead = (
     <>
       <DetailBreadcrumb path={path} onSelect={onSelect} />
@@ -105,8 +81,6 @@ export function ElementDetail({
           <KindIcon kind={node.kind} pattern={node.pattern} size={22} />
         </span>
         <div className={classes.heading}>
-          {/* What it is over the name; what the design does to it right
-              after the name, on its line. */}
           {node.patternLabel !== null && (
             <div className={classes.kind}>
               <span className={classes.pattern}>{node.patternLabel}</span>
@@ -120,7 +94,6 @@ export function ElementDetail({
           </div>
         </div>
       </header>
-      {/* Between the name and what it is; opened afresh on every element. */}
       <ElementRelations
         key={`relations:${node.path}`}
         relations={[
@@ -132,7 +105,6 @@ export function ElementDetail({
       />
       {definition !== undefined && (
         <ElementDefinition
-          // Another element is another editor: it reads its markdown once.
           key={node.path}
           element={elementRefOf(node)}
           field={definition}
@@ -144,13 +116,11 @@ export function ElementDetail({
     <DesignDocumentContext.Provider value={doc}>
       <ElementNavigationContext.Provider value={navigation}>
         <div ref={bodyRef} className={classes.body}>
-          {/* Under the key, so every scenario is folded again on another element. */}
           <ScenarioFocusProvider key={node.path} scenarios={scenarios}>
             <ElementColumns
               width={bodyWidth}
               lead={lead}
               sections={
-                // Its slots marked one by one only if it is not added or removed whole.
                 <OwnerChangeContext.Provider value={node.change}>
                   {bodySections(node, doc, tree)}
                 </OwnerChangeContext.Provider>
@@ -172,7 +142,6 @@ export function ElementDetail({
   );
 }
 
-/** The element a row stands for, as a unit; null for a part or a row of none. */
 function elementRefOf(node: OutlineNode): UnitRef | null {
   if (node.elementId === null) return null;
   return node.kind === 'module' ||
@@ -184,15 +153,17 @@ function elementRefOf(node: OutlineNode): UnitRef | null {
     : null;
 }
 
-/** The rows of who drives the system the element is one end of. */
 function peopleRelationsOf(doc: DesignDocumentInput, node: OutlineNode) {
   const id = node.elementId;
   if (id === null) return [];
   switch (node.kind) {
     case 'actor':
-      return [{ label: 'Performs', items: performedItems(doc, id) }];
-    case 'manual_process':
-      return [{ label: 'Performed by', items: performerItems(doc, id) }];
+      return [
+        {
+          label: 'Invokes',
+          items: invocationItems(doc, 'actor_invokes_behavior', id),
+        },
+      ];
     case 'behavior':
       return [{ label: 'Invoked by', items: invokerItems(doc, id) }];
     default:
@@ -200,13 +171,11 @@ function peopleRelationsOf(doc: DesignDocumentInput, node: OutlineNode) {
   }
 }
 
-/** The element's name, written in place where the document may be written. */
 function NodeName({
   node,
   field,
 }: {
   node: OutlineNode;
-  /** The name as the design writes it, for who wrote it. */
   field: DesignDocFieldInput<string> | undefined;
 }) {
   const writable = useWritableUnit(elementRefOf(node));
@@ -223,8 +192,6 @@ function NodeName({
   );
 }
 
-/** The element the scenarios beside it are written in. */
-/** What the design writes for the element a node shows; none for anything else. */
 function designedOf(doc: DesignDocumentInput, node: OutlineNode) {
   if (!node.elementId) return undefined;
   switch (node.kind) {
@@ -243,7 +210,6 @@ function designedOf(doc: DesignDocumentInput, node: OutlineNode) {
   }
 }
 
-/** The element a node's scenarios are written in; none for who only takes part. */
 export function ownerOfScenarios(node: OutlineNode): PartOwner | undefined {
   const ref = elementRefOf(node);
   return ref === null || ref.kind === 'actor' || ref.kind === 'manual_process'

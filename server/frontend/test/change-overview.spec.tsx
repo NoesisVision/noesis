@@ -25,7 +25,6 @@ const pathOf = (input: RequestInfo | URL): string =>
       ? input.href
       : input.url;
 
-/** The shell's navigation and the change the layout loads; the lists wait. */
 function answering(description: string) {
   const answer = (input: RequestInfo | URL) => {
     const path = pathOf(input);
@@ -39,7 +38,6 @@ function answering(description: string) {
       );
     return new Promise<Response>(() => {});
   };
-  // react-dom augments `fetch` with `preconnect`; a stub only has to answer.
   fetchSpy.mockImplementation(answer as typeof fetch);
 }
 
@@ -62,14 +60,6 @@ async function overview(description: string): Promise<string> {
 }
 
 describe('change overview', () => {
-  /*
-   * The description is read in the Markdown editor, which arrives on its own
-   * rather than with the bundle and draws its text only in a browser: here it
-   * renders either its fallback, if nothing earlier in the run has loaded it,
-   * or nothing at all. So the text itself is never in this markup, and what
-   * is asserted is that the description changes the page. With it ignored,
-   * the two renders would be the same string.
-   */
   const OPENING = 'Opening the editor…';
 
   it('opens with what the change is about', async () => {

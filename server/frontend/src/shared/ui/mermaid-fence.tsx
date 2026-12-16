@@ -9,24 +9,16 @@ import { Text } from '#/shared/design-system/text.tsx';
 import { MermaidDiagram } from './mermaid-diagram.tsx';
 import classes from './markdown-editor.module.css';
 
-/** Mermaid draws nothing from half-typed syntax, so the picture waits. */
 const SETTLE_MS = 500;
 
 export function MermaidFence({ code }: CodeBlockEditorProps) {
   const { setCode } = useCodeBlockEditorContext();
   const readOnly = useCellValue(readOnly$);
 
-  // A reader is shown the picture the fence describes and not the fence, which
-  // is what the document looked like before it could be edited at all.
   if (readOnly) return <Drawing source={code} />;
   return <MermaidSource source={code} onChange={setCode} />;
 }
 
-/**
- * A mermaid fence, edited as source with the picture beside it. Mermaid has no
- * CodeMirror language, so the generic code editor would show the text and
- * nothing more; what an author needs to see is the diagram it draws.
- */
 export function MermaidSource({
   source,
   onChange,
@@ -48,8 +40,6 @@ export function MermaidSource({
           setDraft(event.target.value);
           onChange(event.target.value);
         }}
-        // Lexical listens for keys across the document it owns, but what is
-        // typed in here belongs to the textarea and must not also reach it.
         onKeyDown={(event) => event.nativeEvent.stopImmediatePropagation()}
       />
       <div className={classes.fencePreview}>

@@ -4,7 +4,6 @@ import type { Change } from './change';
 import { ChangeId } from './change-id';
 import { type ChangesReader, getChangeOrThrow } from './changes.repository';
 
-/** One change, by its id. */
 export const FindChange = z.object({ id: ChangeId });
 export type FindChange = z.infer<typeof FindChange>;
 

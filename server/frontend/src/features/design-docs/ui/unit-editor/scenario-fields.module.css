@@ -11,7 +11,6 @@
   gap: var(--mantine-spacing-sm);
 }
 
-/* The steps as a timeline in a quiet box: a mark for each, a line between. */
 .timeline {
   display: flex;
   flex-direction: column;
@@ -46,28 +45,20 @@
   background: var(--mantine-color-default-border);
 }
 
-/* The last step leads nowhere. */
 .step:last-child .line {
   background: transparent;
 }
 
-/* Centred under a step's text, in the gap before the next: puts one between. */
 .insertRow {
   display: flex;
   justify-content: center;
   margin-top: -2px;
 }
 
-/*
- * The keyword reads as text, and only a chevron and a hover say it opens.
- * Named with its row, to win over the button's own reset of its padding.
- */
 .stepLabel .kindSwitch {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  /* The chevron's glyph sits 3.5px in from each side of its box: less on
-     the right, so the space either side of what is seen is the same. */
   padding: 2px 3px 2px 6px;
   border-radius: var(--mantine-radius-sm);
   color: var(--mantine-color-text);
@@ -79,7 +70,6 @@
 
 .kindSwitch:hover,
 .kindSwitch[aria-expanded='true'] {
-  /* A shade over the timeline's own, which is the default hover already. */
   background: light-dark(
     var(--mantine-color-gray-2),
     var(--mantine-color-dark-5)
@@ -109,7 +99,6 @@
   min-height: 30px;
 }
 
-/* The description's field set: grouped under its label, drawn as none. */
 .description {
   min-width: 0;
   margin: 0;

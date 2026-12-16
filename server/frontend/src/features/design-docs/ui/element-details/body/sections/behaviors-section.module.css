@@ -1,4 +1,3 @@
-/* One card per behavior, on a grey of its own. */
 .list {
   display: flex;
   flex-direction: column;
@@ -23,10 +22,6 @@
   background-color: var(--behavior-card);
 }
 
-/*
- * A behavior the design adds, changes or removes is edged in that change's
- * colour, as a rule's card is (rule-cards.module.css).
- */
 .behavior[data-change] {
   box-shadow: 0 0 0 1px
     color-mix(
@@ -48,14 +43,12 @@
   --change: var(--noesis-diagram-change-removed);
 }
 
-/* The icon and the signature side by side, never one over the other. */
 .signature {
   display: flex;
   align-items: flex-start;
   gap: var(--mantine-spacing-xs);
 }
 
-/* The kind's icon on a tile tinted with its own colour, the tree's, by kind. */
 .mark {
   display: flex;
   flex-shrink: 0;
@@ -77,11 +70,6 @@
   }
 }
 
-/*
- * What the design does to it: its badge centred on the card's top edge, at
- * the right, just past the rounding of the corner, as a rule's is. Backed by
- * the card's colour, so the edge does not run through the light badge.
- */
 .change {
   position: absolute;
   top: 0;
@@ -108,13 +96,11 @@
   line-height: 1.5;
 }
 
-/* A signature on a card of its own, with no icon beside it to line up with. */
 .alone .code {
   min-height: 0;
   padding-top: 0;
 }
 
-/* A block's state: a field to a line, as its card on the diagram has it. */
 .state {
   flex-direction: column;
   align-items: stretch;
@@ -125,12 +111,6 @@
   overflow-wrap: anywhere;
 }
 
-/*
- * A slot's type as its card's badge writes it (slot-badges.module.css): bold,
- * in the one neutral ink a slot has, underlined faintly — an input's, an
- * output's and the state's alike. Named with the signature, to win over the
- * reset a linked type's button gets.
- */
 .code .slotType {
   --slot-line: var(--noesis-diagram-slot-line);
   --slot-word: var(--noesis-diagram-slot-word);
@@ -147,7 +127,6 @@
     text-decoration-color: currentColor;
   }
 
-  /* What the design does to the slot: its ink, led by a dot of its colour. */
   &[data-change='added'] {
     --slot-change: var(--noesis-diagram-change-added);
     --slot-word: var(--noesis-diagram-change-added-ink);
@@ -170,7 +149,6 @@
   }
 }
 
-/* The dot before a slot the design changes, in that change's colour. */
 .slotChange {
   display: inline-block;
   width: 6px;
@@ -181,13 +159,11 @@
   vertical-align: 0.1em;
 }
 
-/* What it takes and gives, wrapping inside itself once it fills a line. */
 .shape {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-/* Named with the signature, to win over the button reset a linked name gets. */
 .code .name {
   font-family: inherit;
   font-size: inherit;
@@ -225,7 +201,6 @@
   color: var(--noesis-secondary-text);
 }
 
-/* Read at a glance, over a card: the signature and its icon a size down. */
 [data-glance] .code {
   min-height: 20px;
   padding-top: 1px;
@@ -245,7 +220,6 @@
   height: 20px;
 }
 
-/* On its grey still, as the model reads it, only closer in. */
 [data-glance] .behavior {
   padding: 10px 12px;
   border-radius: 12px;
@@ -255,18 +229,10 @@
   padding-left: 28px;
 }
 
-/* What the design removes, on the behavior's own page: struck, as its box was. */
 .code [data-removed] {
   text-decoration: line-through;
 }
 
-/*
- * An input's name, written in place where the design adds it: in the
- * line's own type, not a button's. Its pencil and figure keep no room at
- * its end, which would open a gap before the colon; shown on hover, they
- * stand over its end, clear of the line. Being written, its edge takes
- * room of its own rather than lying over the brackets and colon round it.
- */
 .code .inputName {
   font: inherit;
   padding-inline-end: 0;

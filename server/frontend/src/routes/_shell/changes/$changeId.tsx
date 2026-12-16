@@ -6,9 +6,6 @@ import {
 import { writeLastChange } from '#/features/changes/current-change.ts';
 import { ChangeNotFoundView } from '#/features/changes/ui/change-not-found.tsx';
 
-// The change layout: loads the change once for every view under it, remembers
-// it as the last opened, and turns an unknown id into a not-found view
-// inside the shell.
 export const Route = createFileRoute('/_shell/changes/$changeId')({
   loader: async ({ context, params }) => {
     try {

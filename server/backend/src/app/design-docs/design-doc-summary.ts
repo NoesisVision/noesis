@@ -1,7 +1,6 @@
 import type { z } from 'zod';
 import { DesignDocument } from './design-doc';
 
-/** What callers get back: plain data, so every adapter can send it as is. */
 export const DesignDocSummarySchema = DesignDocument.pick({
   id: true,
   name: true,

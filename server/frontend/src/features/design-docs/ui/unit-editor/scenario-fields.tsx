@@ -32,7 +32,6 @@ import {
 } from '../../scenario-steps.ts';
 import classes from './scenario-fields.module.css';
 
-/** How a kind of step is drawn: its hint, placeholder, icon and colour. */
 interface KindLook {
   hint: string;
   placeholder: string;
@@ -40,7 +39,6 @@ interface KindLook {
   color: string;
 }
 
-// Apart, so the `then` key below fits on the one line Sonar's NOSONAR covers.
 const THEN: KindLook = {
   hint: 'the outcome',
   placeholder: 'Version 1 exists with the status new',
@@ -48,7 +46,6 @@ const THEN: KindLook = {
   color: 'violet',
 };
 
-/** Each kind of step in its own colour, as the timeline draws it. */
 const KIND: Record<ScenarioStepKind, KindLook> = {
   given: {
     hint: 'the starting state',
@@ -66,12 +63,6 @@ const KIND: Record<ScenarioStepKind, KindLook> = {
   then: THEN, // NOSONAR
 };
 
-/**
- * A scenario's fields: its name, the rule it belongs to, an optional
- * description, and its steps as a timeline — as many Givens, Whens and Thens
- * as it takes, at least one — each step's mark filling in once it is written. In a scenario the model has, a field left as the model says it
- * reads so in its placeholder until it is typed into.
- */
 export function ScenarioFields({
   form,
   state,
@@ -80,9 +71,7 @@ export function ScenarioFields({
 }: {
   form: UseFormReturnType<UnitDraft>;
   state: UnitState;
-  /** The model knows a scenario it has by its name: only an added one is renamed. */
   nameLocked: boolean;
-  /** The rule it belongs to, picked under its name. */
   belongsTo?: ReactNode;
 }) {
   const revisable = state !== 'added';
@@ -122,7 +111,6 @@ export function ScenarioFields({
         onChange={(event) => name.onChange(event.currentTarget.value)}
       />
       {belongsTo}
-      {/* Markdown, as a rule's or a scenario's description is read. */}
       <fieldset
         className={classes.description}
         aria-labelledby={`${id}-description`}
@@ -158,14 +146,6 @@ export function ScenarioFields({
   );
 }
 
-/**
- * The steps as a timeline, one row a step: its keyword opens the kinds to
- * switch it to, its text says it, and it goes with the cross beside it — but
- * the last one stays, as a scenario has at least one step. A step is added at
- * the end, of the kind that most likely comes next, or between two by the +
- * centred under the first one's text, and is ready to be typed.
- * Within a form that labels its fields itself, it goes without its heading.
- */
 export function ScenarioStepsInput({
   form,
   placeholderOf = (kind) => KIND[kind].placeholder,
@@ -176,12 +156,9 @@ export function ScenarioStepsInput({
   headed?: boolean;
 }) {
   const steps = form.values.fields.steps?.value ?? [];
-  // Steps have no identity of their own: each row keeps a key while it lives,
-  // so removing one leaves the others' text boxes as they were.
   const [keys, setKeys] = useState(() => steps.map((_, index) => index));
   const nextKey = useRef(steps.length);
   const rowKeys = keys.length === steps.length ? keys : steps.map((_, i) => i);
-  // The row just added, whose text box takes the focus as it appears.
   const focusKey = useRef<number | null>(null);
 
   const write = (next: ScenarioStep[]) =>
@@ -192,7 +169,6 @@ export function ScenarioStepsInput({
     setKeys(rowKeys.filter((_, i) => i !== index));
     write(steps.filter((_, i) => i !== index));
   };
-  // A step put in between goes on with the one before it, and reads "And".
   const insert = (
     index: number,
     kind = steps[index - 1]?.kind ?? nextKindAfter(steps),

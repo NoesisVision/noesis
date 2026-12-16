@@ -33,19 +33,6 @@ import { type DesignDocFieldInput, valueOf } from './design-doc-field.ts';
 import { relationsFrom } from './relations.ts';
 import { ruleNameOf, rulesUnder } from './rules.ts';
 
-/*
- * The design read on the assumption that the system it designs is built as
- * hexagons: each module that holds building blocks is one, its application
- * services' behaviors are the ports that drive it — their actors those who
- * perform the manual processes that invoke them — and its repositories and
- * external integrations are the ports it drives. Nothing
- * here is stored — it is the same document, placed in rings by the building
- * block types it already names.
- *
- * The document carries only what a design changes, so an element whose type
- * the design leaves alone cannot be placed from it, and is listed as such.
- */
-
 const DOMAIN_CORE = [
   'aggregate',
   'entity',
@@ -84,14 +71,11 @@ export function architectureOf(
   for (const [item, change] of behaviors) {
     const owner = ownerOf(item.id);
     const type = typeOf.get(owner);
-    // A design may change a behavior and leave its block out: nothing says
-    // what the block is, and the behavior has no block here to be read with.
     if (type === undefined) {
       unplaced.push(behaviorElement(document, item, change));
       continue;
     }
     if (type !== APPLICATION_SERVICE) {
-      // A block whose type the design leaves alone may well be a service.
       if (type !== null && callers.reachesPast(item.id))
         hexagonOf(owner).exposed.push(behaviorElement(document, item, change));
       continue;
@@ -132,36 +116,25 @@ export function architectureOf(
   };
 }
 
-/**
- * Who calls a behavior, as the design's relations say: a manual process,
- * through `process_invokes_behavior`, whose actors drive it; or a behavior
- * of another module, through `behavior_invokes_behavior`, reaching past that
- * module's ports.
- */
 function callersOf(document: DesignDocumentInput) {
+  const actors = new Map<string, string[]>();
   const processes = new Map<string, string[]>();
   const behaviors = new Map<string, string[]>();
-  const performers = new Map<string, string[]>();
   const add = (map: Map<string, string[]>, key: string, value: string) =>
     map.set(key, [...(map.get(key) ?? []), value]);
   for (const relation of writtenIn(document.relations))
-    if (relation.kind === 'process_invokes_behavior')
+    if (relation.kind === 'actor_invokes_behavior')
+      add(actors, relation.to, nameOf(relation.from));
+    else if (relation.kind === 'manual_process_invokes_behavior')
       add(processes, relation.to, relation.from);
     else if (relation.kind === 'behavior_invokes_behavior')
       add(behaviors, relation.to, relation.from);
-    else if (relation.kind === 'performs')
-      add(performers, relation.to, nameOf(relation.from));
   return {
     actorsOf: (id: string) =>
-      [
-        ...new Set(
-          (processes.get(id) ?? []).flatMap(
-            (process) => performers.get(process) ?? [],
-          ),
-        ),
-      ].sort((a, b) => a.localeCompare(b)),
-    isKnown: (id: string) => processes.has(id),
+      [...new Set(actors.get(id) ?? [])].sort((a, b) => a.localeCompare(b)),
+    isKnown: (id: string) => actors.has(id) || processes.has(id),
     reachesPast: (id: string) =>
+      actors.has(id) ||
       processes.has(id) ||
       (behaviors.get(id) ?? []).some(
         (caller) => moduleOf(caller) !== moduleOf(id),
@@ -169,10 +142,6 @@ function callersOf(document: DesignDocumentInput) {
   };
 }
 
-/**
- * A need and the driving ports whose own rules answer it: where a reviewer
- * finds the need at the edge of the system. A need no port answers has none.
- */
 function needsAtPorts(
   document: DesignDocumentInput,
   hexagons: Hexagon[],
@@ -188,25 +157,13 @@ function needsAtPorts(
   }));
 }
 
-/** A type one behavior gives back and another takes, read from the types alone. */
 export interface InferredFlow {
   direction: 'gives' | 'takes';
   type: BuildingBlockId;
-  /** The behavior at the other end. */
   other: { id: BehaviorId; name: string; owner: string };
-  /**
-   * The types match, but the design keeps the two apart: a behavior in
-   * another hexagon that is no driving port cannot be what takes it.
-   */
   typeMatchOnly: boolean;
 }
 
-/**
- * For one element — a behavior, or a building block through its behaviors —
- * every behavior that takes a type it gives back, or gives back a type it
- * takes. The document has no calls, so this is a guess from the types, never
- * drawn as an edge.
- */
 export function inferredFlowOf(
   document: DesignDocumentInput,
   outline: ArchitectureOutline,
@@ -223,8 +180,6 @@ export function inferredFlowOf(
       drivingPorts.map(({ behavior }) => behavior.id),
     ),
   );
-  // By what a reader is told: a block whose behaviors share a type would
-  // otherwise say the same flow once for each of them.
   const flows = new Map<string, InferredFlow>();
   for (const mine of behaviors.filter(({ id }) => isOwn(id)))
     for (const other of behaviors.filter(({ id }) => !isOwn(id))) {
@@ -237,7 +192,6 @@ export function inferredFlowOf(
           moduleOf(mine.id) !== moduleOf(other.id) && !ports.has(taker);
         const key = `${direction}:${type}:${other.id}`;
         const known = flows.get(key);
-        // One behavior that can take it is enough for more than a match.
         if (known) known.typeMatchOnly &&= typeMatchOnly;
         else
           flows.set(key, {
@@ -306,7 +260,6 @@ function behaviorElement(
   };
 }
 
-/** The types the design gives an element's slots of one kind: a block's state, a behavior's input or output. */
 const slotTypesOf = (
   document: DesignDocumentInput,
   kind: 'property' | 'parameter' | 'result',
@@ -336,7 +289,6 @@ const typesOfBehavior = (
 
 const blocksOf = (types: (string | null)[]) => new Set(usesOf('', types));
 
-/** The rules the design shows under an element, each once. */
 function rulesOf(
   document: DesignDocumentInput,
   elementId: string,
@@ -349,7 +301,6 @@ function rulesOf(
   }));
 }
 
-/** The building blocks a list of types names, each once; primitives and the element itself left out. */
 function usesOf(self: string, types: (string | null)[]): BuildingBlockId[] {
   const uses = new Set<BuildingBlockId>();
   for (const type of types) {

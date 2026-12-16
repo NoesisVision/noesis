@@ -30,11 +30,6 @@ import { qdocArchitectureFixture } from './fixtures/design-doc-architecture.fixt
 
 const agent = <const T>(value: T) => ({ value, author: 'agent' as const });
 
-/*
- * A block or a behavior is written here with its slots beside it, as the
- * shorthand `slots`; `flat` moves them to the document's relations, where a
- * design keeps them, before the design is read.
- */
 type Slot = string | { many: string };
 
 const many = (type: string): Slot => ({ many: type });
@@ -101,26 +96,26 @@ const behavior = (
   };
 };
 
-/** An actor performing a manual process that invokes behaviors, in order. */
-const performing = (
+const invoking = (
   actor: string,
+  ...addresses: string[]
+): DesignedRelationInput[] =>
+  addresses.map((address) => ({
+    kind: 'actor_invokes_behavior',
+    from: `actor|${actor}`,
+    to: `behavior|${address}`,
+  }));
+
+const processInvoking = (
   process: string,
   ...addresses: string[]
-): DesignedRelationInput[] => [
-  {
-    kind: 'performs',
-    from: `actor|${actor}`,
-    to: `manual_process|${process}`,
-  },
-  ...addresses.map((address, index): DesignedRelationInput => ({
-    kind: 'process_invokes_behavior',
+): DesignedRelationInput[] =>
+  addresses.map((address) => ({
+    kind: 'manual_process_invokes_behavior',
     from: `manual_process|${process}`,
     to: `behavior|${address}`,
-    order: agent(index + 1),
-  })),
-];
+  }));
 
-/** The document with every shorthand `slots` moved to its relations. */
 function flat(document: DesignDocumentInput): DesignDocumentInput {
   const moved: DesignedRelationInput[] = [];
   const strip = <Item extends object>(items: Item[] | undefined) =>
@@ -160,7 +155,6 @@ const inferredFlowOf: typeof inferredFlowOfDesign = (
   elementId,
 ) => inferredFlowOfDesign(flat(document), outline, elementId);
 
-/** A design of two hexagons that keeps to the architecture. */
 const clean = {
   id: '2026-01-01-orders',
   name: 'Orders',
@@ -190,16 +184,8 @@ const clean = {
   },
   relations: {
     added: [
-      ...performing(
-        'Customer',
-        'Place an order',
-        'sales.orders.OrderService.place',
-      ),
-      ...performing(
-        'Clerk',
-        'Bill an order',
-        'sales.billing.BillingService.bill',
-      ),
+      ...invoking('Customer', 'sales.orders.OrderService.place'),
+      ...invoking('Clerk', 'sales.billing.BillingService.bill'),
     ],
   },
 } satisfies DesignDocumentInput;
@@ -232,12 +218,13 @@ describe('architectureOf', () => {
     expect(orders?.drivenPorts.map(({ name }) => name)).toEqual(['Orders']);
   });
 
-  it('makes a behavior of an application service a driving port, its actors those who perform the processes that invoke it', () => {
+  it('makes a behavior of an application service a driving port, its actors those who invoke it', () => {
     expect(orders?.drivingPorts).toEqual([
       expect.objectContaining({
         behavior: expect.objectContaining({ name: 'place' }),
         service: blockIdAt('sales.orders.OrderService'),
         actors: ['Customer'],
+        callerKnown: true,
       }),
     ]);
   });
@@ -302,7 +289,7 @@ describe('the checks', () => {
     expect(check?.text).toStartWith('Pricing uses Orders');
   });
 
-  it('warn when a manual process or another module calls a block other than an application service', () => {
+  it('warn when another module calls a block other than an application service', () => {
     const check = checkOf(
       {
         ...clean,
@@ -351,7 +338,7 @@ describe('the checks', () => {
     });
   });
 
-  it('note a driving port no manual process invokes as called by another subsystem', () => {
+  it('note a driving port no actor and no manual process invokes as called by another subsystem', () => {
     const check = checkOf(
       {
         ...clean,
@@ -368,6 +355,58 @@ describe('the checks', () => {
       level: 'note',
       elementIds: ['behavior|sales.billing.BillingService.bill'],
     });
+    expect(check?.text).toStartWith(
+      'bill is invoked by no actor and no manual process',
+    );
+    expect(checkOf(clean, 'caller-unknown')?.text).toBe(
+      'Every driving port is invoked by an actor or a manual process.',
+    );
+  });
+
+  it('know the caller of a driving port only a manual process invokes, though it names no actor', () => {
+    const document = {
+      ...clean,
+      relations: {
+        added: [
+          ...invoking('Customer', 'sales.orders.OrderService.place'),
+          ...processInvoking(
+            'Bill an order',
+            'sales.billing.BillingService.bill',
+          ),
+        ],
+      },
+    };
+    expect(checkOf(document, 'caller-unknown')?.level).toBe('pass');
+    const [, billing] = architectureOf(document).hexagons;
+    expect(billing?.drivingPorts).toEqual([
+      expect.objectContaining({ actors: [], callerKnown: true }),
+    ]);
+  });
+
+  it('warn when an actor calls a block other than an application service', () => {
+    const check = checkOf(
+      {
+        ...clean,
+        behaviors: {
+          added: [
+            ...clean.behaviors.added,
+            behavior('sales.orders.Order.cancel'),
+          ],
+        },
+        relations: {
+          added: [
+            ...clean.relations.added,
+            ...invoking('Customer', 'sales.orders.Order.cancel'),
+          ],
+        },
+      },
+      'only-application-services-are-public',
+    );
+    expect(check).toMatchObject({
+      level: 'warning',
+      elementIds: ['behavior|sales.orders.Order.cancel'],
+    });
+    expect(check?.text).toContain('called by an actor, a manual process');
   });
 });
 
@@ -403,7 +442,7 @@ describe('an element the design leaves the type of alone', () => {
       relations: {
         added: [
           ...clean.relations.added,
-          ...performing('Clerk', 'Refund', 'sales.crm.CustomerService.refund'),
+          ...processInvoking('Refund', 'sales.crm.CustomerService.refund'),
         ],
       },
     });
@@ -412,7 +451,6 @@ describe('an element the design leaves the type of alone', () => {
         ({ id }) => id === 'only-application-services-are-public',
       )?.level,
     ).toBe('pass');
-    // And no hexagon is drawn for a module nothing is placed in.
     expect(withPublic.hexagons.map(({ module }) => module.name)).toEqual([
       'orders',
       'billing',
@@ -669,11 +707,7 @@ describe('a behavior off an application service that a process calls', () => {
     relations: {
       added: [
         ...clean.relations.added,
-        ...performing(
-          'Customer',
-          'Cancel an order',
-          'sales.orders.Order.cancel',
-        ),
+        ...processInvoking('Cancel an order', 'sales.orders.Order.cancel'),
       ],
     },
   };

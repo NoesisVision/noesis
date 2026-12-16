@@ -1,5 +1,3 @@
-// The pushed v* tag triggers the Release workflow, which publishes to npm under
-// the `beta` dist-tag via trusted publishing.
 import { spawnSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -43,8 +41,6 @@ const { version: current } = JSON.parse(
 
 let next = process.argv[2];
 if (next) {
-  // Must be a prerelease — a stable version here would advance the stable
-  // marketplace channel instead of the beta one.
   if (!/^\d+\.\d+\.\d+-[\w.]+$/.test(next)) {
     fail(`"${next}" is not a prerelease semver (expected e.g. 0.2.0-beta.1).`);
   }

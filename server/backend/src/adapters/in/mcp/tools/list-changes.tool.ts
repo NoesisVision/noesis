@@ -39,7 +39,6 @@ function listed(changes: Change[]): CallToolResult {
   return success(summary(changes), { changes });
 }
 
-/** The ids are in the text too, for hosts and models that read only that. */
 function summary(changes: Change[]): string {
   if (changes.length === 0) {
     return `There are no changes yet. Create one with ${CREATE_CHANGE}.`;

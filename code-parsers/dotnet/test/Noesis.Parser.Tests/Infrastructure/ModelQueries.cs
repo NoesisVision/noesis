@@ -82,7 +82,6 @@ public static class ModelQueries
     }
 }
 
-/// <summary>Expected type references, compared through their canonical string.</summary>
 public static class Expect
 {
     public static void TypeRef(string canonical, TypeRef actual) => Assert.Equal(canonical, actual.Canonical);

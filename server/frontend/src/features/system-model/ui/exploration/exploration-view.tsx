@@ -47,6 +47,7 @@ import { FloatingEdgeView } from '#/shared/ui/diagram-canvas/floating-edge.tsx';
 import type { Rect } from '#/shared/ui/diagram-canvas/geometry.ts';
 import { useEvenCtrlZoom } from '#/shared/ui/diagram-canvas/use-even-ctrl-zoom.ts';
 import { ZoomControls } from '#/shared/ui/zoom-controls.tsx';
+import type { Dependency } from '#backend/app/system-model/dependencies.ts';
 import type { SystemModel } from '#backend/app/system-model/system-model.ts';
 import { callIndexOf, hasCalls } from '../../call-sequence.ts';
 import {
@@ -130,21 +131,10 @@ import { usePlacement } from './use-placement.ts';
 import { VisibilityPanel } from './visibility-panel.tsx';
 import classes from './exploration.module.css';
 
-/*
- * The scanned model drawn as a diagram: its elements as cards, the relations
- * the scan holds between them as edges, and containment as cards inside
- * cards. The reader picks what is drawn; the layout
- * places it, and the reader may drag a card on from there until the next
- * auto-place puts everything back. A card chosen is read in a panel on the
- * canvas, its relations and what they join it to marked on the diagram;
- * hovered, a card says what its element is, as the model's tooltips do.
- */
-
 const NODE_TYPES = { element: ElementNode };
 
 const EDGE_TYPES = { relation: FloatingEdgeView, bundle: BundleEdgeView };
 
-/** How many steps the diagram keeps to go back through. */
 const STEPS = 100;
 
 const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
@@ -161,17 +151,11 @@ const sameChoice = (a: ElementChoice, b: ElementChoice) =>
 const sameSlotsHidden = (a: SlotsHidden, b: SlotsHidden) =>
   sameSet(a.state, b.state) && sameSet(a.signature, b.signature);
 
-/** What a relation joins the selection to, with nothing in hand. */
 const NOTHING_RELATED: ReturnType<typeof relatedToAll> = {
   relations: new Set(),
   elements: new Set(),
 };
 
-/**
- * Where a box may be drawn with Shift held, to take cards in hand: from the
- * empty canvas, or from a frame's own room — never from a card, which is
- * dragged, or from a control on a frame.
- */
 const startsBox = (target: Element) => {
   if (target.closest('.react-flow__pane') === null) return false;
   const node = target.closest('.react-flow__node');
@@ -182,10 +166,8 @@ const startsBox = (target: Element) => {
   );
 };
 
-/** How long going into a card from further off takes. */
 const INTO_MS = 400;
 
-/** How large the stylesheet draws names from further off, and a module's among them: what the layout left room for. */
 const NAME_SCALES = {
   '--far-name-scale': FAR_NAME_SCALE,
   '--module-name-scale': MODULE_NAME_SCALE,
@@ -194,29 +176,16 @@ const NAME_SCALES = {
 
 export interface ExplorationViewProps {
   model: SystemModel;
-  /**
-   * Whose diagram this is: its steps are kept under it. The scan's own id
-   * unless given, so each scan is placed afresh.
-   */
   diagramId?: string;
-  /**
-   * What the diagram opens on when it has no steps kept. Absent, it opens on
-   * what the reader last chose in any scan's diagram, and keeps their choice
-   * for the next; given, it keeps nothing apart from its steps.
-   */
   opensOn?: ElementChoice;
-  /**
-   * The design drawn among the model, when it is one: its cards say what it
-   * does to them, and an element it speaks of is read from it.
-   */
   design?: ExploredDesign;
-  /** What stands in the canvas's top left corner, over what opens there. */
   corner?: ReactNode;
-  /** It takes another diagram's place on the canvas, so it comes in whole as its cards land (ENTRY_ANIMATION). */
   arriving?: boolean;
+  dependencies?: readonly Dependency[] | undefined;
 }
 
 const NO_CHANGES: ReadonlyMap<string, OutlineChange> = new Map();
+const NO_DEPENDENCIES: readonly Dependency[] = [];
 
 export function ExplorationView({
   model,
@@ -225,13 +194,16 @@ export function ExplorationView({
   design,
   corner,
   arriving = false,
+  dependencies = NO_DEPENDENCIES,
 }: ExplorationViewProps) {
   const fitting = corner === undefined ? FIT : FIT_UNDER_CORNER;
   const {
     features: { animateEdgesWhileDragging },
   } = useDevToolsContext();
-  const exploration = useMemo(() => explorationOf(model), [model]);
-  // The card whose calls are read as a sequence, over the canvas.
+  const exploration = useMemo(
+    () => explorationOf(model, dependencies),
+    [model, dependencies],
+  );
   const [sequenceFrom, setSequenceFrom] = useState<string | null>(null);
   const neighbours = useMemo(() => neighboursOf(exploration), [exploration]);
   const elementsById = useMemo(
@@ -243,10 +215,6 @@ export function ExplorationView({
     [exploration, elementsById],
   );
   const sections = useMemo(() => elementSectionsOf(exploration), [exploration]);
-  // Nothing is drawn until the reader picks it; a scan since forgets what
-  // it no longer finds.
-  // The steps this model's diagram took, kept on this machine, and the one
-  // it was left at, which it opens at again, unplaced.
   const [opened] = useState(() => recallSteps(diagramId, elementsById));
   const opening = opened?.list[opened.at] ?? null;
   const [stored, setChoice] = useState<ElementChoice>(
@@ -265,7 +233,6 @@ export function ExplorationView({
     () => hiddenBy(choice, exploration),
     [choice, exploration],
   );
-  // Kinds out of sight: still on the diagram, in their places, not shown.
   const [veiled, setVeiled] = useState<ReadonlySet<string>>(() => new Set());
   const [seeing, setSeeing] = useState(false);
   const [relations, setRelations] = useState<ReadonlySet<RelationKind>>(
@@ -274,22 +241,18 @@ export function ExplorationView({
       new Set([
         'contains',
         'state',
-        'collaborator',
         'input',
         'output',
         'invokes',
-        'performs',
+        'actorInvokes',
       ]),
   );
   const [drawing, setDrawing] = useState<Drawing>({
-    // How the edges were drawn when the diagram was left, as it is restored.
     orthogonal: opened?.edges?.orthogonal ?? true,
     animated: opened?.edges?.animated ?? true,
   });
   const { orthogonal, animated } = drawing;
-  // Chosen on the Dev Tools page; the exploration only draws in it.
   const theme = useDiagramTheme();
-  // The groups of slots the reader hid, card by card.
   const [slotsHidden, setSlotsHidden] = useState<SlotsHidden>(
     () => opening?.slotsHidden ?? NO_SLOTS_HIDDEN,
   );
@@ -314,15 +277,8 @@ export function ExplorationView({
     [exploration, graph, relations],
   );
 
-  // In hand, in the order taken; the last is the one the panel reads. One
-  // of them dragged, the rest go with it (use-placement.ts).
   const [selection, setSelection] = useState<readonly string[]>([]);
-  // A bundle taken in hand, in place of cards: never both.
   const [bundleInHand, setBundleInHand] = useState<string | null>(null);
-  // What was just added, to be brought into view once it has landed
-  // (bringIn, below). What the reader added by name — from the picker, or
-  // the canvas's own menu — is gone to, always: put in the middle of the
-  // view, wherever it landed. A placing itself leaves the view where it is.
   const focusAfter = useRef<{
     ids: readonly string[];
     from: string | null;
@@ -352,20 +308,12 @@ export function ExplorationView({
     setFlow,
   } = usePlacement(graph, opening, selection, fitting);
   const zoom = useCanvasZoom(flow, fitting);
-  // No relation is drawn before the canvas is fitted to the first cards:
-  // which are, and how, goes by how far off they are looked at from, and all
-  // would be drawn close up first for nothing. Fitting is a move; where none
-  // was needed, the canvas has started (onInit).
   const [fitted, setFitted] = useState(false);
-  // Where a point of the page is on the canvas, once the canvas is there.
   const toCanvas = useMemo(
     () => (flow === null ? null : flow.screenToFlowPosition),
     [flow],
   );
 
-  // Every step the diagram took — what is drawn, and where each card
-  // stands — once its cards have landed or been moved by hand, to go back
-  // through and forward again.
   const steps = useRef<DiagramSteps>(opened ?? { list: [], at: -1 });
   const [stepAt, setStepAt] = useState({
     at: opened?.at ?? -1,
@@ -375,8 +323,6 @@ export function ExplorationView({
   useLayoutEffect(() => {
     now.current = { stored, relations, slotsHidden, nodes };
   });
-  // The step a move back or forward lands on is that step, not a new one;
-  // so is the one the diagram opens at.
   const stepping = useRef(opening !== null);
   useEffect(() => {
     if (placements === 0) return;
@@ -427,15 +373,12 @@ export function ExplorationView({
     },
     [restore, diagramId],
   );
-  // How the edges are drawn, kept with the steps, so a reload draws them so.
   useEffect(() => {
     steps.current = { ...steps.current, edges: { orthogonal, animated } };
     rememberSteps(diagramId, steps.current);
   }, [orthogonal, animated, diagramId]);
   const undo = useCallback(() => goTo(-1), [goTo]);
   const redo = useCallback(() => goTo(1), [goTo]);
-  // Ctrl+Z, or Cmd+Z on a Mac, goes back a step; with Shift, or Ctrl+Y,
-  // forward again. In a field they are the field's.
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
@@ -451,10 +394,6 @@ export function ExplorationView({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [undo, redo]);
-  // A card of a kind out of sight is still laid out, only not drawn; its
-  // edges go with it. A card dragged as it is goes over every other,
-  // whichever frame it is in, and what it holds over it in turn: raised as a
-  // node, not on the page, so the canvas raises what is inside with it.
   const visibleNodes = useMemo<ExplorationNode[]>(
     () =>
       veiled.size === 0 && raised === null
@@ -468,25 +407,12 @@ export function ExplorationView({
           ),
     [nodes, veiled, raised],
   );
-  // How much is seen from as far off as the diagram is looked at
-  // (exploration-detail.ts). Crossing from one detail to the next is kept
-  // cheap: the page goes by an attribute and the marks each card already
-  // carries, and only the relations are drawn anew — no card is.
-  // Read from the zoom as one of three words, so the view is drawn again
-  // only as the zoom crosses from one to the next, not with every turn of
-  // the wheel.
   const detail = useStoreValue(zoom.level, detailAt);
   const farthest = useStoreValue(zoom.level, isFarthest);
   const detailNow = useRef(detail);
   useLayoutEffect(() => {
     detailNow.current = detail;
   });
-  // With modules alone left in sight, what is drawn inside a frame is not
-  // moved: from that far, a drag is meant for the frame. A module inside
-  // another is itself such a frame, and is moved as one from any distance.
-  // The press is kept from the canvas before it reaches the card, so the
-  // card itself is told nothing. While the blocks are still seen, each is
-  // moved as it is from close up: what is in sight is the reader's to move.
   useEffect(() => {
     const room = canvas.current;
     if (room === null || detail !== 'modules') return;
@@ -510,10 +436,6 @@ export function ExplorationView({
   const document = useMemo(() => designOf(model), [model]);
   const selected = selection.at(-1) ?? null;
   const inHandSet = useMemo(() => new Set(selection), [selection]);
-  // A card clicked is taken in hand, as on every canvas.
-  // The card last gone into from further off, and when: the second click
-  // of a double click on its name lands once it is closer, and is not a
-  // click to take it in hand.
   const wentInto = useRef<{ id: string; at: number } | null>(null);
   const select = useCallback((id: string, adding: boolean) => {
     const into = wentInto.current;
@@ -526,8 +448,6 @@ export function ExplorationView({
     setSelection([]);
     setBundleInHand(null);
   }, []);
-  // A link in the details panel: read alone and, drawn, in the middle of
-  // the canvas, as on every diagram.
   const readFromPanel = useCallback(
     (id: string) => {
       setBundleInHand(null);
@@ -537,22 +457,12 @@ export function ExplorationView({
     [flow],
   );
   const [picking, setPicking] = useState(false);
-  // A right click on the empty canvas: where the menu opens, and where on
-  // the diagram what is picked from it goes.
   const [quick, setQuick] = useState<{
     spot: QuickAddSpot;
-    /** Where on the diagram; nowhere yet on a canvas with nothing drawn. */
     at: CanvasPoint | null;
   } | null>(null);
   const canvas = useRef<HTMLElement>(null);
-  // Ctrl and the wheel zoom as gently as on every diagram.
   useEvenCtrlZoom(canvas);
-  // The zoom as a CSS variable on the edge layers alone — their lines,
-  // ports and pills keep their size on the screen with it
-  // (exploration.module.css) — written as the canvas moves and drawing
-  // nothing again. Not on the canvas: a variable there would style every
-  // card anew on every frame of a zoom.
-  // The layers, found again only as the edges change, not on each frame.
   const zoomLayers = useRef<HTMLElement[]>([]);
   const writeZoom = useCallback(() => {
     const value = String(zoom.level.get());
@@ -560,8 +470,6 @@ export function ExplorationView({
       layer.style.setProperty('--zoom', value);
   }, [zoom.level]);
   useEffect(() => zoom.level.subscribe(writeZoom), [zoom.level, writeZoom]);
-  // Space opens the picker from anywhere but a field, a control of its own
-  // outside the canvas, or the picker itself.
   const pickable = exploration.elements.length > 0;
   useEffect(() => {
     if (!pickable || picking) return;
@@ -579,8 +487,6 @@ export function ExplorationView({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [pickable, picking]);
-  // Ctrl+F, or Cmd+F on a Mac, opens the search for an element from
-  // anywhere on the page but a field or a dialog, in place of the browser's.
   const [finding, setFinding] = useState(false);
   useEffect(() => {
     if (!pickable || finding) return;
@@ -595,19 +501,14 @@ export function ExplorationView({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [pickable, finding]);
-  // From further off less is seen, and the relations run between what is
-  // (exploration-detail.ts); the cards stay placed as the whole graph is.
   const inDetail = useMemo(() => graphInDetail(graph, detail), [graph, detail]);
   const steppingBack = useMemo(() => steppingBackOf(graph), [graph]);
-  // Across a module's border, one line for each pair of modules
-  // (exploration-bundles.ts).
   const bundled = useMemo(() => bundlesOf(graph, inDetail), [graph, inDetail]);
   const bundleHeld = useMemo(
     () => bundled.bundles.find(({ id }) => id === bundleInHand) ?? null,
     [bundled, bundleInHand],
   );
   const related = useMemo(() => {
-    // A bundle in hand: its two ends, and the cards of each relation it carries.
     if (bundleHeld !== null)
       return {
         relations: new Set<string>(),
@@ -618,13 +519,10 @@ export function ExplorationView({
           ]),
         ),
       };
-    // With nothing in hand, the same from any distance.
     return selection.length === 0
       ? NOTHING_RELATED
       : relatedToAll({ ...graph, relations: inDetail.relations }, selection);
   }, [graph, inDetail, selection, bundleHeld]);
-  // Read in the panel only when it is the one card in hand; several are
-  // only marked on the diagram.
   const inHand = useMemo(
     () =>
       selection.length === 1
@@ -632,23 +530,16 @@ export function ExplorationView({
         : null,
     [exploration, selection, selected],
   );
-  // The panel a lone card is read in, minimized: it shrinks into its corner,
-  // where a button opens it again, as does another card taken in hand.
   const { folded, fold, unfold } = useDetailsFold(inHand?.id ?? bundleInHand);
   const drawn = useMemo(
     () => new Set(graph.elements.map(({ id }) => id)),
     [graph],
   );
   const isShown = useCallback((id: string) => drawn.has(id), [drawn]);
-  // On the diagram, as a card or as badges only: what a card's menu need
-  // not offer to bring in. The picker offers a type drawn as badges only,
-  // to bring out as a card of its own.
   const present = useMemo(
     () => new Set([...drawn, ...graph.folded]),
     [drawn, graph.folded],
   );
-  // However an element is put on the diagram — the picker, the canvas's own
-  // menu, a card's — a behavior brings the block it is on with it.
   const onShowAll = useCallback(
     (ids: readonly string[], shown: boolean, bySlot = false) =>
       setChoice((current) => {
@@ -662,7 +553,6 @@ export function ExplorationView({
       }),
     [exploration, elementsById],
   );
-  // What the model holds inside each element, all the way down.
   const insideOf = useMemo(() => {
     const kids = new Map<string, string[]>();
     for (const { id, container } of exploration.elements)
@@ -672,18 +562,11 @@ export function ExplorationView({
       (kids.get(id) ?? []).flatMap((kid) => [kid, ...all(kid)]);
     return all;
   }, [exploration]);
-  // How much of each element is drawn, with all the model holds inside it:
-  // what its tick in the picker says, and where a click on it goes next
-  // (onPick).
   const shown = useMemo(
     () => howMuchDrawn(exploration, drawn),
     [exploration, drawn],
   );
   const shownOf = useCallback((id: string) => shown.get(id) ?? false, [shown]);
-  // What was just added — from a card's menu, the picker or the canvas's own
-  // menu — with the card it came from, if any: in hand at once, and, once the
-  // cards have landed and settled where they go, brought into view — unless
-  // all are in sight already, the panel not over a lone one.
   const bringIn = useCallback(
     (ids: readonly string[], from: string | null = null, centred = false) => {
       const added = ids.filter((id) => !drawn.has(id));
@@ -693,10 +576,6 @@ export function ExplorationView({
     },
     [drawn],
   );
-  // These cards put in the middle of the view, gently: as close as they are
-  // looked at from, or at their own size from where they would be out of
-  // sight (exploration-detail.ts) — and from further off only when they do
-  // not fit the view from that close.
   const showInMiddle = useCallback(
     (ids: readonly string[]) => {
       if (flow === null) return;
@@ -709,8 +588,6 @@ export function ExplorationView({
     },
     [flow],
   );
-  // These cards brought into view, unless all are in sight already, the
-  // panel a lone one is read in not over it.
   const showInSight = useCallback(
     (ids: readonly string[], alone: boolean) => {
       if (flow === null) return;
@@ -746,8 +623,6 @@ export function ExplorationView({
     if (focus.centred) showInMiddle(ids);
     else showInSight(ids, focus.ids.length === 1);
   }, [gliding, nodes, flow, showInSight, showInMiddle]);
-  // A card already drawn, gone to from elsewhere — a badge naming its type:
-  // in hand alone, and in sight.
   const goToCard = useCallback(
     (id: string) => {
       setSelection([id]);
@@ -755,17 +630,10 @@ export function ExplorationView({
     },
     [showInSight],
   );
-  // From further off a card is gone into, its name clicked or its frame
-  // double-clicked: put in the middle of the canvas and brought closer.
-  // With only modules left, as close as shows the whole of it, filling the
-  // canvas across or down — and never so far off that what it holds is
-  // still stepped back; while blocks are still read, at its own size.
   const goInto = useCallback(
     (id: string) => {
       const now = performance.now();
       const into = wentInto.current;
-      // The second click of a double click: the first is on its way there,
-      // and the detail it is seen in may have changed under it since.
       if (into?.id === id && now - into.at < INTO_MS) return true;
       if (detailNow.current === 'all' || flow === null) return false;
       wentInto.current = { id, at: now };
@@ -787,8 +655,6 @@ export function ExplorationView({
     },
     [flow],
   );
-  // A row of the picker, clicked again and again: the element alone, then
-  // it and all inside it, then none of them.
   const onPick = useCallback(
     (id: string) => {
       const inside = insideOf(id);
@@ -802,25 +668,15 @@ export function ExplorationView({
     },
     [insideOf, drawn, onShowAll, bringIn],
   );
-  /**
-   * Takes these off the diagram from a card, and all drawn inside them, and
-   * lets go of what went.
-   */
   const remove = useCallback(
     (ids: readonly string[], from: string) => {
       const gone = removalOf(graph, ids);
-      // What stays stands where it is; the container a group leaves keeps
-      // its size and its cards their places.
       placeBeside(from);
       onShowAll(gone, false);
       setSelection((held) => held.filter((id) => !gone.includes(id)));
     },
     [graph, placeBeside, onShowAll],
   );
-  // Where each card stands to the selection, read by each for itself
-  // (exploration-reading.ts): a click draws again only the cards it changes.
-  // A behavior's block is joined to it, as what exposes it: drawn as
-  // related, dashed, rather than as a frame on the way to it.
   const selectionRead = useMemo<SelectionReading>(() => {
     if (bundleHeld !== null) {
       const ends = new Set(bundleHeld.ends);
@@ -873,7 +729,6 @@ export function ExplorationView({
         onShowAll(ids, shown, bySlot);
         bringIn(ids, from);
       },
-      // Input and output are drawn as one, as the Visibility panel has them.
       onDraw: (relation) =>
         setRelations((current) => {
           const both: readonly RelationKind[] =
@@ -887,9 +742,6 @@ export function ExplorationView({
       onArrange: arrange,
       slotGroups,
       slotsHidden,
-      // A card's own slots shown or hidden: it is sized anew where it
-      // stands, and the rest make way or stay (Reorder diagram is the
-      // reader's to ask for).
       onToggleSlots: (id: string, group: SlotGroup) => {
         placeBeside(id, [], true);
         setSlotsHidden((now) => {
@@ -924,8 +776,6 @@ export function ExplorationView({
       slotsHidden,
     ],
   );
-  // Ctrl+A, or Cmd+A on a Mac, takes every card in sight in hand, from the
-  // page or the canvas; in a field or the picker it is theirs, as Space is.
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key.toLowerCase() !== 'a') return;
@@ -950,9 +800,6 @@ export function ExplorationView({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [graph, veiled, inDetail]);
-  // A box drawn with Shift held takes in hand the cards and frames in sight
-  // it touches — all but a frame it is drawn inside — in place of what was
-  // in hand.
   const selectBox = useCallback(
     (box: Rect) => {
       if (flow === null) return;
@@ -991,10 +838,7 @@ export function ExplorationView({
     },
     [flow, veiled, inDetail],
   );
-  // Escape lets go of the cards in hand, as on every diagram.
   useLetGoOnEscape(selection.length > 0 || bundleInHand !== null, letGo);
-  // Delete or Backspace takes every card in hand off the diagram, as their
-  // crosses do.
   useEffect(() => {
     if (selection.length === 0) return;
     const onKey = (event: globalThis.KeyboardEvent) => {
@@ -1010,15 +854,11 @@ export function ExplorationView({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [selection, drawn, remove, letGo]);
-  // How deep each card stands, so every edge is drawn over every card,
-  // however deep (exploration-edges.ts).
   const depthOf = useMemo(() => depthsOf(graph.elements), [graph]);
   const deepest = useMemo(() => Math.max(0, ...depthOf.values()), [depthOf]);
   const edges = useMemo(() => {
     const own = ({ id }: { id: string }) => related.relations.has(id);
     const holding = selection.length > 0 || bundleHeld !== null;
-    // The selection's relations last, so drawn over the rest: every edge
-    // stands as high as the next (exploration-edges.ts).
     const relations = !holding
       ? bundled.relations
       : [
@@ -1038,7 +878,6 @@ export function ExplorationView({
         zIndex: edgeHeightOver(relation, depthOf, deepest),
       }),
     );
-    // A bundle stands out in hand, or carrying a relation of a card in hand.
     const carries = (bundle: Bundle) =>
       bundle.id === bundleHeld?.id ||
       bundle.relations.some(
@@ -1081,7 +920,6 @@ export function ExplorationView({
     deepest,
   ]);
 
-  // The edge layers come with the first edges, and the pills' with the first pill.
   useEffect(() => {
     zoomLayers.current = [
       ...(canvas.current?.querySelectorAll<HTMLElement>(
@@ -1091,13 +929,6 @@ export function ExplorationView({
     writeZoom();
   }, [edges, writeZoom]);
 
-  /*
-   * What lies round the canvas is made once for what it shows, so a card
-   * dragged, which draws the view again on each move, draws none of it.
-   */
-  // A design drawn among the model, drawn as it opened: what the model was
-  // brought in round it goes, and what of it was taken off comes back. A
-  // step like any other, so Undo brings the rest back.
   const onlyDesign = useMemo(() => {
     if (design === undefined || opensOn === undefined) return undefined;
     const designAlone = choiceWithin(opensOn, exploration);
@@ -1109,9 +940,6 @@ export function ExplorationView({
       },
     };
   }, [design, opensOn, exploration, choice]);
-  // An element found: drawn already, in hand in the middle of the canvas, as
-  // a link in the details panel does; else put on the diagram, which takes
-  // it in hand and brings it to the middle.
   const find = useMemo(
     () => (
       <FindElement
@@ -1226,10 +1054,6 @@ export function ExplorationView({
     [picking, graph, exploration, document, shownOf, onPick, addAll, clear],
   );
   const closeVisibility = useCallback(() => setSeeing(false), []);
-  // Relations shown or hidden leave the cards where they stand: each sized
-  // for what it now carries, a card now drawn round others a frame round
-  // them, and what comes beside what is in view. The reader places the
-  // whole anew when they ask (Reorder diagram).
   const showRelations = useCallback(
     (next: ReadonlySet<RelationKind>) => {
       const box = canvas.current?.getBoundingClientRect();
@@ -1271,8 +1095,6 @@ export function ExplorationView({
     ],
   );
   const closeQuick = useCallback(() => setQuick(null), []);
-  // The picker opened where the reader right-clicked: what it puts on the
-  // diagram goes there, where there is a diagram to have a place on.
   const quickAdd = useMemo(
     () => (
       <QuickAdd
@@ -1306,22 +1128,14 @@ export function ExplorationView({
   );
 
   return (
-    // The model as it stands: nothing on it is marked as a change.
     <ChangeMarksContext.Provider value={false}>
-      {/* What floats over the canvas, in a portal, is drawn in its theme too. */}
       <DiagramThemeContext.Provider value={theme}>
         <Stack
           gap={0}
           flex={1}
           className={classes.exploration}
-          // How far off it is looked at from: all the page goes by to draw
-          // less of it (exploration.module.css), its names then as large as
-          // the layout left each card and frame the room for.
           data-detail={detail === 'all' ? undefined : detail}
-          // So far off that a module's name needs more than its top.
           data-farthest={farthest || undefined}
-          // With something in hand, what has nothing to do with it steps
-          // back: drawn by the page from this, so no such card is told.
           data-in-hand={
             selection.length > 0 || bundleInHand !== null || undefined
           }
@@ -1331,8 +1145,6 @@ export function ExplorationView({
           <Box
             ref={canvas}
             component="section"
-            // A theme draws the canvas and what lies on it, never the toolbar
-            // above: its stylesheet hangs its root here (themes/themes.ts).
             className={theme.className}
             data-diagram-theme={theme.id}
             pos="relative"
@@ -1353,8 +1165,6 @@ export function ExplorationView({
                 The scan found no modules, building blocks or behaviors.
               </Text>
             ) : graph.elements.length === 0 ? (
-              // With nothing drawn a right click asks what to put there too:
-              // there is no diagram yet for it to have a place on.
               <Box
                 h="100%"
                 className={classes.blank}
@@ -1407,8 +1217,6 @@ export function ExplorationView({
                           letGo();
                           setQuick(null);
                         }}
-                        // A right click on the empty canvas asks what to put there;
-                        // a double click zooms in, as on any canvas.
                         onPaneContextMenu={(event) => {
                           event.preventDefault();
                           const box = canvas.current?.getBoundingClientRect();
@@ -1424,10 +1232,6 @@ export function ExplorationView({
                             }),
                           });
                         }}
-                        // Changed on each placement that moves a card, so the edges
-                        // fade in anew once the cards are where it puts them.
-                        // While a card is dragged, the edges' dashes hold still,
-                        // unless dev tools ask for them to run on.
                         className={`${
                           moves % 2 === 0 ? classes.settled : classes.resettled
                         } ${gliding ? classes.gliding : ''} ${
@@ -1462,16 +1266,12 @@ export function ExplorationView({
               </DesignDocumentContext.Provider>
             )}
             {failure === null && exploration.elements.length > 0 && picker}
-            {/* Down the canvas's left side: the corner, the visibility panel
-            under it, taking what room the shortcuts below it leave. */}
             <Box className={classes.side}>
               {corner}
               {side}
             </Box>
             {quickAdd}
             {sequenceFrom !== null && (
-              // Its tooltips read the elements from the same document as the
-              // canvas's, to say as much of them.
               <DesignDocumentContext.Provider value={document}>
                 <CallSequenceModal
                   id={sequenceFrom}

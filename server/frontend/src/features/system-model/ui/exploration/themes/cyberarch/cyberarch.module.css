@@ -1,34 +1,12 @@
-/*
- * A diagram theme (see ../themes.ts): every rule under the theme's root,
- * `.theme[data-diagram-theme]`, and the diagram's parts reached by their
- * `data-part`, as a theme's own stylesheet cannot name the exploration's
- * classes.
- */
-
-/*
- * Cyberarch 2027: the diagram as a night city's HUD. Black glass edged in
- * neon — a module cyan, a building block red — each box square, glowing,
- * its corners marked with brackets; a card a dark panel with a yellow stripe
- * down its side, a behavior a slab of signal yellow, a value object notched
- * at two corners. Lettering narrow and technical, what a box is in spaced
- * capitals; the relations cyan and magenta, glowing, the selection's own
- * yellow. Over it all, faint scanlines. By night black glass at full neon;
- * by day pale glass, the neon deepened to read on white.
- */
 .theme[data-diagram-theme] {
-  /* Each colour light, then dark: by day pale glass and deeper neon, so it
-     reads on white; by night black glass and the neon at full. */
   --cy-void: light-dark(#eef2f7, #07070d);
   --cy-glass: light-dark(#f7f9fc, #0d0f1a);
   --cy-panel: light-dark(#ffffff, #10121f);
   --cy-cyan: light-dark(#0089a3, #02d7f2);
   --cy-red: light-dark(#d10034, #ff003c);
   --cy-magenta: light-dark(#d4145a, #ff2a6d);
-  /* Signal yellow as a fill, the same by day and night… */
   --cy-yellow: #fcee0a;
-  /* …and as a line, a ring or a glow, deeper gold by day… */
   --cy-signal: light-dark(#c9a400, #fcee0a);
-  /* …and as lettering, deeper still. */
   --cy-signal-text: light-dark(#7d6400, #fcee0a);
   --cy-ink: light-dark(#0b1220, #d9f6ff);
   --cy-muted: light-dark(#5a6b80, #7f8ea3);
@@ -38,18 +16,12 @@
   --edge-state: var(--cy-cyan);
   --edge-input: var(--cy-cyan);
   --edge-output: var(--cy-cyan);
-  --edge-collaborator: var(--cy-cyan);
   --edge-invokes: var(--cy-magenta);
-  --edge-performs: var(--cy-magenta);
+  --edge-actorInvokes: var(--cy-magenta);
   --edge-provides: var(--cy-muted);
   --edge-highlight: var(--cy-signal);
 }
 
-/*
- * Brackets in two corners of a box, in its own neon (--cy-edge). Set on the
- * boxes themselves: set on the root, where no box's neon is, it would be
- * no colour at all, and take each background that draws it with it.
- */
 .theme[data-diagram-theme] [data-part='card'],
 .theme[data-diagram-theme] [data-part='container'] {
   --cy-brackets:
@@ -63,7 +35,6 @@
       no-repeat;
 }
 
-/* Scanlines, over the whole canvas, never in the pointer's way. */
 .theme[data-diagram-theme] :global(.react-flow)::after,
 .theme[data-diagram-theme] [data-part='blank']::after {
   position: absolute;
@@ -84,7 +55,6 @@
   font-family: var(--cy-type);
 }
 
-/* What a box is, under its name: spaced capitals, quiet. */
 .theme[data-diagram-theme] [data-part='card'] > span:last-child,
 .theme[data-diagram-theme] [data-part='frame-label'] > span:last-child {
   font-size: 10px;
@@ -92,7 +62,6 @@
   text-transform: uppercase;
 }
 
-/* Every card but a bevelled one, whose shape is its own layers (below). */
 .theme[data-diagram-theme] [data-part='card']:not([data-shape='bevel']) {
   --cy-edge: var(--cy-cyan);
   --noesis-secondary-text: var(--cy-muted);
@@ -125,7 +94,6 @@
       light-dark(rgb(0 137 163 / 0.35), rgb(2 215 242 / 0.35));
   }
 
-  /* A behavior: a slab of signal yellow, lettered black. */
   &[data-kind='behavior'] {
     --cy-edge: #000;
     --noesis-secondary-text: rgb(0 0 0 / 0.65);
@@ -155,7 +123,6 @@
     }
   }
 
-  /* A module drawn alone: its frame's cyan, brighter. */
   &[data-kind='module'] {
     border-color: var(--cy-cyan);
     border-left-color: var(--cy-cyan);
@@ -182,7 +149,6 @@
   }
 }
 
-/* A frame: black glass, edged in its neon, a module cyan and a building block red. */
 .theme[data-diagram-theme] [data-part='container'] {
   --cy-edge: var(--cy-red);
   --noesis-secondary-text: var(--cy-muted);
@@ -257,7 +223,6 @@
   }
 }
 
-/* A frame's name and its kind's icon in the frame's own neon, glowing faintly. */
 .theme[data-diagram-theme] [data-part='frame-label'] {
   border-radius: 0;
   font-weight: 600;
@@ -273,12 +238,6 @@
   }
 }
 
-/*
- * A value object: notched at its top right and bottom left, as a chip in
- * the city's HUD is — its ring, edge and face the one notched shape at each
- * layer's own size (`--cut`, from the plain look) — its face dark, edged
- * cyan, glowing round its shape.
- */
 .theme[data-diagram-theme] [data-part='card'][data-shape='bevel'] {
   --noesis-secondary-text: var(--cy-muted);
 
@@ -338,7 +297,6 @@
     }
   }
 
-  /* Related, its ring shows faint cyan: the drawn dashed one is an octagon. */
   &[data-state='related']::before {
     display: block;
     background: light-dark(rgb(0 137 163 / 0.45), rgb(2 215 242 / 0.45));
@@ -349,7 +307,6 @@
   display: none;
 }
 
-/* A card's menu and its ways off: quiet grey on the dark, cyan under the pointer. */
 .theme[data-diagram-theme]
   [data-part='holder']
   :global(.mantine-ActionIcon-root),
@@ -383,7 +340,6 @@
   color: var(--cy-cyan);
 }
 
-/* The relations: neon, glowing, their words in a black tag edged in their own colour. */
 .theme[data-diagram-theme]
   :global(.react-flow__edge)
   :global(.react-flow__edge-path) {
@@ -407,7 +363,6 @@
   text-transform: uppercase;
 }
 
-/* The canvas before anything is drawn: the same dark grid (index.ts). */
 .theme[data-diagram-theme] [data-part='blank'] {
   position: relative;
   background-color: var(--cy-void);
@@ -425,11 +380,6 @@
   background-size: 40px 40px;
 }
 
-/*
- * The way to start, on that grid: its title in yellow, split red and cyan
- * at its edges as a signal glitches; its icon a cyan chip; its button a
- * yellow slab.
- */
 .theme[data-diagram-theme] [data-part='start'] {
   --noesis-secondary-text: var(--cy-muted);
 
@@ -474,14 +424,6 @@
   }
 }
 
-/*
- * The canvas's legend and its selection panel: black glass, a yellow bar
- * along the top, edged cyan, glowing; what the panel lists in dark slots
- * with a yellow stripe. Its colours set to match, by day or by night. Neither is the exploration's own (CanvasLegend, DetailsDock), so
- * each is reached by what it is: the legend the section its toggle heads,
- * the panel the "Selection" section, its folded button the button beside
- * that section, and what the panel lists its `li`s and grid boxes.
- */
 .theme[data-diagram-theme]
   section:global(.nowheel):has(> button[aria-expanded]),
 .theme[data-diagram-theme] section[aria-label='Selection'],
@@ -559,8 +501,6 @@
     letter-spacing: 0.04em;
   }
 
-  /* Only the items themselves: a group of them (a behavior's inputs or
-     outputs) is a grid box too, holding the items' list, and stays plain. */
   & li,
   & :global(.mantine-Grid-col) > div:not(:has(ul)) {
     border: 1px solid light-dark(rgb(0 137 163 / 0.2), rgb(2 215 242 / 0.2));
@@ -569,15 +509,6 @@
   }
 }
 
-/*
- * What floats over the canvas — a card's menus, the picker and the quick
- * add, the visibility panel, the tooltips — as the HUD's panels: glass edged
- * in cyan, a gold rule along the top, square, lettered as the canvas is.
- * The menus, the picker, the quick add, the find and the tooltips live at the page's
- * end and carry the theme themselves (diagram-theme-context.ts); the
- * visibility panel lies on the canvas. Mantine's own colours inside are set
- * to the theme's, so its inputs, rows and checkboxes follow.
- */
 .theme[data-diagram-theme]:is(
     [data-part='menu'],
     [data-part='picker'],
@@ -619,8 +550,6 @@
   --mantine-color-anchor: var(--cy-cyan);
   --mantine-primary-color-filled: var(--cy-cyan);
   --mantine-primary-color-filled-hover: var(--cy-cyan);
-  /* The brand's own shades, which checkboxes, the tree's ticks and its rows
-     in hand are drawn in, here the HUD's cyan. */
   --mantine-color-brand-filled: var(--cy-cyan);
   --mantine-color-brand-filled-hover: var(--cy-cyan);
   --mantine-color-brand-5: var(--cy-cyan);
@@ -628,7 +557,6 @@
   --mantine-color-brand-7: var(--cy-cyan);
   --mantine-shadow-lg: 0 0 22px
     light-dark(rgb(0 137 163 / 0.2), rgb(2 215 242 / 0.2));
-  /* The plain look's tints, here the glass's own. */
   --mantine-color-gray-0: var(--cy-glass);
   --mantine-color-gray-1: var(--cy-panel);
   --mantine-color-dark-6: var(--cy-panel);
@@ -647,7 +575,6 @@
   }
 }
 
-/* A menu's labels in spaced capitals; its items cyan under the pointer. */
 .theme[data-diagram-theme]:is([data-part='menu']) {
   & :global(.mantine-Menu-label) {
     color: var(--cy-muted);
@@ -673,7 +600,6 @@
   }
 }
 
-/* The picker's and the quick add's filter: a dark slot edged cyan. */
 .theme[data-diagram-theme]:is(
     [data-part='picker'],
     [data-part='quick-add'],
@@ -690,7 +616,6 @@
   }
 }
 
-/* Its buttons: the one that does it a yellow slab, the rest edged cyan. */
 .theme[data-diagram-theme]:is(
     [data-part='picker'],
     [data-part='quick-add'],
@@ -707,7 +632,6 @@
     background: light-dark(rgb(0 137 163 / 0.1), rgb(2 215 242 / 0.1));
   }
 
-  /* Filled, Mantine's default, carries no variant of its own. */
   &:is([data-variant='filled'], :not([data-variant])) {
     border-color: var(--cy-yellow);
     background: var(--cy-yellow);
@@ -731,7 +655,6 @@
   background: light-dark(rgb(255 255 255 / 0.97), rgb(13 15 26 / 0.97));
 }
 
-/* The way to add: a yellow slab, lettered black, glowing; shut, it shows black glass. */
 .theme[data-diagram-theme] [data-part='add'] {
   border: 1px solid var(--cy-yellow);
   border-radius: 0;

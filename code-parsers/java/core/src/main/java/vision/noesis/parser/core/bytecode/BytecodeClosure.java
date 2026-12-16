@@ -16,7 +16,6 @@ import vision.noesis.parser.model.NodeId;
 import vision.noesis.parser.model.StubKind;
 import vision.noesis.parser.model.TypeRef;
 
-/** The external closure over ArchUnit's resolved classes: the same stubs and base chains the source engine writes. */
 final class BytecodeClosure {
 
     private final BytecodeContext c;

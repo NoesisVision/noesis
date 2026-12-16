@@ -44,7 +44,6 @@ describe('openablePaths', () => {
   });
 
   it('leaves out a row whose children the query has taken away', () => {
-    // `Orders` matches, and it holds nothing; the blocks' parent still does.
     expect(
       sorted(openablePaths(tree, searchOutline(tree, 'repository'))),
     ).toEqual(['module|shop', 'module|shop.orders']);
@@ -69,8 +68,6 @@ describe('closeToMatches', () => {
     const shape = closeToMatches(tree, search);
     expect(sorted(shape.closed)).toEqual(['building_block|shop.orders.Order']);
     expect(shape.opened.size).toBe(0);
-    // Whatever is shut, every match is still a row the reader can see: the
-    // line down to it is the search's own doing and is not touched here.
     for (const path of search.matched) {
       for (const ancestor of tree.ancestryOf(path)) {
         if (ancestor !== path) expect(shape.closed.has(ancestor)).toBe(false);

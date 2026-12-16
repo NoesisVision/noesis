@@ -28,7 +28,6 @@ import { RuleEntry } from './rule-entry.tsx';
 import { Remark } from './statement.tsx';
 import classes from './requirements-view.module.css';
 
-/** The requirements as a page to read down: what is asked, then what answers it. */
 export function RequirementsDocument({
   ref,
   changeId,
@@ -154,7 +153,6 @@ export function RequirementsDocument({
   );
 }
 
-/** A part of the document: a need with its rules, or one of the two groups it closes on. */
 function Section({ children, ...mark }: { children: ReactNode } & EntryMark) {
   return (
     <Box component="section" mt="xl" className={classes.section} {...mark}>
@@ -163,7 +161,6 @@ function Section({ children, ...mark }: { children: ReactNode } & EntryMark) {
   );
 }
 
-/** A section's heading and what is said under it, ruled off from its entries; a gap's in the gap colour. */
 function SectionHead({
   children,
   gap = false,
@@ -178,7 +175,6 @@ function SectionHead({
   );
 }
 
-/** The counts a reviewer reads first; a gap above zero is marked by an icon as well as colour. */
 function Summary({ summary }: { summary: RequirementsSummary }) {
   return (
     <List
@@ -206,7 +202,6 @@ function Summary({ summary }: { summary: RequirementsSummary }) {
   );
 }
 
-/** "Need · Stakeholder X": what the section is, and who asks it. */
 function NeedEyebrow({ need }: { need: DesignedNeedInput }) {
   const stakeholder = valueOf(need.stakeholder);
   return (
@@ -214,7 +209,6 @@ function NeedEyebrow({ need }: { need: DesignedNeedInput }) {
       <Text span inherit className={classes.needKind}>
         Need
       </Text>
-      {/* A need whose sources name nobody says so by saying nothing. */}
       {stakeholder !== null && stakeholder.trim() !== '' && (
         <>
           {' · Stakeholder '}
@@ -227,13 +221,11 @@ function NeedEyebrow({ need }: { need: DesignedNeedInput }) {
   );
 }
 
-/** What the need asks, as the paragraph the section opens on. */
 function NeedStatement({
   need,
   small = false,
 }: {
   need: DesignedNeedInput;
-  /** In a card of its own rather than heading a section. */
   small?: boolean;
 }) {
   const statement = valueOf(need.statement);
@@ -245,11 +237,6 @@ function NeedStatement({
   );
 }
 
-/**
- * How many of the need's rules a scenario verifies, in words and as a bar:
- * the words carry it, the bar and its colour only repeat them. A rule the
- * design removes is not counted.
- */
 function Coverage({ rules }: { rules: TracedRule[] }) {
   const counted = rules.filter((traced) => traced.change !== 'removed');
   if (counted.length === 0) return null;

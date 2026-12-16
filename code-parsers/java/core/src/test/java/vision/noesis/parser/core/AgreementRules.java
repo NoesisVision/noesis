@@ -31,33 +31,6 @@ import vision.noesis.parser.model.TypeParameter;
 import vision.noesis.parser.model.TypeRef;
 import vision.noesis.parser.model.TypeUseRole;
 
-/**
- * What "the two engines write the same model" means today: everything, except the facts bytecode does not hold. Each
- * exclusion is named here, and shrinking this list is the roadmap of the bytecode engine.
- *
- * <ul>
- *   <li>Locations: types and fields have no line in bytecode; a method's line is its first instruction's. Only the file is compared.</li>
- *   <li>{@code documentation}: not in bytecode.</li>
- *   <li>{@code origin}: compared only where the source engine says {@code declared}; bytecode cannot tell an implicit record member or default constructor from a written one.</li>
- *   <li>Bag keys {@code java.strictfp} and {@code java.nonSealed}: not in the class file.</li>
- *   <li>{@code positional} on annotation arguments, nested ones included: the class file has only names.</li>
- *   <li>Annotations with SOURCE retention ({@code @Override}, {@code @SuppressWarnings}): not in the class file.</li>
- *   <li>Type arguments of an inner class's enclosing instantiation ({@code Outer<String>.Inner<Integer>}): ArchUnit does not read them; types are compared with the inner class's own arguments only.</li>
- *   <li>Base chains of stubs: compared through the stubs themselves, not edge by edge.</li>
- *   <li>Parameter names: compared because the fixture is compiled with {@code -parameters}.</li>
- *   <li>{@code .cctor}: bytecode has one whenever a static field has an initializer; compared only when the source engine emitted it.</li>
- *   <li>Body edges from fields and generated methods: field initializers are compiled into constructors and {@code .cctor}, and an implicit record accessor has a body only in bytecode; they are not compared. Declared constructors are compared one way: every call and access the source has must be in bytecode, which also holds the field initializers; the implicit {@code super()} flag is source-only, and site bags are not compared.</li>
- *   <li>Repeated sites: a {@code finally} body is compiled once per exit path, so bytecode may hold more copies of a site than the source; a site the source has not at all is a difference.</li>
- *   <li>Lines of body edges: javac gives a continued line of an expression no line entry of its own unless it starts a call, so a {@code new} or a field read on a second line is attributed to the statement's line and the calls of a chain to their own lines, where the source engine locates the whole expression; sites are compared as multisets per caller, target and closure flag, without lines.</li>
- *   <li>{@code INVOKES.typeArguments} and {@code receiver}: bytecode has neither the inference nor the expression.</li>
- *   <li>{@code INVOKES} to external targets: the compiler inserts calls (boxing, iterators, {@code close()}), so bytecode is a superset, and an inherited member may be bound to a different declaring type, so external targets are compared by member name and parameter list, without the declaring type. Calls to parsed targets: every source call must be in bytecode, which may hold more copies of it; a parsed target the source never calls from that member is a difference, except the calls javac inserts for a statement: {@code close()} of a try-with-resources resource and {@code iterator()}, {@code hasNext()}, {@code next()} of an enhanced for.</li>
- *   <li>{@code java.enclosingMethod}: a class declared in a field initializer has no enclosing method in the class file, so a source value that names a field ({@code F:}) is dropped when bytecode has none; any other value must agree.</li>
- *   <li>{@code ACCESSES}: compared per kind, a source {@code readWrite} counted as the read and the write bytecode has; bytecode may hold more copies of an access ({@code finally}); an enum constant may be read fewer times in bytecode (a {@code case} label reads none there) but never read where the source has no access to it; accesses to external fields are a superset in bytecode ({@code int.class} reads {@code Integer.TYPE}).</li>
- *   <li>{@code USES_TYPE}: only {@code typeTest} is in bytecode.</li>
- *   <li>Stubs: the source engine's are a subset of bytecode's, which also stubs the targets of compiler-inserted calls.</li>
- *   <li>Diagnostics: not compared, but for {@code NS1004}, by the id it names: when two declarations share an id, both models keep the first declared under it and drop the second; the messages differ, since bytecode has no declaration lines.</li>
- * </ul>
- */
 final class AgreementRules {
 
     private static final Set<String> EXCLUDED_BAG_KEYS = Set.of("java.strictfp", "java.nonSealed");
@@ -92,8 +65,6 @@ final class AgreementRules {
         compareDuplicates(artifact, source, bytecode);
     }
 
-    // --- Nodes -------------------------------------------------------------------------------------------------------
-
     private void compareNodes(String artifact, Map<NodeId, DeclarationNode> source, Map<NodeId, DeclarationNode> bytecode, Set<NodeId> excluded) {
         for (NodeId id : new TreeSet<>(source.keySet())) {
             if (!bytecode.containsKey(id)) differences.add(artifact + ": node only in source: " + id);
@@ -117,7 +88,6 @@ final class AgreementRules {
         }
     }
 
-    /** Annotations the compiler keeps out of the class file. */
     private static final Set<String> SOURCE_RETENTION = Set.of("java.lang.Override", "java.lang.SuppressWarnings");
 
     private static Map<String, String> projection(DeclarationNode node, boolean compareOrigin, boolean compareFile, boolean dropEnclosingMethod) {
@@ -168,7 +138,6 @@ final class AgreementRules {
                 .map(AgreementRules::annotation).sorted().collect(Collectors.joining(" "));
     }
 
-    /** An annotation without {@code positional}, down into nested annotations (the repeats in a container). */
     private static String annotation(Annotation annotation) {
         return annotation.type().canonical() + "(" + annotation.arguments().stream().sorted(java.util.Comparator.comparing(AnnotationArgument::name))
                 .map(arg -> arg.name() + "=" + value(arg.value())).collect(Collectors.joining(",")) + ")";
@@ -180,10 +149,6 @@ final class AgreementRules {
         return value.toString();
     }
 
-    /**
-     * The canonical string with the type arguments of an inner class's enclosing instantiation dropped: ArchUnit does not
-     * read them, so {@code Outer`1+Inner`1[String,Integer]} is compared as {@code Outer`1+Inner`1[Integer]}.
-     */
     static String canonical(TypeRef type) {
         return CanonicalString.of(ownArgumentsOnly(type));
     }
@@ -205,9 +170,6 @@ final class AgreementRules {
         return Integer.parseInt(typePath.substring(tick + 1));
     }
 
-    // --- Structural edges --------------------------------------------------------------------------------------------
-
-    /** Edges from declared nodes; a stub's base chain is covered by the stub comparison. */
     private void compareStructure(String artifact, CodeModelFile source, CodeModelFile bytecode, Set<NodeId> excluded, Set<NodeId> declared) {
         Set<String> left = structural(source, excluded, declared);
         Set<String> right = structural(bytecode, excluded, declared);
@@ -230,9 +192,6 @@ final class AgreementRules {
         return edges;
     }
 
-    // --- Body edges --------------------------------------------------------------------------------------------------
-
-    /** Calls javac inserts for a statement, to targets the parse may own: a resource's {@code close()}, an iterable's iteration. */
     private static final Set<String> COMPILER_INSERTED = Set.of("close()", "iterator()", "hasNext()", "next()");
 
     private void compareBodies(String artifact, CodeModelFile source, CodeModelFile bytecode, Map<NodeId, DeclarationNode> sourceNodes) {
@@ -267,7 +226,6 @@ final class AgreementRules {
         for (String test : bytecodeTests.keySet()) {
             if (!sourceTests.containsKey(test)) differences.add(artifact + ": typeTest only in bytecode: " + test);
         }
-        // Constructors one way: bytecode adds the field initializers.
         Set<NodeId> constructors = declared(sourceNodes, MethodKind.CONSTRUCTOR);
         Map<String, Long> constructorCalls = calls(bytecode, constructors);
         for (Map.Entry<String, Long> call : calls(source, constructors).entrySet()) {
@@ -295,7 +253,6 @@ final class AgreementRules {
         return !key.contains(" -> #");
     }
 
-    /** An access key, {@code <from> -> <target> <kind>}, whose target is an enum constant. */
     private boolean isEnumConstantAccess(String key) {
         return enumConstants.contains(key.substring(key.indexOf(" -> ") + 4, key.lastIndexOf(' ')));
     }
@@ -306,7 +263,6 @@ final class AgreementRules {
         return COMPILER_INSERTED.contains(target.substring(target.indexOf('#') + 1));
     }
 
-    /** Calls per caller and target, counted; parsed targets by id, external ones by member name and parameter list, because javac and the class file may bind an inherited member to different declaring types. */
     private Map<String, Long> calls(CodeModelFile model, Set<NodeId> from) {
         Map<String, Long> calls = new TreeMap<>();
         for (Edge edge : model.edges()) {
@@ -319,7 +275,6 @@ final class AgreementRules {
         return calls;
     }
 
-    /** Accesses per caller, target and kind, counted; a {@code readWrite} counts as one read and one write. */
     private Map<String, Long> accesses(CodeModelFile model, Set<NodeId> from) {
         Map<String, Long> accesses = new TreeMap<>();
         for (Edge edge : model.edges()) {
@@ -343,8 +298,6 @@ final class AgreementRules {
         return tests;
     }
 
-    // --- Stubs -------------------------------------------------------------------------------------------------------
-
     private void compareStubs(String artifact, CodeModelFile source, CodeModelFile bytecode) {
         Map<NodeId, StubNode> right = bytecode.stubs().stream().collect(Collectors.toMap(StubNode::id, stub -> stub));
         for (StubNode stub : source.stubs()) {
@@ -357,15 +310,12 @@ final class AgreementRules {
         }
     }
 
-    // --- Diagnostics -------------------------------------------------------------------------------------------------
-
     private void compareDuplicates(String artifact, CodeModelFile source, CodeModelFile bytecode) {
         List<String> left = duplicateIds(source);
         List<String> right = duplicateIds(bytecode);
         if (!left.equals(right)) differences.add(artifact + ": " + Diagnostics.DUPLICATE_ID + " differs: source=" + left + " bytecode=" + right);
     }
 
-    /** The ids the {@code NS1004} warnings name, from their common prefix {@code Declared twice: <id>, by ...}. */
     private static List<String> duplicateIds(CodeModelFile model) {
         String prefix = "Declared twice: ";
         return model.diagnostics().stream().filter(d -> d.code().equals(Diagnostics.DUPLICATE_ID)).map(d -> {

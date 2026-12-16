@@ -1,8 +1,6 @@
 import type { ChildProcess } from 'node:child_process';
 import type { Client } from '@modelcontextprotocol/client';
 
-// A throwaway repository root, so the run writes no `.noesis/` into the
-// checkout.
 export function serviceEnv(repositoryRoot: string): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [name, value] of Object.entries(process.env)) {
@@ -11,11 +9,6 @@ export function serviceEnv(repositoryRoot: string): Record<string, string> {
   return { ...env, NOESIS_ROOT: repositoryRoot, NOESIS_OPEN_BROWSER: '0' };
 }
 
-/**
- * The ui half waits for a session: the service answers the SDK's era probe
- * without it, so a spec that wants the page must first look like a host with
- * work to do. One `ping` is enough — anything but `server/discover` is.
- */
 export function startServing(child: ChildProcess): void {
   child.stdin?.write(
     `${JSON.stringify({
@@ -26,8 +19,6 @@ export function startServing(child: ChildProcess): void {
   );
 }
 
-// The port is ephemeral, so the URL is read from the service's own stderr
-// announcement.
 export function listeningUrl(
   child: ChildProcess,
   timeoutMs: number,
@@ -41,8 +32,6 @@ export function listeningUrl(
     );
     child.stderr?.on('data', (chunk: Buffer) => {
       log += chunk.toString();
-      // Text while developing, a JSON line from the built bin: both carry
-      // the URL after "listening on", the JSON one in escaped quotes.
       const match = /listening on \\?"?(http:\/\/[^\s"\\]+)/.exec(log);
       if (match?.[1]) {
         clearTimeout(timer);

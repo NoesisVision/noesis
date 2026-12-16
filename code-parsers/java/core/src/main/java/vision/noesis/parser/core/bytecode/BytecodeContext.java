@@ -17,7 +17,6 @@ import vision.noesis.parser.model.ArtifactKind;
 import vision.noesis.parser.model.NodeId;
 import vision.noesis.parser.model.SourceSpan;
 
-/** Everything the bytecode engine's mappers of one artifact share. */
 final class BytecodeContext {
 
     final ArtifactInput input;
@@ -29,7 +28,6 @@ final class BytecodeContext {
     final BytecodeAnnotations annotations;
     final NodeId artifactId;
     final ClassLoader classpathLoader;
-    /** The JDK of the module's release, or null when the running JDK stands in. */
     final ReleaseClassFiles release;
 
     private final Map<String, Optional<ArtifactDependency>> dependencyByClass = new HashMap<>();
@@ -49,7 +47,6 @@ final class BytecodeContext {
         this.annotations = new BytecodeAnnotations(this);
     }
 
-    /** Read from this module's class directory. */
     boolean isParsed(JavaClass type) {
         Optional<Source> source = topLevel(type).getSource();
         if (source.isEmpty() || !"file".equals(source.get().getUri().getScheme())) return false;
@@ -57,7 +54,6 @@ final class BytecodeContext {
         return file.startsWith(input.outputDirectory().toAbsolutePath().normalize());
     }
 
-    /** Neither this module nor a sibling of the build: referenced through a stub. */
     boolean isStubbed(JavaClass type) {
         if (isParsed(type)) return false;
         return dependencyOf(type).map(dependency -> dependency.kind() != ArtifactKind.SOURCE).orElse(true);
@@ -90,19 +86,10 @@ final class BytecodeContext {
         return session.classpath().dependencyOf(uri);
     }
 
-    /**
-     * The release a platform module is labelled with: that of the JDK classes the parse resolved against, the running
-     * JDK's when it has no signatures of the module's release ({@code NS1008}), as the source engine names the release
-     * javac bound the sources against.
-     */
     private int platformRelease() {
         return release != null ? release.release() : Runtime.version().feature();
     }
 
-    /**
-     * ArchUnit imports the classes an imported class references, but not what those reference in turn; a class it
-     * only knows by name is imported from the classpath on demand, so its kind and supertypes are known.
-     */
     JavaClass fullyImported(JavaClass type) {
         if (type.isFullyImported() || type.isPrimitive() || type.isArray()) return type;
         return resolved.computeIfAbsent(type.getName(), name -> {
@@ -128,7 +115,6 @@ final class BytecodeContext {
         return current;
     }
 
-    /** The source file of a parsed class, found under the source roots by package and the class file's {@code SourceFile}; null without one. */
     String sourceFileOf(JavaClass type) {
         JavaClass top = topLevel(type);
         return sourceFiles.computeIfAbsent(top.getName(), name -> {
@@ -143,7 +129,6 @@ final class BytecodeContext {
         });
     }
 
-    /** A line-only span in the class's source file; null when the file is unknown. */
     SourceSpan lineOf(JavaClass type, int line) {
         String file = sourceFileOf(type);
         return file == null ? null : new SourceSpan(file, line, 0, line, 0);

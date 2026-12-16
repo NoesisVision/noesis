@@ -13,18 +13,8 @@ import {
   groupOf,
 } from './exploration.model.ts';
 
-/*
- * How one element reaches the others — its neighbours, each way — and the
- * chains followed from it.
- */
-
-/**
- * Whom an element is joined to, by how; "state of" is "has state" read from
- * the target, "extended by" is "extends" so, "invoked by" is "invokes" so.
- */
 export type Neighbours = Record<Reach, string[]>;
 
-/** Every element's neighbours, whatever is drawn. */
 export function neighboursOf(
   exploration: Exploration,
 ): ReadonlyMap<string, Neighbours> {
@@ -47,22 +37,11 @@ export function neighboursOf(
   return map;
 }
 
-/** How many steps a chain is followed at most, when the card's type is far off or never met. */
 export const CHAIN_DEPTH = 5;
 
-/** The relation a chain is drawn with. */
 export const relationOfChain = (reach: ChainReach): DrawnRelationKind =>
   RELATION_OF_REACH.get(reach) ?? 'invokes';
 
-/**
- * Everything an element reaches one way, step after step, up to the next
- * element of its own type: that one is reached, but not followed further.
- * Only behaviors invoke, so a building block's or module's calls are its
- * behaviors', and a behavior stops the chain when the block it is on is
- * of the type it started from. Those behaviors, and the blocks such a
- * chain ends on, are reached too, so the chain reads whole. It goes no
- * more than `depth` steps from the element, or from its behaviors.
- */
 export function chainOf(
   neighbours: ReadonlyMap<string, Neighbours>,
   elements: ReadonlyMap<string, ExploredElement>,
@@ -94,7 +73,6 @@ export function chainOf(
   };
   let frontier = [id];
   if (throughBehaviours) {
-    // What is inside it, all the way down, that calls or is called.
     const inside = (holder: string): string[] =>
       (neighbours.get(holder)?.contains ?? []).flatMap((kid) => [
         kid,

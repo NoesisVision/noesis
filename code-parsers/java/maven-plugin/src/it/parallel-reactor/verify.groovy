@@ -1,7 +1,5 @@
 import groovy.json.JsonSlurper
 
-// Eight independent modules parsed in parallel: the manifest the last one writes lists all of them, in reactor
-// order, every file it names is complete, and no temporary file is left behind.
 def json = new JsonSlurper()
 def out = new File(basedir, 'target/noesis/code-model/java')
 def manifest = json.parse(new File(out, 'manifest.json'))

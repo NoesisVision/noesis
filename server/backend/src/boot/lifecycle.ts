@@ -8,21 +8,13 @@ const log = serverLogger('lifecycle');
 const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
 
 export interface LifecycleOptions {
-  /** Releases what the process holds; runs once, before logging is disposed. */
   dispose: () => Promise<void>;
 }
 
 export interface Lifecycle {
-  /** Idempotent: the first call wins, later ones return at once. */
   shutdown(exitCode?: number): Promise<void>;
 }
 
-/**
- * One exit path for the process. Signals and the end of the MCP stream end
- * the session cleanly; an unhandled exception or rejection ends it too, since
- * nothing in the process is trusted afterwards — but through `shutdown()`,
- * so `.noesis/logs/` says why.
- */
 export function installLifecycle(options: LifecycleOptions): Lifecycle {
   let shuttingDown = false;
 

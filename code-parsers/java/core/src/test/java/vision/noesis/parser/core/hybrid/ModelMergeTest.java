@@ -45,12 +45,6 @@ import vision.noesis.parser.model.TypeNode;
 import vision.noesis.parser.model.TypeRef;
 import vision.noesis.parser.model.Visibility;
 
-/**
- * The merge on inputs the fixtures do not have: one of the engines failed on the module or on a file, the class files
- * are missing or stale, and Lombok features whose output the source model contradicts. Most cases compile their own
- * sources, with Lombok as the annotation processor, into a temporary module; the first merges the Lombok fixture's
- * bytecode model, and a missing class directory is not compiled at all.
- */
 class ModelMergeTest {
 
     @TempDir
@@ -144,7 +138,6 @@ class ModelMergeTest {
         List<Edge.Invokes> superCalls = invokes(merged, "M:p.U#.ctor()", "M:java.lang.Object#.ctor()");
         assertEquals(1, superCalls.size(), "Lombok's super call, not javac's as well: " + superCalls);
         assertEquals(null, superCalls.get(0).site().languageSpecific().get("java.implicitSuperCall"));
-        // javac's default constructor, its instance initializer included: the annotation above the class changes nothing.
         assertEquals(node(source, "M:p.A#.ctor()"), node(merged, "M:p.A#.ctor()"));
         assertEquals(source.edges().stream().filter(e -> e.from().value().equals("M:p.A#.ctor()")).toList(),
                 merged.edges().stream().filter(e -> e.from().value().equals("M:p.A#.ctor()")).toList());
@@ -169,7 +162,6 @@ class ModelMergeTest {
                 "p/Base.java", "package p;\npublic class Base {}\n",
                 "p/D.java", "package p;\npublic class D implements Runnable { public void run() {} }\n",
                 "p/E.java", "package p;\npublic class E extends Base {}\n"), root.resolve("stale"), classes);
-        // The sources moved on from the classes: C has no class file, D's and E's are older than their sources.
         ArtifactInput input = input(write(root.resolve("src"), Map.of(
                 "p/Base.java", "package p;\npublic class Base {}\n",
                 "p/C.java", "package p;\npublic class C implements Gone {}\n",
@@ -301,7 +293,6 @@ class ModelMergeTest {
         CodeModelFile source = parse(input, new SourceEngine());
         CodeModelFile compiled = parse(input, new BytecodeEngine());
         assertEquals(1, compiled.diagnostics().stream().filter(d -> Diagnostics.DUPLICATE_ID.equals(d.code())).count(), "bytecode reports the duplicate too: " + compiled.diagnostics());
-        // A class file without a SourceFile attribute (-g:none) leaves bytecode's warning without a location.
         List<Diagnostic> unlocated = compiled.diagnostics().stream()
                 .map(d -> Diagnostics.DUPLICATE_ID.equals(d.code()) ? new Diagnostic(d.severity(), d.code(), d.message(), null, d.source()) : d)
                 .toList();
@@ -313,8 +304,6 @@ class ModelMergeTest {
         assertEquals(1, duplicates.size(), duplicates.toString());
         assertTrue(duplicates.get(0).location() != null, "the source engine's warning, with its line");
     }
-
-    // --- A module of its own ------------------------------------------------------------------------------------------
 
     private ArtifactInput module(Map<String, String> sources) throws IOException {
         Path src = write(root.resolve("src"), sources);
@@ -332,7 +321,6 @@ class ModelMergeTest {
         return dir;
     }
 
-    /** javac with Lombok as the processor, the way the fixture's build compiles. */
     private static void compile(Map<String, String> sources, Path src, Path classes) throws IOException {
         write(src, sources);
         Files.createDirectories(classes);
@@ -369,7 +357,6 @@ class ModelMergeTest {
         return ModelMerge.merge(source, bytecode, ArtifactNodes.of(input, session, input.id(), EngineKind.HYBRID), session);
     }
 
-    /** The source engine with a walker that fails on one pass ({@code DECLARATIONS}, {@code BODIES}) over one file, as {@code SourceEngineFailureTest} provokes {@code NS1010}. */
     private static SourceEngine failing(String failingPass, String fileName) throws ReflectiveOperationException {
         BiConsumer<Object, CompilationUnitTree> beforeWalk = (pass, unit) -> {
             if (pass.toString().equals(failingPass) && unit.getSourceFile().getName().endsWith(fileName)) throw new IllegalStateException("walker bug");
@@ -378,8 +365,6 @@ class ModelMergeTest {
         constructor.setAccessible(true);
         return constructor.newInstance(beforeWalk);
     }
-
-    // --- Queries -----------------------------------------------------------------------------------------------------
 
     private static DeclarationNode node(CodeModelFile model, String id) {
         return model.nodes().stream().filter(n -> n.id().value().equals(id)).findFirst()
@@ -391,7 +376,6 @@ class ModelMergeTest {
                 .filter(call -> call.from().value().equals(from) && call.to().value().equals(to)).toList();
     }
 
-    /** What the declaration's body edges reach, sorted. */
     private static List<String> targetsFrom(CodeModelFile model, String from) {
         return model.edges().stream().filter(e -> e.from().value().equals(from)).map(e -> {
             if (e instanceof Edge.Invokes call) return call.to().value();

@@ -1,7 +1,3 @@
-/*
- * A badge's popup: its type as a card names it, over the tree of what the
- * type relates to (slot-tree.module.css).
- */
 .explorer {
   display: flex;
   flex-direction: column;
@@ -17,7 +13,6 @@
   padding-inline: var(--mantine-spacing-sm);
 }
 
-/* The type as a card names it, and the way to its own card after it. */
 .title {
   display: flex;
   gap: 6px;
@@ -34,7 +29,6 @@
   font-weight: 600;
 }
 
-/* A type's name, cut short if it must be; its cardinality's mark stays whole. */
 .typeText {
   overflow: hidden;
   min-width: 0;

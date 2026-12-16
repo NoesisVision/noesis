@@ -9,12 +9,6 @@ import { UnstyledButton } from '#/shared/design-system/unstyled-button.tsx';
 import type { DesignDocFieldAuthor } from '#backend/app/design-docs/design-doc-field.ts';
 import classes from './designed-field.module.css';
 
-/**
- * One field of a unit, as the design writes it or leaves it. In a unit the
- * design revises, a field it leaves alone is a box to click to write it, and
- * one it writes can go back to what the model says. A new unit writes every
- * field, so it has neither.
- */
 export function DesignedField({
   label,
   written,
@@ -27,7 +21,6 @@ export function DesignedField({
 }: {
   label: string;
   written: boolean;
-  /** The unit is in the model already, so a field may be left as the model has it. */
   revisable: boolean;
   author: DesignDocFieldAuthor | null;
   error?: ReactNode;
@@ -78,7 +71,6 @@ export function DesignedField({
   );
 }
 
-/** Who stands behind the value, in words beside the icon. */
 function AuthorMark({ author }: { author: DesignDocFieldAuthor }) {
   return (
     <Text span fz="xs" fw={500} c="dimmed" className={classes.author}>

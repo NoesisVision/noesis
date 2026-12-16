@@ -24,19 +24,12 @@ import {
 import { appLinkTo } from './rail-parts.tsx';
 import classes from './rail.module.css';
 
-/** An icon-only link: no label box beside the icon, no gap before it. */
 const ICON_PARTS = { section: classes.iconSection, body: classes.iconBody };
 
 interface RailIconsProps {
   onNavigate: (() => void) | undefined;
 }
 
-/**
- * The rail folded to icons: the change's card on top — its tile, its
- * overview, then one icon for each of its documents and each of its design
- * docs, each a link straight to it and named by its tooltip — and the system
- * model at the foot.
- */
 export function RailIcons({ onNavigate }: RailIconsProps) {
   const { changes, activeChange, params, children } = useChangeNav();
   const documents = children[DOCUMENTS_NAV.to] ?? [];
@@ -100,7 +93,6 @@ export function RailIcons({ onNavigate }: RailIconsProps) {
         ))}
       </Box>
 
-      {/* The app's own place, apart from the change: at the foot of the rail. */}
       <Box className={classes.foot} />
       {APP_PUBLIC_NAV.documentation.map((entry) => (
         <Tooltip key={entry.to} label={entry.label} position="right">
@@ -119,15 +111,12 @@ export function RailIcons({ onNavigate }: RailIconsProps) {
 
 interface ItemIconProps {
   item: ChangeNavChild;
-  /** The section it belongs to, which the tooltip names above it. */
   kind: string;
   icon: ReactNode;
-  /** Its section's colour, which its icon keeps, open or not. */
   tone?: PageTone;
   onNavigate: (() => void) | undefined;
 }
 
-/** One document or design doc of the change, as an icon linking to it. */
 function ItemIcon({ item, kind, icon, tone, onNavigate }: ItemIconProps) {
   return (
     <Tooltip

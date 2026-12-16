@@ -16,12 +16,6 @@ import {
 } from '#backend/app/element-id';
 import { SystemModelId } from './system-model-id';
 
-/*
- * What every element and every relation of the model is built from. The
- * elements follow, each kind with the vocabulary it alone uses, then what
- * types a slot, then the relations, then the model that holds them all.
- */
-
 export const SourceLocation = z
   .strictObject({
     path: z.string(),
@@ -47,11 +41,6 @@ export const SourceLocation = z
   );
 export type SourceLocation = z.infer<typeof SourceLocation>;
 
-/**
- * What every element of the model carries: its id, its name, an optional
- * definition and where it was found. Each kind of element narrows the id
- * and adds what is its own.
- */
 const ScannedElement = z.strictObject({
   id: z.string(),
   name: ElementName,
@@ -59,30 +48,17 @@ const ScannedElement = z.strictObject({
   source: SourceLocation,
 });
 
-/** A rule and a scenario carry the Gherkin description under their keyword, no definition. */
 const ScannedGherkinElement = ScannedElement.omit({ definition: true }).extend({
   description: z.string().nullable().default(null),
 });
 
-/**
- * What every relation of the model carries: its kind and its two ends. Each
- * kind of relation fixes the kind, narrows the ends and adds its edge data.
- * The relations between elements are one list for all of them: an element
- * carries only what is its own, and a relation carries what the diagram
- * puts on its edge — a name, a cardinality, an order. Containment is in the
- * id too (`building_block|sales.orders.Order` is in `module|sales.orders`)
- * and is written as a relation as well, so the list is complete.
- */
 const ScannedRelation = z.strictObject({
   kind: z.string(),
   from: z.string(),
   to: z.string(),
 });
 
-/** What a behavior's output is named: the code gives a return value no name of its own. */
 export const OUTPUT_NAME = 'result';
-
-/* The elements, in the order the model lists them. */
 
 export const ScannedDomainModule = ScannedElement.extend({
   id: ModuleId,
@@ -116,7 +92,6 @@ export const BuildingBlockKind = z
   );
 export type BuildingBlockKind = z.infer<typeof BuildingBlockKind>;
 
-/** What a building block of each kind is there for: to be data, or to do work. A block of either purpose holds both: data it holds is its state, a worker it holds is its collaborator. */
 export const BUILDING_BLOCK_PURPOSES = {
   aggregate: 'data',
   entity: 'data',
@@ -141,14 +116,14 @@ export const ScannedBuildingBlock = ScannedElement.extend({
   id: BuildingBlockId,
   type: BuildingBlockKind,
 }).describe(
-  'A building block: a class, interface, struct or enum of the code that an annotation names as one of the kinds; its state, collaborators and the behaviors it exposes are relations.',
+  'A building block: a class, interface, struct or enum of the code that an annotation names as one of the kinds; its state and the behaviors it exposes are relations.',
 );
 export type ScannedBuildingBlock = z.infer<typeof ScannedBuildingBlock>;
 
 export const ScannedBehavior = ScannedElement.extend({
   id: BehaviorId,
 }).describe(
-  "A behavior: a public method of a building block, named by the block's id path and its own name; its inputs, output, the behaviors it invokes ('behavior_invokes_behavior') and the rules it governs ('behavior_governs_rule') are relations.",
+  "A behavior: a public method of a building block, named by the block's id path and its own name; each overload of a method is a behavior of its own, named by its behavior annotation when it has one, else by its name followed by the simple names of its parameter types, e.g. 'ConfirmPrices(Offer, PriceChangesPolicy)'; a name two behaviors of a block still share is numbered. Its inputs, output, the behaviors it invokes ('behavior_invokes_behavior') and the rules it governs ('behavior_governs_rule') are relations.",
 );
 export type ScannedBehavior = z.infer<typeof ScannedBehavior>;
 
@@ -170,7 +145,7 @@ export const ScannedRule = ScannedGherkinElement.extend({
   id: RuleId,
   kind: RuleKind,
 }).describe(
-  "A rule: a `Rule:` of a feature file, its kind the tag on it; behaviors ('behavior_governs_rule') and manual processes ('process_governs_rule') govern it, scenarios illustrate it.",
+  "A rule: a field of a spec that declares one, with its kind; behaviors ('behavior_governs_rule') and manual processes ('process_governs_rule') govern it, scenarios illustrate it ('scenario_illustrates_rule').",
 );
 export type ScannedRule = z.infer<typeof ScannedRule>;
 
@@ -193,23 +168,44 @@ export const ScenarioSteps = z
     'The steps in reading order; each kind may repeat or be left out, but there is at least one step. Consecutive steps of one kind read as "And".',
   );
 
+export const ScenarioExamples = z
+  .strictObject({
+    header: z
+      .array(z.string())
+      .min(1)
+      .describe('The names of the values, one for each column.'),
+    rows: z
+      .array(z.array(z.string()))
+      .min(1)
+      .describe(
+        'The values of one run of the scenario each, in the order of the header; every row is as long as the header.',
+      ),
+  })
+  .describe(
+    'The table of examples a scenario runs with: the scenario runs once for each row, and a step names a value by its column as `<name>`.',
+  );
+export type ScenarioExamples = z.infer<typeof ScenarioExamples>;
+
 export const ScannedScenario = ScannedGherkinElement.extend({
   id: ScenarioId,
   steps: ScenarioSteps,
+  examples: ScenarioExamples.nullable()
+    .default(null)
+    .describe('The examples the scenario runs with; null when it runs once.'),
 }).describe(
-  "A scenario: a `Scenario:` of a feature file under the `Rule:` it illustrates, its steps as written there, the feature's and the rule's `Background:` first.",
+  "A scenario: a test of a spec that illustrates a rule ('scenario_illustrates_rule') or a manual process ('scenario_illustrates_manual_process'), its steps as the test states them.",
 );
 export type ScannedScenario = z.infer<typeof ScannedScenario>;
 
 export const ScannedActor = ScannedElement.extend({ id: ActorId }).describe(
-  "A person or role outside the code who drives the system: named by an actor annotation on a behavior, found where it is first named; 'performs' relations name the manual processes they carry out.",
+  "A person or role outside the code who drives the system: a field of a spec that declares one; 'actor_invokes_behavior' relations name the behaviors they invoke.",
 );
 export type ScannedActor = z.infer<typeof ScannedActor>;
 
 export const ScannedManualProcess = ScannedElement.extend({
   id: ManualProcessId,
 }).describe(
-  "Work an actor performs that is not automated, calling behaviors in order through 'process_invokes_behavior' relations and following rules through 'process_governs_rule' relations; found in the file that encodes it, such as the test that walks through it.",
+  "Work actors do that is not automated: a field of a spec that declares one. It invokes behaviors ('manual_process_invokes_behavior') and follows rules ('process_governs_rule'); its scenarios illustrate it ('scenario_illustrates_manual_process').",
 );
 export type ScannedManualProcess = z.infer<typeof ScannedManualProcess>;
 
@@ -243,11 +239,8 @@ export type ScannedDeploymentContainer = z.infer<
   typeof ScannedDeploymentContainer
 >;
 
-/* What types a slot — a piece of state, an input, an output — and how many values it holds. */
-
 const PRIMITIVE_KIND = 'primitive';
 
-/** The model's built-in types, the part after `primitive|`. */
 export const PrimitiveName = z.enum([
   'string',
   'integer',
@@ -282,18 +275,10 @@ export const Cardinality = z
   );
 export type Cardinality = z.infer<typeof Cardinality>;
 
-/**
- * A named slot: a relation its holder may have several of to one type, so
- * it is one of a kind by its holder and `name`, never by `to`, and holds
- * `cardinality` of what it points at. A design may then change what it
- * points at, and how many, in place.
- */
 const NamedSlotRelation = ScannedRelation.extend({
   name: ElementName,
   cardinality: Cardinality,
 });
-
-/* The relations, one schema a kind, then their union. */
 
 export const ModuleContainsModuleRelation = ScannedRelation.extend({
   kind: z.literal('module_contains_module'),
@@ -350,15 +335,7 @@ export const HasStateRelation = NamedSlotRelation.extend({
       'Whether the block owns this data: `false` when the code marks the member, or the whole block, as a copy of data another place is the source of truth for.',
     ),
 }).describe(
-  "A piece of state of a building block, whatever its kind: data it holds in a member of its own, a field, a property or a constructor parameter it keeps, of any visibility, static or not, named `name`, typed by `to` (a primitive, or a data block: an aggregate, an entity, a value object, a DTO, a command, an event or a query), holding `cardinality` values. One relation per member: a property and the field or parameter it exposes are one member, named after the property. A member typed by a block that does the work is a collaborator ('has_collaborator') instead.",
-);
-
-export const HasCollaboratorRelation = NamedSlotRelation.extend({
-  kind: z.literal('has_collaborator'),
-  from: BuildingBlockId,
-  to: BuildingBlockId,
-}).describe(
-  "A building block, whatever its kind, works with a block that does the work (a repository, a service, an integration or an adapter, by the kind of `to`), which it holds in a member of its own: a field, a property or a constructor parameter it keeps, of any visibility, static or not, holding `cardinality` of it. One relation per member: `name` is the member's name (the parameter's for a kept parameter) and is unique in the block, so the same `to` may repeat under different names. A property and the field or parameter it exposes are one member, named after the property. What the member is typed by decides between the two: a data block (an aggregate, an entity, a value object, a DTO, a command, an event or a query) or a primitive it holds the same way is its state ('has_state') instead.",
+  'A piece of state of a building block, whatever its kind: data it holds in a member of its own, a field, a property or a constructor parameter it keeps, of any visibility, static or not, named `name`, typed by `to` (a primitive, or a data block: an aggregate, an entity, a value object, a DTO, a command, an event or a query), holding `cardinality` values. One relation per member: a property and the field or parameter it exposes are one member, named after the property. A member typed by a block that does the work gives no relation.',
 );
 
 export const ExposesRelation = ScannedRelation.extend({
@@ -410,17 +387,21 @@ export const BehaviorInvokesBehaviorRelation = ScannedRelation.extend({
   'A behavior calls another behavior, as its `order`th call; a behavior never calls itself.',
 );
 
-export const ProcessInvokesBehaviorRelation = ScannedRelation.extend({
-  kind: z.literal('process_invokes_behavior'),
+export const ManualProcessInvokesBehaviorRelation = ScannedRelation.extend({
+  kind: z.literal('manual_process_invokes_behavior'),
   from: ManualProcessId,
   to: BehaviorId,
-  order: z
-    .int()
-    .min(1)
-    .describe(
-      'The position of the step within the manual process, counting from 1.',
-    ),
-}).describe('A manual process calls a behavior, as its `order`th step.');
+}).describe(
+  'A manual process invokes a behavior: a step of one of its scenarios runs it. One relation for each pair, however many steps run it.',
+);
+
+export const ActorInvokesBehaviorRelation = ScannedRelation.extend({
+  kind: z.literal('actor_invokes_behavior'),
+  from: ActorId,
+  to: BehaviorId,
+}).describe(
+  'An actor invokes a behavior: a step of a scenario of a manual process has the actor run it. One relation for each pair.',
+);
 
 export const BehaviorGovernsRuleRelation = ScannedRelation.extend({
   kind: z.literal('behavior_governs_rule'),
@@ -438,19 +419,21 @@ export const ProcessGovernsRuleRelation = ScannedRelation.extend({
   'A manual process follows a rule: one the actor keeps by hand, which no behavior enforces for them.',
 );
 
-export const IllustratesRelation = ScannedRelation.extend({
-  kind: z.literal('illustrates'),
+export const ScenarioIllustratesRuleRelation = ScannedRelation.extend({
+  kind: z.literal('scenario_illustrates_rule'),
   from: ScenarioId,
   to: RuleId,
 }).describe(
   "A scenario is an example of a rule; the scenario's id path is the rule's path and its own name.",
 );
 
-export const PerformsRelation = ScannedRelation.extend({
-  kind: z.literal('performs'),
-  from: ActorId,
+export const ScenarioIllustratesManualProcessRelation = ScannedRelation.extend({
+  kind: z.literal('scenario_illustrates_manual_process'),
+  from: ScenarioId,
   to: ManualProcessId,
-}).describe('An actor carries out a manual process.');
+}).describe(
+  "A scenario is an example of a manual process; the scenario's id path is the process's name and its own name.",
+);
 
 export const ContainerContainsUnitRelation = ScannedRelation.extend({
   kind: z.literal('container_contains_unit'),
@@ -466,16 +449,16 @@ export const Relation = z.discriminatedUnion('kind', [
   LayerContainsBlockRelation,
   ExtendsRelation,
   HasStateRelation,
-  HasCollaboratorRelation,
   ExposesRelation,
   HasInputRelation,
   HasOutputRelation,
   BehaviorInvokesBehaviorRelation,
-  ProcessInvokesBehaviorRelation,
+  ManualProcessInvokesBehaviorRelation,
+  ActorInvokesBehaviorRelation,
   BehaviorGovernsRuleRelation,
   ProcessGovernsRuleRelation,
-  IllustratesRelation,
-  PerformsRelation,
+  ScenarioIllustratesRuleRelation,
+  ScenarioIllustratesManualProcessRelation,
   ContainerContainsUnitRelation,
 ]);
 export type Relation = z.infer<typeof Relation>;

@@ -5,7 +5,6 @@
   min-width: 0;
 }
 
-/* What kind of page, in its colour, then what else is worth a glance. */
 .eyebrow {
   display: flex;
   align-items: center;

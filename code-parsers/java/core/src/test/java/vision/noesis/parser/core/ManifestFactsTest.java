@@ -27,7 +27,6 @@ import vision.noesis.parser.model.PackageReference;
 import vision.noesis.parser.model.ParseManifest;
 import vision.noesis.parser.model.StubNode;
 
-/** The manifest, the two artifact nodes, their dependencies, the stubs' artifacts and the diagnostics of a fixture parse. */
 class ManifestFactsTest {
 
     private static final String SYNTAX = "A:java-syntax";
@@ -49,7 +48,6 @@ class ManifestFactsTest {
         assertEquals(Fixtures.REVISION, manifest.repository().revision());
         assertEquals("code-parsers/java/test-fixtures", manifest.root());
         assertTrue(manifest.diagnostics().isEmpty());
-        // Fixtures hands the modules over other-first, so this shows the request order is kept, not that the parser sorts by dependency.
         assertEquals(List.of(OTHER, SYNTAX), manifest.artifacts().stream().map(artifact -> artifact.id().value()).toList());
         assertEquals("code-model/java/java-syntax-other.code-model.json", manifest.artifacts().get(0).file());
         assertEquals("code-model/java/java-syntax.code-model.json", manifest.artifacts().get(1).file());
@@ -72,7 +70,6 @@ class ManifestFactsTest {
         assertEquals("jdk-17", artifact.target());
         assertTrue(artifact.executable());
         assertTrue(artifact.annotations().isEmpty());
-        // The main class comes from Fixtures, not from the fixture pom, which declares none.
         assertEquals(Fixtures.MAIN_CLASS, artifact.languageSpecific().get("java.mainClass"));
         assertEquals("code-parsers/java/test-fixtures/java-syntax/pom.xml", artifact.languageSpecific().get("java.buildFile"));
         assertEquals("vision.noesis.fixtures", artifact.languageSpecific().get("java.groupId"));
@@ -140,7 +137,6 @@ class ManifestFactsTest {
                 assertFalse(declared.contains(stub.id()), model.artifact().name() + " declares and stubs " + stub.id());
             }
         }
-        // The annotation types' package chain ends at the packages the fixture declares itself.
         assertTrue(Models.syntax(engine).stubs().stream().anyMatch(stub -> stub.id().value().equals("N:vision.noesis.annotations")));
         assertTrue(Models.syntax(engine).nodes().stream().anyMatch(node -> node.id().value().equals("N:vision.noesis")));
     }

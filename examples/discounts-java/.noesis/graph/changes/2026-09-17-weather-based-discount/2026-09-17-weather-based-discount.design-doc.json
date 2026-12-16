@@ -794,12 +794,12 @@
         "to": "rule|discounts.weather.openmeteo.Provider failure means unknown weather"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|discounts.weather.openmeteo.Provider failure means unknown weather.Weather API failure does not break discount calculation",
         "to": "rule|discounts.weather.openmeteo.Provider failure means unknown weather"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|discounts.weather.openmeteo.Provider failure means unknown weather.Open-Meteo response is mapped to a weather snapshot",
         "to": "rule|discounts.weather.openmeteo.Provider failure means unknown weather"
       },
@@ -814,17 +814,17 @@
         "to": "rule|discounts.calculation.Unknown weather never grants a weather discount"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|discounts.calculation.Precipitation above zero makes the precipitation discount applicable.Rain grants the precipitation discount",
         "to": "rule|discounts.calculation.Precipitation above zero makes the precipitation discount applicable"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|discounts.calculation.Precipitation above zero makes the precipitation discount applicable.Dry weather grants no precipitation discount",
         "to": "rule|discounts.calculation.Precipitation above zero makes the precipitation discount applicable"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|discounts.calculation.Precipitation above zero makes the precipitation discount applicable.Unknown weather grants no precipitation discount",
         "to": "rule|discounts.calculation.Precipitation above zero makes the precipitation discount applicable"
       },
@@ -834,7 +834,7 @@
         "to": "rule|discounts.calculation.Weather is read once per policy resolution"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|discounts.calculation.Weather is read once per policy resolution.VIP user during rain receives both discounts",
         "to": "rule|discounts.calculation.Weather is read once per policy resolution"
       }

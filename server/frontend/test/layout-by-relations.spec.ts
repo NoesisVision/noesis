@@ -12,7 +12,6 @@ import {
 } from '../src/features/system-model/ui/exploration/layout-exploration';
 import { card, graphOf } from './drawn-graph';
 
-/** Where each stands on the canvas, through each frame round it. */
 const onCanvas = (placed: readonly PlacedElement[]) => {
   const at = new Map<string, PlacedElement>();
   for (const each of placed) {
@@ -34,7 +33,6 @@ describe('placing the exploration by its relations', () => {
   });
 
   it('sets two crossing edges side by side instead', () => {
-    // Two by two as they come, the edges are the square's two diagonals.
     const graph = graphOf(
       [card('A'), card('B'), card('C'), card('D')],
       [
@@ -51,12 +49,10 @@ describe('placing the exploration by its relations', () => {
   });
 
   it('takes an edge out from through the card between its ends', () => {
-    // One under another as they come, A reaches C through B.
     const graph = graphOf([card('A'), card('B'), card('C')], [['A', 'C']]);
     expect(tangleOf(graph, layoutExploration(graph).elements).through).toBe(1);
     const at = onCanvas(layoutByRelations(graph).elements);
     expect(tangleOf(graph, [...at.values()]).through).toBe(0);
-    // Now next to each other, the room between them as between any two.
     const [a, c] = [at.get('A')!, at.get('C')!];
     const between = Math.max(
       Math.abs(a.x - c.x) - a.width,
@@ -68,11 +64,9 @@ describe('placing the exploration by its relations', () => {
   it('reads a relation between what two frames hold as one between the frames', () => {
     const frames = ['One', 'Two', 'Three'].map((name) => card(name));
     const held = frames.map(({ id }) => card(`${id}.does`, id));
-    // What the first frame holds reaches what the last one does.
     const graph = graphOf([...frames, ...held], [['One.does', 'Three.does']]);
     const placed = layoutByRelations(graph).elements;
     expect(tangleOf(graph, placed)).toMatchObject({ through: 0, crossings: 0 });
-    // The two frames stand next to each other: nothing between what they hold.
     const at = onCanvas(placed);
     const [one, three] = [at.get('One')!, at.get('Three')!];
     expect(
@@ -81,14 +75,12 @@ describe('placing the exploration by its relations', () => {
         Math.abs(one.y - three.y) - one.height,
       ),
     ).toBe(SPACING);
-    // Each frame still before what it holds, and that inside it.
     const ids = placed.map(({ element }) => element.id);
     for (const { id } of frames)
       expect(ids.indexOf(id)).toBeLessThan(ids.indexOf(`${id}.does`));
   });
 
   it('untangles no worse than it began, however it ends', () => {
-    // A ring of six with its chords: no order clears every crossing.
     const names = ['A', 'B', 'C', 'D', 'E', 'F'];
     const graph = graphOf(
       names.map((name) => card(name)),
@@ -110,7 +102,6 @@ describe('placing the exploration by its relations', () => {
     expect(weigh(placed)).toBeLessThanOrEqual(
       weigh(layoutExploration(graph).elements),
     );
-    // Every card placed once, none on another.
     const at = [...onCanvas(placed).values()];
     expect(at).toHaveLength(6);
     for (const one of at)
@@ -128,7 +119,6 @@ describe('placing the exploration by its relations', () => {
     const frame = card('Frame');
     const held = ['A', 'B', 'C'].map((name) => card(name, 'Frame'));
     const outside = card('Outside');
-    // A reaches C through B inside the frame; a relation leaves it too.
     const graph = graphOf(
       [frame, ...held, outside],
       [
@@ -137,7 +127,6 @@ describe('placing the exploration by its relations', () => {
       ],
     );
     const inside = layoutByRelations(graph, 'Frame').elements;
-    // What the frame holds, and nothing else, from the corner of its room.
     expect(inside.map(({ element }) => element.id).toSorted()).toEqual([
       'A',
       'B',
@@ -145,7 +134,6 @@ describe('placing the exploration by its relations', () => {
     ]);
     expect(Math.min(...inside.map(({ x }) => x))).toBe(0);
     expect(Math.min(...inside.map(({ y }) => y))).toBe(0);
-    // A and C next to each other now, B no longer between them.
     const at = new Map(inside.map((each) => [each.element.id, each]));
     const [a, c] = [at.get('A')!, at.get('C')!];
     expect(
@@ -175,7 +163,6 @@ describe('placing the exploration by its relations', () => {
 });
 
 describe('placing again what was placed before', () => {
-  /** Where a placing left each, relative to its container: what the next one is given. */
   const stoodIn = (placed: readonly PlacedElement[]): Stood =>
     new Map(placed.map(({ element, x, y }) => [element.id, { x, y }]));
   const movedBetween = (
@@ -209,13 +196,11 @@ describe('placing again what was placed before', () => {
   });
 
   it('does not move a card only to shorten an edge', () => {
-    // Two by two, A reaches D along the diagonal: through nothing, across nothing.
     const graph = graphOf(
       [card('A'), card('B'), card('C'), card('D')],
       [['A', 'D']],
     );
     const stood = layoutExploration(graph).elements;
-    // Placed from nothing, the two would be set side by side.
     expect(movedBetween(stood, layoutByRelations(graph).elements)).not.toEqual(
       [],
     );
@@ -245,7 +230,6 @@ describe('placing again what was placed before', () => {
     );
     const placed = again(graph, stood);
     expect(movedBetween(stood, placed)).toEqual([]);
-    // Last in the order they are set out in.
     expect(placed.at(-1)?.element.id).toBe('New');
   });
 
@@ -256,7 +240,6 @@ describe('placing again what was placed before', () => {
       [],
     );
     const whole = layoutByRelations(graph).elements;
-    // B taken off: the rest stand as they stood, a gap where it was.
     const without = whole.filter(({ element }) => element.id !== 'B');
     const placed = again(graph, without);
     expect(movedBetween(without, placed)).toEqual([]);
@@ -271,7 +254,6 @@ describe('placing again what was placed before', () => {
     const graph = graphOf([frame, ...held], [['A', 'D']]);
     const stood = stoodIn(layoutExploration(graph).elements);
     const inside = layoutByRelations(graph, 'Frame', undefined, stood).elements;
-    // From the corner of the frame's room: where they stood, less its padding.
     const padding = { left: 16, top: 60 };
     for (const { element, x, y } of inside)
       expect({ x: x + padding.left, y: y + padding.top }).toEqual(

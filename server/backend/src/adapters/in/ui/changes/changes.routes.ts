@@ -17,15 +17,10 @@ export interface ChangesDeps {
   findChange: FindChangeHandler;
 }
 
-/**
- * Mounted at `/ui/changes`. The page creates a change from the same file an
- * agent hands `create_change`; the server mints its id.
- */
 export function createChangesApp(deps: ChangesDeps) {
   const { createChange, listChanges, listChangesWithEntries, findChange } =
     deps;
 
-  // Keep the chain unbroken so Hono can infer the route types for the RPC client.
   return new Hono()
     .get('/', async (c) => {
       return c.json({ changes: await listChanges.handle() });

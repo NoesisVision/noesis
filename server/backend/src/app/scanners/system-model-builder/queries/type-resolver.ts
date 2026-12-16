@@ -30,11 +30,6 @@ export function optionalOf(cardinality: Cardinality): Cardinality {
 
 export type BuildingBlockOf = (type: DeclarationNode) => BuildingBlockId | null;
 
-/**
- * What a type that is no element itself is looked through for the one it
- * names: any generic type, or only the collections and wrappers of the
- * platform.
- */
 export type LookThrough = 'anyGeneric' | 'platformTypes';
 
 export class TypeResolver {
@@ -53,7 +48,6 @@ export class TypeResolver {
     this.blockOf = blockOf;
   }
 
-  /** `subject` names the slot in the report of a type with no word in the model; null asks for no such report. */
   resolve(
     ref: TypeRef,
     at: DeclarationNode,
@@ -74,7 +68,6 @@ export class TypeResolver {
       );
     }
     if (resolved === null) return null;
-    // Once for a reference, however many slots are read off it.
     if (resolved.collections > 1 && !this.nestedReported.has(ref)) {
       this.nestedReported.add(ref);
       this.diagnostics.info(

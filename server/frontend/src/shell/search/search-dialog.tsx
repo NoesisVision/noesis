@@ -24,11 +24,6 @@ interface SearchDialogProps {
   onClose: () => void;
 }
 
-/**
- * Search over the app, centred above the page: what is in the change you are
- * in, the app's own places and the other changes, narrowed as you type. The
- * arrows move through what is listed and Enter opens it.
- */
 export function SearchDialog({ opened, onClose }: SearchDialogProps) {
   const titleId = useId();
   return (
@@ -44,7 +39,6 @@ export function SearchDialog({ opened, onClose }: SearchDialogProps) {
       overlayProps={{ backgroundOpacity: 0.32, blur: 4 }}
       classNames={{ header: classes.header, content: classes.content }}
     >
-      {/* Mounted only while open, so each search starts empty. */}
       <SearchPanel onClose={onClose} />
     </Modal>
   );
@@ -108,7 +102,6 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
           size="lg"
           placeholder="Search Noesis"
           aria-label="Search Noesis"
-          // An input that steers a list it does not open: no tag says that.
           // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
           role="combobox"
           aria-expanded
@@ -129,7 +122,6 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
         <Kbd size="xs">esc</Kbd>
       </Group>
       <Divider />
-      {/* A list of links to pick with the arrows, which no tag is. */}
       <Box
         id={listId}
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
@@ -161,8 +153,6 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
                 const at = index++;
                 const isSelected = at === current;
                 return (
-                  // The input keeps the focus and says which option is
-                  // active; a click still opens the one under the pointer.
                   <Box
                     key={entry.id}
                     id={optionId(at)}

@@ -1,9 +1,7 @@
-/* The title names the dialog for a screen reader; the input says the rest. */
 .header.header {
   display: none;
 }
 
-/* Doubled, as the header is, to outrank Mantine's own modal styles. */
 .content.content {
   border: 1px solid
     light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));

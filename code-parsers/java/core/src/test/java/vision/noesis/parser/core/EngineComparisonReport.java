@@ -24,26 +24,11 @@ import vision.noesis.parser.model.TypeParameter;
 import vision.noesis.parser.model.TypeParameterConstraint;
 import vision.noesis.parser.model.TypeRef;
 
-/**
- * The unfiltered difference between the engines over the fixture, counted per category, beside what each engine
- * holds: the measurements behind the comparison of the approaches. The first engine is the baseline every other one is
- * measured against. {@link AgreementRules} says which of these differences are accepted; this report says how big each
- * one is. It diffs only the facts it lists: not the diagnostics, not a method's return annotations or return passing,
- * and of a parameter only its name, type, variadic flag and annotation types.
- */
 final class EngineComparisonReport {
-
-    /** One engine's parse under the label the report prints for it. */
     record Labelled(String label, ParseResult result) {}
 
     private final StringBuilder out = new StringBuilder();
 
-    /**
-     * The sections for every artifact of the first (baseline) result: one inventory table with a column per engine,
-     * then, per other engine, the unfiltered differences against the baseline. An engine without a model for an
-     * artifact shows {@code -} in the inventory and gets no difference sections for it. No document title; the test
-     * composes the file.
-     */
     static String of(List<Labelled> engines) {
         EngineComparisonReport report = new EngineComparisonReport();
         Labelled baseline = engines.get(0);
@@ -76,9 +61,6 @@ final class EngineComparisonReport {
         stubAndDiagnosticDifferences(leftLabel, left, rightLabel, right);
     }
 
-    // --- What each engine holds --------------------------------------------------------------------------------------
-
-    /** The inventory of every engine's model for one artifact; a {@code null} model shows as {@code -}. */
     private void inventory(List<String> labels, List<CodeModelFile> models) {
         table("What each engine wrote", "Measure", labels, List.of(
                 row("namespace nodes", models, m -> count(m.nodes(), NamespaceNode.class)),
@@ -132,8 +114,6 @@ final class EngineComparisonReport {
             table("Diagnostics by code", "Code", labels, rows);
         }
     }
-
-    // --- Nodes -------------------------------------------------------------------------------------------------------
 
     private void nodeDifferences(String leftLabel, CodeModelFile leftModel, String rightLabel, CodeModelFile rightModel) {
         Map<NodeId, DeclarationNode> left = byId(leftModel);
@@ -192,8 +172,6 @@ final class EngineComparisonReport {
         return fields;
     }
 
-    // --- Structure ---------------------------------------------------------------------------------------------------
-
     private void structuralDifferences(String leftLabel, CodeModelFile leftModel, String rightLabel, CodeModelFile rightModel) {
         Map<String, Long> counts = new TreeMap<>();
         Map<String, List<String>> examples = new TreeMap<>();
@@ -215,8 +193,6 @@ final class EngineComparisonReport {
         }
         return edges;
     }
-
-    // --- Bodies ------------------------------------------------------------------------------------------------------
 
     private void bodyDifferences(String leftLabel, CodeModelFile leftModel, String rightLabel, CodeModelFile rightModel) {
         Map<String, Long> counts = new TreeMap<>();
@@ -290,7 +266,6 @@ final class EngineComparisonReport {
         return parsedTypes.contains(type) ? "parsed target" : "external target";
     }
 
-    /** Calls grouped by caller and target, each group in line order, so the n-th call of a target pairs with the n-th of the other engine. */
     private static Map<String, List<Edge.Invokes>> calls(CodeModelFile model) {
         Map<String, List<Edge.Invokes>> calls = new TreeMap<>();
         invokes(model).sorted(java.util.Comparator.comparingInt(e -> e.site().location().startLine())).forEach(e -> calls.computeIfAbsent(e.from() + " -> " + e.to(), k -> new ArrayList<>()).add(e));
@@ -302,8 +277,6 @@ final class EngineComparisonReport {
         accesses(model).sorted(java.util.Comparator.comparingInt(e -> e.site().location().startLine())).forEach(e -> accesses.computeIfAbsent(e.from() + " -> " + e.to(), k -> new ArrayList<>()).add(e));
         return accesses;
     }
-
-    // --- Stubs and diagnostics ---------------------------------------------------------------------------------------
 
     private void stubAndDiagnosticDifferences(String leftLabel, CodeModelFile leftModel, String rightLabel, CodeModelFile rightModel) {
         Map<String, Long> counts = new TreeMap<>();
@@ -318,9 +291,6 @@ final class EngineComparisonReport {
         differenceTable("Stub differences (unfiltered)", counts, examples);
     }
 
-    // --- Rendering ---------------------------------------------------------------------------------------------------
-
-    /** A table with the first column as given and one right-aligned column per engine label. */
     private void table(String title, String firstColumn, List<String> labels, List<String[]> rows) {
         out.append("\n### ").append(title).append("\n\n| ").append(firstColumn).append(" |");
         for (String label : labels) out.append(" ").append(label).append(" |");
@@ -347,7 +317,6 @@ final class EngineComparisonReport {
         }
     }
 
-    /** One inventory row: the measure of every engine's model in turn, {@code -} where the engine has none. */
     private static String[] row(String label, List<CodeModelFile> models, Function<CodeModelFile, Long> measure) {
         String[] row = new String[models.size() + 1];
         row[0] = label;

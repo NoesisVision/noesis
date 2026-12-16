@@ -132,8 +132,6 @@ describe('the generated JSON Schema contracts', () => {
     }
   });
 
-  // JSON Schema has no word for a refinement or a transform, so one written
-  // at the source would be dropped from the contract without a sound.
   it('finds no rule under src/app/ that JSON Schema cannot state', async () => {
     const sources = (await readdir(appRoot, { recursive: true })).filter(
       (file) => file.endsWith('.ts'),

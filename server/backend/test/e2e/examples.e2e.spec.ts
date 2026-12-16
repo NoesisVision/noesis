@@ -1,6 +1,3 @@
-// The sample repositories under examples/ carry a knowledge graph the service
-// must keep reading: every change, design document and document in them is
-// served, so a schema change that strands one fails here, not in a demo.
 import { describe, expect, it } from 'bun:test';
 import { resolve } from 'node:path';
 import { createApp } from '#backend/boot/app';
@@ -21,8 +18,6 @@ const EXAMPLE_REPOSITORIES: Record<string, Record<string, ExpectedChange>> = {
   },
 };
 
-// Read only: the repositories open nothing that is not there, so the checkout
-// stays as committed.
 function appOver(repositoryRoot: string) {
   return createApp(createServices(new NoesisDir(repositoryRoot)));
 }

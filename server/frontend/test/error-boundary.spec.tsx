@@ -10,8 +10,6 @@ const fetchSpy = spyOn(globalThis, 'fetch');
 afterEach(() => fetchSpy.mockReset());
 afterAll(() => fetchSpy.mockRestore());
 
-// The shell loads its own navigation, and it has to stay standing: only the
-// view inside it is what failed.
 const nav = {
   id: '2026-01-01-scheduling',
   name: 'Scheduling',
@@ -29,7 +27,6 @@ const pathOf = (input: RequestInfo | URL): string =>
       ? input.href
       : input.url;
 
-/** Everything but the change itself answers; the change is what goes wrong. */
 function onlyNavigationAnswers(changeResponse: () => Response) {
   const answer = (input: RequestInfo | URL) =>
     Promise.resolve(
@@ -37,11 +34,9 @@ function onlyNavigationAnswers(changeResponse: () => Response) {
         ? navigation.clone()
         : changeResponse(),
     );
-  // react-dom augments `fetch` with `preconnect`; a stub only has to answer.
   fetchSpy.mockImplementation(answer as typeof fetch);
 }
 
-/** The page as the reader gets it, once the router has settled on `url`. */
 async function pageAt(url: string): Promise<string> {
   const context = getContext();
   const router = getRouter(context);
@@ -68,7 +63,6 @@ it('draws a failed read as the status it failed with', async () => {
   expect(html).toContain('500');
   expect(html).toMatch(/<h1[^>]*>The service failed<\/h1>/);
   expect(html).toContain('Try again');
-  // The panel fills the view, not the page: the shell around it is untouched.
   expect(html).toContain('Scheduling');
   expect(html).toContain('role="alert"');
 });

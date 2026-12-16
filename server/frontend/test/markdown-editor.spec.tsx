@@ -18,7 +18,6 @@ it('takes the mermaid fence and leaves every other one to CodeMirror', () => {
   expect(mermaidCodeBlock.match('mermaid', '')).toBe(true);
   expect(mermaidCodeBlock.match('ts', '')).toBe(false);
   expect(mermaidCodeBlock.match(null, null)).toBe(false);
-  // CodeMirror registers itself at 1, and would otherwise take the fence.
   expect(mermaidCodeBlock.priority).toBeGreaterThan(1);
 });
 
@@ -29,7 +28,6 @@ it('edits the fence as source and draws it beside', () => {
   expect(html).toContain('<textarea');
   expect(html).toContain('aria-label="Mermaid diagram source"');
   expect(html).toContain('flowchart TD');
-  // Mermaid loads in an effect, which has not run here; the picture is on its way.
   expect(html).toContain('Drawing diagram');
 });
 
@@ -40,18 +38,9 @@ it('says what an empty fence is for rather than failing to draw it', () => {
 });
 
 it('inserts a diagram that carries its own accessible name', () => {
-  // `accTitle:` is the only text a screen reader can read in place of the
-  // picture, so the fence an author starts from already has one.
   expect(NEW_DIAGRAM).toContain('accTitle:');
 });
 
-/*
- * `lazy` resolves once for the whole process, so whether a render catches the
- * fallback depends on whether anything earlier in the run had already opened
- * an editor — a race, and one that only ever showed up on a slower machine.
- * The boundary is read off the module instead, and what a render is asked is
- * only what holds either way: the document never lands on the page as text.
- */
 it('brings the editor in on its own rather than with the bundle', async () => {
   const source = await Bun.file(
     new URL('../src/shared/ui/markdown-editor.tsx', import.meta.url),
@@ -77,7 +66,6 @@ it('heads the document page itself and opens the editor under it', () => {
     />,
   );
   expect(html).toMatch(/<h1[^>]*>Payment retry policy<\/h1>/);
-  // The body went to the editor rather than onto the page beside the title.
   expect(html).not.toContain('Retry twice, then stop.');
 });
 

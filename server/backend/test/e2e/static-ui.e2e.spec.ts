@@ -1,6 +1,3 @@
-// Runs the real service from source. The page is vite's build output, which
-// `test:e2e` produces before this runs — the service serves it from disk and
-// no longer carries it.
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { type ChildProcess, spawn } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -26,8 +23,6 @@ beforeAll(async () => {
   serverProcess = spawn('bun', ['run', 'src/main.ts'], {
     cwd: serviceRoot,
     env: serviceEnv(repoRoot),
-    // stdin stays open: the service treats a closed MCP stream as the end of
-    // the session and exits.
     stdio: ['pipe', 'ignore', 'pipe'],
   });
   startServing(serverProcess);
@@ -71,10 +66,6 @@ describe('SPA serving (e2e)', () => {
     const style = /<link[^>]+href="([^"]+\.css)"/.exec(html)?.[1] ?? '';
     const css = await (await fetch(`${BASE}${style}`)).text();
 
-    // Below the `light-dark()` baseline, LightningCSS rewrites it to a pair
-    // of toggle variables it then never defines, and every colour in that
-    // declaration is dropped. Native `light-dark()` also follows Mantine's
-    // scheme attribute, where the polyfill would follow the OS.
     expect(css).not.toContain('--lightningcss-');
     expect(css).toContain('light-dark(');
   });
@@ -84,9 +75,6 @@ describe('SPA serving (e2e)', () => {
     const style = /<link[^>]+href="([^"]+\.css)"/.exec(html)?.[1] ?? '';
     const css = await (await fetch(`${BASE}${style}`)).text();
 
-    // The loading panel is invisible until the wait is worth saying, which is
-    // the animation's delay plus `both` holding its first frame through it.
-    // Tests cannot see a CSS module class, so the shipped rule is the check.
     expect(css).toMatch(/animation:[^;}]*\.4s both/);
     expect(css).toMatch(/@media \(prefers-reduced-motion:reduce\)\{\._delayed/);
   });
@@ -106,7 +94,6 @@ describe('SPA serving (e2e)', () => {
     });
     expect(zipped.headers.get('content-encoding')).toBe('gzip');
     expect(zipped.headers.get('vary')).toContain('accept-encoding');
-    // Bun decodes the body, so the saving is read off the header instead.
     expect(Number(zipped.headers.get('content-length'))).toBeLessThan(raw / 2);
   });
 
@@ -134,8 +121,6 @@ describe('SPA serving (e2e)', () => {
   it('does not swallow a missing asset into the SPA fallback', async () => {
     const res = await fetch(`${BASE}/assets/does-not-exist-AAAAAAAA.js`);
     expect(res.status).toBe(404);
-    // The page here arrives where the browser asked for JavaScript, and the
-    // error it reports names the syntax rather than the missing chunk.
     expect(await res.text()).not.toContain(INDEX_MARKER);
   });
 

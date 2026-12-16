@@ -60,42 +60,22 @@ import { Markers } from './mermaid-markers.tsx';
 import { useWidth } from './use-canvas-width.ts';
 import classes from './mermaid-canvas.module.css';
 
-/*
- * A mermaid diagram drawn as the app's other diagrams are: its boxes cards
- * in the diagrams' shapes and tokens, its frames as the exploration's, its
- * lines in the architecture's grey. It behaves as they do: a click takes a
- * box in hand and the rest steps back, a click again or on the empty canvas
- * or Escape lets go (the frontend skill's rule for the diagrams). Inline it
- * pans on a drag and zooms on a pinch or Ctrl/Cmd and the wheel, leaving the
- * wheel to the page; full screen the wheel zooms.
- */
-
-/** What counts as somewhere else for the canvas's keys: a menu, not the dialog it may sit in. */
 const IN_A_DIALOG = ['tree', 'menu'] as const;
 
 const NODE_TYPES = { box: BoxNodeView, frame: FrameNodeView };
 
-/** How long a step of a playing diagram stays before the next. */
 const STEP_MS = 1500;
 
 const EDGE_TYPES = { line: LineEdgeView };
 
-/**
- * How tall the canvas stands inline: the diagram at the scale that fits it
- * across the column (never larger than its size), within reason.
- */
 const INLINE = { min: 160, max: 560 };
 
-/** Room round the fitted diagram: a strip over it for the toolbar in its corner. */
 const ROOM = { top: 60, side: 20, bottom: 24 };
 
-/** The strip a diagram that plays keeps over it besides: its step's words. */
 const CAPTION_ROOM = 40;
 
-/** As far off as the diagram can be looked at from. */
 const MIN_ZOOM = 0.2;
 
-/** Fitted inside the room, with the caption's strip too where there is one. */
 const fitOf = (top: number) =>
   ({
     padding: {
@@ -107,14 +87,6 @@ const fitOf = (top: number) =>
     maxZoom: 1,
   }) as const;
 
-/**
- * A box's size and handles, as the layout gave them, so React Flow has
- * nothing to measure: the lines are drawn through the layout's own points,
- * and a node it had to measure would be measured again each time it is
- * handed anew — on every frame of a move, more than the browser's resize
- * observers keep up with. Its handles are where `Handles` puts them: in, at
- * the top; out, at the bottom.
- */
 const measuredAs = ({ width, height }: { width: number; height: number }) => ({
   width,
   height,
@@ -130,7 +102,6 @@ const measuredAs = ({ width, height }: { width: number; height: number }) => ({
   ],
 });
 
-/** Nothing marked: one set, so the diagram is not read anew for it. */
 const NONE: ReadonlySet<string> = new Set();
 const NO_HAND: readonly string[] = [];
 const NO_ELEMENT = () => undefined;
@@ -153,48 +124,28 @@ export function MermaidCanvas({
 }: {
   graph: DiagramGraph;
   layout: DiagramLayout;
-  /** What the diagram is called, for a reader who cannot see it. */
   name: string;
-  /** Drawn over the whole screen: the wheel zooms, and it fills its box. */
   fullScreen?: boolean;
   onFullScreen?: () => void;
-  /**
-   * The lines and boxes the diagram is read for, drawn as what is in hand
-   * reaches while nothing else is: its lines in the highlight, its boxes
-   * ringed as related.
-   */
   marked?: ReadonlySet<string>;
-  /**
-   * What is in hand, when whoever draws the diagram holds it — to read it in
-   * `details` — and is told of each change; else the canvas holds it itself.
-   */
   selected?: readonly string[];
   onSelect?: (ids: readonly string[]) => void;
-  /** What is in hand, read over the canvas's right: a `DetailsDock`. */
   details?: ReactNode;
-  /** Shows what a fold of a sequence leaves out. */
   onOpenFold?: (id: string) => void;
-  /** A way out of what is drawn — back to more of it — in the top left corner. */
   corner?: ReactNode;
-  /** Folds away again the calls shown though folded, by their marking's id. */
   onCloseFold?: (id: string) => void;
-  /** Drawn anew, it moves to the new drawing rather than jumping (eased-drawing.ts). */
   eases?: boolean;
-  /** The element of the app's model a box or line stands for, if any: its icon and tooltip. */
   elementOf?: (id: string) => CanvasElement | undefined;
 }) {
   const { graph, layout, fades } = useEasedDrawing(target, drawnAt, eases);
   const scheme = useComputedColorScheme('light');
   const markers = `mermaid-${useId().replaceAll(':', '')}`;
   const [flow, setFlow] = useState<ReactFlowInstance | null>(null);
-  // Ctrl or Cmd held: the wheel zooms an inline diagram as it does full screen.
   const ctrlHeld = useKeyPress('Control');
   const cmdHeld = useKeyPress('Meta');
   const wheelZooms = fullScreen || ctrlHeld || cmdHeld;
   const [ownHand, setOwnHand] = useState(NO_HAND);
   const hand = selected ?? ownHand;
-  // Only what is drawn is in hand: what is read beside the diagram may have
-  // no box of its own on it.
   const selection = useMemo(() => {
     const drawn = new Set(
       [...target.boxes, ...target.frames].map(({ id }) => id),
@@ -210,17 +161,12 @@ export function MermaidCanvas({
     },
     [onSelect],
   );
-  // Drawn anew, it lets go of what it no longer draws — a frame pressed as
-  // it goes, an entry point's picked to be drawn alone — so nothing comes
-  // back in hand when it is drawn again.
-  // The step of a diagram that plays, and whether it moves on by itself.
   const [step, setStep] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [heldFor, setHeldFor] = useState(target);
   if (heldFor !== target) {
     setHeldFor(target);
     if (ownHand !== selection && selected === undefined) setOwnHand(selection);
-    // A step counts the messages drawn: another drawing, another count.
     setStep(null);
     setPlaying(false);
   }
@@ -230,9 +176,6 @@ export function MermaidCanvas({
     setStep(null);
   }, []);
 
-  // A box clicked is taken in hand alone; clicked again, alone in hand, it is
-  // let go of. With Ctrl or Cmd it joins the hand, or leaves it. A step
-  // playing gives way to it.
   const onClick = useCallback(
     (id: string, adding: boolean) => {
       setPlaying(false);
@@ -246,19 +189,12 @@ export function MermaidCanvas({
     stop();
   }, [setSelection, stop]);
 
-  // Escape lets go, as on the other diagrams. In full screen the canvas sits
-  // in a dialog, so a dialog's keys are the canvas's own; a menu's are not.
   useLetGoOnEscape(
     selection.length > 0 || step !== null || details !== undefined,
     letGo,
     IN_A_DIALOG,
   );
 
-  /*
-   * Playing, the diagram moves on a step each STEP_MS, and stops on the last;
-   * played again from there, it starts over. A reader who asks for less
-   * motion moves it on a step at a time.
-   */
   const last = steps.length - 1;
   useEffect(() => {
     if (!playing || step === null) return;
@@ -294,8 +230,6 @@ export function MermaidCanvas({
   }, [graph]);
 
   const reading = useMemo<Reading>(() => {
-    // A step playing: its message between its two participants, their
-    // lifelines, and the frames it is drawn in, clear of the rest.
     const played =
       step === null
         ? undefined
@@ -433,7 +367,6 @@ export function MermaidCanvas({
         (reading.selected.has(line.source) ||
           reading.selected.has(line.target));
       const isStep = step !== null && steps[step] === line.id;
-      // Marked, while nothing is in hand or playing.
       const shows = reading.clear === null && marked.has(line.id);
       return [
         {
@@ -472,7 +405,6 @@ export function MermaidCanvas({
     });
   }, [graph, layout, reading, markers, step, steps, marked, fades]);
 
-  // Full screen, a step drawn off the screen is brought onto it.
   useEffect(() => {
     if (!fullScreen || flow === null || step === null) return;
     const points = layout.lines.find((line) => line.id === steps[step])?.points;
@@ -514,14 +446,7 @@ export function MermaidCanvas({
     INLINE.max,
     Math.max(INLINE.min, layout.height * scale + top + ROOM.bottom),
   );
-  // Fitted again as the column it sits in changes width, and as the drawing
-  // changes height. Where it eases full screen, a new drawing is fitted
-  // below, as it moves to it: not here as well.
   const refitAt = fullScreen && eases ? 0 : inlineHeight;
-  // Drawn anew where it eases — a fold opened or shut, all of it shown,
-  // another entry point picked — the view moves with the drawing to show
-  // the whole of the new one, centred, as large as it fits and never past
-  // its own size.
   const drawnBefore = useRef(drawnAt);
   useEffect(() => {
     const before = drawnBefore.current;
@@ -539,8 +464,6 @@ export function MermaidCanvas({
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     void flow.setViewport(view, { duration: still ? 0 : EASE_MS });
   }, [drawnAt, eases, flow, fit, frame]);
-  // Where it eases, a new width — a panel beside it slid open or shut —
-  // eases to the new fit too; the first fit is made at once.
   const fitted = useRef(false);
   useEffect(() => {
     if (flow === null) return;
@@ -563,8 +486,6 @@ export function MermaidCanvas({
           className={classes.canvas}
           data-full-screen={fullScreen || undefined}
           style={fullScreen ? undefined : { height: inlineHeight }}
-          // Space plays or pauses, the arrows step through, while the canvas
-          // has the keyboard; a focused button's Space is the button's own.
           onKeyDown={(event) => {
             if (steps.length === 0) return;
             const onButton = event.target instanceof HTMLButtonElement;
@@ -582,8 +503,6 @@ export function MermaidCanvas({
           }}
         >
           <Markers id={markers} />
-          {/* A diagram of its own wherever it is drawn: inside another
-            canvas's panel it would otherwise draw into that canvas. */}
           <ReactFlowProvider>
             <ReactFlow
               nodes={nodes}
@@ -597,8 +516,6 @@ export function MermaidCanvas({
               maxZoom={3}
               nodesDraggable={false}
               {...CANVAS_FLOW}
-              // Inline, the wheel scrolls the page; a pinch, or Ctrl/Cmd and the
-              // wheel, zooms. Full screen, the wheel zooms.
               zoomOnScroll={wheelZooms}
               preventScrolling={wheelZooms}
               zoomOnPinch
@@ -640,7 +557,6 @@ export function MermaidCanvas({
                             aria-label="Back to step 1"
                             title="Back to step 1"
                             disabled={step === 0}
-                            // Playing, it plays on from the start; paused, it waits there.
                             onClick={() => setStep(0)}
                           >
                             <IconPlayerSkipBack
@@ -705,7 +621,6 @@ export function MermaidCanvas({
                     </ActionIcon>
                   )}
                 </Box>
-                {/* The step's words under the controls, said as it changes. */}
                 <Box className={classes.caption} aria-live="polite">
                   {step !== null &&
                     (graph.lines.find((line) => line.id === steps[step])

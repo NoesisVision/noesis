@@ -11,8 +11,8 @@ import java.lang.annotation.Target;
  * Names an actor of the Noesis graph: a person or a role that calls the
  * behavior the annotated method is, or every behavior of the annotated type.
  * Repeat it for several actors. The method keeps nothing of it; the actor is
- * an element of its own, which a design connects to the manual processes it
- * performs.
+ * an element of its own, joined to each behavior it names by an
+ * {@code actor_invokes_behavior} relation: the actor invokes the behavior.
  */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)

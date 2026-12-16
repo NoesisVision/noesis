@@ -9,29 +9,19 @@ import { Switch } from '#/shared/design-system/switch.tsx';
 import { Text } from '#/shared/design-system/text.tsx';
 import classes from './canvas-toolbar.module.css';
 
-/*
- * The row of controls over a diagram's canvas, the exploration's and the
- * architecture's alike: the controls from the left, in groups; how close the
- * canvas is, at the far end; under them, when there is one, a word on what
- * the canvas leaves out.
- */
 export function CanvasToolbar({
   children,
   end,
   note,
 }: {
-  /** The controls, in groups, from the left. */
   children: ReactNode;
-  /** At the far end: the zoom controls. */
   end?: ReactNode;
-  /** A line under the controls, small and grey. */
   note?: ReactNode;
 }) {
   return (
     <Box flex="none" className={classes.toolbar}>
       <Group justify="space-between" gap={12}>
         <Group gap={8}>{children}</Group>
-        {/* At the far right, even when the row wraps and it goes under. */}
         {end !== undefined && <Box ml="auto">{end}</Box>}
       </Group>
       {note !== undefined && note !== null && (
@@ -43,7 +33,6 @@ export function CanvasToolbar({
   );
 }
 
-/** A group of the toolbar's buttons on a soft grey pill of its own. */
 export function ToolbarPill({ children }: { children: ReactNode }) {
   return (
     <Group gap={2} wrap="nowrap" className={classes.pill}>
@@ -52,22 +41,16 @@ export function ToolbarPill({ children }: { children: ReactNode }) {
   );
 }
 
-/** A thin rule between the toolbar's groups of controls. */
 export function ToolbarDivider() {
   return <Box className={classes.divider} aria-hidden />;
 }
 
-/** One way of drawing the canvas, on or off. */
 export interface ToolbarOption {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
 }
 
-/*
- * Ways of drawing the canvas, kept out of the row: a button saying how many
- * are on, opening onto a switch for each under a word on what they are.
- */
 export function ToolbarOptions({
   label,
   icon: ButtonIcon,
@@ -76,7 +59,6 @@ export function ToolbarOptions({
 }: {
   label: string;
   icon: Icon;
-  /** Over the switches: what they are about. */
   title: string;
   options: ToolbarOption[];
 }) {
@@ -86,7 +68,6 @@ export function ToolbarOptions({
       position="bottom-start"
       width={220}
       shadow="md"
-      // The canvas stops a mouse press from reaching the page; a pointer's does.
       clickOutsideEvents={['pointerdown']}
     >
       <Popover.Target>

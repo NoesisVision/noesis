@@ -34,7 +34,6 @@ public final class CodeModelWriter {
         write(outputRoot.resolve(manifestFile(manifest.language())), CodeModelJson.serialize(manifest));
     }
 
-    /** Through a temporary file beside the target and a rename, so a reader sees the old file or the new one, never half of one. */
     private static void write(Path file, String json) throws IOException {
         Path directory = Files.createDirectories(file.getParent());
         Path temporary = Files.createTempFile(directory, file.getFileName().toString(), ".tmp");

@@ -4,11 +4,6 @@ import type {
   ExplorationGraph,
 } from '../src/features/system-model/system-model-exploration';
 
-/*
- * A small diagram written out by hand, for the exploration's specs: its
- * elements, each inside its parent, and the relations between them.
- */
-
 export const element = (
   kind: DrawnElement['kind'],
   id: string,
@@ -33,7 +28,6 @@ export const relation = (
   target,
 });
 
-/** The elements and relations drawn, with nothing folded or badged. */
 export const drawingOf = (
   elements: DrawnElement[],
   relations: DrawnRelation[],
@@ -46,7 +40,6 @@ export const drawingOf = (
   parentless: new Set(),
 });
 
-/** A block's card, for a spec of where cards are placed. */
 export const card = (
   id: string,
   parent: string | null = null,
@@ -55,7 +48,6 @@ export const card = (
   pattern: 'aggregate',
 });
 
-/** Elements joined by one kind of relation, each pair from one to the other. */
 export const graphOf = (
   elements: DrawnElement[],
   joined: [string, string][],

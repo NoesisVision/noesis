@@ -6,6 +6,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Sales.Specs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\TechnicalStuff\TechnicalStuff.csproj" />
     <ProjectReference Include="..\Sales\Sales.Domain\Sales.Domain.csproj" />
     <ProjectReference Include="..\Sales\Sales.Application\Sales.Application.csproj" />

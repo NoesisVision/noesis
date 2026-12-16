@@ -47,16 +47,6 @@ import {
   typeOf,
 } from './relations.ts';
 
-/*
- * The document changed as a whole by one unit: the relations that place it
- * joined or dropped, what is under it taken along, its id renamed.
- */
-
-/**
- * The document with the relation that places `id` under its parent among
- * those it adds or removes. A root module is under nothing, and a parent the
- * design removes takes what is under it along.
- */
 export function contained<Doc extends DesignDocumentInput>(
   doc: Doc,
   id: string,
@@ -78,7 +68,6 @@ export function contained<Doc extends DesignDocumentInput>(
   };
 }
 
-/** The document without the relation that places `id` under its parent, among those it adds or removes. */
 export function uncontained<Doc extends DesignDocumentInput>(
   doc: Doc,
   id: string,
@@ -99,11 +88,6 @@ export function uncontained<Doc extends DesignDocumentInput>(
   };
 }
 
-/**
- * What a removal from the system writes for a unit: a relation's key — a
- * named slot's with the type the model has, which the edit carries, or else
- * the one the design gives it — and anything else's id or name.
- */
 export function removalKeyOf(
   doc: DesignDocumentInput,
   ref: UnitRef,
@@ -127,10 +111,6 @@ export function removalKeyOf(
   } as DesignedRelationKeyInput;
 }
 
-/**
- * A rule or a scenario added is joined to what it is shown under: a rule
- * governed by its behavior, a scenario illustrating its rule.
- */
 export function joined<Doc extends DesignDocumentInput>(
   doc: Doc,
   ref: UnitRef,
@@ -144,7 +124,7 @@ export function joined<Doc extends DesignDocumentInput>(
         : null
       : owner.rule === undefined
         ? null
-        : { kind: 'illustrates', from: ref.id, to: owner.rule };
+        : { kind: 'scenario_illustrates_rule', from: ref.id, to: owner.rule };
   if (relation === null) return doc;
   const relations = (doc.relations ?? {}) as LooseSet;
   const key = relationKeyOf(relation as RelationLike);
@@ -155,12 +135,6 @@ export function joined<Doc extends DesignDocumentInput>(
   };
 }
 
-/**
- * A parameter added takes the place after the last the design gives the
- * behavior. The design does not see the scanned parameters, so one added
- * to a scanned behavior may share a place with one of theirs; they then
- * read in the order they stand.
- */
 export function placed(
   doc: DesignDocumentInput,
   ref: UnitRef,
@@ -219,9 +193,6 @@ export function discarded<Doc extends DesignDocumentInput>(
     modified: set.modified?.filter((item) => !matchesRef(ref, item)),
   }));
   if (state !== 'added') return dropped;
-  // Nothing the design added can stand under one it no longer adds, no rule
-  // answers a need it no longer states, and none stays that no behavior
-  // the design adds follows.
   if (ref.kind === 'need') return untraced(dropped, ref.id);
   if (isPart(ref.kind) && !isOwnedPart(ref.kind)) return dropped;
   return withoutUngoverned(
@@ -229,12 +200,6 @@ export function discarded<Doc extends DesignDocumentInput>(
   );
 }
 
-/**
- * The document without the elements under `ancestor`, in any part of their
- * change sets, and without the relations from them or ending at them, the
- * ancestor's own included: a relation stands on both its ends. A slot typed
- * by one of them stays, for its holder to be retyped.
- */
 export function withoutWithin<Doc extends DesignDocumentInput>(
   doc: Doc,
   ancestor: string,
@@ -272,7 +237,6 @@ export function withoutWithin<Doc extends DesignDocumentInput>(
   }, kept);
 }
 
-/** The document without the rules it adds that no behavior or manual process it adds governs any longer. */
 function withoutUngoverned<Doc extends DesignDocumentInput>(doc: Doc): Doc {
   const governed = new Set(
     ((doc.relations ?? {}) as LooseSet).added
@@ -317,10 +281,6 @@ function untraced<Doc extends DesignDocumentInput>(
   };
 }
 
-/**
- * The document with an element's id moved, and every id under it: wherever
- * the document names one — a key, a relation's end, a slot's type.
- */
 export function renamed<Node>(node: Node, from: string, to: string): Node {
   if (typeof node === 'string') {
     if (!isElementId(node) || !isWithin(node, from)) return node;

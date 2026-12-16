@@ -16,4 +16,5 @@ const TECHNICAL_MEMBERS = [
 
 export const JAVA: LanguageProfile = {
   technicalMember: namedMembers(TECHNICAL_MEMBERS),
+  knownDelegateSignature: () => null,
 };

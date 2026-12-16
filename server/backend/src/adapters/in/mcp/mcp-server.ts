@@ -6,6 +6,7 @@ import type { ListChangesHandler } from '#backend/app/changes/list-changes';
 import type { UpdateChangeHandler } from '#backend/app/changes/update-change';
 import type { CreateDesignDocInChangeHandler } from '#backend/app/design-docs/create-design-doc-in-change';
 import type { FindDesignDocHandler } from '#backend/app/design-docs/find-design-doc';
+import type { FindDesignDocDependenciesHandler } from '#backend/app/design-docs/find-design-doc-dependencies';
 import type { ListDesignDocsInChangeHandler } from '#backend/app/design-docs/list-design-docs-in-change';
 import type { UpdateDesignDocInChangeHandler } from '#backend/app/design-docs/update-design-doc-in-change';
 import type { CreateDocumentInChangeHandler } from '#backend/app/information-sources/create-document-in-change';
@@ -13,6 +14,7 @@ import type { FindDocumentHandler } from '#backend/app/information-sources/find-
 import type { ListDocumentsInChangeHandler } from '#backend/app/information-sources/list-documents-in-change';
 import type { UpdateDocumentInChangeHandler } from '#backend/app/information-sources/update-document-in-change';
 import type { ScanSystemModelHandler } from '#backend/app/scanners/scan-system-model.port';
+import type { FindNewestDependenciesHandler } from '#backend/app/system-model/find-newest-dependencies';
 import type { FindNewestSystemModelHandler } from '#backend/app/system-model/find-newest-system-model';
 import type { NoesisDir } from '#backend/platform/files/noesis-dir';
 import type { ToolRegistration } from './tool';
@@ -20,8 +22,10 @@ import { createChangeTool } from './tools/create-change.tool';
 import { createDesignDocInChangeTool } from './tools/create-design-doc-in-change.tool';
 import { createDocumentInChangeTool } from './tools/create-document-in-change.tool';
 import { deleteChangeTool } from './tools/delete-change.tool';
+import { getDesignDocDependenciesInChangeTool } from './tools/get-design-doc-dependencies-in-change.tool';
 import { getDesignDocInChangeTool } from './tools/get-design-doc-in-change.tool';
 import { getDocumentInChangeTool } from './tools/get-document-in-change.tool';
+import { getNewestDependenciesTool } from './tools/get-newest-dependencies.tool';
 import { getNewestSystemModelTool } from './tools/get-newest-system-model.tool';
 import { listChangesTool } from './tools/list-changes.tool';
 import { listDesignDocsInChangeTool } from './tools/list-design-docs-in-change.tool';
@@ -47,21 +51,16 @@ export interface McpServerDeps {
   updateDesignDocInChange: UpdateDesignDocInChangeHandler;
   listDesignDocsInChange: ListDesignDocsInChangeHandler;
   findDesignDoc: FindDesignDocHandler;
+  findDesignDocDependencies: FindDesignDocDependenciesHandler;
   scanSystemModel: ScanSystemModelHandler;
   findNewestSystemModel: FindNewestSystemModelHandler;
+  findNewestDependencies: FindNewestDependenciesHandler;
 }
 
-/**
- * The agent's surface onto the same handlers the ui calls. Tools stay thin —
- * each registers its schemas and hands one command to one handler.
- */
 export function createMcpServer(deps: McpServerDeps): McpServer {
   const server = new McpServer(
     { name: 'noesis', title: 'Noesis', version: deps.version },
     {
-      // `false` is the truth: the tool list is fixed for the connection's
-      // life, so no `notifications/tools/list_changed` ever follows. Left
-      // unsaid, the SDK advertises `listChanged: true` for us.
       capabilities: { tools: { listChanged: false } },
       instructions: instructions(deps),
     },
@@ -90,19 +89,13 @@ function tools(deps: McpServerDeps): ToolRegistration[] {
     ),
     listDesignDocsInChangeTool(deps.listDesignDocsInChange),
     getDesignDocInChangeTool(deps.findDesignDoc, deps.sessionFiles),
+    getDesignDocDependenciesInChangeTool(deps.findDesignDocDependencies),
     scanSystemModelTool(deps.scanSystemModel),
     getNewestSystemModelTool(deps.findNewestSystemModel),
+    getNewestDependenciesTool(deps.findNewestDependencies),
   ];
 }
 
-/**
- * Nothing process-specific belongs here. On a modern stdio connection the
- * client reads `instructions` from the throwaway sibling process the SDK
- * spawns to probe the protocol era, not from the process that goes on to
- * serve — so a session path named here is already deleted by the time the
- * agent reads it. The live scratch directory is named by each tool's `path`
- * parameter instead, which `tools/list` answers from the serving process.
- */
 function instructions({ noesis, sessionFiles }: McpServerDeps): string {
   return [
     `Noesis keeps this repository's knowledge graph as files under ${noesis.path}/. Work is organised into changes: a change collects the documents that inform it and the design documents that describe what it does to the model.`,

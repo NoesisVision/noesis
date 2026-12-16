@@ -15,9 +15,6 @@ class QDocTitleTest {
 		@Test
 		@DisplayName("Blank title")
 		void blank_title() {
-			// given a quality manager
-			// when the quality manager submits a QDoc creation request whose title is only spaces
-			// then the request is rejected and no QDoc is created
 			assertThatExceptionOfType(BlankQDocTitleException.class).isThrownBy(() -> new QDocTitle("   "));
 		}
 

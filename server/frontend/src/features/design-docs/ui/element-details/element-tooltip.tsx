@@ -41,23 +41,16 @@ import {
 import { useDesignDocument } from './design-document-context.ts';
 import classes from './element-tooltip.module.css';
 
-/**
- * One declaration as the tooltip lists it: its name, if any, and its type
- * read short; marked with what it is, a dot when nothing says.
- */
 interface Line {
   key: string;
-  /** A declaration's name, or a behavior's signature with its inputs' marks. */
   name?: ReactNode;
   type?: string;
-  /** How many of the type it holds, marked before the type, when not exactly one. */
   cardinality?: MarkedCardinality;
   icon?: ReactNode;
 }
 
 const ICON_SIZE = 12;
 
-/** What the design says an element is made of, as the tooltip lists it. */
 interface Shape {
   properties?: Line[];
   input?: Line[];
@@ -66,7 +59,6 @@ interface Shape {
   behaviors?: Line[];
 }
 
-/** Each line as declared, its type read short; what the design removes left out. */
 const lines = (items: ChangeListItem[]): Line[] =>
   items
     .filter(({ change }) => change !== 'removed')
@@ -81,17 +73,11 @@ const lines = (items: ChangeListItem[]): Line[] =>
           },
     );
 
-/**
- * A behavior as a signature: `place(order: Order): Receipt`, its types read
- * short, each input's and the output's gray mark before its type when it
- * holds many or may hold none.
- */
 const signatureOf = (
   doc: DesignDocumentInput,
   behavior: DesignedBehaviorInput,
 ): Line => {
   const inputs = lines(parameterItems(doc, behavior.id));
-  // A behavior gives back one thing at most.
   const [output] = lines(resultItems(doc, behavior.id));
   return {
     key: behavior.id,
@@ -124,13 +110,11 @@ const signatureOf = (
   };
 };
 
-/** A block's behaviors the document writes, each as its signature. */
 const behaviorsOf = (doc: DesignDocumentInput, blockId: string): Line[] =>
   writtenIn(doc.behaviors)
     .filter(({ id }) => ownerOf(id) === blockId)
     .map((behavior) => signatureOf(doc, behavior));
 
-/** A module's building blocks the document writes, each by its name and kind. */
 const buildingBlocksOf = (doc: DesignDocumentInput, moduleId: string): Line[] =>
   writtenIn(doc.buildingBlocks)
     .filter(({ id }) => parentOf(id) === moduleId)
@@ -140,18 +124,10 @@ const buildingBlocksOf = (doc: DesignDocumentInput, moduleId: string): Line[] =>
       type: valueOf(block.type) ?? undefined,
     }));
 
-/** Whether any group of a shape has a line in it. */
 const isEmpty = (shape: Shape) =>
   Object.values(shape).every((group: Line[] | undefined) => !group?.length);
 
-/**
- * The shape the document gives the element at an address, if it gives one:
- * a behavior's input and output, a building block's properties and
- * behaviors, a module's building blocks.
- */
 const shapeOf = (doc: DesignDocumentInput, address: string): Shape | null => {
-  // What a behavior takes and gives is written from it, whether or not the
-  // document names the behavior itself.
   const behaviorId = behaviorIdAt(address);
   const input = lines(parameterItems(doc, behaviorId));
   const output = lines(resultItems(doc, behaviorId));
@@ -171,21 +147,6 @@ const shapeOf = (doc: DesignDocumentInput, address: string): Shape | null => {
   return buildingBlocks.length > 0 ? { buildingBlocks } : null;
 };
 
-/**
- * What an element is, on hover over whatever names it — a word, a box, a
- * whole card: its name over where it sits, and what the design gives it — a
- * behavior's input and output, a building block's properties and
- * behaviors, a module's building blocks. Descriptions stay in the panel;
- * this is the outline at a glance. An element the document does not shape
- * gets its address alone, and a name with nothing to cut and nothing to say
- * gets no tooltip at all. Over something that does not say what kind of
- * element it is — a diagram's card, which shows its icon alone — the
- * tooltip says it in a word, before where the element sits; over a card
- * drawn inside what holds it, where it sits is left unsaid (`placed`).
- *
- * `name` is the element's qualified name, `a.b.C` or `name: a.b.C`; the
- * child is what the tooltip opens over, so it must take a ref.
- */
 export function ElementTooltip({
   name,
   kind,
@@ -200,35 +161,14 @@ export function ElementTooltip({
   children,
 }: {
   name: string;
-  /** What kind of element it is, in a word, where the child does not say. */
   kind?: string | undefined;
-  /** Whether it says where the element sits; not where the child shows it already. */
   placed?: boolean;
-  /**
-   * How many of the named type a slot holds, when not exactly one: said
-   * under the name with its mark, so even a primitive gets a tooltip.
-   */
   cardinality?: MarkedCardinality | undefined;
-  /**
-   * What the child shows of the name, its short label by default. An input
-   * shown by its name alone still has its type to say, even a primitive's.
-   */
   shown?: string;
-  /**
-   * Marks the child with a help cursor while it has something to say — for
-   * a bare word, which nothing else shows can be hovered.
-   */
   hint?: boolean;
-  /** Kept shut, as while a menu opened over the child is open. */
   disabled?: boolean;
-  /** How long the pointer rests on the child before it opens, in ms. */
   openDelay?: number;
-  /** Shown, or not, by whoever holds it, rather than by hovering the child. */
   opened?: boolean;
-  /**
-   * Set on the floating card itself — a class, data attributes — for a
-   * surface that draws it its own way, as a diagram's theme does.
-   */
   tooltipProps?: { className?: string } & Record<`data-${string}`, string>;
   children: ReactElement<{ className?: string }>;
 }) {
@@ -299,12 +239,6 @@ function Details({
   );
 }
 
-/**
- * The element's address, read as a heading: its name — and after it, for a
- * slot that holds many or may hold none, its mark and word — over what
- * kind of element it is, where that is given, and where it sits, small and
- * gray. A root module has no place to say.
- */
 function Address({
   address,
   kind,
@@ -337,14 +271,12 @@ function Address({
   );
 }
 
-/** One group, left out when there is nothing in it. Spans: a tooltip's label is phrasing. */
 function Lines({ label, lines }: { label: string; lines: Line[] | undefined }) {
   if (lines === undefined || lines.length === 0) return null;
   return (
     <span className={classes.group}>
       <span className={classes.label}>{label}</span>
       {lines.map(({ key, name, type, cardinality, icon }) => (
-        // `name: Type`, the type in the colour a declaration box gives it.
         <span
           key={key}
           className={classes.line}
@@ -367,10 +299,6 @@ function Lines({ label, lines }: { label: string; lines: Line[] | undefined }) {
   );
 }
 
-/**
- * A list under a title, in the card the types' tooltip is drawn on: a rule's
- * scenarios under the rule's name, say. Nothing to list, no tooltip.
- */
 export function ListTooltip({
   title,
   label,
@@ -378,7 +306,6 @@ export function ListTooltip({
   children,
 }: {
   title: string;
-  /** What the items are, over them: "Scenarios". */
   label: string;
   items: readonly string[];
   children: ReactElement;

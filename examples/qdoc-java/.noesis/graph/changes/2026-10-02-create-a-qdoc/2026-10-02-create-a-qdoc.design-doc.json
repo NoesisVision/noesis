@@ -3210,7 +3210,7 @@
         "to": "rule|qdocmanagement.preparation.A title is never blank"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.A title is never blank.Blank title",
         "to": "rule|qdocmanagement.preparation.A title is never blank"
       },
@@ -3220,12 +3220,12 @@
         "to": "rule|qdocmanagement.preparation.A document type comes from the list of document types"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.A document type comes from the list of document types.Each listed type is accepted",
         "to": "rule|qdocmanagement.preparation.A document type comes from the list of document types"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.A document type comes from the list of document types.A type outside the list is rejected",
         "to": "rule|qdocmanagement.preparation.A document type comes from the list of document types"
       },
@@ -3250,22 +3250,22 @@
         "to": "rule|qdocmanagement.preparation.A creation request names a title, a document type and at least one author"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.A creation request names a title, a document type and at least one author.No title",
         "to": "rule|qdocmanagement.preparation.A creation request names a title, a document type and at least one author"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.A creation request names a title, a document type and at least one author.No document type",
         "to": "rule|qdocmanagement.preparation.A creation request names a title, a document type and at least one author"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.A creation request names a title, a document type and at least one author.No author",
         "to": "rule|qdocmanagement.preparation.A creation request names a title, a document type and at least one author"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.A creation request names a title, a document type and at least one author.All mandatory data",
         "to": "rule|qdocmanagement.preparation.A creation request names a title, a document type and at least one author"
       },
@@ -3275,7 +3275,7 @@
         "to": "rule|qdocmanagement.preparation.A QDoc keeps at least one version"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.A QDoc keeps at least one version.Creation yields a version",
         "to": "rule|qdocmanagement.preparation.A QDoc keeps at least one version"
       },
@@ -3285,12 +3285,12 @@
         "to": "rule|qdocmanagement.preparation.Only quality managers create QDocs"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.Only quality managers create QDocs.Non-quality-managers are rejected",
         "to": "rule|qdocmanagement.preparation.Only quality managers create QDocs"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.Only quality managers create QDocs.A quality manager is accepted",
         "to": "rule|qdocmanagement.preparation.Only quality managers create QDocs"
       },
@@ -3300,7 +3300,7 @@
         "to": "rule|qdocmanagement.preparation.A new QDoc carries a document number"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.A new QDoc carries a document number.Number at creation",
         "to": "rule|qdocmanagement.preparation.A new QDoc carries a document number"
       },
@@ -3310,7 +3310,7 @@
         "to": "rule|qdocmanagement.preparation.A QDoc is saved and announced together"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.A QDoc is saved and announced together.An invalid request leaves no trace",
         "to": "rule|qdocmanagement.preparation.A QDoc is saved and announced together"
       },
@@ -3320,17 +3320,17 @@
         "to": "rule|qdocmanagement.preparation.Each quality manager learns of a new QDoc"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.Each quality manager learns of a new QDoc.Three quality managers notified",
         "to": "rule|qdocmanagement.preparation.Each quality manager learns of a new QDoc"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.Each quality manager learns of a new QDoc.A rejected request notifies nobody",
         "to": "rule|qdocmanagement.preparation.Each quality manager learns of a new QDoc"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.Only quality managers create QDocs.Creating a procedure",
         "to": "rule|qdocmanagement.preparation.Only quality managers create QDocs"
       },
@@ -3340,7 +3340,7 @@
         "to": "rule|qdocmanagement.preparation.A new QDoc is active"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.A new QDoc is active.New QDoc listed as active",
         "to": "rule|qdocmanagement.preparation.A new QDoc is active"
       },
@@ -3350,7 +3350,7 @@
         "to": "rule|qdocmanagement.preparation.Version 1 starts with the status new"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.Version 1 starts with the status new.One version, numbered 1, new",
         "to": "rule|qdocmanagement.preparation.Version 1 starts with the status new"
       },
@@ -3360,7 +3360,7 @@
         "to": "rule|qdocmanagement.preparation.Version 1 holds one empty content file"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.Version 1 holds one empty content file.Empty content file",
         "to": "rule|qdocmanagement.preparation.Version 1 holds one empty content file"
       },
@@ -3370,7 +3370,7 @@
         "to": "rule|qdocmanagement.preparation.The named authors are assigned to version 1"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.The named authors are assigned to version 1.Authors assigned",
         "to": "rule|qdocmanagement.preparation.The named authors are assigned to version 1"
       },
@@ -3380,12 +3380,12 @@
         "to": "rule|qdocmanagement.preparation.The named reviewers are assigned to version 1"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.The named reviewers are assigned to version 1.Two reviewers",
         "to": "rule|qdocmanagement.preparation.The named reviewers are assigned to version 1"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.The named reviewers are assigned to version 1.No reviewer",
         "to": "rule|qdocmanagement.preparation.The named reviewers are assigned to version 1"
       },
@@ -3395,12 +3395,12 @@
         "to": "rule|qdocmanagement.preparation.The named approvers are assigned to version 1"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.The named approvers are assigned to version 1.Two approvers",
         "to": "rule|qdocmanagement.preparation.The named approvers are assigned to version 1"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.preparation.The named approvers are assigned to version 1.No approver",
         "to": "rule|qdocmanagement.preparation.The named approvers are assigned to version 1"
       },
@@ -3410,7 +3410,7 @@
         "to": "rule|qdocmanagement.notifications.Each named recipient receives the notification"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.notifications.Each named recipient receives the notification.Three recipients notified",
         "to": "rule|qdocmanagement.notifications.Each named recipient receives the notification"
       },
@@ -3425,24 +3425,19 @@
         "to": "rule|qdocmanagement.notifications.A failed delivery stops no other"
       },
       {
-        "kind": "illustrates",
+        "kind": "scenario_illustrates_rule",
         "from": "scenario|qdocmanagement.notifications.A failed delivery stops no other.One delivery fails",
         "to": "rule|qdocmanagement.notifications.A failed delivery stops no other"
       },
       {
-        "kind": "performs",
+        "kind": "actor_invokes_behavior",
         "from": "actor|Quality manager",
-        "to": "manual_process|Create a QDoc"
+        "to": "behavior|qdocmanagement.preparation.QDocCreationService.createQDoc"
       },
       {
-        "kind": "process_invokes_behavior",
+        "kind": "manual_process_invokes_behavior",
         "from": "manual_process|Create a QDoc",
-        "to": "behavior|qdocmanagement.preparation.QDocCreationService.createQDoc",
-        "order": {
-          "changed": true,
-          "value": 1,
-          "author": "agent"
-        }
+        "to": "behavior|qdocmanagement.preparation.QDocCreationService.createQDoc"
       }
     ],
     "removed": []

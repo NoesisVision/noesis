@@ -49,13 +49,11 @@ import vision.noesis.parser.model.TypeRef;
 import vision.noesis.parser.model.Variance;
 import vision.noesis.parser.model.Visibility;
 
-/** Walks the imported classes into nodes and structural edges, mirroring the source engine's declaration pass. */
 final class BytecodeDeclarations {
 
     private final BytecodeContext c;
     private final Set<NodeId> namespaces = new HashSet<>();
     private final Map<NodeId, JavaPackage> packagesById = new LinkedHashMap<>();
-    /** The code unit each id was emitted for, to tell the same unit met again from another that shares its id. */
     private final Map<NodeId, JavaCodeUnit> emittedCodeUnits = new HashMap<>();
 
     BytecodeDeclarations(BytecodeContext context) {
@@ -76,8 +74,6 @@ final class BytecodeDeclarations {
         }
         emitNamespaces();
     }
-
-    // --- Namespaces --------------------------------------------------------------------------------------------------
 
     private NodeId ensureNamespace(String dotted, JavaPackage pkg) {
         NodeId id = JavaIds.namespace(dotted);
@@ -109,8 +105,6 @@ final class BytecodeDeclarations {
         c.builder.edge(new Edge.Contains(c.artifactId, JavaIds.namespace("")));
     }
 
-    // --- Types -------------------------------------------------------------------------------------------------------
-
     private NodeId emitType(JavaClass type) {
         NodeId id = c.ids.type(type);
         MemberFlags flags = flagsOf(type.getModifiers(), type.isTopLevelClass(), isImplicitlyStatic(type));
@@ -137,7 +131,6 @@ final class BytecodeDeclarations {
         members.addAll(type.getFields());
         members.addAll(type.getConstructors());
         members.addAll(type.getMethods());
-        // Overloads in declaration order, so of two that share an id the first declared keeps it, as in the source engine.
         members.sort(Comparator.comparing(JavaMember::getName).thenComparingInt(member -> positionOf(member, type)).thenComparing(JavaMember::getDescriptor));
         for (JavaMember member : members) {
             if (isSynthetic(member)) continue;
@@ -215,8 +208,6 @@ final class BytecodeDeclarations {
         return names;
     }
 
-    // --- Members -----------------------------------------------------------------------------------------------------
-
     NodeId emitCodeUnit(JavaCodeUnit unit, JavaClass owner, Set<String> componentNames) {
         NodeId id = c.ids.member(unit);
         if (c.builder.hasNode(id)) {
@@ -247,31 +238,21 @@ final class BytecodeDeclarations {
         return id;
     }
 
-    /**
-     * Two code units the id grammar cannot tell apart, such as overloads that differ only in a type parameter's bound:
-     * the first keeps the id, the second is dropped, and the drop is reported as the source engine reports it.
-     */
     private void reportDuplicate(NodeId id, JavaCodeUnit first, JavaCodeUnit second, JavaClass owner) {
         c.builder.diagnostic(Diagnostics.warning(Diagnostics.DUPLICATE_ID, "Declared twice: " + id + ", by " + describe(first, owner) + " and " + describe(second, owner)
                 + "; the second is missing from the model.", c.lineOf(owner, second.getSourceCodeLocation().getLineNumber())));
     }
 
-    /** The unit's full name and, when it has code, the line of its first instruction: the class file has no declaration line. */
     private String describe(JavaCodeUnit unit, JavaClass owner) {
         int line = unit.getSourceCodeLocation().getLineNumber();
         String file = c.sourceFileOf(owner);
         return file == null || line == 0 ? unit.getFullName() : unit.getFullName() + " at " + file + ":" + line;
     }
 
-    /**
-     * The class of an enum constant's body, whose constructor javac declares private. Before nestmates (release 10 and
-     * older) the class file leaves it package-private, for the enum to call.
-     */
     private static boolean isEnumConstantBody(JavaClass type) {
         return type.isAnonymousClass() && type.getRawSuperclass().map(JavaClass::isEnum).orElse(false);
     }
 
-    /** {@code values()} and {@code valueOf(String)} the compiler declares for every enum. */
     private static boolean isImplicitEnumMethod(JavaCodeUnit unit, JavaClass owner) {
         if (!owner.isEnum() || !unit.getModifiers().contains(JavaModifier.STATIC)) return false;
         if (unit.getName().equals("values") && unit.getRawParameterTypes().isEmpty()) return true;
@@ -315,7 +296,6 @@ final class BytecodeDeclarations {
         return new Signature(parameters, c.types.of(unit.getReturnType(), BytecodeTypeRefs.Scope.of(unit)), Passing.VALUE, List.of());
     }
 
-    /** The scope a type parameter's bounds are read in: its own declaration. */
     private static BytecodeTypeRefs.Scope scopeOf(JavaTypeVariable<?> variable) {
         Object owner = variable.getOwner();
         if (owner instanceof JavaCodeUnit unit) return BytecodeTypeRefs.Scope.of(unit);
@@ -364,7 +344,6 @@ final class BytecodeDeclarations {
         return id;
     }
 
-    /** The class file stores booleans, chars, bytes and shorts as ints. */
     static Object typedConstant(Object value, String typeName) {
         if (!(value instanceof Integer number)) return value;
         switch (typeName) {
@@ -396,9 +375,6 @@ final class BytecodeDeclarations {
         return id;
     }
 
-    // --- Edges -------------------------------------------------------------------------------------------------------
-
-    /** The nearest method up the superclass chain with the same erased signature; a bridge tells where a generic override lands. */
     private void addOverridesEdge(JavaMethod method, JavaClass owner, NodeId id) {
         List<String> erasures = erasuresOf(method, owner);
         for (JavaClass superclass = owner.getRawSuperclass().orElse(null); superclass != null; superclass = superclass.getRawSuperclass().orElse(null)) {
@@ -412,7 +388,6 @@ final class BytecodeDeclarations {
         }
     }
 
-    /** The method's own erased signature plus those of the bridges that delegate to it. */
     private static List<String> erasuresOf(JavaMethod method, JavaClass owner) {
         List<String> erasures = new ArrayList<>();
         erasures.add(erasureOf(method));
@@ -431,7 +406,6 @@ final class BytecodeDeclarations {
         return text.append(')').toString();
     }
 
-    /** The method of a superclass with the erased signature, among those the subclass inherits. */
     private static JavaMethod methodWithErasure(JavaClass type, String erasure, JavaClass subclass) {
         for (JavaMethod candidate : type.getMethods()) {
             if (candidate.getModifiers().contains(JavaModifier.STATIC) || isSynthetic(candidate) || !isInherited(candidate, subclass)) continue;
@@ -440,10 +414,6 @@ final class BytecodeDeclarations {
         return null;
     }
 
-    /**
-     * Whether a superclass method is a member of the subclass: not private, and when package-private, javac's rule that
-     * every class from the subclass up to the declaring one is in the declaring class's package.
-     */
     private static boolean isInherited(JavaMethod method, JavaClass subclass) {
         Set<JavaModifier> modifiers = method.getModifiers();
         if (modifiers.contains(JavaModifier.PRIVATE)) return false;
@@ -456,7 +426,6 @@ final class BytecodeDeclarations {
         return true;
     }
 
-    /** One edge per interface method the type satisfies, over every interface including inherited ones, from the method that fills the slot. */
     private void addInterfaceMemberEdges(JavaClass type, NodeId id) {
         if (type.isAnnotation()) return;
         for (Map.Entry<JavaClass, TypeRef> implemented : allInterfaces(type).entrySet()) {
@@ -472,7 +441,6 @@ final class BytecodeDeclarations {
         }
     }
 
-    /** Every interface in the transitive supertype closure, with the type arguments the subtype's instantiation gives it. */
     private Map<JavaClass, TypeRef> allInterfaces(JavaClass type) {
         Map<JavaClass, TypeRef> interfaces = new LinkedHashMap<>();
         Set<String> seen = new HashSet<>();
@@ -493,7 +461,6 @@ final class BytecodeDeclarations {
         }
     }
 
-    /** The supertype's type parameters bound to the arguments the subtype passes, resolved in the subtype's own environment. */
     private Map<String, TypeRef> bindingsOf(JavaType supertype, JavaClass erasure, Map<String, TypeRef> environment, JavaClass subtype) {
         Map<String, TypeRef> bindings = new HashMap<>();
         if (!(supertype instanceof JavaParameterizedType parameterized)) return bindings;
@@ -505,7 +472,6 @@ final class BytecodeDeclarations {
         return bindings;
     }
 
-    /** The method of the type or its superclasses with the slot's erased signature, or the one a bridge of that signature delegates to. */
     private static JavaMethod implementationOf(JavaMethod slot, JavaClass type) {
         String erasure = erasureOf(slot);
         for (JavaClass current = type; current != null; current = type.isInterface() ? null : current.getRawSuperclass().orElse(null)) {
@@ -521,12 +487,6 @@ final class BytecodeDeclarations {
         return null;
     }
 
-    /**
-     * The method a call compiled against a bridge lands on. javac compiles calls against the visibility bridge a public
-     * class gets for each public method of a package-private superclass ({@code StringBuilder#length()}); the method it
-     * stands for is the one its body calls, else the superclass method of the same erasure (a classpath class has no
-     * calls imported), else the method of its own class a generic bridge delegates to. The bridge itself when none is found.
-     */
     static Optional<JavaMethod> bridgedMethod(JavaMethod bridge) {
         for (JavaMethodCall call : bridge.getMethodCallsFromSelf()) {
             Optional<JavaMethod> target = call.getTarget().resolveMember();
@@ -541,10 +501,6 @@ final class BytecodeDeclarations {
         return Optional.of(delegate != null ? delegate : bridge);
     }
 
-    /**
-     * The method a bridge delegates to: its one call into the same class, or, when ArchUnit imported no calls for the
-     * class (a classpath class), the one non-bridge method of the same name and arity.
-     */
     private static JavaMethod bridgeTarget(JavaMethod bridge, JavaClass owner) {
         for (JavaMethodCall call : bridge.getMethodCallsFromSelf()) {
             Optional<JavaMethod> target = call.getTarget().resolveMember();
@@ -559,18 +515,14 @@ final class BytecodeDeclarations {
         return found;
     }
 
-    // --- Reading the class files -------------------------------------------------------------------------------------
-
     static MemberFlags flagsOf(Set<JavaModifier> modifiers) {
         return flagsOf(modifiers, false, false);
     }
 
-    /** A nested or local enum, interface, record or annotation is static whether or not the class file says so (JLS 8.5.1, 14.3). */
     private static boolean isImplicitlyStatic(JavaClass type) {
         return !type.isTopLevelClass() && !type.isAnonymousClass() && (type.isEnum() || type.isInterface() || type.isRecord() || type.isAnnotation());
     }
 
-    /** A top-level class is never static, whatever ArchUnit reads off its access flags. */
     static MemberFlags flagsOf(Set<JavaModifier> modifiers, boolean topLevel, boolean implicitlyStatic) {
         return MemberFlags.builder()
                 .isPublic(modifiers.contains(JavaModifier.PUBLIC))

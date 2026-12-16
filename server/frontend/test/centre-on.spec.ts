@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { centreOn, DOCK_ROOM } from '../src/shared/ui/diagram-canvas/centre-on';
 
-/** A canvas of these cards at this zoom, recording where it was asked to centre. */
 const canvasOf = (
   cards: Record<string, { x: number; y: number; hidden?: boolean }>,
   zoom = 1,

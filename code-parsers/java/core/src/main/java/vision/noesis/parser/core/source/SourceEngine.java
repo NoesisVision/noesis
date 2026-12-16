@@ -25,11 +25,8 @@ import vision.noesis.parser.model.NodeId;
  * stack, so a deeply nested expression does not overflow.
  */
 public final class SourceEngine implements Engine {
-
-    /** The two walks over each file. */
     enum Pass { DECLARATIONS, BODIES }
 
-    /** Runs before each file's walk; a test throws from it to stand in for a bug in a walker. */
     private final BiConsumer<Pass, CompilationUnitTree> beforeWalk;
 
     public SourceEngine() {
@@ -55,7 +52,6 @@ public final class SourceEngine implements Engine {
                 return builder.build(session.generator(), artifact, session);
             }
             if (javac.release() != input.release()) {
-                // A release older than javac supports needs an older JDK, not a newer one.
                 String advice = input.release() < javac.release()
                         ? ", the oldest it supports. Run the build on an older JDK whose javac still supports release " + input.release() + "."
                         : ". Run the build on a JDK of release " + input.release() + " or newer.";
@@ -87,7 +83,6 @@ public final class SourceEngine implements Engine {
                     bodies.parseUnit(unit);
                 } catch (RuntimeException | StackOverflowError e) {
                     builder.rollback(mark);
-                    // The walker was left mid-member; the next file starts from a fresh one.
                     bodies = new SourceBodies(context, declarations);
                     builder.diagnostic(Diagnostics.warning(Diagnostics.FILE_NOT_PARSED, "The bodies of " + context.locations.fileOf(unit)
                             + " could not be parsed, so their calls, accesses and type uses are missing: " + Diagnostics.describe(e), context.locations.span(unit, 0, 0)));

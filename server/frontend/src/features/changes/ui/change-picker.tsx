@@ -26,11 +26,9 @@ interface ChangePickerProps {
   changes: Change[];
   current: Change | null;
   onNavigate?: () => void;
-  /** Only the change's tile, for the rail folded to icons. */
   compact?: boolean;
 }
 
-/** A change's tile: its initials on its own colour. */
 function ChangeTile({ change, size }: { change: Change | null; size: number }) {
   return (
     <ThemeIcon
@@ -46,16 +44,10 @@ function ChangeTile({ change, size }: { change: Change | null; size: number }) {
   );
 }
 
-/** What the card says under the name: what kind of change, at which stage. */
 function stageLine(change: Change): string {
   return `${titleCase(CHANGE_TYPE_META[change.type].label)} · ${CHANGE_STATUS_META[change.status].label} stage`;
 }
 
-/**
- * The head of the rail's change card: the change you are in, by its tile, its
- * name and its stage, with its progress through the stages under it. The
- * whole head is the button that switches to another change.
- */
 export function ChangePicker({
   changes,
   current,
@@ -78,8 +70,6 @@ export function ChangePicker({
     : 'gray';
 
   const tile = <ChangeTile change={current} size={36} />;
-  // The others, newest first: a change's id starts with the day it was made.
-  // Every change, newest first: a change's id starts with the day it was made.
   const all = changes.toSorted((a, b) => b.id.localeCompare(a.id));
   const now = new Date();
 
@@ -119,7 +109,6 @@ export function ChangePicker({
                     aria-hidden
                     style={{
                       flex: 'none',
-                      // Level with the tile's middle, however long the name.
                       marginTop: 10,
                       color: 'var(--mantine-color-dimmed)',
                     }}

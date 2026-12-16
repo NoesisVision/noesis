@@ -5,8 +5,6 @@ import { SystemModel } from '#backend/app/system-model/system-model.ts';
 import { ModelReader } from '../src/features/design-docs/model-reader';
 import { designOf } from '../src/features/system-model/system-model.model';
 import { MantineProvider } from '../src/shared/design-system/provider';
-// A copy of the discounts example's committed scan, kept with the specs so a
-// new scan of the example, or an edit to it, leaves what they read alone.
 import scanned from './fixtures/discounts-java.system-model.json';
 
 const model = SystemModel.parse(scanned);
@@ -50,17 +48,6 @@ describe('The scanned model as a design', () => {
       ],
     });
     expect(DesignDocument.safeParse(designOf(built)).success).toBeTrue();
-  });
-
-  it('leaves out what a block works with, which a design does not hold yet', () => {
-    expect(
-      model.relations.some(({ kind }) => kind === 'has_collaborator'),
-    ).toBeTrue();
-    expect(
-      document.relations.added.some(
-        ({ kind }) => (kind as string) === 'has_collaborator',
-      ),
-    ).toBeFalse();
   });
 
   it('holds every element the scan found', () => {
@@ -118,7 +105,7 @@ describe('ModelReader', () => {
           ...model.relations,
           { kind: 'behavior_governs_rule', from: APPLY, to: RULE },
           {
-            kind: 'illustrates',
+            kind: 'scenario_illustrates_rule',
             from: `scenario|${RULE.slice(5)}.A big discount`,
             to: RULE,
           },

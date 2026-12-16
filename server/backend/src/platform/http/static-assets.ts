@@ -1,28 +1,18 @@
 import { join, normalize, resolve, sep } from 'node:path';
 
-/** What is worth compressing: text, and nothing already compressed. */
 const COMPRESSIBLE =
   /^(?:text\/|application\/(?:javascript|json|xml|wasm)|image\/svg)/;
 
-/** Below this, the header costs more than the compression saves. */
 const COMPRESS_FROM_BYTES = 1024;
 
 interface Asset {
   bytes: Uint8Array;
   gzipped: Uint8Array | null;
   type: string;
-  /** A built asset carries its content hash in its name and never changes. */
   immutable: boolean;
 }
 
-/**
- * The built SPA on disk. Its files are read and compressed once and then held,
- * because the whole directory is a few megabytes, one process serves one
- * session, and a reader opening a document with a diagram in it pulls a
- * handful of chunks at once.
- */
 export class StaticAssets {
-  /** Named by the build, so a hashed asset name means exactly one body. */
   private readonly cache = new Map<string, Asset>();
   private readonly root: string;
   private readonly indexPath: string;
@@ -32,12 +22,6 @@ export class StaticAssets {
     this.indexPath = join(this.root, 'index.html');
   }
 
-  /**
-   * The built file, the page for a client route, or a 404 — never the page
-   * where a file was asked for. A missing chunk answered with `index.html`
-   * reaches the browser as HTML it tries to parse as JavaScript, and the
-   * error names the wrong thing entirely.
-   */
   async respond(request: Request): Promise<Response> {
     const file = await this.serve(request);
     if (file !== null) return file;
@@ -51,7 +35,6 @@ export class StaticAssets {
     );
   }
 
-  /** `null` when the request names a file that is not there. */
   async serve(request: Request): Promise<Response | null> {
     const path = new URL(request.url).pathname;
     const asset = await this.read(path);
@@ -59,7 +42,6 @@ export class StaticAssets {
     return this.asResponse(asset, request.headers.get('accept-encoding') ?? '');
   }
 
-  /** The page itself, for a client-side route that names no file. */
   async serveIndex(request: Request): Promise<Response | null> {
     const asset = await this.load(this.indexPath, false);
     if (asset === null) return null;
@@ -95,7 +77,6 @@ export class StaticAssets {
     return asset;
   }
 
-  /** `null` for a path that climbs out of the directory or names it. */
   private locate(pathname: string): string | null {
     const decoded = safeDecode(pathname);
     if (decoded === null || decoded.endsWith('/')) return null;
@@ -119,10 +100,6 @@ export class StaticAssets {
   }
 }
 
-/**
- * A last segment with a suffix in it. No client route has one: change,
- * document and design document ids are all free of `.`.
- */
 function namesAFile(pathname: string): boolean {
   const last = pathname.split('/').at(-1) ?? '';
   return last.includes('.');
@@ -138,12 +115,6 @@ function acceptsGzip(header: string): boolean {
     .some((part) => part.trim().split(';')[0]?.trim() === 'gzip');
 }
 
-/**
- * The bytes, or `null` for anything this process cannot read as a file — it is
- * absent as far as a reader is concerned. A path off the request line need not
- * be one the filesystem will even look at: too long a name is an error, not a
- * miss, and it would otherwise leave the route with nothing to answer.
- */
 async function read(file: string): Promise<Uint8Array<ArrayBuffer> | null> {
   try {
     const handle = Bun.file(file);
@@ -155,19 +126,9 @@ async function read(file: string): Promise<Uint8Array<ArrayBuffer> | null> {
   }
 }
 
-/** As long as the hash vite emits. */
 const HASH_LENGTH = 8;
-/** Anchored on both ends around one class, so it cannot backtrack. */
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
 
-/**
- * Vite names a built asset `<name>-<hash>.<ext>`; `index.html` is not one.
- * The hash is base64url, so it may hold a `-` itself (`index-v-ydJase.js`):
- * it is the fixed-length run before the extension, not whatever follows the
- * last `-`. Found by index rather than matched: the path comes off the
- * request line, and a pattern whose leading `-` is also inside its own class
- * backtracks.
- */
 function isHashed(pathname: string): boolean {
   const name = pathname.slice(pathname.lastIndexOf('/') + 1);
   const dot = name.lastIndexOf('.');

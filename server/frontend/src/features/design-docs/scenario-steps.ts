@@ -3,11 +3,6 @@ import type {
   ScenarioStepKind,
 } from '#backend/app/system-model/system-model.ts';
 
-/*
- * A scenario's steps as they are read: each kind under its keyword, and a
- * step that goes on with the kind before it under "And", as Gherkin reads.
- */
-
 export const STEP_KINDS: readonly ScenarioStepKind[] = [
   'given',
   'when',
@@ -21,7 +16,6 @@ export const STEP_KEYWORD: Record<ScenarioStepKind, string> = {
   then: 'Then', // NOSONAR
 };
 
-/** The keyword a step reads under: its kind's, or "And" after a step of that kind. */
 export const keywordOf = (
   steps: readonly ScenarioStep[],
   index: number,
@@ -32,10 +26,6 @@ export const keywordOf = (
     : STEP_KEYWORD[kind];
 };
 
-/**
- * The kind a step added after these most likely is: the one that follows the
- * last, a scenario going Given, When, Then; after a Then, another Then.
- */
 export const nextKindAfter = (
   steps: readonly ScenarioStep[],
 ): ScenarioStepKind => {

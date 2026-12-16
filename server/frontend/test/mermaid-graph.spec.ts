@@ -6,8 +6,6 @@ import {
   type MermaidDiagramData,
 } from '../src/shared/ui/mermaid-canvas/mermaid-graph';
 
-/* Fixtures in the shape mermaid 12's parser hands its layout (`db.getData()`). */
-
 const FLOWCHART: MermaidDiagramData = {
   type: 'flowchart-v2',
   direction: 'LR',
@@ -71,7 +69,6 @@ describe('a mermaid diagram as a graph', () => {
       ['B', 'diamond', 'S'],
       ['C', 'pill', 'S'],
       ['D', 'database', null],
-      // A shape the canvas has no drawing of is a box.
       ['E', 'box', null],
     ]);
     const [pays, no, ...rest] = graph.lines;
@@ -89,7 +86,6 @@ describe('a mermaid diagram as a graph', () => {
       sourceEnd: 'circle',
       targetEnd: 'cross',
     });
-    // A line to a box the diagram does not draw is left out.
     expect(rest).toEqual([]);
   });
 

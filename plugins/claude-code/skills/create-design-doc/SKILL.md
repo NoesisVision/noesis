@@ -73,11 +73,12 @@ manual processes, rules, scenarios. Read it at step 5.
      to it in meaning. A new root module needs the user's approval, always.
    - **Actors and manual processes.** Every goal a person reaches by
      driving the system is a manual process (`manualProcesses`): the work
-     they do by hand, whose `process_invokes_behavior` relations call the
-     system's behaviors in order. The actor who does it (`actors`)
-     `performs` it; reuse the actor names the system model already uses,
-     verbatim. The behaviors a process invokes are those of application
-     services. A behavior says nothing about who calls it.
+     they do by hand, whose `manual_process_invokes_behavior` relations name
+     the system's behaviors it invokes, in no order. Each actor (`actors`)
+     invokes behaviors of their own (`actor_invokes_behavior`); reuse the
+     actor names the system model already uses, verbatim. The behaviors a
+     process or an actor invokes are those of application services. A
+     behavior says nothing about who calls it.
    - **Building blocks and behaviors**, with each block's type (a
      message is a block of type `command`, `query` or `event`; a behavior
      has no type), the state of each block, the inputs and output of each behavior, and the calls
@@ -91,9 +92,12 @@ manual processes, rules, scenarios. Read it at step 5.
      (`process_governs_rule`). A quality or a constraint nothing follows is
      no rule.
    - **Scenarios**, at least one per rule, each illustrating one rule
-     (`illustrates`), as the Gherkin steps of given, when and then they
-     become, the `when` calling the behavior that governs the rule. A
-     scenario lives in a feature file in the code, where the scan reads it.
+     (`scenario_illustrates_rule`), as the Gherkin steps of given, when and
+     then they become, the `when` calling the behavior that governs the
+     rule. A scenario lives in a feature file in the code, where the scan
+     reads it. A manual process gets scenarios too
+     (`scenario_illustrates_manual_process`): how its actors go through it,
+     step by step.
 
    Then look for contradictions between sources, missing information and
    places where several designs fit. Resolve one yourself only when a
@@ -149,22 +153,25 @@ manual processes, rules, scenarios. Read it at step 5.
      `order` among the behavior's calls, counting from 1.
    - `behavior_governs_rule`: a behavior follows a rule.
      `process_governs_rule`: a manual process keeps a rule by hand.
-     `illustrates`: a scenario is an example of a rule, its id the rule's
-     path and its own name.
-   - `performs`: an actor carries out a manual process.
-     `process_invokes_behavior`: a manual process calls a behavior, with
-     its `order` among the process's steps, counting from 1.
+     `scenario_illustrates_rule`: a scenario is an example of a rule, its
+     id the rule's path and its own name.
+     `scenario_illustrates_manual_process`: a scenario is an example of a
+     manual process, its id the process's name and its own name.
+   - `manual_process_invokes_behavior`: a step of a scenario of a manual
+     process runs a behavior. `actor_invokes_behavior`: an actor runs a
+     behavior in such a step. One relation for each pair, however many
+     steps run it; neither has an order.
 
    The three `has_*` relations are slots: `to` is the building block or
    primitive the slot is typed by, never a collection, and `cardinality` how
    many values it holds: `"1"`, `"0..1"` when it may be absent (an optional
    parameter, a nullable value) or `"*"` for any collection, empty or not.
    A collection of collections is `"*"` of its innermost element. A slot's
-   `to`, `cardinality` and `position`, and a call's or a step's `order`, are fields,
+   `to`, `cardinality` and `position`, and a call's `order`, are fields,
    written `{ "value": … }`; its `kind`, `from` and `name` are not, nor is
    any part of another relation. A slot is known by its holder and name,
    so `modified` changes its type, cardinality or position in place; a call
-   or a step by its two ends, so `modified` changes its order. Any other relation that
+   by its two ends, so `modified` changes its order. Any other relation that
    changes is one removed and one added. `removed` names a relation by its
    key: `kind`, `from` and `to`, and a slot's `name` too, as the system
    model holds them.
@@ -176,7 +183,8 @@ manual processes, rules, scenarios. Read it at step 5.
    whose holder stays, it removes that relation too. Every added rule has an
    added `behavior_governs_rule` from a behavior that follows it, or a
    `process_governs_rule` from a manual process that does, and every added
-   scenario an `illustrates` to the rule its id is under. Actors and manual
+   scenario a `scenario_illustrates_rule` to the rule its id is under, or a
+   `scenario_illustrates_manual_process` to the process. Actors and manual
    processes belong to no module and need no containment. Needs are only
    ever `added`: no scan holds one, so there is nothing to modify or
    remove; nor are manual processes, which no scan finds. A
@@ -203,18 +211,25 @@ manual processes, rules, scenarios. Read it at step 5.
    `to`, a primitive; that every element added under another has its
    containment added; that every added rule has a `behavior_governs_rule`
    or a `process_governs_rule` and every added
-   scenario an `illustrates` to the rule its id is under; that nothing refers to an id the design removes; that
+   scenario a `scenario_illustrates_rule` or a
+   `scenario_illustrates_manual_process` to what its id is under; that nothing refers to an id the design removes; that
    every input of a behavior has its own `position`; that every rule's `needs`
    names only needs the design adds, and that every `noesis:` link in
    `description` names an element this design adds, modifies or removes,
    one the system model has, or a need the design states.
 9. **Save it.** Call `create_design_doc_in_change` with the change's id and
    the working file's `path`.
-10. **Report** the id the tool answered with, what the design adds, modifies
+10. **Read its dependencies.** Call `get_design_doc_dependencies_in_change`
+    with the change's id and the id the tool answered with. It compares the
+    design done with the newest scan. Note each module dependency it marks
+    `added` or `removed`.
+11. **Report** the id the tool answered with, what the design adds, modifies
     and removes (counted per modules, building blocks, behaviors, rules and
-    scenarios), the needs no rule answers, the rules no need asks for, the
-    requirements left to the documents because no behavior follows them,
-    and every assumption you made that no source stated.
+    scenarios), the module dependencies it adds and removes, the needs no
+    rule answers, the rules no need asks for, the requirements left to the
+    documents because no behavior follows them, and every assumption you
+    made that no source stated. Report the dependencies; do not change the
+    design for them on your own.
 
 ## Several designs
 
@@ -241,7 +256,8 @@ results.
    one message so they run in parallel. Do not design an option yourself,
    and do not edit or save one a subagent wrote.
 5. **Compare and report** once every subagent has answered: a table of the
-   options with id, direction and what each adds, modifies and removes;
+   options with id, direction, what each adds, modifies and removes, and the
+   module dependencies each adds and removes;
    then, per option, its trade-offs and assumptions; then the one you would
    pick and why. Name an option that failed, with its reason, and offer to
    run it again. Every saved option stays in the change.
@@ -257,7 +273,9 @@ results.
 - A rule's id is the path of the module of the behavior that governs it,
   then its name: `rule|sales.refunds.Refund never exceeds paid amount`. A
   scenario's is its rule's path, then its name:
-  `scenario|sales.refunds.Refund never exceeds paid amount.Refunding one line of a paid order`.
+  `scenario|sales.refunds.Refund never exceeds paid amount.Refunding one line of a paid order`;
+  a scenario of a manual process is under the process's name:
+  `scenario|Refund a returned order.A returned line is refunded`.
 - Names match the code the scanner reads, because the next scan is compared
   to them: follow the casing and conventions of the ids in the system model
   (`ApplyOn` in C#, `getCurrent` in Java); in a green field, those of the
@@ -295,8 +313,9 @@ results.
   - _this end of the relation is no element of the design or the scanned
     model_: add the element, or point the relation at one that exists.
   - _what holds what is in the ids too_: a containment's `to` is `from`'s id
-    and its own name, an `illustrates`' `from` is the rule's id and the
-    scenario's own name; point the relation at the element its id names.
+    and its own name, a `scenario_illustrates_*`'s `from` is the id of the
+    rule or the manual process it illustrates and the scenario's own name;
+    point the relation at the element its id names.
 
   Fix every line, then call again; repeat until the tool accepts the file.
 

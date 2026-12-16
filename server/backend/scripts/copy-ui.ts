@@ -1,5 +1,3 @@
-// The SPA is built by vite and copied in beside the bundle, because the
-// service serves it from disk rather than carrying it inside main.js.
 import { cp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 

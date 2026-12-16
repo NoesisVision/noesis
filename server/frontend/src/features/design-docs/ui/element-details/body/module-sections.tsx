@@ -17,7 +17,6 @@ export const moduleSections = (
   doc: DesignDocumentInput,
 ): ReactElement[] => {
   const element: ElementRef = { collection: 'modules', id: module.id };
-  // Only the rules of the module the design names no behavior for.
   const rules = ruleItems(doc, module.id);
   return [
     ...childSections(element, 'module', module.id, tree, doc),

@@ -5,8 +5,6 @@ import {
   type Logger,
 } from '@logtape/logtape';
 
-// Mirrors the service's `["noesis", "server", ...]` categories so a log line
-// says which process wrote it.
 export function uiLogger(...segments: string[]): Logger {
   return getLogger(['noesis', 'ui', ...segments]);
 }

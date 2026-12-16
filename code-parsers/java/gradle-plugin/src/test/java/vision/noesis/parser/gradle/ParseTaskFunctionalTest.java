@@ -22,11 +22,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * Runs {@code noesisParse} on {@code src/test/resources/multi-project}, the Gradle twin of the Maven plugin's
- * {@code src/it/multi-module} (b depends on a, a uses Guava, b has a main class), with the invocation the service would
- * make, and asserts what its {@code verify.groovy} asserts.
- */
 class ParseTaskFunctionalTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();

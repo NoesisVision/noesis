@@ -6,25 +6,17 @@ import { UnstyledButton } from '#/shared/design-system/unstyled-button.tsx';
 import { EdgeToggle } from '#/shared/ui/edge-toggle.tsx';
 import classes from './exploration.module.css';
 
-/** The pick of every entry point's run of calls at once. */
 export const EVERY_ENTRY = '';
 
 interface Entry {
   id: string;
   name: string;
-  /** Its kind's icon, as the model's tree draws it. */
   icon: ReactNode;
-  /** How many calls its run makes. */
   calls: number;
 }
 
 const callsWord = (count: number) => `${count} call${count === 1 ? '' : 's'}`;
 
-/**
- * A sequence's entry points down its left: one picked, its run of calls
- * drawn alone, or all of them at once. It folds away to the canvas's edge,
- * sliding, by the tab on its edge, as the app's rail does.
- */
 export function EntrySidebar({
   entries,
   picked,
@@ -33,17 +25,13 @@ export function EntrySidebar({
   onToggle,
 }: {
   entries: readonly Entry[];
-  /** An entry point's id, or `EVERY_ENTRY`. */
   picked: string;
   onPick: (entry: string) => void;
-  /** Open, or folded away to the canvas's edge. */
   expanded: boolean;
   onToggle: () => void;
 }) {
   const list = useId();
   const total = entries.reduce((sum, { calls }) => sum + calls, 0);
-  // Named as the app's rail names its rows, without the frames' "From":
-  // the panel's heading says what they are.
   const row = (id: string, name: string, icon: ReactNode, calls: number) => (
     <li key={id}>
       <UnstyledButton
@@ -66,7 +54,6 @@ export function EntrySidebar({
           id={list}
           aria-label="Entry points"
           className={classes.entriesPanel}
-          // Folded, it is out of reach as well as out of sight.
           inert={!expanded}
         >
           <Box component="h3" className={classes.entriesTitle}>

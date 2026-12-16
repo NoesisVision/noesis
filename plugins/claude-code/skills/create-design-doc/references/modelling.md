@@ -140,8 +140,9 @@ Decide what a table stands for before modelling its rows:
   Group cohesive use cases as the behaviors of one `application_service`;
   do not give every use case a service of its own.
 - A behavior says nothing about who may call it: the relations that end at
-  it do, a `process_invokes_behavior` from each manual process that calls
-  it and a `behavior_invokes_behavior` from each behavior.
+  it do, a `manual_process_invokes_behavior` from each manual process and an
+  `actor_invokes_behavior` from each actor that invokes it, and a
+  `behavior_invokes_behavior` from each behavior that calls it.
 - Inputs and outputs are building blocks or primitives. Prefer the value
   object that gives a primitive its meaning (`Money`, not `decimal`) when
   the model has one.
@@ -186,12 +187,12 @@ Decide what a table stands for before modelling its rows:
 
 - Draw any other building block or a module only when a picture says more
   than its definition: the states of an entity (`stateDiagram-v2`), the
-  collaborators of a module (`flowchart`).
+  blocks of a module and how they work together (`flowchart`).
 
 ## Actors and manual processes
 
 Who drives the system is not said on a behavior. A person does some work by
-hand — a manual process — and that work calls the system's behaviors.
+hand — a manual process — and in it invokes the system's behaviors.
 
 - An actor is always a human persona or role: _Customer_, _Warehouse
   operator_, _Approving manager_. Its id is its name alone, in no module:
@@ -201,15 +202,22 @@ hand — a manual process — and that work calls the system's behaviors.
   reached by a command or an event.
 - Reuse the actor names the system model already uses, verbatim. Introduce
   a new name only when no existing persona fits.
-- A manual process is one goal an actor reaches, named as the work, in no
+- A manual process is one goal actors reach, named as the work, in no
   module: `manual_process|Refund a returned order`. Author one for each
   goal a person reaches by driving the system. Its
-  `process_invokes_behavior` relations are the behaviors it calls, `order`
-  counting from 1 in the order the actor calls them; a `performs` relation
-  joins each actor who does it. A process that calls a single behavior is
-  fine.
-- A process invokes the behaviors that drive the system: those of
-  application services, never an aggregate's or a repository's.
+  `manual_process_invokes_behavior` relations are the behaviors it invokes,
+  one for each behavior, in no order. A process that invokes a single
+  behavior is fine.
+- An actor's `actor_invokes_behavior` relations are the behaviors the actor
+  invokes, one for each behavior, whatever the process. No relation joins
+  an actor to a process: the process's scenarios say who does what.
+- A process and an actor invoke the behaviors that drive the system: those
+  of application services, never an aggregate's or a repository's.
+- Give a process at least one scenario of its own: how its actors go
+  through it (see [Scenarios of a manual process](#scenarios-of-a-manual-process)).
+  Every behavior a step of its scenarios runs has a
+  `manual_process_invokes_behavior` from the process and an
+  `actor_invokes_behavior` from the actor who runs it.
 - A rule the actor keeps by hand, which no behavior enforces for them
   ("the agent checks the goods before refunding"), is governed by the
   process: a `process_governs_rule` from the process to the rule.
@@ -217,8 +225,8 @@ hand — a manual process — and that work calls the system's behaviors.
   even one an earlier design added.
 
 ```json
-{ "kind": "performs", "from": "actor|Support agent", "to": "manual_process|Refund a returned order" },
-{ "kind": "process_invokes_behavior", "from": "manual_process|Refund a returned order", "to": "behavior|sales.refunds.RefundService.issue", "order": { "value": 1 } }
+{ "kind": "manual_process_invokes_behavior", "from": "manual_process|Refund a returned order", "to": "behavior|sales.refunds.RefundService.issue" },
+{ "kind": "actor_invokes_behavior", "from": "actor|Support agent", "to": "behavior|sales.refunds.RefundService.issue" }
 ```
 
 ## Rules
@@ -314,13 +322,15 @@ the documents. Never force it into a kind.
 
 ## Scenarios
 
-- A scenario is a concrete example of one rule. It is an element of its
-  own, in `scenarios`, joined to the rule by an `illustrates` relation from
-  the scenario to the rule, and becomes a `Scenario:` under the rule's
+- A scenario is a concrete example of one rule, or of one manual process
+  ([below](#scenarios-of-a-manual-process)). It is an element of its
+  own, in `scenarios`, joined to the rule by a `scenario_illustrates_rule`
+  relation from the scenario to the rule, and becomes a `Scenario:` under the rule's
   `Rule:` in a feature file, run as a test with Cucumber or Reqnroll. Write
   it as that test.
 - Its id is under its rule: `scenario|`, the rule's path, then its name, as
-  in the example below. Its `illustrates` names the rule its id is under;
+  in the example below. Its `scenario_illustrates_rule` names the rule its
+  id is under;
   the service refuses any other (`containmentOutsideIdPath`).
 - Every rule gets at least one scenario: the scanner finds a rule only
   through a scenario whose `when` calls the behavior that governs it, so a
@@ -380,7 +390,7 @@ with its relations:
 
 ```json
 { "kind": "behavior_governs_rule", "from": "behavior|billing.subscriptions.Subscription.cancel", "to": "rule|billing.subscriptions.Cancellation after the minimum period only" },
-{ "kind": "illustrates", "from": "scenario|billing.subscriptions.Cancellation after the minimum period only.Cancelling within the minimum period", "to": "rule|billing.subscriptions.Cancellation after the minimum period only" }
+{ "kind": "scenario_illustrates_rule", "from": "scenario|billing.subscriptions.Cancellation after the minimum period only.Cancelling within the minimum period", "to": "rule|billing.subscriptions.Cancellation after the minimum period only" }
 ```
 
 It becomes, in the feature file:
@@ -396,4 +406,53 @@ Rule: Cancellation after the minimum period only
     When the user cancels the subscription
     Then the cancellation is rejected
     And the remaining commitment period is shown
+```
+
+### Scenarios of a manual process
+
+- A manual process gets scenarios of its own: how its actors go through
+  it, from the start to the goal. Each is joined to the process by a
+  `scenario_illustrates_manual_process` relation from the scenario to the
+  process.
+- Its id is under the process's name: `scenario|`, the process's name,
+  then its name, as in the example below. Its
+  `scenario_illustrates_manual_process` names the process its id is under;
+  the service refuses any other (`containmentOutsideIdPath`).
+- Its steps are written as a rule's scenario's are, one fact each, but it
+  may take several rounds of `when` and `then`. Each `when` is one actor
+  invoking one behavior, and names the actor: "the support agent issues a
+  refund for the first line".
+- Every behavior a step runs has a `manual_process_invokes_behavior` from
+  the process and an `actor_invokes_behavior` from the actor who runs it,
+  one for each pair, however many steps run it.
+
+Example, illustrating the process "Refund a returned order":
+
+```json
+{
+  "id": "scenario|Refund a returned order.A returned line is refunded",
+  "name": { "value": "A returned line is refunded" },
+  "description": {
+    "value": "The support agent refunds the line a customer sent back."
+  },
+  "steps": {
+    "value": [
+      { "kind": "given", "text": "a paid order with two lines" },
+      { "kind": "given", "text": "the customer returned the first line" },
+      {
+        "kind": "when",
+        "text": "the support agent issues a refund for the first line"
+      },
+      { "kind": "then", "text": "the refund covers the first line only" }
+    ]
+  }
+}
+```
+
+with its relations:
+
+```json
+{ "kind": "scenario_illustrates_manual_process", "from": "scenario|Refund a returned order.A returned line is refunded", "to": "manual_process|Refund a returned order" },
+{ "kind": "manual_process_invokes_behavior", "from": "manual_process|Refund a returned order", "to": "behavior|sales.refunds.RefundService.issue" },
+{ "kind": "actor_invokes_behavior", "from": "actor|Support agent", "to": "behavior|sales.refunds.RefundService.issue" }
 ```

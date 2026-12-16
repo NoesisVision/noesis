@@ -35,14 +35,11 @@ public class ModuleInputs implements Serializable {
      * library ({@code packageId} and {@code version} set).
      */
     public record ClasspathElement(File file, String projectPath, String projectName, String packageId, String version) implements Serializable {
-
-        /** @param uniqueNames the name each parsed project has in its artifact id, by project path */
         ArtifactDependency dependency(Map<String, String> uniqueNames) {
             if (projectPath != null) return new ArtifactDependency(JavaIds.artifact(uniqueNames.getOrDefault(projectPath, projectName)), ArtifactKind.SOURCE, null);
             return new ArtifactDependency(JavaIds.libraryArtifact(packageId, version), ArtifactKind.LIBRARY, new PackageReference(packageId, version));
         }
 
-        /** What names the element's artifact, known before the build's other projects are: the project path, or the library's id. */
         String key() {
             return projectPath != null ? "project " + projectPath : JavaIds.libraryArtifact(packageId, version).value();
         }
@@ -181,7 +178,6 @@ public class ModuleInputs implements Serializable {
         return mainClass;
     }
 
-    /** The sibling projects on the classpath, by project path: they are parsed first. */
     List<String> projectDependencies() {
         List<String> paths = new ArrayList<>();
         for (ClasspathElement element : classpath) {
@@ -190,10 +186,6 @@ public class ModuleInputs implements Serializable {
         return paths;
     }
 
-    /**
-     * The name each project has in its artifact id: its name, or its path without the leading colon ({@code billing:api})
-     * when another parsed project has the same name.
-     */
     static Map<String, String> uniqueNames(List<ModuleInputs> modules) {
         List<String> names = new ArrayList<>();
         for (ModuleInputs module : modules) names.add(module.name);

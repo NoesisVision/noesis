@@ -29,11 +29,6 @@ import {
 } from './rule-details.tsx';
 import classes from './requirements-view.module.css';
 
-/**
- * One rule as a requirement, on a card: its name and where it lives, what it
- * says — part by part where it is written so — and, at its foot, what
- * verifies it.
- */
 export function RuleEntry({
   path,
   selected,
@@ -111,11 +106,6 @@ function RuleHead({
   );
 }
 
-/**
- * Where a rule lives, under its name: its kind, then its module and the
- * element it is on, which opens in the model. A modified rule that rewrites
- * its kind or its reason says so here.
- */
 export function Location({
   traced,
   element,
@@ -137,11 +127,6 @@ export function Location({
   );
 }
 
-/**
- * What the rule says: by its parts, each named in a column of its own, where
- * its description is written in them — an algorithm's steps numbered — and
- * otherwise as it is written. Its rationale, where it gives one, last.
- */
 export function RuleBody({ rule }: { rule: DesignedRuleInput }) {
   const description = valueOf(rule.description)?.trim() ?? '';
   const rationale = valueOf(rule.rationale);
@@ -193,12 +178,6 @@ export function RuleBody({ rule }: { rule: DesignedRuleInput }) {
   );
 }
 
-/**
- * At the card's foot, what verifies the rule: its own scenarios, drawn as the
- * model draws them and open on what each says. An added rule without one
- * says so on a red band — what nothing checks is a gap a reviewer must see.
- * A modified rule that leaves its scenarios alone keeps the model's.
- */
 function Verification({
   traced,
   change,
@@ -226,11 +205,6 @@ function Verification({
   );
 }
 
-/**
- * Opens the form on a new scenario for the rule, on the element it is on —
- * the one gap a rule's card names, closed from where it is named. Nothing
- * where the design may not be written.
- */
 function AddScenario({ traced }: { traced: TracedRule }) {
   const editing = useUnitEditing();
   const { kind, id } = traced.element;

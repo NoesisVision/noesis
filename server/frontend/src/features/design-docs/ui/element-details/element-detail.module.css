@@ -1,4 +1,3 @@
-/* The kind's mark in a tile; the pattern and what changed over the name. */
 .header {
   display: flex;
   align-items: center;
@@ -14,10 +13,8 @@
   width: 46px;
   height: 46px;
   border-radius: 14px;
-  /* As the page heading's tile: the page's colour, from page-tone.css. */
   background: var(--noesis-tone-light);
 
-  /* The tree's tones are for rows; here the tile carries the colour. */
   & svg {
     color: var(--noesis-tone-light-color);
   }
@@ -38,7 +35,6 @@
   gap: var(--mantine-spacing-xs);
 }
 
-/* What kind of element, in the page's colour. */
 .pattern {
   font-size: 11px;
   font-weight: 700;
@@ -47,22 +43,16 @@
   color: var(--noesis-tone-light-color);
 }
 
-/*
- * The element is named the way its address is written. `Title` sets a family
- * and a size of its own, so the tag is named here to be the more specific.
- */
 h2.name {
   font-size: 24px;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
-/* On the name's line, the badges centre on it rather than sit on its baseline. */
 .badges {
   align-self: center;
 }
 
-/* The name, and on the name's line the badges when there is no kind. */
 .title {
   display: flex;
   flex-wrap: wrap;
@@ -71,7 +61,6 @@ h2.name {
   min-width: 0;
 }
 
-/* Measured: from 44rem the scenarios stand beside the sections, split. */
 .body {
   display: flex;
   flex: 1 0 auto;
@@ -84,7 +73,6 @@ h2.name {
   flex-direction: column;
   gap: 30px;
   min-width: 0;
-  /* Room past the last section, so it can be scrolled clear of the pane's edge. */
   padding: 24px 28px calc(var(--mantine-spacing-xl) * 3);
 }
 
@@ -93,25 +81,12 @@ h2.name {
   border-top: 1px solid var(--mantine-color-default-border);
 }
 
-/*
- * Between the sections and the scenarios, the app's own handle: a gap with
- * a slim grip in it (`theme.module.css`).
- */
 .split {
-  /* The rest of the panel's height at least, so the handle always spans it. */
   flex: 1 0 auto;
   align-items: stretch;
 }
 
-/*
- * The grip at the middle of what the panel shows of the handle, not of the
- * whole handle, which runs as tall as the longer column: sticky at both edges
- * of the panel's scroll area, so it keeps to the middle of the visible panel
- * as the reader scrolls. Half its 36px height off each. Named with the
- * splitter, to win over Mantine's own `position: absolute`.
- */
 .split .splitHandle {
-  /* The grip is in the flow once sticky; it must not widen the gap. */
   min-width: 0;
 }
 
@@ -122,20 +97,11 @@ h2.name {
   bottom: calc(50% - 18px);
 }
 
-/*
- * The panel scrolls, not a column: a pane is as tall as what it holds, and
- * lets the scenarios inside it stick. Named with the splitter, to win over
- * Mantine's own `overflow: auto`.
- */
 .split .splitPane {
   min-width: 0;
   overflow: visible;
 }
 
-/*
- * The scenarios on a grey of their own, as tall as the pane they are in: from
- * the top of the panel beside the element, or under it in a narrow one.
- */
 .scenarioPane {
   background-color: light-dark(
     var(--mantine-color-gray-0),
@@ -143,11 +109,6 @@ h2.name {
   );
 }
 
-/*
- * Side by side on a wide page, the element is one pane of the page or two —
- * its content and its scenarios — each scrolling on its own: the panel gives
- * them its height and scrolls nothing itself.
- */
 .body:has(> [data-own-scroll]) {
   flex: 1 1 0;
   min-height: 0;
@@ -168,7 +129,6 @@ h2.name {
   scroll-behavior: smooth;
 }
 
-/* Named with the panes, to win over the frame's own surface. */
 .frames > .scenarioPane {
   background-color: light-dark(
     var(--mantine-color-gray-0),
@@ -176,26 +136,16 @@ h2.name {
   );
 }
 
-/*
- * Beside a long run of sections, the scenarios stay at the top of the panel
- * while the sections scroll past them, until the sections end.
- */
 .stickyScenarios {
   position: sticky;
   top: 0;
 }
 
-/* The name written in place reads in the heading's own type, not a button's. */
 .name .nameText {
   font: inherit;
   color: inherit;
 }
 
-/*
- * What the element is, under the header, read as a behavior's card reads it:
- * smaller, in the secondary text. The prose of the editor that draws it is
- * named with the definition, to win over the editor's own type.
- */
 .definition {
   padding: 12px 28px 0;
   color: var(--noesis-secondary-text);

@@ -12,14 +12,8 @@ import type {
   RuleKind,
 } from '#backend/app/system-model/system-model.ts';
 
-/*
- * The design placed in hexagons, as the architecture view and its checks read
- * it.
- */
-
 export interface ArchitectureOutline {
   hexagons: Hexagon[];
-  /** Elements the view cannot place: a type the design neither sets nor knows. */
   unplaced: PlacedElement[];
   checks: ArchitectureCheck[];
   needsAtPorts: { need: DesignedNeedInput; ports: BehaviorId[] }[];
@@ -31,17 +25,13 @@ export interface Hexagon {
   applicationServices: PlacedBlock[];
   domainCore: PlacedBlock[];
   drivenPorts: PlacedBlock[];
-  /** Behaviors of any block but an application service that a manual process or another module calls: the core reached past its ports. */
   exposed: PlacedBehavior[];
 }
 
 interface DrivingPort {
   behavior: PlacedBehavior;
-  /** The application service the behavior is on. */
   service: BuildingBlockId;
-  /** Who performs the manual processes that invoke it, by name. */
   actors: string[];
-  /** Whether a manual process invokes it; when none does, another subsystem calls it. */
   callerKnown: boolean;
 }
 
@@ -50,12 +40,9 @@ export interface PlacedElement<
 > {
   id: Id;
   name: string;
-  /** The building block type; null for a behavior, which has none. */
   pattern: BuildingBlockKind | null;
   change: OutlineChange;
-  /** The building blocks its properties, inputs and outputs are typed by, whatever their cardinality; itself left out. */
   uses: BuildingBlockId[];
-  /** The rules it governs, and for a block those its behaviors govern, which the view does not draw apart from it. */
   rules: PlacedRule[];
 }
 
@@ -74,14 +61,9 @@ export interface ArchitectureCheck {
   level: 'warning' | 'note' | 'pass';
   title: string;
   text: string;
-  /** What it concerns when it fails; what it checked when it passes. */
   elementIds: ElementId[];
 }
 
-/**
- * A check's level as a reader reads it, wherever it is named: a word as well
- * as a colour, and what the elements it names are to it.
- */
 export const CHECK_LEVEL_META: Record<
   ArchitectureCheck['level'],
   { label: string; color: string; elements: string }
@@ -91,7 +73,6 @@ export const CHECK_LEVEL_META: Record<
   pass: { label: 'Pass', color: 'green', elements: 'Checked' },
 };
 
-/** Every element in a hexagon, in the order the rings are drawn. */
 export const elementsOf = (hexagon: Hexagon): PlacedElement[] => [
   ...hexagon.drivingPorts.map(({ behavior }) => behavior),
   ...hexagon.applicationServices,
@@ -99,11 +80,6 @@ export const elementsOf = (hexagon: Hexagon): PlacedElement[] => [
   ...hexagon.drivenPorts,
 ];
 
-/**
- * Every element the outline holds, by id: the ones the hexagons draw, the
- * behaviors that expose a core — on their block's card, not one of their
- * own — and the ones no ring could take.
- */
 export const placedById = (
   outline: Pick<ArchitectureOutline, 'hexagons' | 'unplaced'>,
 ): Map<string, PlacedElement> =>
@@ -120,13 +96,6 @@ export const placedById = (
 export const isDrivenPort = (pattern: BuildingBlockKind | null): boolean =>
   (DRIVEN_PORTS as readonly (BuildingBlockKind | null)[]).includes(pattern);
 
-/*
- * What the hexagons draw, by kind: the frames (a module's hexagon, the domain
- * core inside it), the cards of the elements in each ring, and those the
- * design does not hold but a hexagon has — who drives it and its adapters.
- * The diagram, its legend and the details all read these names, so none of
- * them can call a kind what another does not.
- */
 export type ArchitectureKind =
   | 'hexagon'
   | 'domainCore'
@@ -140,20 +109,14 @@ export type ArchitectureKind =
   | 'drivenPort';
 
 export interface ArchitectureKindMeta {
-  /** What a screen reader hears it called. */
   word: string;
-  /** What it says under its name, when not the element's type. */
   subtitle?: string;
-  /** What the legend and the details call it; kinds that share a name share a legend entry. */
   name?: string;
-  /** Its own name, when it draws no element of the design and has none of its own. */
   label?: string;
-  /** What the details say of it, when the design does not hold it. */
   about?: {
     eyebrow: string;
     title?: (portName: string) => string;
     text: (portName: string) => string;
-    /** What its port is to it. */
     port?: string;
   };
 }
@@ -170,8 +133,7 @@ export const ARCHITECTURE_KIND_META: Record<
     word: 'actor',
     about: {
       eyebrow: 'Actor',
-      text: () =>
-        'Performs a manual process that invokes this port, through an in adapter.',
+      text: () => 'Invokes this port, through an in adapter.',
     },
   },
   caller: {
@@ -181,7 +143,7 @@ export const ARCHITECTURE_KIND_META: Record<
     about: {
       eyebrow: 'Caller · unknown',
       text: (port) =>
-        `${port} is invoked by no manual process, so another subsystem calls it. Which one is not in the design document.`,
+        `${port} is invoked by no actor and no manual process, so another subsystem calls it. Which one is not in the design document.`,
       port: 'Calls',
     },
   },

@@ -13,11 +13,6 @@ import { UnstyledButton } from '#/shared/design-system/unstyled-button.tsx';
 import { HoverMarks } from './hover-marks.tsx';
 import classes from './inline-edit.module.css';
 
-/**
- * A value picked in place: it reads as itself until it is clicked, then it is
- * a list, already open. Picking saves; closing the list, or leaving it, keeps
- * what was there.
- */
 export function InlineChoice({
   label,
   human = false,
@@ -29,22 +24,17 @@ export function InlineChoice({
   children,
 }: {
   label: string;
-  /** Whether a human wrote it: its figure shows beside the pencil. */
   human?: boolean;
   value: string | null;
   data: ComponentProps<typeof Select>['data'];
-  /** Saves the value picked; answers what is wrong with it, or null. */
   onSave: (next: string) => Promise<string | null>;
   searchable?: boolean;
   className?: string;
-  /** How the value reads while it is not being picked. */
   children: ReactNode;
 }) {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // Opened by a click on the value, the list takes the focus it came with,
-  // and what is typed replaces the value rather than running on after it.
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!editing) return;

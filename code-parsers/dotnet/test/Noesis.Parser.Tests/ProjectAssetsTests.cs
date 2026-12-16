@@ -3,7 +3,6 @@ using Noesis.Parser.CSharp.Loading;
 
 namespace Noesis.Parser.Tests;
 
-/// <summary>Reading `project.assets.json`: package mapping and framework reference assemblies, wherever the targeting pack sits.</summary>
 public class ProjectAssetsTests
 {
     private const string Assets = """

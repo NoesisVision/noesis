@@ -13,20 +13,8 @@ import {
   SPACING,
 } from './layout-exploration.ts';
 
-/*
- * A canvas being rearranged: every card's and frame's box, kept in one
- * workspace whose moves share one map and one cap on how far pushes chain —
- * so it is kept whole, never spread over free functions.
- */
-
-/**
- * How close two cards may come without one standing on the other: nearer
- * than the room a placing leaves between them, so a reader may still set
- * two side by side by hand.
- */
 const MARGIN = 16;
 
-/** How many pushes one change may take before it is placed anew instead. */
 const PUSHES = 500;
 
 export const overlaps = (a: Rect, b: Rect) =>
@@ -54,21 +42,10 @@ export const union = (a: Rect, b: Rect): Rect => {
 const same = (a: Rect, b: Rect) =>
   a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 
-/*
- * The canvas as it stands, worked on in place: every element's rect on it,
- * and the rules for growing a container round what it holds and pushing
- * aside what that reaches.
- */
 export function workspaceOf(
   previous: readonly PlacedElement[],
   graph: ExplorationGraph,
-  {
-    /**
-     * Every card at the size it is drawn at now — what it carries may have
-     * changed — its top left corner where it stood.
-     */
-    asSized = false,
-  }: { asSized?: boolean } = {},
+  { asSized = false }: { asSized?: boolean } = {},
 ) {
   const before = new Map(previous.map((each) => [each.element.id, each]));
   const absolute = new Map<string, Rect>();
@@ -98,9 +75,6 @@ export function workspaceOf(
     ]);
   const kidsOf = (id: string | null) => children.get(id) ?? [];
 
-  // What stays keeps its place on the canvas; a container left holding
-  // nothing is a card again, and a card now drawn round others a frame
-  // round them, settled once all is known.
   const rects = new Map<string, Rect>();
   const resized: { id: string; old: Rect }[] = [];
   const framed: string[] = [];
@@ -136,13 +110,6 @@ export function workspaceOf(
     }
   };
 
-  /**
-   * Makes way round a card let go of: each card beside it that it now
-   * lies on moves off it, the way it mostly lies from it — sideways if
-   * further across than up or down, else up or down — and whatever that
-   * one then lies on makes way for it in turn. `kept`, the cards let go
-   * of, never move.
-   */
   const shove = (id: string, kept: ReadonlySet<string>): boolean => {
     const self = rects.get(id);
     if (self === undefined) return true;
@@ -174,7 +141,6 @@ export function workspaceOf(
     return true;
   };
 
-  /** Moves aside whatever stands beside `id` and now lies under it. */
   const pushAround = (id: string, old: Rect): boolean => {
     const grown = rects.get(id);
     if (grown === undefined) return true;
@@ -200,7 +166,6 @@ export function workspaceOf(
     return true;
   };
 
-  /** Grows `id` round everything it holds, then its container round it. */
   const fit = (id: string | null): boolean => {
     if (id === null) return true;
     const old = rects.get(id);
@@ -226,14 +191,6 @@ export function workspaceOf(
     return pushAround(id, old) && fit(element.parent);
   };
 
-  /**
-   * Fits `id` to what it holds, larger or smaller — never past its least
-   * size — then its container to it, and so on up; what a container grows
-   * into is pushed aside. Its top left corner stays where it is, so it
-   * shrinks from the right and the bottom, and grows up or left only for a
-   * card that now stands beyond that corner. A frame left holding nothing
-   * is a card already, so its container is fitted instead.
-   */
   const refit = (id: string | null): boolean => {
     if (id === null) return true;
     const old = rects.get(id);
@@ -261,8 +218,6 @@ export function workspaceOf(
     return pushAround(id, old) && refit(element.parent);
   };
 
-  // The containers something drawn inside them has left — taken off, or
-  // its container taken off round it — fitted to what they still hold.
   const now = new Map(graph.elements.map(({ id, parent }) => [id, parent]));
   const leftBehind = new Set<string>();
   for (const { element } of previous)
@@ -273,11 +228,6 @@ export function workspaceOf(
     )
       leftBehind.add(element.parent);
 
-  /**
-   * A card now a frame is drawn round what it holds, raised together to
-   * the top of its room, the innermost first; then what changed size as
-   * it stood moves the rest aside. False if it cannot.
-   */
   const settle = () =>
     [...framed]
       .sort((a, b) => ancestorsOf(b).length - ancestorsOf(a).length)
@@ -290,11 +240,6 @@ export function workspaceOf(
     ) &&
     [...leftBehind].every((id) => lift(id) && refit(id));
 
-  /**
-   * What a container still holds raised together to the top of its room,
-   * keeping how it stands among itself, so a gap left at the top by what
-   * went closes and the container shrinks from its bottom.
-   */
   const lift = (id: string): boolean => {
     const frame = rects.get(id);
     const element = byId.get(id);
@@ -307,7 +252,6 @@ export function workspaceOf(
     return true;
   };
 
-  /** Every element where it now stands, relative to its container, containers first. */
   const placed = (): PlacedElement[] => {
     const out: PlacedElement[] = [];
     const walk = (parent: string | null) => {
@@ -346,19 +290,10 @@ export function workspaceOf(
   };
 }
 
-/** A point on the canvas, for an element to be set down at. */
 export type CanvasPoint = Point;
 
-/** A card's place on the canvas, for the frames it may not land in. */
 export type CanvasRect = Rect;
 
-/*
- * The frames a card may not land in, where they stand on the canvas: those
- * drawn round others that are neither round it nor inside it. A card stays
- * at its own level, so it never goes into another module. A frame moved
- * `with` it, and what that holds, stands to it as before, so it is no
- * frame to land in.
- */
 export function refusing(
   workspace: ReturnType<typeof workspaceOf>,
   graph: ExplorationGraph,

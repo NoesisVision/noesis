@@ -5,7 +5,6 @@ import { Text } from '#/shared/design-system/text.tsx';
 import { CanvasLegend } from '#/shared/ui/canvas-legend.tsx';
 import classes from './exploration.module.css';
 
-/** Each shortcut: its keys, either of which does it, and what it does. */
 const SHORTCUTS = [
   { keys: ['Space'], does: 'Add to the exploration' },
   { keys: ['Ctrl F', '⌘ F'], does: 'Find an element and go to it' },
@@ -26,7 +25,6 @@ const SHORTCUTS = [
   },
 ] as const;
 
-/** The keys the exploration answers to, in the canvas's corner: folded, a keyboard alone. */
 export function ShortcutLegend() {
   return (
     <CanvasLegend

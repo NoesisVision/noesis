@@ -2,13 +2,12 @@ import { describe, expect, it, mock } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import { architectureOf } from '../src/features/design-docs/design-doc-architecture';
-import { outlineOf } from '../src/features/design-docs/design-doc-outline';
 import {
-  invokersOf,
-  performersOf,
-  processPathOf,
-  stepsOf,
-} from '../src/features/design-docs/people';
+  outlineOf,
+  partPathOf,
+} from '../src/features/design-docs/design-doc-outline';
+import { invokedBy, isInvocation } from '../src/features/design-docs/people';
+import { scenariosOf } from '../src/features/design-docs/ui/element-details/body/scenarios-of';
 import { ElementDetail } from '../src/features/design-docs/ui/element-details/element-detail';
 import { outlineTree } from '../src/features/design-docs/ui/model-tree/outline-tree';
 import { MantineProvider } from '../src/shared/design-system/provider';
@@ -32,6 +31,7 @@ const ISSUE = 'behavior|sales.refunds.RefundService.issue';
 const MARK = 'behavior|sales.orders.OrderService.markRefunded';
 const COUNT = 'behavior|sales.refunds.RefundDesk.countTill';
 const RECEIPT = 'rule|sales.refunds.Receipt checked by hand';
+const PARTIAL = 'scenario|Refund a returned order.Refunding part of a return';
 
 const document = {
   id: 'doc',
@@ -67,6 +67,19 @@ const document = {
       },
     ],
   },
+  scenarios: {
+    added: [
+      {
+        id: PARTIAL,
+        name: plain('Refunding part of a return'),
+        steps: plain([
+          { kind: 'given', text: 'an order of two lines, one returned' },
+          { kind: 'when', text: 'the agent refunds the return' },
+          { kind: 'then', text: 'only the returned line is refunded' },
+        ]),
+      },
+    ],
+  },
   actors: {
     added: [
       {
@@ -89,80 +102,145 @@ const document = {
   },
   relations: {
     added: [
-      { kind: 'performs', from: AGENT, to: REFUND },
-      {
-        kind: 'process_invokes_behavior',
-        from: REFUND,
-        to: MARK,
-        order: plain(2),
-      },
-      {
-        kind: 'process_invokes_behavior',
-        from: REFUND,
-        to: ISSUE,
-        order: plain(1),
-      },
-      {
-        kind: 'process_invokes_behavior',
-        from: CLOSE,
-        to: COUNT,
-        order: plain(1),
-      },
+      { kind: 'actor_invokes_behavior', from: AGENT, to: ISSUE },
+      { kind: 'manual_process_invokes_behavior', from: REFUND, to: ISSUE },
+      { kind: 'manual_process_invokes_behavior', from: REFUND, to: MARK },
+      { kind: 'manual_process_invokes_behavior', from: CLOSE, to: COUNT },
       { kind: 'process_governs_rule', from: REFUND, to: RECEIPT },
+      {
+        kind: 'scenario_illustrates_manual_process',
+        from: PARTIAL,
+        to: REFUND,
+      },
     ],
-    removed: [{ kind: 'performs', from: CLERK, to: REFUND }],
+    removed: [{ kind: 'actor_invokes_behavior', from: CLERK, to: ISSUE }],
   },
 } satisfies DesignDocumentInput;
 
 describe('who drives the system', () => {
-  it('reads the actors of a process, the processes calling a behavior and the steps in order', () => {
-    expect(performersOf(document, REFUND)).toEqual([CLERK, AGENT]);
-    expect(invokersOf(document, ISSUE)).toEqual([REFUND]);
-    expect(stepsOf(document, REFUND).map(({ behavior }) => behavior)).toEqual([
-      ISSUE,
-      MARK,
+  it('reads what an actor and a manual process invoke, by block and name, a removed one too', () => {
+    expect(
+      invokedBy(document, 'manual_process_invokes_behavior', REFUND),
+    ).toEqual([
+      { behavior: MARK, change: 'added' },
+      { behavior: ISSUE, change: 'added' },
     ]);
-    expect(processPathOf(document, CLOSE)).toBe(CLOSE);
-    expect(processPathOf(document, REFUND)).toBe(
-      `${CLERK}#manual_process:${REFUND}`,
-    );
+    expect(invokedBy(document, 'actor_invokes_behavior', AGENT)).toEqual([
+      { behavior: ISSUE, change: 'added' },
+    ]);
+    expect(invokedBy(document, 'actor_invokes_behavior', CLERK)).toEqual([
+      { behavior: ISSUE, change: 'removed' },
+    ]);
+    expect(invokedBy(document, 'actor_invokes_behavior', REFUND)).toEqual([]);
+  });
+
+  it('tells an invocation by an actor or a manual process from any other relation', () => {
+    expect(
+      document.relations.added.filter(isInvocation).map(({ kind }) => kind),
+    ).toEqual([
+      'actor_invokes_behavior',
+      'manual_process_invokes_behavior',
+      'manual_process_invokes_behavior',
+      'manual_process_invokes_behavior',
+    ]);
   });
 });
 
 describe('the outline', () => {
   const outline = outlineOf(document);
   const roots = outline.filter((node) => node.parentPath === null);
+  const childrenOf = (path: string) =>
+    outline.filter((node) => node.parentPath === path);
 
-  it('roots actors after the modules, and a process no actor performs after them', () => {
+  it('roots the actors and the manual processes after the modules, each once', () => {
     expect(roots.map((node) => node.path)).toEqual([
       'module|sales',
       CLERK,
       AGENT,
       CLOSE,
+      REFUND,
     ]);
     expect(roots.find((node) => node.path === CLERK)?.change).toBe('removed');
-  });
-
-  it('shows a process under every actor that performs it, as itself', () => {
-    const under = outline.filter((node) => node.elementId === REFUND);
-    expect(under.map((node) => node.parentPath)).toEqual([CLERK, AGENT]);
-    expect(under[0]).toMatchObject({
+    expect(roots.find((node) => node.path === REFUND)).toMatchObject({
       kind: 'manual_process',
       name: 'Refund a returned order',
       change: 'added',
-      depth: 1,
+      depth: 0,
     });
+    expect(outline.filter((node) => node.elementId === REFUND)).toHaveLength(1);
   });
 
-  it('hangs a rule a process keeps by hand under each row of the process', () => {
+  it('gives an actor no children', () => {
+    expect(childrenOf(AGENT)).toEqual([]);
+    expect(childrenOf(CLERK)).toEqual([]);
+  });
+
+  it('holds a manual process’s scenarios and the rules it keeps by hand under it', () => {
     expect(
-      outline
-        .filter((node) => node.kind === 'rule')
-        .map((node) => node.parentPath),
-    ).toEqual([
-      `${CLERK}#manual_process:${REFUND}`,
-      `${AGENT}#manual_process:${REFUND}`,
-    ]);
+      childrenOf(REFUND).map(({ path, kind, name, change }) => [
+        path,
+        kind,
+        name,
+        change,
+      ]),
+    ).toEqual(
+      expect.arrayContaining([
+        [
+          partPathOf(REFUND, 'rule', RECEIPT),
+          'rule',
+          'Receipt checked by hand',
+          'added',
+        ],
+        [
+          partPathOf(REFUND, 'scenario', PARTIAL),
+          'scenario',
+          'Refunding part of a return',
+          'added',
+        ],
+      ]),
+    );
+    expect(childrenOf(REFUND)).toHaveLength(2);
+    expect(childrenOf(CLOSE)).toEqual([]);
+  });
+
+  it('shows a manual process only a scenario names, as unchanged', () => {
+    const other = 'manual_process|Restock the shelf';
+    const scenario = 'scenario|Restock the shelf.Restocking a returned item';
+    const named = outlineOf({
+      ...document,
+      scenarios: {
+        added: [{ id: scenario, name: plain('Restocking a returned item') }],
+      },
+    });
+    expect(named.find((node) => node.path === other)).toMatchObject({
+      kind: 'manual_process',
+      change: 'unchanged',
+      parentPath: null,
+    });
+    expect(
+      named.find(
+        (node) => node.path === partPathOf(other, 'scenario', scenario),
+      ),
+    ).toMatchObject({ parentPath: other, change: 'added' });
+  });
+  it('shows an actor and a manual process only an invocation names, as unchanged', () => {
+    const cashier = 'actor|Cashier';
+    const restock = 'manual_process|Restock the shelf';
+    const named = outlineOf({
+      ...document,
+      relations: {
+        added: [
+          ...document.relations.added,
+          { kind: 'actor_invokes_behavior', from: cashier, to: COUNT },
+          { kind: 'manual_process_invokes_behavior', from: restock, to: MARK },
+        ],
+      },
+    });
+    for (const id of [cashier, restock])
+      expect(named.find((node) => node.path === id)).toMatchObject({
+        change: 'unchanged',
+        parentPath: null,
+      });
   });
 });
 
@@ -186,26 +264,56 @@ describe('the panels', () => {
     );
   };
 
-  it('says what an actor performs', () => {
+  it('says which behaviors an actor invokes', () => {
     const html = show(AGENT);
     expect(html).toMatch(/<h2[^>]*>Support agent<\/h2>/);
-    expect(html).toMatch(/Performs<\/span> <span[^>]*>1</);
-    expect(html).toContain('Refund a returned order');
+    expect(html).toMatch(/Invokes<\/span> <span[^>]*>1</);
+    expect(html).toMatch(/<button[^>]*>issue<\/button>/);
+    expect(html).not.toContain('Performs');
   });
 
-  it('says who performs a process and lists its steps in order', () => {
-    const html = show(`${AGENT}#manual_process:${REFUND}`);
-    expect(html).toMatch(/Performed by<\/span> <span[^>]*>2</);
-    expect(html).toContain('Steps');
+  it('lists the behaviors a process invokes in no order, by block and name, and the rules it keeps', () => {
+    const html = show(REFUND);
+    expect(html).toContain('>Behaviors<');
+    expect(html).not.toContain('Steps');
+    expect(html).not.toContain('Performed by');
     expect(html).toMatch(
-      /1\. RefundService\.issue[\s\S]*2\. OrderService\.markRefunded/,
+      /OrderService\.markRefunded[\s\S]*RefundService\.issue/,
     );
+    expect(html).not.toMatch(/\d\. (OrderService|RefundService)/);
+    expect(html).toMatch(/OrderService\.markRefunded[\s\S]*sales\.orders/);
     expect(html).toContain('Receipt checked by hand');
   });
 
-  it('says which processes invoke a behavior, and nothing of who may call it', () => {
+  it('shows a process’s own scenarios in the column beside its sections', () => {
+    const html = show(REFUND);
+    expect(html).toContain('>Scenarios<');
+    expect(html).toMatch(/<button[^>]*>(<[^>]+>)*Refunding part of a return</);
+    const process = tree.byPath.get(REFUND)!;
+    expect(
+      scenariosOf(process, document).map(({ name, ruleName }) => [
+        name,
+        ruleName,
+      ]),
+    ).toEqual([['Refunding part of a return', undefined]]);
+  });
+
+  it('shows a process’s scenario with its steps, under the process', () => {
+    const html = show(partPathOf(REFUND, 'scenario', PARTIAL));
+    expect(html).toContain('Refunding part of a return');
+    for (const step of [
+      'an order of two lines, one returned',
+      'the agent refunds the return',
+      'only the returned line is refunded',
+    ])
+      expect(html).toContain(step);
+  });
+
+  it('says which actors and processes invoke a behavior, actors first, each by name, and nothing of who may call it', () => {
     const html = show(ISSUE);
-    expect(html).toMatch(/Invoked by<\/span> <span[^>]*>1</);
+    expect(html).toMatch(/Invoked by<\/span> <span[^>]*>3</);
+    for (const name of ['Support agent', 'Clerk', 'Refund a returned order'])
+      expect(html).toContain(name);
     expect(html).not.toContain('Public');
     expect(html).not.toContain('Private');
   });
@@ -216,13 +324,11 @@ describe('the architecture', () => {
   const port = (id: string) =>
     refunds?.drivingPorts.find(({ behavior }) => behavior.id === id);
 
-  it('reads a port’s actors through the processes that invoke it', () => {
+  it('reads a port’s actors from those who invoke it', () => {
     expect(port(ISSUE)).toMatchObject({
       actors: ['Support agent'],
       callerKnown: true,
     });
-    // Close the day is performed by no one: the port knows its caller, but
-    // no actor.
     expect(port(COUNT)).toMatchObject({ actors: [], callerKnown: true });
   });
 });

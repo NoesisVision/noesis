@@ -20,12 +20,6 @@ import { SystemModelId } from '#backend/app/system-model/system-model-id';
 import { fixedClock } from '../support/fixed-clock';
 import { NOW } from './test-noesis';
 
-/*
- * The scanner coordinates a scan: the parser reads the code model, the
- * builder makes the system model of it. The parsers and the builder have
- * their own specs; here the parser is a stub.
- */
-
 const manifestIn = (language: Language): ParseManifest => ({
   schemaVersion: 1,
   generator: { name: 'spec', version: '0' },
@@ -48,7 +42,6 @@ const element = <Id extends string>(id: Id, name: string) => ({
   source: SALES,
 });
 
-/** A builder that finds one layer, one library and one deployable unit, whatever it is given. */
 class FindingBuilder extends SystemModelBuilder {
   override build(parsed: ParsedCode): SystemModelBuildResult {
     const { model, diagnostics } = super.build(parsed);

@@ -58,8 +58,6 @@ describe('DesignDocWorkbench', () => {
   it('lets the two columns be resized, by keyboard as well as by hand', () => {
     const handle = /<[^<>]*role="separator"[^>]*>/.exec(page)?.[0] ?? '';
     expect(handle).toContain('tabindex="0"');
-    // Mantine gives the handle no name of its own, and a separator a reader
-    // can take with the keyboard needs one.
     expect(handle).toContain('aria-label="Resize the columns"');
   });
 
@@ -76,7 +74,6 @@ describe('DesignDocWorkbench', () => {
 
   it('marks the way down to the element in hand, but not the element', () => {
     const html = reading('building_block|sales.refunds.Refund');
-    // Two modules stand above it, and neither is the row in hand.
     expect(html.match(/data-ancestor/g)).toHaveLength(2);
     const chosen = html
       .split('<li')
@@ -89,8 +86,6 @@ describe('DesignDocWorkbench', () => {
   });
 
   it('falls back to the top when the address names nothing here', () => {
-    // A design document is rewritten by the agent; a bookmark outlives the
-    // element it named, and that is not a page to show an error on.
     expect(reading('building_block|gone.Away')).toMatch(/<h2[^>]*>sales<\/h2>/);
   });
 
@@ -128,8 +123,6 @@ describe('DesignDocWorkbench, opened where it was left', () => {
   it('opens the branch the address points into, however it was left', () => {
     leftShut();
     const html = reading('building_block|sales.refunds.Refund');
-    // Shut, the outline would be one row and the panel would be describing
-    // an element the tree does not show.
     expect(html.match(/role="treeitem"/g)).toHaveLength(3);
     expect(html).toContain('aria-selected="true"');
   });

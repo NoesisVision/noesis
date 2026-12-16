@@ -1,27 +1,11 @@
-/*
- * The panel a selection is read in, and the button it is minimized into, in
- * one corner: minimized, the panel shrinks into that corner as it fades and
- * the button comes up where it went; opened again, the other way round. The
- * panel is scaled whole, so nothing in it reflows on the way.
- */
 .dock.dock {
-  /*
-   * No taller or wider than the canvas leaves it; the panel scrolls inside.
-   * It stands its own margin from the canvas's top, and ends that far from
-   * its foot — or as far as the canvas says (--details-dock-foot), when
-   * something of its own stands in that corner for the panel to end above.
-   * It starts as far down as the canvas says too (--details-dock-head), when
-   * its own toolbar stands in the top one.
-   */
   display: flex;
   flex-direction: column;
-  /* As far in as what stands in the canvas's other corners, not React Flow's 15px. */
   margin: var(--details-dock-head, 16px) 16px 16px;
   max-width: calc(100% - 32px);
   max-height: calc(
     100% - var(--details-dock-head, 16px) - var(--details-dock-foot, 16px)
   );
-  /* Only what is shown takes the pointer; the canvas behind is the canvas. */
   pointer-events: none;
 }
 
@@ -48,7 +32,6 @@
     opacity 180ms ease;
 
   .dock[data-folded] & {
-    /* About the button's size, where the button is. */
     transform: scale(0.12);
     opacity: 0;
     pointer-events: none;
@@ -74,7 +57,6 @@
     transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
     opacity 160ms ease;
 
-  /* Up once the panel is most of the way into the corner. */
   .dock[data-folded] & {
     opacity: 1;
     transform: none;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
   NAMED_SLOT_KINDS,
   relationKeyOf,
-} from '#backend/app/design-docs/relation-key';
+} from '#backend/app/system-model/relation-key';
 
 const ORDER = 'building_block|sales.orders.Order';
 const PLACE = 'behavior|sales.orders.Order.place';
@@ -10,7 +10,6 @@ const PLACE = 'behavior|sales.orders.Order.place';
 describe('The key of a relation', () => {
   it('knows the named slots from the schemas', () => {
     expect([...NAMED_SLOT_KINDS].sort()).toEqual([
-      'has_collaborator',
       'has_input',
       'has_output',
       'has_state',

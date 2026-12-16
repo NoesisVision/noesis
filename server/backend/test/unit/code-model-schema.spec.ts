@@ -4,22 +4,29 @@ import { checkCodeModelSchema } from '#backend/app/scanners/code-parsers/check-c
 import {
   CODE_MODEL_SCHEMA_VERSION,
   CodeModelFile,
+  READ_CODE_MODEL_SCHEMA_VERSIONS,
   Edge,
   type Language,
   Metadata,
   ParseManifest,
   ParseManifestHeader,
+  specsOf,
 } from '#backend/app/scanners/code-parsers/code-model';
 
 const parsers = join(import.meta.dir, '../../../../code-parsers');
 
-/** Each parser's committed golden files: the model it writes for its syntax fixture. */
 const GOLDENS: Record<
   string,
-  { language: Language; directory: string; artifacts: string[] }
+  {
+    language: Language;
+    schema: number;
+    directory: string;
+    artifacts: string[];
+  }
 > = {
   '.NET': {
     language: 'csharp',
+    schema: 2,
     directory: join(parsers, 'dotnet/test/Noesis.Parser.Tests/golden'),
     artifacts: [
       'A:CSharpSyntax.LibraryWithoutBlocks',
@@ -32,6 +39,7 @@ const GOLDENS: Record<
   },
   'Java (source engine)': {
     language: 'java',
+    schema: 1,
     directory: join(parsers, 'java/core/src/test/resources/golden/source'),
     artifacts: ['A:java-syntax-other', 'A:java-syntax'],
   },
@@ -62,14 +70,13 @@ describe.each(Object.entries(GOLDENS))(
         const file = artifact.file.slice(artifact.file.lastIndexOf('/') + 1);
         const raw = await readJson(join(golden.directory, file));
         const model = CodeModelFile.parse(raw);
-        expect(model.schemaVersion).toBe(CODE_MODEL_SCHEMA_VERSION);
+        expect<number>(model.schemaVersion).toBe(golden.schema);
         expect(model.artifact.id).toBe(artifact.id);
         expect(model.nodes.length).toBeGreaterThan(0);
         expect(model).toEqual(raw as typeof model);
       }
     });
 
-    // What a type exposes and holds is derived by the server, never parsed.
     test('holds no EXPOSES_STATE and no HOLDS edge', async () => {
       const manifest = ParseManifest.parse(
         await readJson(join(golden.directory, 'manifest.json')),
@@ -100,6 +107,62 @@ describe.each(Object.entries(GOLDENS))(
     });
   },
 );
+
+describe('the specs of the code model schema', () => {
+  const golden = (file: string) =>
+    join(
+      parsers,
+      'dotnet/test/Noesis.Parser.Tests/golden',
+      `${file}.code-model.json`,
+    );
+  const javaGolden = async () => {
+    const { directory } = GOLDENS['Java (source engine)']!;
+    const manifest = ParseManifest.parse(
+      await readJson(join(directory, 'manifest.json')),
+    );
+    const first = manifest.artifacts[0]!.file;
+    return (await readJson(
+      join(directory, first.slice(first.lastIndexOf('/') + 1)),
+    )) as Record<string, unknown>;
+  };
+  const none = { rules: [], manualProcesses: [], actors: [], scenarios: [] };
+
+  test('are in every model file of schema 2, empty where the artifact has none', async () => {
+    const withSpecs = specsOf(
+      CodeModelFile.parse(await readJson(golden('CSharpSyntax'))),
+    );
+    expect(withSpecs.rules.length).toBeGreaterThan(0);
+    expect(withSpecs.scenarios.length).toBeGreaterThan(0);
+    const without = CodeModelFile.parse(
+      await readJson(golden('CSharpSyntax.LibraryWithoutBlocks')),
+    );
+    expect<unknown>(without).toMatchObject({ schemaVersion: 2, specs: none });
+  });
+
+  test('are empty for a model file of schema 1, which has no section specs', async () => {
+    const model = CodeModelFile.parse(await javaGolden());
+    expect('specs' in model).toBe(false);
+    expect(specsOf(model)).toEqual(none);
+  });
+
+  test('are required in schema 2 and refused in schema 1', async () => {
+    const { specs: _, ...withoutSpecs } = (await readJson(
+      golden('CSharpSyntax.LibraryWithoutBlocks'),
+    )) as Record<string, unknown>;
+    expect(CodeModelFile.safeParse(withoutSpecs).success).toBe(false);
+    expect(
+      CodeModelFile.safeParse({ ...(await javaGolden()), specs: none }).success,
+    ).toBe(false);
+  });
+
+  test('refuses a rule kind the system model does not know', async () => {
+    const raw = (await readJson(golden('CSharpSyntax'))) as {
+      specs: { rules: Record<string, unknown>[] };
+    };
+    raw.specs.rules[0] = { ...raw.specs.rules[0], kind: 'StateChange' };
+    expect(() => CodeModelFile.parse(raw)).toThrow();
+  });
+});
 
 describe('the HOLDS edge of the code model schema', () => {
   const holds = {
@@ -175,19 +238,22 @@ describe('the code model schema version', () => {
     language,
   });
 
-  test('accepts a parser writing the schema the service reads, whatever its version', () => {
-    expect(checkCodeModelSchema(header(1, '0.1.0'), 1)).toBeNull();
-    expect(checkCodeModelSchema(header(1, '7.3.2'), 1)).toBeNull();
+  test('accepts a parser writing a schema the service reads, whatever its version', () => {
+    expect(checkCodeModelSchema(header(1, '0.1.0'), [1, 2])).toBeNull();
+    expect(checkCodeModelSchema(header(2, '7.3.2'), [1, 2])).toBeNull();
   });
 
-  test('refuses a parser ahead of the service, naming it and the plugin update', () => {
-    expect(checkCodeModelSchema(header(2, '2.0.0'), 1)).toBe(
+  test('refuses a parser ahead of the service, naming both schemas it reads and the plugin update', () => {
+    expect(checkCodeModelSchema(header(3, '3.0.0'), [1, 2])).toBe(
+      'noesis-parse-java 3.0.0 wrote code model schema 3; this Noesis plugin reads schemas 1 and 2. Update the plugin (/plugin update noesis-beta@noesis), or pin the parser to a release that writes schema 1 or 2 (its README lists them).',
+    );
+    expect(checkCodeModelSchema(header(2, '2.0.0'), [1])).toBe(
       'noesis-parse-java 2.0.0 wrote code model schema 2; this Noesis plugin reads schema 1. Update the plugin (/plugin update noesis-beta@noesis), or pin the parser to a release that writes schema 1 (its README lists them).',
     );
   });
 
   test('refuses a parser behind the service, naming it and the skill that updates it', () => {
-    expect(checkCodeModelSchema(header(1, '0.1.0'), 2)).toBe(
+    expect(checkCodeModelSchema(header(1, '0.1.0'), [2])).toBe(
       'noesis-parse-java 0.1.0 wrote code model schema 1; this Noesis plugin reads schema 2. Update the parser with the setup-java-scanner skill.',
     );
     expect(
@@ -196,12 +262,12 @@ describe('the code model schema version', () => {
           ...header(1, '0.1.0', 'csharp'),
           generator: { name: 'noesis-parse-csharp', version: '0.1.0' },
         },
-        2,
+        [2, 3],
       ),
     ).toBe(
-      'noesis-parse-csharp 0.1.0 wrote code model schema 1; this Noesis plugin reads schema 2. Update the parser with the setup-dotnet-scanner skill.',
+      'noesis-parse-csharp 0.1.0 wrote code model schema 1; this Noesis plugin reads schemas 2 and 3. Update the parser with the setup-dotnet-scanner skill.',
     );
-    expect(checkCodeModelSchema(header(1, '0.1.0', 'typescript'), 2)).toBe(
+    expect(checkCodeModelSchema(header(1, '0.1.0', 'typescript'), [2])).toBe(
       'noesis-parse-java 0.1.0 wrote code model schema 1; this Noesis plugin reads schema 2. Update the parser to a release that writes schema 2.',
     );
   });
@@ -218,25 +284,28 @@ describe('the code model schema version', () => {
     expect(ParseManifestHeader.safeParse(withoutVersion).success).toBe(false);
   });
 
-  // The parsers keep their own copy of the version they write. While they
-  // live in this repository, the three declarations must agree.
   test.each([
     [
       'Java',
       'java/model/src/main/java/vision/noesis/parser/model/ParseManifest.java',
       /CURRENT_SCHEMA_VERSION\s*=\s*(\d+)\s*;/,
+      1,
     ],
     [
       '.NET',
       'dotnet/src/Noesis.Parser.Model/ParseManifest.cs',
       /CurrentSchemaVersion\s*=\s*(\d+)\s*;/,
+      CODE_MODEL_SCHEMA_VERSION,
     ],
   ])(
-    'the %s parser writes the schema the service reads',
-    async (_parser, file, declaration) => {
+    'the %s parser writes a schema the service reads',
+    async (_parser, file, declaration, expected) => {
       const source = await Bun.file(join(parsers, file)).text();
-      const written = declaration.exec(source)?.[1];
-      expect(Number(written)).toBe(CODE_MODEL_SCHEMA_VERSION);
+      const written = Number(declaration.exec(source)?.[1]);
+      expect(written).toBe(expected);
+      expect<readonly number[]>(READ_CODE_MODEL_SCHEMA_VERSIONS).toContain(
+        written,
+      );
     },
   );
 });

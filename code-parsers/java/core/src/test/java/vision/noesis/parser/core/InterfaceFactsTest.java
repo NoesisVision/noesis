@@ -21,7 +21,6 @@ import vision.noesis.parser.model.TypeNode;
 import vision.noesis.parser.model.TypeRef;
 import vision.noesis.parser.model.Visibility;
 
-/** Interfaces as the .NET parser's InterfaceTests pin them: inheritance is EXTENDS, implementation is IMPLEMENTS, slots are IMPLEMENTS_MEMBER. */
 class InterfaceFactsTest {
 
     private static final String II = Models.SYNTAX + "inheritance.InterfaceInheritance+";

@@ -24,27 +24,9 @@ import vision.noesis.parser.model.Signature;
 import vision.noesis.parser.model.SourceSpan;
 import vision.noesis.parser.model.TypeRef;
 
-/**
- * What the two models need before they are merged by id, so that one declaration has one id and one body in both.
- *
- * <ul>
- *   <li>The source model: a method whose signature names a type only an annotation processor declares
- *       ({@code void accept(ImmutableX x)}, a Lombok builder class) has an {@code <unresolved:...>} id in the source
- *       model and the real one in bytecode. It takes bytecode's id, and every edge to or from it follows. Types the
- *       source engine left unresolved on a field, a return or a parameter take bytecode's.</li>
- *   <li>The bytecode model: a field initializer compiles into every constructor, or into {@code .cctor} for a static
- *       field, where the source engine attributes it to the field. A constructor's or static initializer's edge on the
- *       lines of a field of its type is the field's, and the store into the field itself is no access. A field a
- *       processor generated has no lines: its initializer is the edges on the line where the static initializer (a
- *       static field, Lombok's logger) or a constructor (an instance field, {@code @Synchronized}'s lock) stores into
- *       it, outside the sources' fields and static blocks and what javac makes there (the assertion switch).</li>
- * </ul>
- */
 final class MergeInputs {
 
     private MergeInputs() {}
-
-    // --- Source: unresolved ids and types ----------------------------------------------------------------------------
 
     static CodeModelFile repairUnresolved(CodeModelFile source, CodeModelFile bytecode) {
         Map<NodeId, DeclarationNode> compiled = new HashMap<>();
@@ -80,11 +62,6 @@ final class MergeInputs {
         return CodeModelFile.sorted(source.generator(), source.artifact(), nodes, edges, source.stubs(), source.diagnostics());
     }
 
-    /**
-     * The compiled method an unresolved source method is: the one of its name and arity, or, among overloads, the one
-     * whose parameters agree with it position by position. A resolved parameter must be the same type; an unresolved
-     * one must name the compiled type ({@code <unresolved:A.ABuilder>} is {@code p.A+ABuilder}). Null when not exactly one.
-     */
     private static MethodNode compiledMatch(MethodNode method, List<MethodNode> candidates) {
         if (candidates.size() <= 1) return candidates.isEmpty() ? null : candidates.get(0);
         List<Pattern> parameters = new ArrayList<>();
@@ -103,7 +80,6 @@ final class MergeInputs {
 
     private static final Pattern UNRESOLVED = Pattern.compile("<unresolved:([^<>]*)>");
 
-    /** A source type's canonical string as a pattern over compiled ones: literal, with each unresolved name matching the types it can name. */
     private static Pattern patternOf(String canonical) {
         StringBuilder pattern = new StringBuilder();
         Matcher unresolved = UNRESOLVED.matcher(canonical);
@@ -115,14 +91,12 @@ final class MergeInputs {
             if (arguments >= 0) name = name.substring(0, arguments);
             StringBuilder qualified = new StringBuilder();
             for (String part : name.trim().split("\\.")) qualified.append(qualified.isEmpty() ? "" : "[.+]").append(Pattern.quote(part));
-            // Any qualifier before the name as written; the compiled type's arity and arguments after it.
             pattern.append("(?:[^\\[\\],]*[.+])?").append(qualified).append("(?:`\\d+)?(?:\\[[^\\[\\]]*\\])?");
             at = unresolved.end();
         }
         return Pattern.compile(pattern.append(Pattern.quote(canonical.substring(at))).toString());
     }
 
-    /** {@code T:p.T|name|arity}: a method's declaring type, name and parameter count, which its unresolved id keeps. */
     private static String nameAndArity(MethodNode method) {
         String path = method.id().canonicalPath();
         return path.substring(0, path.indexOf('#')) + "|" + method.name() + "|" + method.signature().parameters().size();
@@ -156,7 +130,6 @@ final class MergeInputs {
         return node;
     }
 
-    /** Bytecode's type where the source engine could not resolve one: at the top, or anywhere inside the reference. */
     private static TypeRef resolved(TypeRef declared, TypeRef compiled) {
         return declared != null && compiled != null && declared.canonical().contains("<unresolved:") ? compiled : declared;
     }
@@ -174,8 +147,6 @@ final class MergeInputs {
         return edge;
     }
 
-    // --- Bytecode: field initializers --------------------------------------------------------------------------------
-
     static CodeModelFile attributeFieldInitializers(CodeModelFile bytecode, CodeModelFile source) {
         Map<NodeId, List<FieldNode>> fieldsByType = new LinkedHashMap<>();
         Map<NodeId, List<SourceSpan>> staticBlocks = new HashMap<>();
@@ -188,7 +159,6 @@ final class MergeInputs {
         }
         GeneratedFields generated = GeneratedFields.of(bytecode, source);
         if (fieldsByType.isEmpty() && generated.byLine().isEmpty()) return bytecode;
-        // An instance initializer is copied into every constructor that does not delegate: the field takes one copy, the first constructor's by id.
         Map<NodeId, NodeId> constructorOf = new HashMap<>();
         for (Edge edge : bytecode.edges()) {
             FieldNode field = initializedField(edge, fieldsByType, staticBlocks, generated);
@@ -211,15 +181,10 @@ final class MergeInputs {
         return CodeModelFile.sorted(bytecode.generator(), bytecode.artifact(), bytecode.nodes(), edges, bytecode.stubs(), bytecode.diagnostics());
     }
 
-    /** The source-declared types whose static initializer has a line several generated static fields store on: no line tells their initializers apart. */
     static Set<NodeId> sharedStaticInitializers(CodeModelFile bytecode, CodeModelFile source) {
         return GeneratedFields.of(bytecode, source).sharedStatic();
     }
 
-    /**
-     * The field of the constructor's or static initializer's type whose declaration holds the edge's line; else, outside
-     * the sources' static blocks and what javac makes, the generated field whose initializer is on that line.
-     */
     private static FieldNode initializedField(Edge edge, Map<NodeId, List<FieldNode>> fieldsByType, Map<NodeId, List<SourceSpan>> staticBlocks,
             GeneratedFields generated) {
         boolean staticInitializer = isStaticInitializer(edge.from());
@@ -239,22 +204,11 @@ final class MergeInputs {
 
     private static final String ASSERTION_STATUS = "M:java.lang.Class`1#desiredAssertionStatus()";
 
-    /**
-     * What javac compiles into a static initializer on the class's first line, which is the processor's annotation's
-     * when it comes first: the assertion switch ({@code $assertionsDisabled = !T.class.desiredAssertionStatus()}) and,
-     * before JDK 15, an enum's {@code $VALUES = new T[] {A, B}}, reading its own constants.
-     */
     private static boolean compilerMade(Edge edge) {
         if (edge instanceof Edge.Invokes call) return call.to().value().equals(ASSERTION_STATUS);
         return edge instanceof Edge.Accesses access && access.access() == AccessKind.READ && declaringType(access.to()).equals(declaringType(access.from()));
     }
 
-    /**
-     * The fields only the class files have, of the types the sources declare (Lombok's logger, {@code @Synchronized}'s
-     * lock), by the line of their initializer: that of the static initializer's store into a static one, of a
-     * constructor's into an instance one. Lombok puts a generated initializer on its annotation's line, so a line tells
-     * the initializers apart, unless several fields store on it.
-     */
     private record GeneratedFields(Map<String, FieldNode> byLine, Set<String> shared, Set<NodeId> sharedStatic) {
 
         static GeneratedFields of(CodeModelFile bytecode, CodeModelFile source) {
@@ -282,14 +236,12 @@ final class MergeInputs {
             return generated;
         }
 
-        /** The generated field whose initializer is on the line of the edge, from the field's initializer kind; null when none or several are. */
         FieldNode at(Edge edge) {
             String line = lineKey(edge.from(), siteOf(edge));
             return line == null || shared.contains(line) ? null : byLine.get(line);
         }
     }
 
-    /** {@code S|T:p.T|src/p/T.java:3}: static or instance initializer, its type, and a line. */
     private static String lineKey(NodeId initializer, SourceSpan site) {
         if (site == null || site.startLine() <= 0) return null;
         return (isStaticInitializer(initializer) ? "S|" : "I|") + declaringType(initializer) + "|" + site.file() + ":" + site.startLine();
@@ -321,7 +273,6 @@ final class MergeInputs {
         return edge;
     }
 
-    /** {@code T:p.T} for {@code M:p.T#m()} and for {@code F:p.T.f}. */
     static NodeId declaringType(NodeId member) {
         String path = member.canonicalPath();
         int hash = path.indexOf('#');

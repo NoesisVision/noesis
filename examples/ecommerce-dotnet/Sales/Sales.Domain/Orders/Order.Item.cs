@@ -16,13 +16,13 @@ public partial class Order
 
         public static Item For(ProductAmount productAmount) => new(productAmount, new NoAgreement());
 
-        public void Add(ProductAmount productAmount)
+        internal void Add(ProductAmount productAmount)
         {
             ProductAmount += productAmount;
             PriceAgreement = new NoAgreement();
         }
 
-        public void ConfirmPrice(Money price, PriceConfirmation confirmation) =>
+        internal void ConfirmPrice(Money price, PriceConfirmation confirmation) =>
             PriceAgreement = confirmation.AgreementFor(price);
 
         public bool Equals(Item? other) => other is not null && Id.Equals(other.Id);

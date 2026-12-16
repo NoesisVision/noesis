@@ -2,11 +2,6 @@ import { beforeAll, describe, expect, it } from 'bun:test';
 import { join, resolve } from 'node:path';
 import { ScannerSettingsFileRepository } from '#backend/adapters/out/store/scanner-settings.repository';
 import { systemClock } from '#backend/app/clock';
-// The Java parser end to end: the shop fixture declares the `noesis:parse`
-// Maven plugin (built and installed from code-parsers/java), and its
-// .noesis/settings.json runs it through the java parser, then the system
-// model builder. Needs a JDK and Maven. The model must equal the one built of the
-// committed code model, which keeps the fixture's committed files honest.
 import { normalizeCode } from '#backend/app/scanners/code-normalizer/code-normalizer';
 import {
   CodeModelFile,
@@ -23,7 +18,6 @@ const REPOSITORY = resolve(import.meta.dir, '../../../..');
 const PARSER = join(REPOSITORY, 'code-parsers', 'java');
 const FIXTURE = join(import.meta.dir, '..', 'fixtures', 'java', 'shop');
 
-/** Generous: a cold `mvn install` downloads plugins and a cold scan compiles the fixture; ~1 min here. */
 const INSTALL_BUDGET_MS = 300_000;
 const SCAN_BUDGET_MS = 180_000;
 
@@ -74,7 +68,6 @@ describe('test/fixtures/java/shop through the Java parser (e2e)', () => {
       const model = SystemModel.parse(await scanner.scan());
       const bothStages = performance.now() - started;
 
-      // The system model built of the committed code model: what the unit tests run on.
       const manifest = ParseManifest.parse(
         await Bun.file(
           join(FIXTURE, 'code-model', 'java', 'manifest.json'),

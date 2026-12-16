@@ -9,7 +9,6 @@ import { serverLogger } from '#backend/platform/logging/server-logger';
 
 const log = serverLogger('ui');
 
-/** Every error answer of the surface, by the code the page has a sentence for. */
 type ErrorBody =
   | { error: 'invalid_body'; issues?: unknown }
   | { error: 'change_not_found' | 'not_found' }
@@ -28,20 +27,12 @@ const STATUS: Record<ErrorBody['error'], ContentfulStatusCode> = {
   internal: 500,
 };
 
-/** Answers `body` with the status its code stands for. */
 export function errorAnswer(c: Context, body: ErrorBody): Response {
   return c.json(body, STATUS[body.error]);
 }
 
-/**
- * Every route of the surface fails through here, so none of them catches: a
- * body that is not JSON answers 400, a missing or malformed entity 404, a
- * design document that breaks its rules 422, a scan that failed 500 with the
- * scanner's reason, and anything unforeseen is logged and answers 500.
- */
 export function answerError(error: Error, c: Context): Response {
   if (error instanceof HTTPException) {
-    // The body validator throws this for a body it cannot parse as JSON.
     return error.status === 400
       ? errorAnswer(c, { error: 'invalid_body' })
       : error.getResponse();

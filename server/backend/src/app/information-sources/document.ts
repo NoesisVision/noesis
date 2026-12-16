@@ -28,5 +28,4 @@ export const DocumentSchema = z
   );
 export type Document = z.infer<typeof DocumentSchema>;
 
-/** The working file of a document: the server mints the id of a new one; an update names it beside the file. */
 export const DocumentContentSchema = DocumentSchema.omit({ id: true });

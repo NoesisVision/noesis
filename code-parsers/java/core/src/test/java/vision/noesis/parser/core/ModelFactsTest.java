@@ -24,7 +24,6 @@ import vision.noesis.parser.model.TypeNode;
 import vision.noesis.parser.model.TypeRef;
 import vision.noesis.parser.model.Visibility;
 
-/** The facts the golden file is too large to review by eye, pinned one by one. */
 class ModelFactsTest {
 
     private static final String SYNTAX = "vision.noesis.fixture.syntax.";
@@ -100,7 +99,6 @@ class ModelFactsTest {
         List<Edge.ImplementsMember> edges = model.edges().stream().filter(Edge.ImplementsMember.class::isInstance).map(Edge.ImplementsMember.class::cast).collect(Collectors.toList());
         Edge.ImplementsMember throughBase = edges.stream().filter(e -> e.declaredOn().value().endsWith("DerivedImplementsThroughBase")).findFirst().orElseThrow();
         assertEquals("M:" + SYNTAX + "inheritance.InterfaceInheritance+BaseProvidesImplementation#first()", throughBase.from().value());
-        // Second's default fills First#first() on Second itself, so ImplementsSecond, which inherits it, adds no edge for that slot.
         Models.one(edges, e -> e.from().value().equals("M:" + SYNTAX + "inheritance.InterfaceInheritance+Second#first()") && e.to().value().equals("M:" + SYNTAX + "inheritance.InterfaceInheritance+First#first()"), "slot filled by the default");
         assertTrue(edges.stream().noneMatch(e -> e.declaredOn().value().endsWith("ImplementsSecond") && e.to().value().endsWith("First#first()")), "an inherited default adds no slot edge on the implementing class");
         Edge.ImplementsMember money = edges.stream().filter(e -> e.declaredOn().value().endsWith("GenericInheritance+Money")).findFirst().orElseThrow();
@@ -115,7 +113,6 @@ class ModelFactsTest {
         Map<ExpressionKind, Integer> expected = Map.of(ExpressionKind.THIS, 3, ExpressionKind.BASE, 1, ExpressionKind.PARAMETER, 1, ExpressionKind.LOCAL, 3, ExpressionKind.FIELD, 2,
                 ExpressionKind.TYPE, 2, ExpressionKind.CREATION, 1, ExpressionKind.RETURN_VALUE, 1, ExpressionKind.LITERAL, 1);
         expected.forEach((kind, count) -> assertEquals(count.intValue(), Collections.frequency(receivers, kind), kind.toString()));
-        // The two constructor calls have no receiver.
         assertEquals(2, Collections.frequency(receivers, null), receivers.toString());
     }
 

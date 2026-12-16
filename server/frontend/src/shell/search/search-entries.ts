@@ -22,48 +22,36 @@ import { modelWordOf } from '#/shared/ui/title-case.ts';
 import type { ChangeWithEntries } from '#backend/app/changes/change-entry.ts';
 import type { SystemModel } from '#backend/app/system-model/system-model.ts';
 
-/** One place search can take you: what it is called, and where it opens. */
 export interface SearchEntry {
   id: string;
   label: string;
-  /** What kind of thing it is, and whose: the line under its name. */
   context: string;
   icon: IconComponent;
   link: NavigateOptions;
-  /** Too fine-grained to list unasked: shown only once something is typed. */
   onlyWhenAsked?: boolean;
 }
 
 export interface SearchGroup {
   label: string;
   entries: SearchEntry[];
-  /** The most it lists; what matches past it is only counted. */
   limit?: number;
 }
 
-/** A group as the results list it: what fits, and how many more matched. */
 export interface MatchingGroup {
   label: string;
   entries: SearchEntry[];
   more: number;
 }
 
-/** How many of the model's elements one search lists before it says "more". */
 const MODEL_ELEMENTS_LISTED = 20;
 
 interface SearchSources {
   changes: ChangeWithEntries[];
   activeChange: ChangeWithEntries | null;
   projectName: string | undefined;
-  /** The model scanned last; null before the first scan. */
   systemModel: SystemModel | null;
 }
 
-/**
- * Everything search knows about, in the order it lists it: what is in the
- * change you are in first, then the app's own places and the elements of the
- * system model, then the other changes.
- */
 export function searchGroups({
   changes,
   activeChange,
@@ -113,7 +101,6 @@ export function searchGroups({
   return groups;
 }
 
-/** A change's documents and design docs, and — when asked — each doc's views. */
 function changeEntries(change: ChangeWithEntries): SearchEntry[] {
   const changeId = change.id;
   return change.entries.flatMap((entry): SearchEntry[] => {
@@ -143,7 +130,6 @@ function changeEntries(change: ChangeWithEntries): SearchEntry[] {
         icon: DesignDocsIcon,
         link,
       },
-      // The overview is where the doc itself opens.
       ...DESIGN_DOC_VIEWS.filter((view) => view !== 'overview').map((view) => ({
         id: `design-doc:${entry.id}:${view}`,
         label: DESIGN_DOC_VIEW_LABELS[view],
@@ -156,13 +142,6 @@ function changeEntries(change: ChangeWithEntries): SearchEntry[] {
   });
 }
 
-/**
- * The scanned model's modules, building blocks, behaviors, rules, actors
- * and manual processes, each opening the model tree at its row — a rule at
- * the first behavior that governs it, a manual process under the first
- * actor that performs it. Properties and scenarios are left to the tree. Too many to
- * list unasked, so each waits for a query.
- */
 function modelElements(model: SystemModel): SearchEntry[] {
   const seen = new Set<string>();
   return outlineOf(designOf(model)).flatMap((node): SearchEntry[] => {
@@ -185,12 +164,6 @@ function modelElements(model: SystemModel): SearchEntry[] {
   });
 }
 
-/** What a row with no pattern is, as a reader says it: `Manual process`. */
-
-/**
- * The groups holding what matches the query, by name or by kind, without
- * the groups left empty. Nothing typed lists everything but the fine grain.
- */
 export function matchingGroups(
   groups: SearchGroup[],
   query: string,

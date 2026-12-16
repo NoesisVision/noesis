@@ -20,19 +20,12 @@ export function Outline({
   noted,
 }: {
   controller: ModelTreeController;
-  /** What the tree is of, for a reader who arrives at it by keyboard. */
   label?: string;
-  /** What the tree says when the design gives it no rows, in the words of what it lists. */
   empty?: string;
-  /** What the tree says when the search finds no row. */
   nothingFound?: string;
-  /** Rows that may be dragged to another parent; none where the tree is read only. */
   moving?: TreeMoving;
-  /** Rows whose element can be put in or taken out of a view; none where nothing can. */
   toggling?: TreeToggling;
-  /** Rows shown but not to be picked; see the tree's own. */
   inactive?: TreeInactive;
-  /** Rows that say something beside their name, still picked; see the tree's own. */
   noted?: TreeNote;
 }) {
   if (controller.tree.nodes.length === 0)

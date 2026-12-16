@@ -10,9 +10,7 @@ import {
   sliceDiagramId,
 } from '../src/features/system-model/ui/exploration/exploration-steps';
 
-/** The machine's storage, as a page has it, for the steps to be kept in. */
 class MemoryStorage {
-  /** How many characters it has room for. */
   private readonly room: number;
   constructor(room = Number.POSITIVE_INFINITY) {
     this.room = room;
@@ -56,7 +54,6 @@ const KEY = `noesis.systemModel.exploration.steps.${MODEL}`;
 
 const ORDERS = 'module|shop.orders';
 const ORDER = 'building_block|shop.orders.Order';
-/** What the model holds: the steps keep only which of these each card is. */
 const ELEMENTS = new Map(
   (
     [
@@ -156,11 +153,9 @@ describe('the steps the diagram took, kept on the machine', () => {
       }),
     ];
     rememberSteps(MODEL, { list: [{ ...step, nodes }], at: 0 });
-    // Kept by id, place and size alone.
     const kept = storage.getItem(KEY)!;
     expect(kept).toContain(`"id":"${ORDER}"`);
     expect(kept).not.toContain('"name"');
-    // Built again as they stood; one the model no longer holds is left out.
     const recalled = recallSteps(MODEL, ELEMENTS)?.list[0]?.nodes ?? [];
     expect(recalled.map(({ id }) => id)).toEqual([ORDERS, ORDER]);
     const [frame, card] = recalled;

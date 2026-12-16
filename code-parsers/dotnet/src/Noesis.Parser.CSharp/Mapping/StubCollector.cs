@@ -5,10 +5,6 @@ using RoslynTypeKind = Microsoft.CodeAnalysis.TypeKind;
 
 namespace Noesis.Parser.CSharp.Mapping;
 
-/// <summary>
-/// The external closure: every symbol outside the parsed projects that an id was built for, plus its containing types
-/// and namespaces and, for a type, its base chain, each stub with the owning assembly. Run once after both walks.
-/// </summary>
 internal sealed class StubCollector(ParseContext context)
 {
     private readonly Dictionary<NodeId, StubNode> _stubs = [];
@@ -17,7 +13,6 @@ internal sealed class StubCollector(ParseContext context)
     private readonly Queue<ISymbol> _pending = new();
     private readonly HashSet<INamedTypeSymbol> _seenTypes = new(SymbolEqualityComparer.Default);
 
-    /// <summary>A namespace may be declared by several assemblies; the stub names the first by id.</summary>
     private sealed record NamespaceStub(string Name, SortedSet<NodeId> Artifacts);
 
     public StubSet Build()
@@ -59,7 +54,6 @@ internal sealed class StubCollector(ParseContext context)
         AddBaseChain(type, id);
     }
 
-    /// <summary>EXTENDS and IMPLEMENTS of the stub, with the bases stubbed in turn; their members are not.</summary>
     private void AddBaseChain(INamedTypeSymbol type, NodeId id)
     {
         if (type.TypeKind is not (RoslynTypeKind.Class or RoslynTypeKind.Struct or RoslynTypeKind.Interface)) return;

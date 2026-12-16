@@ -53,10 +53,13 @@ public readonly struct Offer : IEquatable<Offer>
 
     public bool Compare(Offer other, Percentage accuracy) => TotalPrice / other.TotalPrice > accuracy;
 
-    // TODO: real Equals and GetHashCode
-    public bool Equals(Offer other) => Quotes.Equals(other.Quotes);
+    public bool Equals(Offer other) =>
+        Currency == other.Currency &&
+        Count == other.Count &&
+        _items.All(item => other._items.TryGetValue(item.Key, out var quote) && quote.Equals(item.Value));
+
     public override bool Equals(object? obj) => obj is Offer other && Equals(other);
-    public override int GetHashCode() => Quotes.GetHashCode();
+    public override int GetHashCode() => HashCode.Combine(Currency, Count, TotalPrice);
 
     public override string ToString() => $"Offer with total price: {TotalPrice}";
 }

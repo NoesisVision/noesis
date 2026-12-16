@@ -40,7 +40,6 @@ import vision.noesis.parser.model.TypeParameterConstraint;
 import vision.noesis.parser.model.TypeRef;
 import vision.noesis.parser.model.Visibility;
 
-/** Facts about type declarations, pinned against all three engines wherever the class file holds them. */
 class TypeFactsTest {
 
     private static final String TYPES = SYNTAX + "types.";
@@ -324,7 +323,6 @@ class TypeFactsTest {
         assertTrue(method(model, RECORDS + "PlainRecord#toString()").locations().isEmpty());
         assertEquals(Origin.GENERATED, method(model, ENUMS + "PlainEnum#.ctor()").origin());
         assertEquals(Origin.GENERATED, method(model, RECORDS + "RecordWithPositionalAndBodyMembers#.ctor(int,int)").origin());
-        // The class file cannot tell a synthesised member from a written one.
         CodeModelFile bytecode = Models.syntax(EngineKind.BYTECODE);
         for (String path : List.of(RECORDS + "PlainRecord#.ctor(int,java.lang.String)", RECORDS + "PlainRecord#equals(java.lang.Object)", ENUMS + "PlainEnum#.ctor()", RECORDS + "RecordWithPositionalAndBodyMembers#.ctor(int,int)")) {
             assertEquals(Origin.DECLARED, method(bytecode, path).origin(), path);
@@ -421,7 +419,6 @@ class TypeFactsTest {
         assertTrue(argument(own, "value").positional());
         assertFalse(argument(annotation(type(model, CLASSES + "ClassWithAttributes").annotations(), "T:java.lang.Deprecated"), "since").positional());
         assertFalse(argument(annotation(type(model, SYNTAX + "annotations.AnnotationUsage`1").annotations(), "T:" + SYNTAX + "annotations.OwnAnnotation"), "value").positional());
-        // the synthesized container writes nothing; each repeat is read off its own tree
         Annotation container = annotation(type(model, CLASSES + "ClassWithAttributes").annotations(), "T:" + CLASSES + "CustomAnnotationWithUsage+Container");
         assertFalse(argument(container, "value").positional());
         var repeats = ((AnnotationValue.Array) argument(container, "value").value()).items().stream().map(item -> ((AnnotationValue.Nested) item).annotation()).toList();

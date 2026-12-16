@@ -1,6 +1,5 @@
 import { StatusPanel } from '#/shared/ui/status-panel.tsx';
 
-/** The project's wiki: named in the rail already, written later. */
 export function WikiView() {
   return (
     <StatusPanel

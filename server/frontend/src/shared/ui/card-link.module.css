@@ -1,8 +1,3 @@
-/*
- * The whole card is the link, so the hit area is the card and the border is
- * what answers to hover and focus — an inner anchor would leave most of the
- * surface dead.
- */
 .card {
   display: block;
   color: inherit;
@@ -37,7 +32,6 @@
   }
 }
 
-/* The link mark answers to the card's own hover, not to one of its own. */
 .hint {
   flex: 0 0 auto;
   color: var(--mantine-color-dimmed);

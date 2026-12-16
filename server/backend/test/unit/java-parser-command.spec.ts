@@ -7,15 +7,6 @@ import { fixedClock } from '../support/fixed-clock';
 import { settingsScanner } from '../support/test-scanner';
 import { NOW, type TestNoesis, testNoesis } from './test-noesis';
 
-/*
- * The `java` parser runs the command line .noesis/settings.json gives, and
- * reads only the Java code model it wrote. Here the command is a fake tool
- * copying a committed code model: the Java shop's
- * (test/support/fake-code-model-tool.ts), or the .NET parser's golden one
- * (test/support/fake-parse-csharp.ts), which the parser refuses. The real
- * tools run in test/e2e.
- */
-
 const FIXTURES = join(import.meta.dir, '..', 'fixtures');
 const JAVA_SHOP = join(FIXTURES, 'java', 'shop');
 const FAKE_TOOL = join(
@@ -42,7 +33,6 @@ const CSHARP_GOLDEN = join(
   'Noesis.Parser.Tests',
   'golden',
 );
-/** A command line writing the .NET parser's golden C# code model. */
 const csharpLike = () => [
   'bun',
   FAKE_CSHARP_TOOL,
@@ -55,7 +45,6 @@ const csharpLike = () => [
 let t: TestNoesis;
 let scanner: ReturnType<typeof settingsScanner>;
 
-/** Writes the java parser's settings (`command`, `installHint`), and the namespace ones. */
 const configure = (
   parser: Record<string, unknown>,
   namespaces: Record<string, unknown> = {},
@@ -65,7 +54,6 @@ const configure = (
     JSON.stringify({ parser: { language: 'java', ...parser }, ...namespaces }),
   );
 
-/** A Gradle-shaped command line: the tool's own flags, then the placeholders the service fills. */
 const gradleLike = (source: string, ...flags: string[]) => [
   'bun',
   FAKE_TOOL,
@@ -81,11 +69,9 @@ const gradleLike = (source: string, ...flags: string[]) => [
   '{out}',
 ];
 
-/** The arguments the fake tool was run with, recorded in the repository root. */
 const recordedArgs = async (): Promise<string[]> =>
   (await Bun.file(join(t.root, 'fake-parse-args.json')).json()) as string[];
 
-/** The output directory a recorded `--out` names: a fresh `.noesis/tmp/<uuid>/`. */
 const outOf = (args: readonly string[]): string => {
   const out = args[args.indexOf('--out') + 1] ?? '';
   expect<unknown>(out).toMatch(
@@ -227,7 +213,6 @@ describe('The java parser configured in .noesis/settings.json', () => {
     );
   });
 
-  /** A copy of the Java shop's code model whose manifest is edited by `edit`. */
   const shopWithManifest = async (
     edit: (manifest: Record<string, unknown>) => void,
   ): Promise<string> => {
@@ -247,14 +232,14 @@ describe('The java parser configured in .noesis/settings.json', () => {
 
   it('refuses a code model schema it does not read, before reading the rest, naming the parser that wrote it', async () => {
     const source = await shopWithManifest((manifest) => {
-      manifest.schemaVersion = 2;
-      manifest.generator = { name: 'noesis-parse-java', version: '2.0.0' };
-      manifest.addedInSchema2 = true;
+      manifest.schemaVersion = 3;
+      manifest.generator = { name: 'noesis-parse-java', version: '3.0.0' };
+      manifest.addedInSchema3 = true;
     });
     await configure({ command: gradleLike(source) });
 
     await expect<unknown>(scanner.scan()).rejects.toThrow(
-      'noesis-parse-java 2.0.0 wrote code model schema 2; this Noesis plugin reads schema 1. Update the plugin',
+      'noesis-parse-java 3.0.0 wrote code model schema 3; this Noesis plugin reads schemas 1 and 2. Update the plugin',
     );
   });
 

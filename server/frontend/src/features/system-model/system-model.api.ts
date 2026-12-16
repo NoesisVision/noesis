@@ -7,7 +7,6 @@ import { api } from '#/shared/api/client.ts';
 
 const NEWEST_KEY = ['system-models', 'newest'] as const;
 
-/** The model scanned last; `null` before the first scan. */
 export const newestSystemModel = queryOptions({
   queryKey: NEWEST_KEY,
   queryFn: async ({ signal }) => {
@@ -19,7 +18,18 @@ export const newestSystemModel = queryOptions({
   },
 });
 
-/** Scans the code with the server's scanner; the model found becomes the newest. */
+export const newestDependencies = (scan: string) =>
+  queryOptions({
+    queryKey: [...NEWEST_KEY, 'dependencies', scan] as const,
+    queryFn: async ({ signal }) => {
+      const data = await api['system-models'].newest.dependencies.$get(
+        {},
+        { init: { signal } },
+      );
+      return data.dependencies;
+    },
+  });
+
 export function useScanSystemModel() {
   const queryClient = useQueryClient();
   return useMutation({

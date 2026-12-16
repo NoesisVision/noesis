@@ -14,12 +14,6 @@ import { useWritableUnit } from './writable-unit.ts';
 import classes from './add-item.module.css';
 import quiet from './icon-button.module.css';
 
-/**
- * Adds a rule where the next one goes: a ghost row that opens, in place, into
- * a box for the rule's name, with Cancel and Add rule. Enter adds it, Escape
- * lets it go; the rest of the rule is written on its card. Nothing where the
- * element may not be written.
- */
 export function NewRuleButton({ owner }: { owner: PartOwner }) {
   const editing = useUnitEditing();
   const writable = useWritableUnit({ kind: owner.kind, id: owner.id });
@@ -27,7 +21,6 @@ export function NewRuleButton({ owner }: { owner: PartOwner }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
-  // Opened, the box takes the focus for the name to be typed straight in.
   const drafting = draft !== null;
   useEffect(() => {
     if (drafting) field.current?.focus();
@@ -104,11 +97,6 @@ export function NewRuleButton({ owner }: { owner: PartOwner }) {
   );
 }
 
-/**
- * Where a new scenario of this element is written — under the rule asked, or
- * the first rule shown under the element; null where none may be added: the
- * document read only, the element not writable, or no rule to put one under.
- */
 export function useNewScenarioOwner(
   owner: PartOwner | undefined,
 ): PartOwner | null {
@@ -117,17 +105,11 @@ export function useNewScenarioOwner(
     owner === undefined ? null : { kind: owner.kind, id: owner.id },
   );
   if (editing === null || writable === null || owner === undefined) return null;
-  // A scenario illustrates a rule: the one asked, else the element's first.
   if (owner.rule !== undefined) return owner;
   const first = rulesOf(editing.document, owner)[0];
   return first === undefined ? null : { ...owner, rule: first };
 }
 
-/**
- * Opens the form on a new scenario, its rule chosen already — the one it is
- * asked from — and changeable in the form. Nothing where the element may not
- * be written. As an icon, it sits among a card's own buttons.
- */
 export function NewScenarioButton({
   owner,
   icon = false,

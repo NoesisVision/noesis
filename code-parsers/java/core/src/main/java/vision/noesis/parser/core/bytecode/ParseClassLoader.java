@@ -9,11 +9,6 @@ import java.util.List;
 import java.util.Optional;
 import vision.noesis.parser.core.java.ReleaseClassFiles;
 
-/**
- * The class loader ArchUnit resolves referenced classes through ({@link #getResource}): the JDK of the module's
- * release first, as javac's boot class path comes first, then the compile classpath. Without the release's class
- * files the running JDK's platform loader stands in for the JDK.
- */
 final class ParseClassLoader extends URLClassLoader {
 
     private final ReleaseClassFiles release;

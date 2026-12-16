@@ -11,7 +11,6 @@ interface DiagramSectionProps {
   field: DesignDocFieldInput<string>;
 }
 
-/** The element's diagram, drawn: the design writes its Mermaid source alone. */
 export function DiagramSection({ field }: DiagramSectionProps) {
   const source = valueOf(field);
   if (source === null) return null;
@@ -23,6 +22,5 @@ export function DiagramSection({ field }: DiagramSectionProps) {
   );
 }
 
-/** Shown only when the design draws one: the model never has a diagram. */
 DiagramSection.shows = ({ field }: DiagramSectionProps) =>
   valueOf(field) !== null;

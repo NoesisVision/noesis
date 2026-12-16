@@ -12,10 +12,6 @@ import { outlineTree } from '../src/features/design-docs/ui/model-tree/outline-t
 import { MantineProvider } from '../src/shared/design-system/provider';
 import { qdocArchitectureFixture } from './fixtures/design-doc-architecture.fixture';
 
-// The editor that reads markdown arrives on its own and draws its text only
-// in a browser: here a description reads as its markdown, so where it lands
-// can be asserted. Declared here, not only where other files declare it, so
-// this file reads the same alone as in the whole suite.
 void mock.module(
   '../src/features/design-docs/ui/element-details/markdown-reading.tsx',
   () => ({
@@ -44,7 +40,6 @@ function render(selected: string | null = null): string {
   );
 }
 
-/** What the panel on the canvas reads of an element in hand. */
 function read(id: string, glance = true): string {
   const outline = architectureOf(document);
   const layout = layoutArchitecture(outline.hexagons);
@@ -104,10 +99,11 @@ describe('ArchitectureView', () => {
   it('reads a check under the rows, linking to what it concerns', () => {
     const html = render('checks/check:caller-unknown');
     expect(headingsOf(html)).toContainEqual([2, 'Caller unknown']);
-    // In the box the model lists what a block implements in.
     expect(html).toMatch(/<dt[^>]*>.*Concerns.*<\/dt>/s);
     expect(html).toMatch(/<button[^>]*>.*notifyUsers.*<\/button>/s);
-    expect(html).toContain('notifyUsers is invoked by no manual process');
+    expect(html).toContain(
+      'notifyUsers is invoked by no actor and no manual process',
+    );
   });
 
   it('outlines the cards a check concerns', () => {
@@ -127,7 +123,6 @@ describe('ArchitectureView', () => {
     const panel = html.slice(html.indexOf('aria-label="Selection"'));
     expect(panel).toMatch(/^aria-label="Selection"/);
     expect(headingsOf(panel)).toContainEqual([2, 'notifyUsers']);
-    // Minimized, never closed: the selection is let go of on the canvas.
     expect(panel).toContain('Minimize the details');
     expect(panel).not.toContain('Clear the selection');
     expect(html).toMatch(/data-state="selected"[^>]*aria-label="notifyUsers/);
@@ -153,7 +148,6 @@ describe('ArchitectureView', () => {
   });
 
   it("folds a rule's description in the panel, and only there", () => {
-    // The rule is the creation's, which governs it.
     const TITLE =
       'behavior|qdocmanagement.preparation.QDocCreationService.createQDoc';
     const BLANK = 'a blank title cannot be created';

@@ -5,21 +5,9 @@ import {
   type PlacedElement,
 } from '../../architecture-outline.ts';
 
-/*
- * Every hexagon is drawn in the same bands, top to bottom: who drives it, the
- * in adapters they come through, then inside the hexagon the driving ports,
- * the application services, the domain core in a hexagon of its own and the
- * driven ports, and under it the out adapters. The bands are the same for
- * every hexagon, so the layout is placed by hand rather than by a layout
- * engine: the same design is always drawn the same way.
- *
- * Positions are absolute, in the canvas's own pixels.
- */
-
 type LaidOutKind = ArchitectureKind;
 
 export interface LaidOutNode {
-  /** The element's id for a card that draws one; a made-up id for the rest. */
   id: string;
   kind: LaidOutKind;
   x: number;
@@ -27,9 +15,7 @@ export interface LaidOutNode {
   width: number;
   height: number;
   label: string;
-  /** The element a card draws; null for an actor, an adapter or a frame. */
   element: PlacedElement | null;
-  /** The element a card stands for when it is chosen: a frame its module, a placeholder its port. */
   selects: string;
 }
 
@@ -37,7 +23,6 @@ export interface LaidOutEdge {
   id: string;
   source: string;
   target: string;
-  /** `owns` joins a port to its service; the rest are drawn as arrows. */
   kind: 'drives' | 'adapts' | 'owns' | 'implements';
 }
 
@@ -52,13 +37,9 @@ const CARD = { width: 176, height: 52 } as const;
 const ACTOR = { width: 176, height: 40 } as const;
 const ADAPTER = { width: 152, height: 44 } as const;
 const GAP = 16;
-/** Between the bands outside a hexagon, room for an arrow. */
 const BAND_GAP = 40;
-/** Between the rings inside one. */
 const RING_GAP = 28;
-/** How far a hexagon's top and bottom edges stand in from its sides. */
 const HEX_INSET = 56;
-/** Above the first ring: the module's name. */
 const HEX_TOP = 56;
 const HEX_BOTTOM = 36;
 const CORE_INSET = 36;
@@ -97,10 +78,8 @@ export function layoutArchitecture(hexagons: Hexagon[]): ArchitectureLayout {
   };
 }
 
-/** One hexagon's sizes, worked out before anything is placed. */
 interface Column {
   hexagon: Hexagon;
-  /** Who drives it: each actor once, then one unknown caller per port no manual process invokes. */
   drivers: { id: string; label: string; ports: string[]; known: boolean }[];
   coreColumns: number;
   coreRows: number;
@@ -187,7 +166,6 @@ function placeColumn(
   const hexLeft = centre - column.hexWidth / 2;
   const nodes: LaidOutNode[] = [];
   const edges: LaidOutEdge[] = [];
-  /** A row of equal cards, centred on the column. */
   const row = (count: number, width: number) => {
     const start = centre - rowWidth(count, width) / 2;
     return (index: number) => start + index * (width + GAP);
@@ -266,7 +244,6 @@ function placeColumn(
         target: behavior.id,
         kind: 'adapts',
       });
-      // A service the reader has left out has no card to join the port to.
       if (hexagon.applicationServices.some(({ id }) => id === service))
         edges.push({
           id: `${behavior.id}->${service}`,
@@ -348,7 +325,6 @@ function placeColumn(
   };
 }
 
-/** The six corners of a hexagon of this size, for an SVG `points`. */
 export const hexagonPoints = (
   width: number,
   height: number,
@@ -367,7 +343,6 @@ export const hexagonPoints = (
 
 export const CORE_HEX_INSET = CORE_INSET - 8;
 
-/** The name of a node that draws no element of the design. */
 function labelOf(kind: LaidOutKind): string {
   return ARCHITECTURE_KIND_META[kind].label ?? '';
 }

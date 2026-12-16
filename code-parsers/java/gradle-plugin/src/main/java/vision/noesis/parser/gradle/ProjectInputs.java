@@ -22,19 +22,11 @@ import org.gradle.api.tasks.compile.JavaCompile;
 import org.gradle.jvm.tasks.Jar;
 import vision.noesis.parser.gradle.ModuleInputs.ClasspathElement;
 
-/** What the engines need about a Gradle project, read off the configured project; the Gradle counterpart of the Maven plugin's class of the same name. */
 final class ProjectInputs {
-
-    /** A dependency on a file rather than a module has no coordinates; its artifact is named after the file. */
     private static final String FILE_DEPENDENCY_VERSION = "local";
 
     private ProjectInputs() {}
 
-    /**
-     * Lazy, so the project is read after it is configured and its compile classpath resolved only when the parse runs.
-     * The project is read in a provider of its own, which the configuration cache evaluates and stores as a value; the
-     * classpath, which sibling projects' tasks produce, is joined to it by a function that holds no project.
-     */
     static Provider<ModuleInputs> of(Project project) {
         Provider<Set<ResolvedArtifactResult>> artifacts = project.getConfigurations()
                 .getByName(JavaPlugin.COMPILE_CLASSPATH_CONFIGURATION_NAME)
@@ -44,14 +36,12 @@ final class ProjectInputs {
         return project.provider(() -> read(project)).zip(artifacts, ProjectInputs::withClasspath);
     }
 
-    /** In resolution order, the order the compile task sees: with a class in two jars, the first one wins, as it does for javac. */
     private static ModuleInputs withClasspath(ModuleInputs module, Set<ResolvedArtifactResult> resolved) {
         List<ClasspathElement> classpath = new ArrayList<>();
         for (ResolvedArtifactResult artifact : resolved) classpath.add(elementOf(artifact));
         return module.withClasspath(classpath);
     }
 
-    /** The project without its classpath. */
     private static ModuleInputs read(Project project) {
         JavaPluginExtension java = project.getExtensions().getByType(JavaPluginExtension.class);
         SourceSet main = java.getSourceSets().getByName(SourceSet.MAIN_SOURCE_SET_NAME);
@@ -77,7 +67,6 @@ final class ProjectInputs {
                 mainClassOf(project));
     }
 
-    /** A project of this build is a source artifact; a module is a library named by its coordinates; a plain file is a library named after itself. */
     private static ClasspathElement elementOf(ResolvedArtifactResult artifact) {
         File file = artifact.getFile();
         ComponentIdentifier component = artifact.getId().getComponentIdentifier();
@@ -94,7 +83,6 @@ final class ProjectInputs {
         return new ClasspathElement(file, null, null, dot > 0 ? name.substring(0, dot) : name, FILE_DEPENDENCY_VERSION);
     }
 
-    /** Gradle does not expose the classifier of a resolved artifact; {@code <module>-<version>-<classifier>.jar} is the Maven layout it came in. */
     private static String classifierOf(String fileName, String module, String version) {
         String prefix = module + "-" + version + "-";
         int dot = fileName.lastIndexOf('.');
@@ -102,7 +90,6 @@ final class ProjectInputs {
         return fileName.substring(prefix.length(), dot);
     }
 
-    /** The compile task's {@code release}, else {@code targetCompatibility}, which is the toolchain's version or the running JVM's when not set. */
     private static int releaseOf(JavaPluginExtension java, JavaCompile compile) {
         Integer release = compile.getOptions().getRelease().getOrNull();
         if (release != null) return release;
@@ -120,7 +107,6 @@ final class ProjectInputs {
         }
     }
 
-    /** The {@code application} plugin's main class, else Spring Boot's, else the jar manifest's {@code Main-Class}; null when none is configured. */
     private static String mainClassOf(Project project) {
         JavaApplication application = project.getExtensions().findByType(JavaApplication.class);
         if (application != null && application.getMainClass().isPresent()) return blankToNull(application.getMainClass().get());
@@ -133,7 +119,6 @@ final class ProjectInputs {
         return attribute == null ? null : blankToNull(attribute.toString());
     }
 
-    /** {@code springBoot.mainClass} through reflection: the plugin is not a dependency of this one. */
     private static String springBootMainClass(Object extension) {
         if (extension == null) return null;
         try {
@@ -146,7 +131,6 @@ final class ProjectInputs {
         }
     }
 
-    /** The build's entry file, as the manifest reports what was parsed: the settings file, else the root build file, else none. */
     static String rootFile(Project root) {
         for (String candidate : List.of("settings.gradle", "settings.gradle.kts")) {
             File settings = new File(root.getProjectDir(), candidate);

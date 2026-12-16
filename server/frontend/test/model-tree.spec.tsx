@@ -11,11 +11,6 @@ import {
 import { MantineProvider } from '../src/shared/design-system/provider';
 import { outlineFixture } from './fixtures/outline.fixture';
 
-/*
- * The tree states its own shape in the markup: the level, the kind and
- * whether a row is open are attributes, because a rail drawn in CSS is
- * invisible to `bun test` and to a screen reader alike.
- */
 const nothing = () => {};
 
 function Harness({ nodes }: { nodes: OutlineNode[] }) {
@@ -50,8 +45,6 @@ describe('ModelTree', () => {
   });
 
   it('draws the modules and the blocks they hold, and no deeper', () => {
-    // Five rows: the context, its two modules, and the two blocks in one of
-    // them. A block's own contents wait to be asked for.
     expect(count(/role="treeitem"/g)).toBe(5);
     expect(html).toContain('>Orders<');
     expect(html).not.toContain('>place<');
@@ -67,12 +60,10 @@ describe('ModelTree', () => {
   it('says which rows are open, which are shut, and which are neither', () => {
     expect(rowOf('shop')).toContain('aria-expanded="true"');
     expect(rowOf('Order')).toContain('aria-expanded="false"');
-    // Nothing is under it, so it is not a thing that opens.
     expect(rowOf('legacy')).not.toContain('aria-expanded');
   });
 
   it('gives a row that opens a chevron, and one that does not the space', () => {
-    // A leaf keeps the width so that names down a branch start together.
     expect(html.match(/data-opens/g)).toHaveLength(3);
     expect(rowOf('shop')).toContain('data-expanded');
     expect(rowOf('Order')).toContain('data-opens');
@@ -81,8 +72,6 @@ describe('ModelTree', () => {
   });
 
   it('keeps the chevron out of what a row is called', () => {
-    // It says nothing a reader is not told twice: the row carries
-    // `aria-expanded`, and the arrow keys work it.
     for (const [chevron] of html.matchAll(/<span[^>]*data-opens[^>]*>/g)) {
       expect(chevron).toContain('aria-hidden');
     }
@@ -100,8 +89,6 @@ describe('ModelTree', () => {
 
   it('names the kind and the change of a row', () => {
     expect(rowOf('Order')).toContain('data-kind="building_block"');
-    // What the design does to a row is stated where the colours read it
-    // from; nothing happened to the context, and nothing is claimed about it.
     expect(rowOf('orders')).toContain('data-change="added"');
     expect(rowOf('legacy')).toContain('data-change="removed"');
     expect(rowOf('shop')).toContain('data-change="unchanged"');
@@ -113,7 +100,6 @@ describe('ModelTree', () => {
   });
 
   it('names each row, so the view can be taken to one', () => {
-    // What the breadcrumb and a cold address both scroll by.
     expect(rowOf('Order')).toContain(
       'data-path="building_block|shop.orders.Order"',
     );
@@ -121,9 +107,6 @@ describe('ModelTree', () => {
   });
 
   it('offers the label as what to scroll to, not the item around it', () => {
-    // A `treeitem` holds its whole subtree, so a module's is as tall as
-    // everything under it: bringing *it* into view is already done, and the
-    // reader would be taken nowhere.
     expect(html).toMatch(
       /<li[^>]*data-path="module\|shop"[^>]*>\s*<span[^>]*data-row/,
     );
@@ -135,10 +118,6 @@ describe('ModelTree', () => {
   });
 });
 
-/*
- * A controller is a plain object, so a search can be put in front of the tree
- * without driving a keyboard that `bun test` does not have.
- */
 function searching(query: string): ModelTreeController {
   const tree = outlineTree(outlineFixture);
   const search = searchOutline(tree, query);
@@ -284,7 +263,6 @@ describe('a tree whose rows put their element in a view or take it out', () => {
       .split('<li')
       .find((chunk) => chunk.includes(`data-path="${first.path}"`))!;
     expect(row).toContain('aria-checked="mixed"');
-    // Mantine fills the box as it does a ticked one, and draws a dash in it.
     expect(row).toMatch(
       /CheckboxIndicator-indicator[^>]*aria-hidden="true"><svg[^>]*viewBox="0 0 32 6"/,
     );

@@ -12,7 +12,6 @@ import { DocumentId } from './document-id';
 import { type DocumentSummary, summarize } from './document-summary';
 import type { DocumentsRepository } from './documents.repository';
 
-/** A new document for the change. `document` is the working file: the server mints its id. */
 export const CreateDocumentInChange = z.object({
   change: ChangeId,
   document: DocumentContentSchema,
@@ -30,11 +29,6 @@ export function createDocumentInChangeHandler(
   clock: Clock,
 ): CreateDocumentInChangeHandler {
   return {
-    /**
-     * Creates the document in the change, at an id minted from today's date
-     * and its title. A title already used that day in the change gets the
-     * next free suffix.
-     */
     async handle({ change, document }) {
       await getChangeOrThrow(changes, change);
       const at = (id: DocumentId): Document => ({ id, ...document });

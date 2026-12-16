@@ -2,7 +2,6 @@ import type { SourceLocation } from '#backend/app/system-model/system-model';
 import type { DeclarationNode } from '../../code-parsers/code-model';
 import { locationOrNull } from './source-location';
 
-/** By severity, the gravest first: `warning`, then `info`, then `debug`. */
 type DiagnosticLevel = 'warning' | 'info' | 'debug';
 
 export interface BuildDiagnostic {

@@ -15,11 +15,6 @@ import {
 } from './relation-colors.ts';
 import classes from './exploration.module.css';
 
-/*
- * A drawn relation as React Flow draws it: its line, its word, its arrow,
- * and where it stands to the selection.
- */
-
 const ARROW = {
   width: 16,
   height: 16,
@@ -35,15 +30,8 @@ export function edgeOf(
     worded,
   }: Pick<Required<FloatingEdge>['data'], 'orthogonal'> & {
     animated: boolean;
-    /**
-     * Whether its word is drawn on it: only close up. From further off the
-     * word is too small to read, and React Flow measures every word it is
-     * given, each edge made anew as the zoom crosses into another detail.
-     */
     worded: boolean;
-    /** Where the edge stands to the selection; nothing with none in hand. */
     highlight: 'highlighted' | 'faded' | undefined;
-    /** How high it stands over its ends (edgeHeightOver). */
     zIndex: number;
   },
 ): FloatingEdge {
@@ -61,20 +49,14 @@ export function edgeOf(
         : `${classes.edge} ${classes[highlight]}`,
     style: {
       '--relation-color': EDGE_COLOR[relation.kind],
-      // Its dashes, and their pace when the edges run (exploration.module.css).
       '--relation-dash': edgeDashOf(relation.kind).dash,
       '--relation-gap': edgeDashOf(relation.kind).gap,
       '--relation-dash-time': edgeDashOf(relation.kind).time,
     } as CSSProperties,
-    // The word's own: the canvas puts `style` on the line alone.
     labelStyle: {
       '--relation-color': EDGE_WORD[relation.kind],
     } as CSSProperties,
-    // Over every card and frame: see edgeHeightOver. The selection's
-    // relations are drawn over the rest by coming last (exploration-view.tsx).
     zIndex,
-    // A small pill on the line, its word in the relation's colour
-    // (exploration.module.css draws the rest).
     labelBgPadding: [7, 3],
     labelBgBorderRadius: 8,
     markerEnd: {
@@ -88,7 +70,6 @@ export function edgeOf(
   };
 }
 
-/** A bundle as React Flow draws it: one line through a port at each end. */
 export function bundleEdgeOf(
   bundle: Bundle,
   {
@@ -117,15 +98,6 @@ export function bundleEdgeOf(
   };
 }
 
-/**
- * How high an edge stands over its ends, so that it is drawn over every
- * card and frame on the canvas — over one it only passes, too, however
- * deep inside another that one is drawn. React Flow stands an edge as high
- * as the deeper of its ends that is drawn inside another, a card as high
- * as it is deep, and draws a card over an edge that stands as high: the
- * edge goes one over the deepest card, less what its ends already give it.
- * It meets its own ends at their edge, so it covers nothing inside them.
- */
 export function edgeHeightOver(
   relation: Pick<DrawnRelation, 'source' | 'target'>,
   depthOf: ReadonlyMap<string, number>,
@@ -138,7 +110,6 @@ export function edgeHeightOver(
   return deepest + 1 - ends;
 }
 
-/** How deep each drawn element is, inside the frames round it; a top one 0. */
 export function depthsOf(
   elements: readonly { id: string; parent: string | null }[],
 ): ReadonlyMap<string, number> {

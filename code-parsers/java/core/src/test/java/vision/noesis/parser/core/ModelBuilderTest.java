@@ -25,7 +25,6 @@ class ModelBuilderTest {
 
         ModelBuilder.Mark mark = builder.mark();
         builder.node(namespace(dropped));
-        // A second declaration of a kept id adds only a diagnostic, which goes too.
         builder.node(namespace(kept));
         builder.edge(new Edge.Contains(kept, dropped));
         builder.diagnostic(Diagnostics.warning("NS0000", "dropped"));

@@ -27,10 +27,6 @@ import vision.noesis.parser.model.FieldNode;
 import vision.noesis.parser.model.MethodNode;
 import vision.noesis.parser.model.TypeNode;
 
-/**
- * Lambdas, local and anonymous classes in {@code LocalFunctionsAndLambdas}, {@code LocalVariableForms} and {@code InvocationForms}, and the import
- * forms of {@code ImportForms}, {@code ImportsFromParentPackage} and {@code ClassInDeeplyNestedPackage}.
- */
 class LambdaAndImportFactsTest {
 
     private static final String LAMBDAS = SYNTAX + "members.LocalFunctionsAndLambdas";
@@ -61,7 +57,6 @@ class LambdaAndImportFactsTest {
         one(Models.invokes(model, WITH_LOCALS), to("M:" + LAMBDAS + "+1BlockBodiedLocalFunction#.ctor()", null), "new BlockBodiedLocalFunction()");
         List<Edge.Invokes> allLocals = Models.invokes(model, "M:" + SYNTAX + "localvariables.LocalVariableForms#allLocalVariableForms()");
         one(allLocals, to("M:" + SYNTAX + "localvariables.LocalVariableForms+1LocalClassCapturingLocal#.ctor()", null), "new LocalClassCapturingLocal()");
-        // bytecode receivers are OTHER (design §4)
         one(allLocals, to("M:" + SYNTAX + "localvariables.LocalVariableForms+1LocalClassCapturingLocal#read()", engine == EngineKind.BYTECODE ? ExpressionKind.OTHER : CREATION), "call on the local class creation");
         one(Models.invokes(model, "M:" + LAMBDAS + "+1NestedLocalFunctionOuter#invoke()"), to("M:" + LAMBDAS + "+1NestedLocalFunctionOuter+1NestedLocalFunctionInner#invoke()"), "nested local class call");
     }
@@ -153,7 +148,6 @@ class LambdaAndImportFactsTest {
         one(accesses, access("F:" + OTHER + "OtherEnum.ALPHA", READ).and(edge -> edge.receiver() == TYPE), "other module fully qualified enum");
         one(accesses, access("F:java.nio.charset.StandardCharsets.UTF_8", READ).and(edge -> edge.receiver() == TYPE), "fully qualified static field");
         assertTrue(accesses.stream().noneMatch(edge -> edge.to().value().contains("OtherConstants") || edge.to().value().contains("Math.PI")));
-        // the raw Iterable and Collection locals (lines 36-37) produce no edge of any kind
         List<Edge.UsesType> uses = Models.usesTypes(model, USE_IMPORTS);
         for (int line : List.of(36, 37)) {
             assertTrue(calls.stream().noneMatch(edge -> edge.site().location().startLine() == line), "INVOKES on line " + line);
@@ -183,7 +177,6 @@ class LambdaAndImportFactsTest {
         assertEquals("int", constant.type().canonical());
         assertTrue(Models.invokes(model, constant.id().value()).isEmpty());
         assertTrue(Models.accesses(model, constant.id().value()).isEmpty());
-        // the field checks are vacuous in bytecode, which has no field initializers: there, no .cctor and no read of CONSTANT in ImportForms
         assertFalse(Models.has(model, "M:" + IMPORTS + "#.cctor()"));
         assertTrue(Models.edges(model, Edge.Accesses.class).filter(edge -> edge.from().value().contains(IMPORTS))
                 .noneMatch(edge -> edge.to().value().equals("F:" + OTHER + "OtherConstants.CONSTANT")));
@@ -210,7 +203,6 @@ class LambdaAndImportFactsTest {
         String deep = SYNTAX + "imports.dotted.deeply.nested.ClassInDeeplyNestedPackage";
         assertEquals(SYNTAX + "types.ClassKinds+PlainClass", Models.field(model, deep + ".viaPackageNamedLikeType").type().canonical());
         assertEquals(SYNTAX + "imports.Types", Models.field(model, deep + ".viaConflictingTypeName").type().canonical());
-        // Iterable is java.lang, so the field named for the on-demand import resolves without it; Collection does need java.util.*
         assertEquals("java.lang.Iterable`1<>", Models.field(model, deep + ".nonGenericInterfaceViaOnDemandImport").type().canonical());
         assertEquals("java.util.Collection`1<>", Models.field(model, deep + ".nonGenericCollectionViaOnDemandImport").type().canonical());
         assertEquals("java.util.List`1[java.lang.Integer]", Models.field(model, deep + ".genericInterfaceViaSingleTypeImport").type().canonical());

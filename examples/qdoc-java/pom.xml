@@ -6,7 +6,7 @@
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
 		<version>4.1.1</version>
-		<relativePath/> <!-- lookup parent from repository -->
+		<relativePath/>
 	</parent>
 	<groupId>com.example</groupId>
 	<artifactId>qdoc</artifactId>
@@ -46,7 +46,6 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-h2console</artifactId>
 		</dependency>
-		<!-- DDD stereotypes the Noesis scanner reads: @AggregateRoot, @DomainEntity, @ValueObject, ... -->
 		<dependency>
 			<groupId>vision.noesis</groupId>
 			<artifactId>noesis-annotations</artifactId>
@@ -81,7 +80,6 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
-			<!-- The Noesis code model parser: ./mvnw process-classes noesis:parse writes .noesis/tmp/parser/code-model/java/. -->
 			<plugin>
 				<groupId>vision.noesis</groupId>
 				<artifactId>noesis-parser-maven-plugin</artifactId>

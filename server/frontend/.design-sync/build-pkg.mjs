@@ -1,9 +1,3 @@
-#!/usr/bin/env node
-// Packages src/shared/design-system as a stand-in npm package in .ds-pkg/ so
-// the design-sync converter can consume it: a barrel entry (index.ts, bundled
-// by the converter's esbuild) plus a .d.ts tree emitted by tsc. The design
-// system lives inside the app and has no build of its own; this is that build.
-// Run from server/frontend: node .design-sync/build-pkg.mjs
 import { execFileSync } from 'node:child_process';
 import {
   copyFileSync,
@@ -16,20 +10,16 @@ import {
 
 const DS = 'src/shared/design-system';
 const OUT = '.ds-pkg';
-// Internal helpers and side-effect modules stay out of the public surface.
 const SKIP = new Set([
   'wrap-component.ts',
   'create-polymorphic-wrapper.ts',
   'styles.ts',
   'mantine.d.ts',
-  // A provider that moves portals; it draws nothing to preview.
   'portal-target.tsx',
 ]);
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT);
-// styles.ts imports Mantine's stylesheet as a side effect; the converter only
-// reads CSS from inside the package, so ship a copy alongside the entry.
 copyFileSync('node_modules/@mantine/core/styles.css', `${OUT}/styles.css`);
 const modules = readdirSync(DS)
   .filter((f) => /\.tsx?$/.test(f) && !SKIP.has(f))
@@ -66,7 +56,6 @@ writeFileSync(
         emitDeclarationOnly: true,
         outDir: 'dist',
         rootDir: '..',
-        // vite/client declares *.module.css, which theme.ts imports.
         types: ['vite/client'],
         tsBuildInfoFile: null,
       },
@@ -76,9 +65,6 @@ writeFileSync(
     2,
   ) + '\n',
 );
-// tsc reports TS2883 ("inferred type cannot be named") for wrappers built
-// with Object.assign over Mantine statics and skips their .d.ts. Any other
-// error fails the build; those two get the hand-written fallbacks below.
 let tscOut = '';
 try {
   execFileSync('node_modules/.bin/tsc', ['-p', `${OUT}/tsconfig.json`], {

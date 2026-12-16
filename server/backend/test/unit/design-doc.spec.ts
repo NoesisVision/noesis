@@ -7,12 +7,6 @@ import {
   greenFieldDesignDocFixture,
 } from '../fixtures/design-doc.fixture';
 
-/*
- * A design document is a diff against the scanned model: the modules,
- * building blocks and behaviors a change adds, modifies or removes. An agent
- * writes it; a human reviews it.
- */
-
 const REFUND = 'building_block|sales.refunds.Refund';
 const ISSUE = 'behavior|sales.refunds.Refund.issue';
 
@@ -26,7 +20,6 @@ const design = (patch: Record<string, unknown> = {}) => ({
 const SALES = 'module|sales';
 const REFUNDS = 'module|sales.refunds';
 
-/** The modules the refund lives in. */
 const refundModules = {
   added: [
     {
@@ -42,13 +35,11 @@ const refundModules = {
   ],
 };
 
-/** Each module containing the next, down to the refund. */
 const refundContainment = [
   { kind: 'module_contains_module', from: SALES, to: REFUNDS },
   { kind: 'module_contains_block', from: REFUNDS, to: REFUND },
 ];
 
-/** A design that adds one building block, with the given fields, and the given relations beside its containment. */
 const addingRefund = (block: object, relations: object = {}) =>
   design({
     modules: refundModules,
@@ -58,7 +49,6 @@ const addingRefund = (block: object, relations: object = {}) =>
     relations: withContainment(refundContainment, relations),
   });
 
-/** A design that adds one behavior, with the given fields, on a refund it adds too. */
 const addingIssue = (behavior: object, relations: object = {}) =>
   design({
     modules: refundModules,
@@ -567,11 +557,28 @@ describe('Actors and manual processes', () => {
       relations: { added: relations },
     });
 
-  it('lets an actor perform a manual process that invokes behaviors in order', () => {
+  it('lets an actor and a manual process invoke behaviors, in no order', () => {
     expect(
       isValid(
         people([
-          { kind: 'performs', from: CLERK, to: REFUND_A_RETURN },
+          { kind: 'actor_invokes_behavior', from: CLERK, to: ISSUE },
+          {
+            kind: 'manual_process_invokes_behavior',
+            from: REFUND_A_RETURN,
+            to: ISSUE,
+          },
+        ]),
+      ),
+    ).toBe(true);
+  });
+
+  it('refuses the relations an actor and a manual process had before: performs, and a step in order', () => {
+    expect(
+      isValid(people([{ kind: 'performs', from: CLERK, to: REFUND_A_RETURN }])),
+    ).toBe(false);
+    expect(
+      isValid(
+        people([
           {
             kind: 'process_invokes_behavior',
             from: REFUND_A_RETURN,
@@ -580,7 +587,82 @@ describe('Actors and manual processes', () => {
           },
         ]),
       ),
-    ).toBe(true);
+    ).toBe(false);
+    expect(
+      isValid(
+        people([
+          {
+            kind: 'manual_process_invokes_behavior',
+            from: REFUND_A_RETURN,
+            to: ISSUE,
+            order: { value: 1 },
+          },
+        ]),
+      ),
+    ).toBe(false);
+  });
+
+  it('is illustrated by a scenario named under the manual process', () => {
+    const scenario = (id: string) => ({
+      id,
+      name: { value: 'Refunded' },
+      description: { value: 'A returned line is refunded.' },
+      steps: {
+        value: [{ kind: 'when', text: 'the clerk refunds the line' }],
+      },
+    });
+    const illustrating = (id: string) =>
+      DesignDocument.validateAgentGenerated(
+        DesignDocument.parse(
+          design({
+            ...people([]),
+            scenarios: { added: [scenario(id)] },
+            relations: {
+              added: [
+                {
+                  kind: 'scenario_illustrates_manual_process',
+                  from: id,
+                  to: REFUND_A_RETURN,
+                },
+              ],
+            },
+          }),
+        ),
+      );
+    const OTHER = 'scenario|Another process.Refunded';
+
+    expect(illustrating('scenario|Refund a return.Refunded')).toEqual([]);
+    expect(illustrating(OTHER)).toEqual([
+      {
+        path: `relations.added[scenario_illustrates_manual_process|${OTHER}|${REFUND_A_RETURN}]`,
+        reason: 'containmentOutsideIdPath',
+      },
+    ]);
+  });
+
+  it('joins a scenario only to what its id says it illustrates: a process’s scenario to no rule, a rule’s to no process', () => {
+    const RULE = 'rule|sales.refunds.Receipt checked';
+    const PROCESS_SCENARIO = 'scenario|Refund a return.Refunded';
+    const RULE_SCENARIO = `scenario|sales.refunds.Receipt checked.Refunded`;
+    const joining = (relation: object) =>
+      DesignDocument.validateAgentGenerated(
+        DesignDocument.parse(design({ relations: { added: [relation] } })),
+      ).filter(({ reason }) => reason === 'containmentOutsideIdPath');
+
+    expect(
+      joining({
+        kind: 'scenario_illustrates_rule',
+        from: PROCESS_SCENARIO,
+        to: RULE,
+      }),
+    ).toHaveLength(1);
+    expect(
+      joining({
+        kind: 'scenario_illustrates_manual_process',
+        from: RULE_SCENARIO,
+        to: REFUND_A_RETURN,
+      }),
+    ).toHaveLength(1);
   });
 
   it('names an actor and a manual process by their name alone', () => {
@@ -601,21 +683,33 @@ describe('Actors and manual processes', () => {
     ).toBe(false);
   });
 
-  it('lets only an actor perform, and only a manual process', () => {
+  it('lets only an actor and a manual process invoke a behavior, and only a behavior', () => {
     expect(
-      isValid(people([{ kind: 'performs', from: ISSUE, to: REFUND_A_RETURN }])),
+      isValid(
+        people([{ kind: 'actor_invokes_behavior', from: ISSUE, to: ISSUE }]),
+      ),
     ).toBe(false);
     expect(
-      isValid(people([{ kind: 'performs', from: CLERK, to: ISSUE }])),
+      isValid(
+        people([
+          { kind: 'actor_invokes_behavior', from: CLERK, to: REFUND_A_RETURN },
+        ]),
+      ),
+    ).toBe(false);
+    expect(
+      isValid(
+        people([
+          { kind: 'manual_process_invokes_behavior', from: CLERK, to: ISSUE },
+        ]),
+      ),
     ).toBe(false);
     expect(
       isValid(
         people([
           {
-            kind: 'process_invokes_behavior',
-            from: CLERK,
-            to: ISSUE,
-            order: { value: 1 },
+            kind: 'scenario_illustrates_manual_process',
+            from: 'scenario|Refund a return.Refunded',
+            to: CLERK,
           },
         ]),
       ),
@@ -634,18 +728,17 @@ describe('Actors and manual processes', () => {
     ).toBe(false);
   });
 
-  it('refuses a performs or a step whose end neither the design nor the model has', () => {
+  it('refuses an invocation by an actor or a manual process whose end neither the design nor the model has', () => {
     const violations = DesignDocument.validateAgentGenerated(
       DesignDocument.parse(
         design({
           relations: {
             added: [
-              { kind: 'performs', from: CLERK, to: REFUND_A_RETURN },
+              { kind: 'actor_invokes_behavior', from: CLERK, to: ISSUE },
               {
-                kind: 'process_invokes_behavior',
+                kind: 'manual_process_invokes_behavior',
                 from: REFUND_A_RETURN,
                 to: ISSUE,
-                order: { value: 1 },
               },
             ],
           },
@@ -654,19 +747,19 @@ describe('Actors and manual processes', () => {
     );
     expect(violations).toEqual([
       {
-        path: `relations.added[performs|${CLERK}|${REFUND_A_RETURN}].from`,
+        path: `relations.added[actor_invokes_behavior|${CLERK}|${ISSUE}].from`,
         reason: 'unknownRelationEnd',
       },
       {
-        path: `relations.added[performs|${CLERK}|${REFUND_A_RETURN}].to`,
+        path: `relations.added[actor_invokes_behavior|${CLERK}|${ISSUE}].to`,
         reason: 'unknownRelationEnd',
       },
       {
-        path: `relations.added[process_invokes_behavior|${REFUND_A_RETURN}|${ISSUE}].from`,
+        path: `relations.added[manual_process_invokes_behavior|${REFUND_A_RETURN}|${ISSUE}].from`,
         reason: 'unknownRelationEnd',
       },
       {
-        path: `relations.added[process_invokes_behavior|${REFUND_A_RETURN}|${ISSUE}].to`,
+        path: `relations.added[manual_process_invokes_behavior|${REFUND_A_RETURN}|${ISSUE}].to`,
         reason: 'unknownRelationEnd',
       },
     ]);
@@ -683,11 +776,6 @@ describe('A design document an agent wrote', () => {
   const PAID_ONLY = 'rule|sales.orders.Paid orders only';
   const CANCELLING_PAID = `scenario|sales.orders.Paid orders only.Cancelling a paid order`;
 
-  /**
-   * What the scanner found: the orders module; its Order, which implements
-   * Auditable and has a total; Order.cancel, which takes an order, returns a
-   * boolean and governs a rule with one scenario.
-   */
   const scanned = SystemModel.parse({
     id: '01a0d22d-7f47-76b9-abd4-bd21d66a1d17',
     name: 'shop',
@@ -741,7 +829,11 @@ describe('A design document an agent wrote', () => {
       },
       { kind: 'exposes', from: ORDER, to: CANCEL },
       { kind: 'behavior_governs_rule', from: CANCEL, to: PAID_ONLY },
-      { kind: 'illustrates', from: CANCELLING_PAID, to: PAID_ONLY },
+      {
+        kind: 'scenario_illustrates_rule',
+        from: CANCELLING_PAID,
+        to: PAID_ONLY,
+      },
       {
         kind: 'has_input',
         from: CANCEL,
@@ -876,7 +968,11 @@ describe('A design document an agent wrote', () => {
             scenarios: { removed: [CANCELLING_PAID] },
             relations: {
               removed: [
-                { kind: 'illustrates', from: CANCELLING_PAID, to: PAID_ONLY },
+                {
+                  kind: 'scenario_illustrates_rule',
+                  from: CANCELLING_PAID,
+                  to: PAID_ONLY,
+                },
                 { kind: 'extends', from: ORDER, to: AUDITABLE },
                 { kind: 'has_input', from: CANCEL, to: ORDER, name: 'order' },
               ],
@@ -1166,7 +1262,6 @@ describe('A design document an agent wrote', () => {
           reason: 'diagramInDefinition',
         },
       ]);
-      // A human may still write one, as definitions did before.
       expect(
         DesignDocument.validateHumanEdited(
           DesignDocument.parse(
@@ -1337,7 +1432,6 @@ describe('A rule of a design', () => {
     relations: [{ kind: 'behavior_governs_rule', from: CANCEL, to: PAID_ONLY }],
   });
 
-  /** A design adding `rules`, each governed by Order.cancel unless `governed` says otherwise. */
   const addingRules = (
     rules: ({ id: string } & Record<string, unknown>)[],
     {
@@ -1480,7 +1574,7 @@ describe('A rule of a design', () => {
           ],
         },
         relations: {
-          added: [{ kind: 'illustrates', from, to: PAID_ONLY }],
+          added: [{ kind: 'scenario_illustrates_rule', from, to: PAID_ONLY }],
         },
       });
 
@@ -1489,7 +1583,7 @@ describe('A rule of a design', () => {
     ).toEqual([]);
     expect(validate(adding(SCENARIO))).toEqual([
       {
-        path: `relations.added[illustrates|${SCENARIO}|${PAID_ONLY}]`,
+        path: `relations.added[scenario_illustrates_rule|${SCENARIO}|${PAID_ONLY}]`,
         reason: 'containmentOutsideIdPath',
       },
     ]);

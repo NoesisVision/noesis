@@ -1,10 +1,7 @@
 import { z } from 'zod';
 
-/** Room for the date prefix inside the 64 characters a path segment gets. */
 const MAX_LENGTH = 64;
-/** `YYYY-MM-DD-`, before the slug. */
 const DATE_PREFIX_LENGTH = 11;
-/** Latin letters that NFKD leaves whole, so stripping marks can't reach them. */
 const TRANSLITERATIONS: Record<string, string> = {
   ł: 'l',
   ß: 'ss',
@@ -16,15 +13,10 @@ const TRANSLITERATIONS: Record<string, string> = {
   þ: 'th',
   ı: 'i',
 };
-/** Zod's own `z.iso.date()` regex, leap years included, without its anchors. */
 const DATE = z.core.regexes.date.source.slice(1, -1);
 const SLUG = '[a-z0-9]+(?:-[a-z0-9]+)*';
 const ID_PATTERN = new RegExp(`^${DATE}-${SLUG}$`);
 
-/**
- * The schema of an id a writer mints from an entity's creation date and title.
- * Only `[a-z0-9-]`, so an id can never climb out of its directory.
- */
 export function slugIdSchema(subject: string) {
   return z
     .string()
@@ -38,12 +30,6 @@ export function slugIdSchema(subject: string) {
     );
 }
 
-/**
- * The ids a new entity may take, best first: `date`, then a slug of `title`,
- * e.g. '2026-09-24-payment-retry', then the same with '-2', '-3', … for when
- * an entity of that title was already created that day. Endless: the writer
- * takes the first one its store does not hold. `date` is an ISO date.
- */
 export function* slugIdCandidates(
   title: string,
   date: string,
@@ -54,7 +40,6 @@ export function* slugIdCandidates(
   }
 }
 
-/** The slug of `title`, cut so that it and `suffix` fit beside the date. */
 function slugOf(title: string, suffix: string): string {
   const room = MAX_LENGTH - DATE_PREFIX_LENGTH - suffix.length;
   return (slugify(title, room) || 'untitled') + suffix;
@@ -72,12 +57,6 @@ function slugify(text: string, maxLength: number): string {
     .replace(/-+$/, '');
 }
 
-/**
- * Creates an entity at the first of `slugIdCandidates` that `create` takes,
- * and answers that id as `schema` parses it. `create` refuses an id already
- * taken, the check and the write in one step, so two writers never land on
- * one id.
- */
 export async function createAtFreeSlugId<Id extends z.ZodType<string>>(
   schema: Id,
   title: string,

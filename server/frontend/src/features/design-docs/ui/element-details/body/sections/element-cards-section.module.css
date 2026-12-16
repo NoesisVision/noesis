@@ -1,13 +1,3 @@
-/*
- * A soft grey tile: the kind's icon in a white box, the name and what it is
- * beside it. What the design does to it edges it in that change's colour,
- * its badge on the edge, as a rule's card has it. Under the pointer it is
- * lifted off the panel, white.
- */
-/*
- * A grid, so the icon centres on the name and what it is, and the
- * definition runs on under them without pulling either down.
- */
 .card {
   --element-card: light-dark(
     var(--mantine-color-gray-0),
@@ -68,11 +58,6 @@
   }
 }
 
-/*
- * Its badge centred on the card's top edge, at the right, just past the
- * rounding of the corner, as a rule's is. Backed by the card's colour, so
- * the edge does not run through the light badge.
- */
 .change {
   position: absolute;
   top: 0;
@@ -107,12 +92,10 @@
     light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
 }
 
-/* Its lines are the grid's own: the name, what it is, the definition. */
 .text {
   display: contents;
 }
 
-/* Named with the card, to win over the button reset a linked name gets. */
 .card .name {
   grid-column: 2;
   grid-row: 1;
@@ -129,7 +112,6 @@
     text-decoration: line-through;
   }
 
-  /* The name's hit area stretched over the whole card. */
   &[data-link]::after {
     content: '';
     position: absolute;
@@ -137,7 +119,6 @@
     border-radius: 14px;
   }
 
-  /* Whatever the mouse gets, the keyboard gets: around the whole card. */
   &[data-link]:focus-visible {
     outline: none;
   }
@@ -155,10 +136,6 @@
   color: var(--noesis-secondary-text);
 }
 
-/*
- * A card under its pattern's caption says no kind: the icon then centres on
- * the name alone, which shares its row.
- */
 .card:not(:has(.kind)) {
   & .tile {
     grid-row: 1;
@@ -169,7 +146,6 @@
   }
 }
 
-/* The pattern's icon in a caption. */
 .icon {
   display: inline-flex;
   flex: none;
@@ -180,22 +156,18 @@
   }
 }
 
-/* The patterns apart, each group well clear of the next. */
 .groups {
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-lg);
 }
 
-/* One pattern's cards, under its caption. */
 .group {
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-xs);
 }
 
-/* The pattern's icon, the pattern and how many, as the input and output
-   columns are captioned. */
 .caption {
   display: flex;
   align-items: center;
@@ -207,7 +179,6 @@
   color: var(--mantine-color-dimmed);
 }
 
-/* The start of what the design says about it, two lines at most. */
 .definition {
   grid-column: 2;
   grid-row: 3;

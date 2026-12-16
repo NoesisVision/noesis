@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
+using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Orders.PriceChanges;
 using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.Products;
@@ -15,18 +17,32 @@ namespace MyCompany.ECommerce.Sales.Orders;
             "confirms the prices of the products.")]
 public partial class Order : IEquatable<Order>
 {
-    public OrderId Id => _data.Id;
+    public OrderId Id { get; }
+    public Money MaxTotalCost { get; }
+    public bool IsPlaced { get; private set; }
+    private readonly List<Item> _items;
+    public IReadOnlyList<Item> Items => _items;
+    public IEnumerable<ProductAmount> ProductAmounts => _items.Select(item => item.ProductAmount);
 
-    public IEnumerable<ProductAmount> ProductAmounts => _data.Items.Select(item => item.ProductAmount);
+    private Order(OrderId id, Money maxTotalCost, bool isPlaced, IEnumerable<Item> items)
+    {
+        Id = id;
+        MaxTotalCost = maxTotalCost;
+        IsPlaced = isPlaced;
+        _items = items.ToList();
+    }
+
+    public static Order RestoreFrom(OrderId id, Money maxTotalCost, bool isPlaced, IEnumerable<Item> items) =>
+        new(id, maxTotalCost, isPlaced, items);
 
     public void Add(ProductAmount productAmount)
     {
-        if (_data.IsPlaced)
+        if (IsPlaced)
             throw new DomainError();
-        if (_data.TryGetItem(productAmount.ProductUnit, out var item))
+        if (TryGetItem(productAmount.ProductUnit, out var item))
             item.Add(productAmount);
         else
-            _data.Add(Item.For(productAmount));
+            _items.Add(Item.For(productAmount));
     }
 
     public void ConfirmPrices(Offer offer, PriceChangesPolicy priceChangesPolicy) =>
@@ -39,13 +55,13 @@ public partial class Order : IEquatable<Order>
         PriceChangesPolicy priceChangesPolicy,
         PriceConfirmation confirmation)
     {
-        if (_data.IsPlaced)
+        if (IsPlaced)
             throw new DomainError();
         if (!newQuotes.All(quote => HasMatchingItemFor(quote.ProductAmount)))
             throw new DomainError();
         if (!newQuotes.All(quote => CanChangePriceFor(quote.ProductAmount)))
             throw new DomainError();
-        var oldQuotes = _data.Items
+        var oldQuotes = _items
             .Select(i => i.PriceAgreement switch
             {
                 TemporaryAgreement temporary => new Quote(i.ProductAmount, temporary.Price),
@@ -58,29 +74,35 @@ public partial class Order : IEquatable<Order>
             throw new DomainError();
         foreach (var quote in newQuotes)
         {
-            if (!_data.TryGetItem(quote.ProductAmount.ProductUnit, out var item))
+            if (!TryGetItem(quote.ProductAmount.ProductUnit, out var item))
                 throw new CorruptedDataError();
             item.ConfirmPrice(quote.Price, confirmation);
         }
     }
 
     private bool HasMatchingItemFor(ProductAmount productAmount) =>
-        _data.TryGetItem(productAmount.ProductUnit, out var item) &&
+        TryGetItem(productAmount.ProductUnit, out var item) &&
         item.ProductAmount.Equals(productAmount);
 
     private bool CanChangePriceFor(ProductAmount productAmount) =>
-        _data.TryGetItem(productAmount.ProductUnit, out var item) &&
+        TryGetItem(productAmount.ProductUnit, out var item) &&
         item.PriceAgreement.CanChangePrice();
 
     public void Place(DateTime now)
     {
-        if (_data.IsPlaced) return;
+        if (IsPlaced) return;
         if (!AllItemsHaveValidPriceAgreementOn(now)) throw new DomainError();
-        _data.IsPlaced = true;
+        IsPlaced = true;
     }
 
     private bool AllItemsHaveValidPriceAgreementOn(DateTime date) =>
-        _data.Items.All(item => item.PriceAgreement.IsValidOn(date));
+        _items.All(item => item.PriceAgreement.IsValidOn(date));
+
+    private bool TryGetItem(ProductUnit productUnit, [NotNullWhen(true)] out Item? item)
+    {
+        item = _items.SingleOrDefault(i => i.ProductAmount.ProductUnit.Equals(productUnit));
+        return item != null;
+    }
 
     public override bool Equals(object? obj) => obj is Order other && Equals(other);
     public bool Equals(Order? other) => other is not null && Id.Equals(other.Id);

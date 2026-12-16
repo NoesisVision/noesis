@@ -17,9 +17,6 @@ import {
 import { MantineProvider } from '../src/shared/design-system/provider';
 import { requirementsFixture } from './fixtures/design-doc-requirements.fixture';
 
-// The editor that reads markdown arrives on its own and draws its text only
-// in a browser: here a description reads as its markdown, so where it lands
-// can be asserted.
 void mock.module(
   '../src/features/design-docs/ui/element-details/markdown-reading.tsx',
   () => ({
@@ -29,7 +26,6 @@ void mock.module(
   }),
 );
 
-/** A router of its own, so the element links resolve without the app's route tree. */
 async function render(
   selected: string | null = null,
   at = '/',
@@ -67,7 +63,6 @@ const headings = [...page.matchAll(/<h([1-6])[^>]*>(.*?)<\/h\1>/g)].map(
   ([, level, text]) => [Number(level), text?.replace(/<[^>]+>/g, '')] as const,
 );
 
-/** The markup of one rule, from its heading to the next `h2` or `h3`. */
 const ruleNamed = (name: string) => {
   const start = page.indexOf(`>${name}</h3>`);
   const rest = page.slice(start + name.length);
@@ -113,7 +108,6 @@ describe('RequirementsView', () => {
     expect(text).toContain('1 design decision');
     expect(text).toContain('1 unaddressed need');
     expect(text).toContain('1 rule without verification');
-    // A gap above zero is marked, and not by colour alone.
     expect(page.match(/data-gap="true"/g)?.length).toBeGreaterThanOrEqual(2);
   });
 
@@ -126,7 +120,6 @@ describe('RequirementsView', () => {
   it('reads a rule verified by its scenarios as given, when and then', () => {
     const rule = ruleNamed('Refund never exceeds paid amount');
     expect(rule).toMatch(/<h4[^>]*>.*Scenarios<\/h4>/);
-    // Open on what it says: the panel is not folded away.
     expect(rule).toMatch(/aria-expanded="true"/);
     expect(rule).toContain('Refunding more than was paid');
     expect(rule).toContain('support refunds 120');
@@ -135,10 +128,8 @@ describe('RequirementsView', () => {
   it('places every rule under its name, with nothing to open first', () => {
     const rule = ruleNamed('Refund never exceeds paid amount');
     const text = rule.replace(/<[^>]+>/g, '');
-    // Its kind, its module and its element, in one line under its name.
     expect(text).toContain('Validation · refunds › issue');
     expect(text).toContain('Support never pays out more than came in.');
-    // Nothing folded away behind a toggle.
     expect(rule).not.toContain('aria-expanded="false"');
     expect(rule).not.toMatch(/hidden=""/);
   });
@@ -147,11 +138,8 @@ describe('RequirementsView', () => {
     const rule = ruleNamed('Order total counts refunds');
     expect(rule).toContain('modified');
     expect(rule).toContain('An order total subtracts what was refunded.');
-    // Retraced only: the rule already stands under its need, so its details
-    // neither repeat the need nor read as changed.
     expect(rule).not.toContain('>changed<');
     expect(rule).not.toMatch(/<dt[^>]*>Needs<\/dt>/);
-    // It writes no kind, so none is shown, and its scenarios stay the model's.
     expect(rule).not.toMatch(/<dt[^>]*>Kind<\/dt>/);
     expect(rule).toContain('Scenarios unchanged');
     expect(rule).not.toContain('No scenario verifies this rule');

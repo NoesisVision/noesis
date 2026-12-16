@@ -274,8 +274,6 @@ describe('DeleteDocumentFromChangeHandler', () => {
       }),
     ]);
 
-    // The update lands before the removal or finds nothing: either way the
-    // document stays removed.
     expect(removed.status).toBe('fulfilled');
     expect(await t.listDocumentsInChange.handle({ change: CHANGE })).toEqual(
       [],

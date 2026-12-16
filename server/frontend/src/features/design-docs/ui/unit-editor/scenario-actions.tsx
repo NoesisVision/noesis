@@ -9,11 +9,6 @@ import { useUnitEditing } from './unit-editing.ts';
 import { useWritableUnit } from './writable-unit.ts';
 import quiet from './icon-button.module.css';
 
-/**
- * A scenario's own buttons: Edit opens the form on it, Delete asks first.
- * Nothing where the document is read only, or for a scenario the design
- * removes.
- */
 export function ScenarioActions({ scenario }: { scenario: UnitRef }) {
   const editing = useUnitEditing();
   const writable = useWritableUnit(scenario);

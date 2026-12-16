@@ -1,17 +1,7 @@
 import { type RefObject, useEffect } from 'react';
 
-/** How far under the pane's top edge an entry still counts as at the top. */
 const SLACK = 24;
 
-/**
- * Marks, in the tree, the row of the entry at the top of the document as it
- * is scrolled: the place the reader has reached, one row at a time. An entry
- * is the last whose top has reached the pane's — a rule before the need it
- * stands under, which starts above it. A row the tree has folded away gives
- * the mark to the entry around it. The mark is a `data-spied` on the row,
- * drawn as the pointer's hover is; it is the reader's place, not their pick,
- * so it never moves the tree or the selection.
- */
 export function useScrollSpy(
   page: RefObject<HTMLElement | null>,
   outline: RefObject<HTMLElement | null>,
@@ -59,7 +49,6 @@ export function useScrollSpy(
   }, [page, outline]);
 }
 
-/** The box that scrolls the element: the nearest ancestor that overflows by scrolling. */
 function scrollingAncestor(element: HTMLElement | null): HTMLElement | null {
   for (let at = element?.parentElement; at; at = at.parentElement) {
     const { overflowY } = getComputedStyle(at);

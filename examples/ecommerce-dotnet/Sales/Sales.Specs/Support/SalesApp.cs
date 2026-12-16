@@ -1,0 +1,61 @@
+using System.Net;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Logging;
+using MyCompany.ECommerce.Sales.Clients;
+using MyCompany.ECommerce.Sales.ExchangeRates;
+using MyCompany.ECommerce.Sales.Integrations.RiskManagement;
+using MyCompany.ECommerce.Sales.Orders;
+using MyCompany.ECommerce.Sales.Pricing.Discounts;
+using MyCompany.ECommerce.Sales.Pricing.PriceLists;
+using MyCompany.ECommerce.Sales.Time;
+using NoesisVision.BddToolkit;
+using Xunit;
+
+namespace MyCompany.ECommerce.Sales.Specs.Support;
+
+/// <summary>
+/// The real application at one level: the Program of the Startup project, its DI container and its
+/// endpoints, with only infrastructure replaced by in-memory fakes. The level is fixed when the
+/// application is made. A test class shares one as its class fixture: it starts before the
+/// class's first test, and xunit disposes it after the last. A spec creates the data it reads,
+/// under new ids, so its tests need no reset.
+/// </summary>
+public abstract class SalesApp(Level level) : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    /// <summary>The driver of the level, once the application has started.</summary>
+    public Driver Driver { get; private set; } = null!;
+
+    /// <summary>
+    /// No logging, and configuration files read once: <c>hostBuilder:reloadConfigOnChange</c> is the
+    /// setting the application's builder honors, and a watcher of each file per application would
+    /// add up.
+    /// </summary>
+    protected override void ConfigureWebHost(IWebHostBuilder web) => web
+        .UseSetting("hostBuilder:reloadConfigOnChange", "false")
+        .ConfigureLogging(logging => logging.ClearProviders())
+        .ConfigureTestServices(services => services
+            .Fake<Order.Repository, InMemoryOrders>()
+            .Fake<OrderEventsOutbox, DiscardingOutbox>()
+            .Fake<Clock, FixedClock>()
+            .Fake<RiskManagementIntegration, NoRiskLimits>()
+            .Fake<ClientRepository, NormalClients>()
+            .Fake<PriceListRepository, FlatPriceList>()
+            .Fake<DiscountsRepository, NoDiscounts>()
+            .Fake<ExchangeRateProvider, NoExchange>());
+
+    /// <summary>
+    /// Starts the application, with a real HTTP server (Kestrel on a free port) at API level, and a
+    /// client that keeps no cookies and follows no redirects, so no actor's credentials outlive its step.
+    /// </summary>
+    public ValueTask InitializeAsync()
+    {
+        if (level == Level.Api) UseKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, 0));
+        StartServer();
+        ClientOptions.HandleCookies = false;
+        ClientOptions.AllowAutoRedirect = false;
+        Driver = level == Level.Api ? SalesApi.DriverOf(CreateClient()) : new ContainerDriver(Services);
+        return ValueTask.CompletedTask;
+    }
+}

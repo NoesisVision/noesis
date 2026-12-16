@@ -4,6 +4,14 @@ import {
   type FindDesignDocHandler,
 } from '#backend/app/design-docs/find-design-doc';
 import {
+  FindDesignDocDependencies,
+  type FindDesignDocDependenciesHandler,
+} from '#backend/app/design-docs/find-design-doc-dependencies';
+import {
+  FindDesignDocOverlay,
+  type FindDesignDocOverlayHandler,
+} from '#backend/app/design-docs/find-design-doc-overlay';
+import {
   ListDesignDocsInChange,
   type ListDesignDocsInChangeHandler,
 } from '#backend/app/design-docs/list-design-docs-in-change';
@@ -17,19 +25,20 @@ import { routeParams } from '../route-params';
 export interface DesignDocsDeps {
   listDesignDocsInChange: ListDesignDocsInChangeHandler;
   findDesignDoc: FindDesignDocHandler;
+  findDesignDocOverlay: FindDesignDocOverlayHandler;
+  findDesignDocDependencies: FindDesignDocDependenciesHandler;
   updateDesignDocInChange: UpdateDesignDocInChangeHandler;
 }
 
-/**
- * Mounted at `/ui/changes/:change/design-docs`. The agent creates design
- * documents through the MCP tools; the page revises one, as a human, so it
- * may write fields in its own name.
- */
 export function createDesignDocsApp(deps: DesignDocsDeps) {
-  const { listDesignDocsInChange, findDesignDoc, updateDesignDocInChange } =
-    deps;
+  const {
+    listDesignDocsInChange,
+    findDesignDoc,
+    findDesignDocOverlay,
+    findDesignDocDependencies,
+    updateDesignDocInChange,
+  } = deps;
 
-  // Keep the chain unbroken so Hono can infer the route types for the RPC client.
   return new Hono()
     .get('/', routeParams(ListDesignDocsInChange.shape), async (c) => {
       return c.json({
@@ -42,6 +51,24 @@ export function createDesignDocsApp(deps: DesignDocsDeps) {
         document: await findDesignDoc.handle(c.req.valid('param')),
       });
     })
+
+    .get('/:id/overlay', routeParams(FindDesignDocOverlay.shape), async (c) => {
+      return c.json({
+        overlay: await findDesignDocOverlay.handle(c.req.valid('param')),
+      });
+    })
+
+    .get(
+      '/:id/dependencies',
+      routeParams(FindDesignDocDependencies.shape),
+      async (c) => {
+        return c.json({
+          dependencies: await findDesignDocDependencies.handle(
+            c.req.valid('param'),
+          ),
+        });
+      },
+    )
 
     .put(
       '/:id',

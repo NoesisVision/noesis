@@ -4,17 +4,9 @@ import { CommandCodeParser, fillCommand } from './command-code-parser';
 
 export interface JavaParserDeps {
   noesis: NoesisDir;
-  /** The `parser` of `.noesis/settings.json`. */
   settings: JavaParserSettings;
 }
 
-/**
- * The Java parser: runs the command line the repository's
- * `.noesis/settings.json` gives in its `parser` (a Gradle build's
- * `noesisParse` task, or a Maven invocation of `noesis:parse`). A Java
- * repository declares the Noesis Maven or Gradle plugin in its build, so the
- * command comes from the repository, not the service.
- */
 export class JavaParser extends CommandCodeParser {
   private readonly settings: JavaParserSettings;
 

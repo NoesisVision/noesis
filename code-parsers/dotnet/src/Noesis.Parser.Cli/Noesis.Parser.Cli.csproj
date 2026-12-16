@@ -8,7 +8,7 @@
     <ToolCommandName>noesis-parse-csharp</ToolCommandName>
     <PackageId>Noesis.Parser</PackageId>
     <Version>0.1.0</Version>
-    <RollForward>Major</RollForward>
+    <RollForward>LatestMajor</RollForward>
   </PropertyGroup>
 
   <ItemGroup>

@@ -16,7 +16,6 @@ const script = fileURLToPath(
   ),
 );
 
-// Everything JSON has to escape, plus front matter the script must not strip.
 const SOURCE =
   '---\nowner: "zoë"\n---\n\n# Payment retry ##\n\nTabs\there, a \\ backslash, "quotes", emoji 🚀.\r\n\n# Second heading\n';
 

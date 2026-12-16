@@ -21,17 +21,10 @@ import classes from './change-list-section.module.css';
 interface ChangeListSectionProps {
   element: ElementRef;
   title: string;
-  /** The kind of thing listed, which names the icon before the title. */
   kind: OutlineKind;
   items: ChangeListItem[];
 }
 
-/**
- * What the design does to one list an element keeps — its properties, rules
- * and scenarios, a behavior's input and output — one line each, coloured by the change. A line whose row is in the tree opens it, as
- * a click on the row itself would. Properties read as tiles and rules as
- * cards, each with what the design says about it.
- */
 export function ChangeListSection({
   element,
   title,
@@ -40,21 +33,15 @@ export function ChangeListSection({
 }: ChangeListSectionProps) {
   const { has, select } = useElementNavigation();
   const owner = partOwnerOf(element);
-  // An element's rules are listed where it may be written even before it
-  // has any, for the first to be added there.
   const writable = useWritableUnit(
     kind === 'rule' && owner !== null
       ? { kind: owner.kind, id: owner.id }
       : null,
   );
   if (items.length === 0 && writable === null) return null;
-  // Building blocks go by qualified names, read by their last segment.
   const qualified = kind === 'building_block';
   const sortKey = (label: string) =>
     qualified ? shortName(label).type : label;
-  // Rules read in the design's own order, the newest added last, a manual
-  // process's steps in theirs, and a block's properties in its, as its card
-  // on the diagram has them; the rest by name.
   const sorted =
     kind === 'rule' || kind === 'behavior' || kind === 'property'
       ? items
@@ -81,8 +68,6 @@ export function ChangeListSection({
           ) : (
             <RuleCards items={sorted} owner={owner} />
           )}
-          {/* Under the rules, where the new one goes: added under a
-              behavior, which governs it. */}
           {writable !== null && owner?.kind === 'behavior' && (
             <NewRuleButton owner={owner} />
           )}
@@ -96,9 +81,6 @@ export function ChangeListSection({
                   className={classes.item}
                   onClick={() => select(path)}
                 >
-                  {/* Spans, not a Group or a ThemeIcon: both are divs, and a
-                      button holds only phrasing content. Decorative: that the
-                      line opens a row is the button's to say. */}
                   <span className={classes.mark} aria-hidden="true">
                     <IconLink size={12} />
                   </span>
@@ -112,7 +94,6 @@ export function ChangeListSection({
               ) : (
                 <Ref change={change} name={label} qualified={qualified} />
               )}
-              {/* A span: the item's label is one, and holds phrasing only. */}
               {description !== undefined && (
                 <Text component="span" display="block" size="xs" c="dimmed">
                   {description}
@@ -126,17 +107,10 @@ export function ChangeListSection({
   );
 }
 
-/** The design's own marks for the lists it draws its own way; the kind's icon for the rest. */
 const SECTION_ICONS: Partial<Record<OutlineKind, ReactNode>> = {
   property: <IconBraces />,
   rule: <IconScale />,
 };
 
-/** Shown only when the design touches the list at all. */
-/**
- * Shown when there is something to list — and an element's rules always, for
- * where it may be written the first is added there; the section itself says
- * when it may not.
- */
 ChangeListSection.shows = ({ items, kind, element }: ChangeListSectionProps) =>
   items.length > 0 || (kind === 'rule' && partOwnerOf(element) !== null);

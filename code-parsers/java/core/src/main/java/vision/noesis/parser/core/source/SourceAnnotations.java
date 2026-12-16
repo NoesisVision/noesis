@@ -29,11 +29,6 @@ import vision.noesis.parser.model.Annotation;
 import vision.noesis.parser.model.AnnotationArgument;
 import vision.noesis.parser.model.AnnotationValue;
 
-/**
- * Annotation mirrors as annotations: explicit element values only, named by element, positional when written without
- * {@code name =}. The container javac synthesizes for repeated annotations is not written at all, so its own arguments
- * are not positional; the repeats inside it are read off their own trees.
- */
 final class SourceAnnotations {
 
     private final SourceContext context;
@@ -44,7 +39,6 @@ final class SourceAnnotations {
 
     List<Annotation> of(Element element) {
         List<Annotation> annotations = new ArrayList<>();
-        // javac's getTree(element, mirror) dereferences the element's path, which a mandated or classpath element lacks.
         TreePath path = context.javac.trees().getPath(element);
         CompilationUnitTree unit = path == null ? null : path.getCompilationUnit();
         for (AnnotationMirror mirror : element.getAnnotationMirrors()) {
@@ -55,7 +49,6 @@ final class SourceAnnotations {
         return annotations;
     }
 
-    /** A synthesized container: no argument of it is written, so none is positional; each repeat reads its own tree. */
     private Annotation container(AnnotationMirror mirror, List<AnnotationTree> repeats, CompilationUnitTree unit) {
         List<AnnotationArgument> arguments = new ArrayList<>();
         for (Map.Entry<? extends ExecutableElement, ? extends javax.lang.model.element.AnnotationValue> entry : mirror.getElementValues().entrySet()) {
@@ -72,10 +65,6 @@ final class SourceAnnotations {
         return new Annotation(context.types.of(mirror.getAnnotationType()), arguments);
     }
 
-    /**
-     * The trees of the repeats in a mirror that has no tree of its own: the declaration's annotations of the repeated
-     * type, which javac puts into the container in source order; null when the mirror is no such container.
-     */
     private List<AnnotationTree> repeatsOf(AnnotationMirror mirror, TreePath path) {
         List<AnnotationMirror> nested = null;
         for (Map.Entry<? extends ExecutableElement, ? extends javax.lang.model.element.AnnotationValue> entry : mirror.getElementValues().entrySet()) {
@@ -91,7 +80,6 @@ final class SourceAnnotations {
         return repeats.size() == nested.size() ? repeats : null;
     }
 
-    /** The annotations in an array value; null when it holds anything else. */
     private static List<AnnotationMirror> nestedIn(javax.lang.model.element.AnnotationValue value) {
         if (!(value.getValue() instanceof List<?> items)) return null;
         List<AnnotationMirror> nested = new ArrayList<>(items.size());
@@ -112,7 +100,6 @@ final class SourceAnnotations {
         return List.of();
     }
 
-    /** The type annotations on a type mirror (a {@code TYPE_USE} annotation on a return type); no tree, so every argument counts as positional. */
     List<Annotation> ofType(javax.lang.model.type.TypeMirror type) {
         List<Annotation> annotations = new ArrayList<>();
         for (AnnotationMirror mirror : type.getAnnotationMirrors()) annotations.add(of(mirror, null, null));
@@ -130,7 +117,6 @@ final class SourceAnnotations {
         return new Annotation(context.types.of(mirror.getAnnotationType()), arguments);
     }
 
-    /** javac's parser rewrites {@code @A("x")} into {@code value = "x"}, so an argument counts as named only when the source spells its name. */
     private Set<String> namedInSource(AnnotationTree tree, CompilationUnitTree unit) {
         Set<String> names = new HashSet<>();
         if (tree == null || unit == null) return names;

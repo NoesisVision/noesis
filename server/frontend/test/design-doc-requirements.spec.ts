@@ -87,7 +87,6 @@ describe('requirementsOf', () => {
   });
 
   it('names an element and its module the document only implies', () => {
-    // Neither `Order.total` nor `sales.orders` is written out beyond the id.
     const rule = outline.needs[1]?.rules[0];
     expect(rule?.element.name).toBe('total');
     expect(rule?.module).toEqual({ id: 'module|sales.orders', name: 'orders' });

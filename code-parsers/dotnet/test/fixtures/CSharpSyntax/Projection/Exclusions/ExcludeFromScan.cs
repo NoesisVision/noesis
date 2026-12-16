@@ -2,7 +2,7 @@ using NoesisVision.Annotations;
 using NoesisVision.Annotations.Logical;
 
 // [ExcludeFromScan] on a type and on the members that would be a behavior, a state member
-// and a collaborator. An excluded method is no behavior, but calls still pass through it.
+// and a held non-data block. An excluded method is no behavior, but calls still pass through it.
 namespace CSharpSyntax.Projection.Exclusions
 {
     [ExcludeFromScan]

@@ -6,7 +6,6 @@ import {
 } from './design-doc';
 import type { DesignDocFieldAuthor } from './design-doc-field';
 
-/** A design document breaks the rules its writer follows. */
 export class InvalidDesignDocError extends Error {
   readonly violations: DesignDocViolation[];
 
@@ -21,11 +20,6 @@ export class InvalidDesignDocError extends Error {
   }
 }
 
-/**
- * Throws `InvalidDesignDocError` when the document breaks the rules `writer`
- * follows against the newest scan; before the first one, every design is a
- * green field. `before` is the version an update replaces.
- */
 export async function assertDesignDocFollowsRules(
   document: DesignDocumentContent,
   writer: DesignDocFieldAuthor,

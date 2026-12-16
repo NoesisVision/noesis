@@ -58,11 +58,8 @@ class QDocCreationServiceTest {
 			@ValueSource(strings = { "author", "reviewer", "approver", "auditor" })
 			@DisplayName("Non-quality-managers are rejected")
 			void non_quality_managers_are_rejected(String role) {
-				// given a user holding only the author role, one holding only the reviewer role, one holding only the approver role and an auditor
 				UserId user = identities.userHolding(role);
 
-				// when each submits a valid QDoc creation request
-				// then each request is rejected and no QDoc is created
 				assertThatExceptionOfType(NotAQualityManagerException.class)
 					.isThrownBy(() -> service.createQDoc(aValidCreationRequest(user)));
 				assertThat(qdocs.all()).isEmpty();
@@ -71,13 +68,10 @@ class QDocCreationServiceTest {
 			@Test
 			@DisplayName("A quality manager is accepted")
 			void a_quality_manager_is_accepted() {
-				// given a user holding the quality manager role
 				UserId manager = identities.qualityManager();
 
-				// when the user submits a valid QDoc creation request
 				QDocId id = service.createQDoc(aValidCreationRequest(manager));
 
-				// then the QDoc is created
 				assertThat(qdocs.find(id)).isPresent();
 			}
 
@@ -90,13 +84,10 @@ class QDocCreationServiceTest {
 			@Test
 			@DisplayName("Number at creation")
 			void number_at_creation() {
-				// given a quality manager
 				UserId manager = identities.qualityManager();
 
-				// when the quality manager creates a QDoc
 				QDocId id = service.createQDoc(aValidCreationRequest(manager));
 
-				// then the new QDoc carries a document number
 				assertThat(qdocs.find(id)).get()
 					.extracting(QDoc::documentNumber)
 					.isNotNull()
@@ -112,11 +103,8 @@ class QDocCreationServiceTest {
 			@Test
 			@DisplayName("An invalid request leaves no trace")
 			void an_invalid_request_leaves_no_trace() {
-				// given a quality manager
 				UserId manager = identities.qualityManager();
 
-				// when the quality manager submits a QDoc creation request that names no author
-				// then the request is rejected, no QDoc is saved and no QDocCreated is published
 				assertThatExceptionOfType(IncompleteQDocCreationRequestException.class)
 					.isThrownBy(() -> service.createQDoc(aRequestNamingNoAuthor(manager)));
 				assertThat(qdocs.all()).isEmpty();
@@ -132,15 +120,12 @@ class QDocCreationServiceTest {
 			@Test
 			@DisplayName("Three quality managers notified")
 			void three_quality_managers_notified() {
-				// given an organisation with 3 quality managers
 				UserId first = identities.qualityManager();
 				UserId second = identities.qualityManager();
 				UserId third = identities.qualityManager();
 
-				// when one of them creates a QDoc
 				QDocId id = service.createQDoc(aValidCreationRequest(first));
 
-				// then each of the 3 receives a notification naming the QDoc, its document number and its creator
 				QDoc qdoc = qdocs.find(id).orElseThrow();
 				assertThat(notifiedRecipients()).containsExactlyInAnyOrder(recipient(first), recipient(second),
 						recipient(third));
@@ -152,13 +137,10 @@ class QDocCreationServiceTest {
 			@Test
 			@DisplayName("A rejected request notifies nobody")
 			void a_rejected_request_notifies_nobody() {
-				// given an organisation with 3 quality managers
 				UserId first = identities.qualityManager();
 				identities.qualityManager();
 				identities.qualityManager();
 
-				// when one of them submits a QDoc creation request that names no author
-				// then the request is rejected and no quality manager is notified
 				assertThatExceptionOfType(IncompleteQDocCreationRequestException.class)
 					.isThrownBy(() -> service.createQDoc(aRequestNamingNoAuthor(first)));
 				assertThat(notificationSender.delivered).isEmpty();
@@ -169,18 +151,13 @@ class QDocCreationServiceTest {
 		@Test
 		@DisplayName("Creating a procedure")
 		void creating_a_procedure() {
-			// given a quality manager and an organisation with 3 quality managers
 			UserId manager = identities.qualityManager();
 			UserId second = identities.qualityManager();
 			UserId third = identities.qualityManager();
 
-			// when the quality manager creates the procedure 'Supplier audit' with one author and two reviewers
 			QDocId id = service.createQDoc(new CreateQDoc(manager, new QDocTitle("Supplier audit"),
 					new DocumentType("procedure"), List.of(ALICE), List.of(BOB, CAROL), List.of()));
 
-			// then an active QDoc with a document number exists, its version 1 has the status new, one empty content
-			// file, the author and the two reviewers, QDocCreated is published and each of the 3 quality managers is
-			// notified of the new QDoc
 			QDoc qdoc = qdocs.find(id).orElseThrow();
 			Version version = qdoc.versions().getFirst();
 			assertSoftly(softly -> {

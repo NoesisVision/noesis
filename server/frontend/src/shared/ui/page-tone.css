@@ -1,21 +1,3 @@
-/*
- * The colour each kind of page is marked with, in one place: an element with
- * `data-page-tone` sets it for everything inside, and what is marked reads
- * only these variables, never a palette of its own. Change a kind's colour
- * here and its tab, the rule over its page, its heading's tile, the row in
- * hand in its tree and that row's tile all follow.
- *
- *   --noesis-tone-0 … -9      the colour's ten shades, light to dark
- *   --noesis-tone-filled      a solid mark: the rule over the page
- *   --noesis-tone-light       a tinted ground: the open tab, an icon's tile
- *   --noesis-tone-light-color what reads on that ground
- *   --noesis-tone-ink         the colour as an icon or a word on the page,
- *                             a step lighter in the dark to keep its contrast
- *
- * The page's colours are named by `PageTone` in `icon-heading.tsx`. Outside
- * any page — a test, a portal — the brand's blue stands in.
- */
-
 :root,
 [data-page-tone='brand'] {
   --noesis-tone-0: var(--mantine-color-brand-0);
@@ -65,7 +47,6 @@
   --noesis-tone-light-color: var(--mantine-color-violet-light-color);
 }
 
-/* Grey is no hue: its ground is a plain step off the page, its text the text. */
 [data-page-tone='gray'] {
   --noesis-tone-0: var(--mantine-color-gray-0);
   --noesis-tone-1: var(--mantine-color-gray-1);
@@ -88,7 +69,6 @@
   );
 }
 
-/* Declared where the shades are, so it resolves to that page's colour. */
 :root,
 [data-page-tone] {
   --noesis-tone-ink: light-dark(var(--noesis-tone-6), var(--noesis-tone-4));

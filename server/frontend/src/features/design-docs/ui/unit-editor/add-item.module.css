@@ -1,8 +1,3 @@
-/*
- * A ghost row where the next item goes: a dashed outline, its plus on a grey
- * tile, its label in the secondary text; firmer while pointed at or focused.
- * Named twice, to win over the reset of the button it is.
- */
 .ghost.ghost {
   display: flex;
   gap: 12px;
@@ -39,7 +34,6 @@
   }
 }
 
-/* The plus, on a small grey tile of its own. */
 .tile {
   display: flex;
   flex: none;
@@ -54,13 +48,11 @@
   );
 }
 
-/* Kept off the column's edges, as its header is; as wide as what is left. */
 .ghost.inset {
   width: auto;
   margin-inline: var(--mantine-spacing-sm);
 }
 
-/* The editor the row opens into, in the same place, outlined in the brand's colour. */
 .draft {
   display: flex;
   flex-direction: column;

@@ -15,14 +15,10 @@ import { ViewSwitch } from './view-switch.tsx';
 export interface DesignDocDetailProps {
   changeId: string;
   id: string;
-  /** Whether the document is read as its overview, requirements, structure or explored. */
   view: DesignDocViewName;
   onView: (view: DesignDocViewName) => void;
-  /** Opens the view a link in the overview names, on what it names. */
   onOpen: (target: DescriptionTarget) => void;
-  /** Where the reader is in the model, as the address names it. */
   model: ViewPlace;
-  /** Where the reader is in the requirements, as the address names it. */
   requirements: ViewPlace;
 }
 
@@ -36,14 +32,8 @@ export function DesignDocDetail({
   requirements,
 }: DesignDocDetailProps) {
   const document = useQuery(designDocById(changeId, id));
-  // `isSuccess` is what narrows the data; the error state throws instead of
-  // rendering, so nothing else is left to be in.
   if (!document.isSuccess)
     return <LoadingPanel label="Loading design document…" />;
-  // One frame for every view, so switching changes what is in it and leaves
-  // it standing — full screen included. Each view's state is all about the
-  // document open, so another document is another view rather than the same
-  // one told to change.
   return (
     <DesignDocSurface
       document={document.data.document}

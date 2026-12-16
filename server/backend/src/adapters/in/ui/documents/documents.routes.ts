@@ -25,10 +25,6 @@ export interface DocumentsDeps {
   deleteDocumentFromChange: DeleteDocumentFromChangeHandler;
 }
 
-/**
- * Mounted at `/ui/changes/:change/documents`. The page adds a document from
- * the same file an agent hands `create_document_in_change`, and removes one.
- */
 export function createDocumentsApp(deps: DocumentsDeps) {
   const {
     listDocumentsInChange,
@@ -37,7 +33,6 @@ export function createDocumentsApp(deps: DocumentsDeps) {
     deleteDocumentFromChange,
   } = deps;
 
-  // Keep the chain unbroken so Hono can infer the route types for the RPC client.
   return new Hono()
     .get('/', routeParams(ListDocumentsInChange.shape), async (c) => {
       return c.json({

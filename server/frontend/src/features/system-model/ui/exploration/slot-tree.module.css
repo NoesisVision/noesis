@@ -1,15 +1,3 @@
-/*
- * The tree in a badge's popup: its room, and what it adds to the model
- * tree's own rows (shared/ui/tree). Its slots are in the neutral slot
- * tokens (theme.ts), as on their cards.
- */
-
-/*
- * As tall as what is opened in it, up to a height it then scrolls inside.
- * It is the popup's foot, so its lower corners are rounded as the popup's
- * are, a border's width inside them: square, its ground would cover the
- * popup's rounded border there.
- */
 .area {
   position: relative;
   max-height: 360px;
@@ -39,19 +27,13 @@
   font-size: var(--mantine-font-size-xs);
 }
 
-/* The model tree's own (shared/ui/tree), set in from the popup's edges. */
 .tree {
   padding: 8px 8px 14px;
 }
 
-/*
- * A relation's heading and its slots on the rails under it, in the one
- * neutral ink a slot has on its card: its word says which relation it is.
- */
 [data-relation] {
   --slot-line: var(--noesis-diagram-slot-line);
   --slot-word: var(--noesis-diagram-slot-word);
-  /* A cardinality's mark in the slot's ink, as on its cards. */
   --cardinality-mark-ink: var(--slot-word);
 }
 

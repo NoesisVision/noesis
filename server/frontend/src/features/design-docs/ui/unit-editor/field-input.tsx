@@ -21,10 +21,6 @@ import { RefInput } from './ref-input.tsx';
 import { ScenarioStepsInput } from './scenario-fields.tsx';
 import { labelOf, type UnitForm, valueProps } from './unit-form.ts';
 
-/*
- * One field of a unit's form, drawn as the field it is.
- */
-
 export function FieldInput({
   kind,
   spec,
@@ -61,7 +57,6 @@ export function FieldInput({
     case 'stakeholder':
       return <TextInput {...common} {...valueProps(form, path)} />;
     case 'description':
-      // Only a rule and a scenario have one, in markdown.
       return (
         <MarkdownEditor
           markdown={fields.description!.value}
@@ -135,7 +130,6 @@ export function FieldInput({
           value={fields.needs!.value}
           onChange={(chosen) => form.setFieldValue(path, chosen)}
         >
-          {/* None chosen: the rule is a decision of the design's own. */}
           <Group
             component="fieldset"
             aria-label={label}
@@ -182,5 +176,3 @@ export function FieldInput({
       );
   }
 }
-
-/** How many a slot holds, as it reads after the type, and in words. */

@@ -6,7 +6,6 @@ using Noesis.Parser.Tests.Infrastructure;
 
 namespace Noesis.Parser.Tests.Infrastructure;
 
-/// <summary>One parse of the C# syntax fixture solution, shared by every test of the assembly.</summary>
 public sealed class ParsedFixture : IAsyncLifetime
 {
     public string OutputDirectory { get; } = Path.Combine(Path.GetTempPath(), "noesis-parser-tests", Guid.NewGuid().ToString("N"));
@@ -35,6 +34,7 @@ public sealed class ParsedFixture : IAsyncLifetime
             RepositoryName = "noesis",
             Revision = "0123456789abcdef",
             NoRestore = true,
+            ExcludeProjects = ["NoesisVision.*"],
         };
         Result = await CSharpParser.ParseAsync(request, ParseLog.Silent, TestContext.Current.CancellationToken);
     }

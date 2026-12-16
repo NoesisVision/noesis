@@ -4,18 +4,22 @@ A tool targeting .NET 10 (`net10.0`), `noesis-parse-csharp`, that reads a C# sol
 writes the common **code model**: one JSON file per project with every
 namespace, type and member, the edges between them (containment, inheritance,
 overrides, interface member mapping, invocations, member accesses, body-level
-type uses) and stubs for the external symbols it reached. The model and its
-ids are described in [`docs/arch/code-model.md`](../../docs/arch/code-model.md);
-this README is about building and running the parser.
+type uses) and stubs for the external symbols it reached. This README is
+about building and running the parser.
 
 The parser never fails because code does not compile: unbound names become
 `unresolved` type references, unbound call sites become diagnostics, and a
 project that cannot load becomes an empty model with the error.
 
-The tool writes code model schema 1 (`ParseManifest.CurrentSchemaVersion`),
-the one the Noesis service in this checkout reads; see "Versions" in
-[`docs/arch/code-model.md`](../../docs/arch/code-model.md). It has no
-releases yet, so no compatibility table.
+The tool writes code model schema 2 (`ParseManifest.CurrentSchemaVersion`),
+which the Noesis service in this checkout reads.
+
+| Release                    | Writes   | What the schema adds                                            |
+| -------------------------- | -------- | --------------------------------------------------------------- |
+| unreleased (this checkout) | schema 2 | `specs`: the BDD specs of a project that references the toolkit |
+
+Before schema 2 the tool wrote schema 1 and had no releases. The service
+reads schemas 1 and 2.
 
 ## Layout
 
@@ -66,7 +70,12 @@ dotnet pack src/Noesis.Parser.Cli                             # the `dotnet tool
 Building and running the parser takes the .NET 10 SDK or later. Its tests
 need the .NET 11 SDK, because the fixture solution targets `net11.0` and
 C# 15. A repository the parser scans needs the SDK of its own target
-framework installed, whatever the parser was built with.
+framework installed, whatever the parser was built with. The parser runs on
+the newest .NET runtime installed (`RollForward` `LatestMajor`): it runs the
+source generators of the scanned projects, and those of the newest SDK load
+only on its runtime. On an older one they fail without a word, and what they
+generate is missing, such as the `public partial class Program` that a test
+of an ASP.NET Core application needs for `WebApplicationFactory<Program>`.
 
 The tests parse the fixture solution with `--no-restore`; building the test
 project restores it first (`dotnet restore test/fixtures` by hand does the
@@ -113,9 +122,8 @@ only step that may touch the network.
 
 ## How it maps
 
-[`docs/arch/code-model.md`](../../docs/arch/code-model.md) describes the model;
-the points below are how the C# parser fills it where the model leaves a
-choice:
+The points below are how the C# parser fills the code model where the model
+leaves a choice:
 
 - **Locations** of types and members are the whole declaration (every part of
   a partial); a positional record property points at its parameter, a primary

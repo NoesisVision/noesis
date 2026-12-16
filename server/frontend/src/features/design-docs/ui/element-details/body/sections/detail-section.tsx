@@ -10,16 +10,11 @@ import classes from './detail-section.module.css';
 
 interface DetailSectionProps
   extends PropsWithChildren, Omit<ComponentProps<typeof Stack>, 'title'> {
-  /** The section's name, and what follows it on its line: a count, say. */
   title?: ReactNode;
-  /** Decorative, before the title: the title already says what it shows. */
   icon?: ReactNode;
   field?: DesignDocFieldInput<unknown>;
-  /** Read last and quieter, under a rule: what is said about the element rather than what it is. */
   muted?: boolean;
-  /** How many it holds, in a bubble after the title. */
   count?: number;
-  /** The title as a heading of this level, where the section is a part of the page's outline. */
   order?: 2 | 3 | 4;
 }
 
@@ -41,7 +36,6 @@ export function DetailSection({
       className={clsx(classes.root, muted && classes.muted, className)}
       {...props}
     >
-      {/* A rule, not a border: the divider is the design system's. */}
       {muted && <Divider mb="xs" />}
       {!!title && (
         <Group
@@ -56,7 +50,6 @@ export function DetailSection({
               {icon}
             </Box>
           )}
-          {/* What it holds a human wrote: the title is marked as the text is. */}
           <WrittenBy fields={[field]}>{title}</WrittenBy>
           {count !== undefined && count > 0 && (
             <Box component="span" className={classes.count}>

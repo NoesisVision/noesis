@@ -43,8 +43,6 @@ describe('the diagram legend', () => {
       /<button[^>]*aria-expanded="false"[^>]*aria-controls="([^"]+)"[^>]*>(?:<svg.*?<\/svg>)?<span[^>]*>Legend</,
     );
     expect(toggle).not.toBeNull();
-    // What it controls is the Collapse round the list, shut: not shown, and
-    // out of reach of a screen reader and the keyboard.
     expect(legend).toMatch(
       new RegExp(
         `<div style="[^"]*display:none[^"]*"[^>]*id="${toggle?.[1]}" aria-hidden="true" inert=""><div[^>]*><ul`,
@@ -66,7 +64,6 @@ describe('the diagram legend', () => {
   });
 
   it('gives each swatch the look its cards have', () => {
-    // Both are marked with the kind, which is what the stylesheet draws by.
     expect(legend).toMatch(
       /<span[^>]*data-kind="drivingPort"[^>]*><\/span>Driving port/,
     );
@@ -76,7 +73,6 @@ describe('the diagram legend', () => {
 
 describe('the change marks on the cards', () => {
   it('can be switched off from the toolbar, under its marks', () => {
-    // The switches open from a button saying how many marks are on.
     expect(html).toMatch(/>Marks<span[^>]*aria-label="\d+ on"/);
   });
 

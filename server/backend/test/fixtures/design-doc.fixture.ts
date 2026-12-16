@@ -3,16 +3,6 @@ import {
   type DesignDocumentInput,
 } from '#backend/app/design-docs/design-doc';
 
-/*
- * The JSON form, with every default spelled out, so that decoding and
- * encoding it again gives back exactly this object. Keeps one of every shape
- * the specs rely on: an element added, modified and removed at every level,
- * rules and scenarios added, modified and removed, a relation of each kind,
- * named slots added, modified and removed, unchanged fields and changed
- * fields of both authors, every cardinality, an actor performing a manual
- * process that invokes a behavior and keeps a rule by hand.
- */
-
 const byHuman = <const T>(value: T) => ({
   changed: true as const,
   value,
@@ -41,8 +31,8 @@ const ONE_LINE = `scenario|sales.refunds.Refund never exceeds paid amount.Refund
 const STAYS_CANCELLED = 'rule|sales.orders.Cancelled orders stay cancelled';
 const SUPPORT_AGENT = 'actor|Support agent';
 const REFUND_A_RETURN = 'manual_process|Refund a returned order';
+const RETURN_REFUNDED = `scenario|Refund a returned order.A returned line is refunded`;
 
-/** The root module, which gains the refunds module: added in a green field, modified once scanned. */
 const salesRoot = {
   id: SALES,
   name: byAgent('sales'),
@@ -67,7 +57,6 @@ const input = (
   position: byAgent(position),
 });
 
-/** The relations the design adds between elements it adds, or to primitives: a green field may add them. */
 const relationsWithinTheDesign = [
   { kind: 'module_contains_module', from: SALES, to: REFUNDS },
   { kind: 'module_contains_block', from: REFUNDS, to: REFUND },
@@ -91,18 +80,17 @@ const relationsWithinTheDesign = [
   },
   { kind: 'behavior_governs_rule', from: ISSUE, to: NOT_EXCEEDING },
   { kind: 'behavior_governs_rule', from: ISSUE, to: PAID_ONLY },
-  { kind: 'illustrates', from: ONE_LINE, to: NOT_EXCEEDING },
-  { kind: 'performs', from: SUPPORT_AGENT, to: REFUND_A_RETURN },
+  { kind: 'scenario_illustrates_rule', from: ONE_LINE, to: NOT_EXCEEDING },
   {
-    kind: 'process_invokes_behavior',
-    from: REFUND_A_RETURN,
-    to: ISSUE,
-    order: byAgent(1),
+    kind: 'scenario_illustrates_manual_process',
+    from: RETURN_REFUNDED,
+    to: REFUND_A_RETURN,
   },
+  { kind: 'actor_invokes_behavior', from: SUPPORT_AGENT, to: ISSUE },
+  { kind: 'manual_process_invokes_behavior', from: REFUND_A_RETURN, to: ISSUE },
   { kind: 'process_governs_rule', from: REFUND_A_RETURN, to: PAID_ONLY },
 ] as const;
 
-/** The relations the design adds that reach elements the model has. */
 const relationsToTheModel = [
   {
     kind: 'extends',
@@ -287,6 +275,16 @@ export const designDocFixture = {
           { kind: 'then', text: REFUND_OUTCOME },
         ]),
       },
+      {
+        id: RETURN_REFUNDED,
+        name: byAgent('A returned line is refunded'),
+        description: byAgent('Support refunds a line the client sent back.'),
+        steps: byAgent([
+          { kind: 'given', text: 'a paid order whose first line came back' },
+          { kind: 'when', text: 'support refunds the returned line' },
+          { kind: 'then', text: 'the client gets the line back as a refund' },
+        ]),
+      },
     ],
     removed: [
       `scenario|sales.orders.Cancelled orders stay cancelled.Cancelling twice`,
@@ -372,13 +370,8 @@ export const designDocFixture = {
   implemented: false,
 } satisfies DesignDocumentInput;
 
-/** The decoded form, as the service takes it. */
 export const decodedDesignDocFixture = DesignDocument.decode(designDocFixture);
 
-/*
- * What an agent may write while nothing is scanned yet: the same design with
- * every field written by the agent, adding elements only.
- */
 const byAgentOnly = asAgent(designDocFixture) as typeof designDocFixture;
 export const greenFieldDesignDocFixture: DesignDocumentInput = {
   ...byAgentOnly,
@@ -398,10 +391,6 @@ export const greenFieldDesignDocFixture: DesignDocumentInput = {
   },
 };
 
-/*
- * The same additions as a human revised them: some fields in their own name,
- * which only a human may write.
- */
 export const humanEditedDesignDocFixture: DesignDocumentInput = {
   ...designDocFixture,
   needs: { added: designDocFixture.needs.added },

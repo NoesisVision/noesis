@@ -1,0 +1,136 @@
+# NoesisVision.BddToolkit
+
+Specs for .NET that are tests and business requirements at once. A spec
+declares rules, manual processes and actors, and its test methods are
+their scenarios. xunit v3 runs the scenarios, and the Noesis scanner reads
+the same code into the system model: each rule with the behavior it
+governs, each scenario with its steps, each manual process with the
+behaviors its actors invoke.
+
+```bash
+dotnet add package NoesisVision.BddToolkit
+```
+
+The package brings `NoesisVision.TechToolkit`, whose `UseCase<TInput,
+TOutput>` is the behavior of an application service, `NoesisVision.Annotations`
+and the analyzers `BDD101` to `BDD107`. The domain code carries the
+attributes of `NoesisVision.Annotations` (`[Aggregate]`,
+`[ApplicationService]`, …), which tell the scanner what a behavior runs on.
+
+## A spec
+
+```csharp
+public class PriceConfirmation
+{
+    private static readonly Rule<(Offer, PriceChangesPolicy), Nothing> PricesOfPlacedOrderAreFinal =
+        Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.ConfirmPrices);
+
+    private readonly Order _order = OrderWith();
+
+    [Fact]
+    public Task PricesCanNotBeConfirmedAfterOrderIsPlaced() => Bdd.Scenario()
+        .Rule(PricesOfPlacedOrderAreFinal).On(_order)
+        .Given("an order with ten boxes of paper", () => _order.Add(TenBoxesOfPaper))
+        .And("the client confirmed the standard offer",
+            () => _order.ConfirmPrices(StandardOffer, new AllowAnyPriceChanges()))
+        .And("the order was placed", () => _order.Place(Today))
+        .When("the client confirms a better offer", BetterOffer, new AllowAnyPriceChanges())
+        .ThenThrows<DomainError>("the confirmation is refused");
+}
+```
+
+- A rule, a manual process and an actor are `static readonly` fields:
+  `Bdd.Rule(kind).For(behavior)`, `Bdd.ManualProcess()`, `Bdd.Actor()`.
+- A scenario is a test method that returns `Bdd.Scenario()…`. It starts
+  with what it illustrates, `.Rule(rule)` or `.ManualProcess(process)`,
+  and then the level it runs at: `.Via(driver)`, or for a rule also
+  `.On(subject)`.
+- The steps are `Given`s, then rounds of `When` and `Then`; `And`
+  continues the stage it stands in. A step out of order does not compile.
+  An output leaves a step through `out var`.
+- Names come from identifiers: `PricesOfPlacedOrderAreFinal` is "Prices of
+  placed order are final". Give a name only when the identifier cannot say
+  it: `Bdd.Actor("B2B client")`.
+
+## Behaviors
+
+A spec names a behavior by a field of a static class, one class for each
+building block:
+
+```csharp
+public static class OrderBehaviors
+{
+    public static readonly Behavior<(Offer, PriceChangesPolicy), Nothing> ConfirmPrices =
+        Bdd.Behavior((Order order, Offer offer, PriceChangesPolicy policy) => order.ConfirmPrices(offer, policy));
+}
+
+public static class WholesaleOrderingServiceBehaviors
+{
+    public static readonly Behavior<PlaceOrder, OrderPlaced> PlaceWholesaleOrder =
+        Bdd.Behavior(WholesaleOrderingService.PlaceWholesaleOrder);
+}
+```
+
+A behavior of a block is a lambda that makes one call on its first
+parameter, the block. A behavior of an application service is the method
+group of a public static method that returns a `UseCase`. Several inputs
+are a tuple; none, or no output, is `Nothing`.
+
+## Levels
+
+A driver decides what running a behavior means, so one scenario runs at
+several levels:
+
+| Driver                                | Level               | A behavior runs                                                                |
+| ------------------------------------- | ------------------- | ------------------------------------------------------------------------------ |
+| `DirectDriver`, behind `.On(subject)` | building block      | on an instance the test made                                                   |
+| `ContainerDriver(services)`           | application service | on its use case, or its block, from the DI container, in a scope for each step |
+| `ApiDriver(http)`                     | API                 | as an HTTP request that the driver maps the behavior to                        |
+
+```csharp
+var api = new ApiDriver(client, json)
+    .Map(WholesaleOrderingServiceBehaviors.PlaceWholesaleOrder,
+        input => new HttpRequestMessage(HttpMethod.Post, "/wholesale/orders/placements")
+            { Content = JsonContent.Create(input) })
+    .Refusal(nameof(DomainError), _ => new DomainError());
+```
+
+A failure of the level fails the scenario at once, even before a
+`ThenThrows`: `BehaviorNotAtLevel` for a behavior the level cannot run,
+`ApiRequestFailed` for an error of the application or a refusal the driver
+does not map.
+
+Start the application once for each test class: an `IClassFixture` derived
+from `WebApplicationFactory<Program>`, of the package
+`Microsoft.AspNetCore.Mvc.Testing`, that fixes the level and creates the
+driver. The example in the Noesis repository,
+`examples/ecommerce-dotnet/Sales/Sales.Specs/`, has this shape.
+
+## Analyzers
+
+A spec the scanner cannot read, or one that fails as soon as it runs, does
+not compile:
+
+| Rule     | What it requires                                                                                     |
+| -------- | ---------------------------------------------------------------------------------------------------- |
+| `BDD101` | A scenario is the one value its test method returns, built of the steps of the toolkit               |
+| `BDD102` | A rule, manual process, actor or behavior is a `static readonly` field initialized by `Bdd.*`        |
+| `BDD103` | A step text is a literal, or an interpolated string whose holes are parameters, constants or statics |
+| `BDD104` | The lambda of `Bdd.Behavior` is one call of a method on its first parameter                          |
+| `BDD105` | A given name is a constant and a valid name, and a rule's kind is a member of `RuleKind`             |
+| `BDD106` | `Bdd.Behavior(method)` names a method of an `[ApplicationService]` that returns the field's use case |
+| `BDD107` | `On(subject)` is given a value of the type the behavior of the rule runs on                          |
+
+## In the Noesis repository
+
+```bash
+dotnet test toolkits/dotnet/bdd/NoesisVision.BddToolkit.slnx
+```
+
+Noesis develops both toolkits: `bun run dev:toolkits-dotnet`, from the
+repository's root, runs it on `toolkits/dotnet`, whose `.noesis/settings.json`
+scans `NoesisVision.Toolkits.slnx`, both toolkits with their tests. It leaves
+out the namespaces `*.Tests.*`, whose sample domains are no part of the
+toolkits. Every class, struct, interface and enum of the toolkits carries an
+attribute of `NoesisVision.Annotations`, so that the scan finds it: a new type
+takes one too.

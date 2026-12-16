@@ -24,21 +24,18 @@ import vision.noesis.parser.model.NodeId;
 import vision.noesis.parser.model.NodeKindLetter;
 import vision.noesis.parser.model.TypeRef;
 
-/** Builds type references from javac's type mirrors: the eight primitives by keyword, generics CLR-flattened, raw types unbound. */
 final class SourceTypeRefs {
 
     private static final NodeId TYPE_OWNER_PLACEHOLDER = NodeId.of(NodeKindLetter.TYPE, "?");
     private static final NodeId METHOD_OWNER_PLACEHOLDER = NodeId.of(NodeKindLetter.METHOD, "?");
 
     private final SourceContext context;
-    /** The captured variables being written: a self-bounded capture ({@code Enum<capture#1>}) reaches itself through its bound. */
     private final Set<TypeVariable> capturing = new HashSet<>();
 
     SourceTypeRefs(SourceContext context) {
         this.context = context;
     }
 
-    /** Inside an id: type parameters as {@code !n}/{@code !!n} with no owner. */
     String idCanonical(TypeMirror type) {
         return of(type, true).canonical();
     }
@@ -87,7 +84,6 @@ final class SourceTypeRefs {
         return new TypeRef.Named(id, arguments, unbound, false);
     }
 
-    /** Arguments of the enclosing (inner-class) chain first, then the type's own. */
     private List<TypeRef> flattenedArguments(DeclaredType declared, boolean forId) {
         List<DeclaredType> chain = new ArrayList<>();
         for (TypeMirror current = declared; current != null && current.getKind() == TypeKind.DECLARED; current = ((DeclaredType) current).getEnclosingType()) {
@@ -100,19 +96,16 @@ final class SourceTypeRefs {
         return arguments;
     }
 
-    /** The type's own parameters plus those of the enclosing types it is an inner class of. */
     static int totalArity(TypeElement type) {
         return type.getTypeParameters().size() + innerOffset(type);
     }
 
-    /** CLR-flattened position: the enclosing types' parameters count first when the type is an inner class. */
     static int innerOffset(TypeElement type) {
         if (!isInner(type)) return 0;
         TypeElement outer = SourceIds.enclosingType(type);
         return outer == null ? 0 : outer.getTypeParameters().size() + innerOffset(outer);
     }
 
-    /** A non-static class nested in a type, or a local or anonymous class in an instance context. */
     static boolean isInner(TypeElement type) {
         if (type.getNestingKind() == NestingKind.TOP_LEVEL) return false;
         if (type.getKind() != ElementKind.CLASS) return false;
@@ -145,10 +138,6 @@ final class SourceTypeRefs {
         return new TypeRef.TypeParameterRef(owner, ordinal(parameter), false);
     }
 
-    /**
-     * A captured type variable ({@code capture#17 of ? extends T}) is javac's stand-in for a wildcard inside one
-     * expression; its number is a hash that changes between runs, so it is written as the wildcard it captures.
-     */
     private TypeRef capturedWildcard(TypeVariable variable, boolean forId) {
         if (!capturing.add(variable)) return new TypeRef.Other("?");
         try {

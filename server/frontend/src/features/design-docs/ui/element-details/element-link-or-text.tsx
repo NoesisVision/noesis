@@ -2,12 +2,6 @@ import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { UnstyledButton } from '#/shared/design-system/unstyled-button.tsx';
 import { useElementNavigation } from './element-navigation.ts';
 
-/**
- * An element's name, or a type's, that opens its row when the tree has
- * one, and is only text when it has none. Struck through when the design
- * removes it. A tooltip round it hands it its ref and its handlers, so
- * whatever else it is given lands on what it draws.
- */
 export function ElementLinkOrText({
   path,
   className,
@@ -15,7 +9,6 @@ export function ElementLinkOrText({
   children,
   ...rest
 }: {
-  /** The row it opens; none for text alone. */
   path: string | null | undefined;
   className?: string | undefined;
   removed?: boolean;

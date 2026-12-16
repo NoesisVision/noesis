@@ -1,14 +1,7 @@
-/*
- * The selection's details under the rows. Spacing, type and colour are the
- * components' props; what is here is what props cannot say.
- */
-
-/* A long name or address breaks anywhere rather than widen the pane. */
 .wraps {
   overflow-wrap: anywhere;
 }
 
-/* A paragraph keeps the line breaks it was written with. */
 .text {
   white-space: pre-line;
 }
@@ -17,15 +10,10 @@
   list-style: none;
 }
 
-/* The scenarios' own rows are padded; the line sets them apart from the sections. */
 .scenarios {
   border-top: 1px solid var(--mantine-color-default-border);
 }
 
-/*
- * The subject's name and the way out of it, stuck to the top of the panel as
- * it scrolls: drawn over the details' padding, on the panel's own ground.
- */
 .head {
   position: sticky;
   top: 0;
@@ -38,7 +26,6 @@
   background: var(--mantine-color-body);
 }
 
-/* The gray the element tooltip says where an element sits in. */
 .address {
   color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-2));
 }

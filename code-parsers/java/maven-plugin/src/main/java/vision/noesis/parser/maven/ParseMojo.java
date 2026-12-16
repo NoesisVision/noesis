@@ -119,7 +119,6 @@ public class ParseMojo extends AbstractMojo {
                 diagnostics));
     }
 
-    /** Maven resolves a {@code File} parameter against the module; a path given once for the whole reactor belongs to the execution root. */
     private Path fromExecutionRoot(String path) {
         return Path.of(session.getExecutionRootDirectory()).resolve(path).toAbsolutePath().normalize();
     }
@@ -128,7 +127,6 @@ public class ParseMojo extends AbstractMojo {
         return new Generator(JavaParser.GENERATOR_NAME, plugin.getVersion() == null ? "0.0.0" : plugin.getVersion());
     }
 
-    /** The names of the reactor's modules in their artifact ids, as {@link ProjectInputs} names this module and its siblings. */
     private List<String> reactorArtifactIds() {
         List<String> names = ProjectInputs.moduleNames(session);
         List<String> ids = new ArrayList<>();

@@ -725,10 +725,10 @@
         }
       },
       {
-        "id": "behavior|discounts.calculation.ProductDiscount.apply",
+        "id": "behavior|discounts.calculation.ProductDiscount.apply(DiscountedOffer)",
         "name": {
           "changed": true,
-          "value": "apply",
+          "value": "apply(DiscountedOffer)",
           "author": "agent"
         },
         "definition": {
@@ -840,7 +840,7 @@
       {
         "kind": "exposes",
         "from": "building_block|discounts.calculation.ProductDiscount",
-        "to": "behavior|discounts.calculation.ProductDiscount.apply"
+        "to": "behavior|discounts.calculation.ProductDiscount.apply(DiscountedOffer)"
       },
       {
         "kind": "exposes",
@@ -1051,7 +1051,7 @@
       },
       {
         "kind": "has_input",
-        "from": "behavior|discounts.calculation.ProductDiscount.apply",
+        "from": "behavior|discounts.calculation.ProductDiscount.apply(DiscountedOffer)",
         "name": "previous",
         "to": {
           "value": "building_block|discounts.calculation.DiscountedOffer"
@@ -1244,7 +1244,7 @@
       },
       {
         "kind": "has_output",
-        "from": "behavior|discounts.calculation.ProductDiscount.apply",
+        "from": "behavior|discounts.calculation.ProductDiscount.apply(DiscountedOffer)",
         "name": "result",
         "to": {
           "value": "building_block|discounts.calculation.DiscountedOffer"

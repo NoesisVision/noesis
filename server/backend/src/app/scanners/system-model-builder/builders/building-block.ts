@@ -85,7 +85,6 @@ function find(
   return found;
 }
 
-/** Says which marked blocks an exclusion drops, and what excludes each. */
 class ExcludedBlocks {
   private readonly context: BuildContext;
   private readonly ofArtifacts = new Map<CodeArtifact, number>();
@@ -119,7 +118,6 @@ class ExcludedBlocks {
     diagnostics.info(`${type.id} ${reasonOf(cause)}; dropped`, type);
   }
 
-  /** One line for an excluded artifact, however many blocks it marks. */
   reportArtifacts(): void {
     for (const [artifact, count] of this.ofArtifacts) {
       this.context.diagnostics.infoAt(

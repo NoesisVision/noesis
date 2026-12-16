@@ -18,7 +18,6 @@ import { type DesignDocSummary, summarize } from './design-doc-summary';
 import type { DesignDocsRepository } from './design-docs.repository';
 import { assertDesignDocFollowsRules } from './invalid-design-doc-error';
 
-/** A new design document for the change. `designDoc` is the working file: the server mints its id. */
 export const CreateDesignDocInChange = z.object({
   change: ChangeId,
   designDoc: DesignDocumentContent,
@@ -37,14 +36,6 @@ export function createDesignDocInChangeHandler(
   clock: Clock,
 ): CreateDesignDocInChangeHandler {
   return {
-    /**
-     * Creates the design document in the change, at an id minted from today's
-     * date and its name. A name already used that day in the change gets the
-     * next free suffix. Only an agent creates one, so it is held to the rules
-     * an agent follows against the newest scan; throws `InvalidDesignDocError`
-     * when it breaks them.
-     * One created as implemented is stamped with the time it is created.
-     */
     async handle({ change, designDoc }) {
       await getChangeOrThrow(changes, change);
       await assertDesignDocFollowsRules(designDoc, 'agent', systemModels);

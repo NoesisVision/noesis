@@ -1,7 +1,3 @@
-// Walks the two tools against the real service over stdio, the way an agent
-// host runs it. `serveStdio` picks the era from the client's opening, so the
-// modern revision and the 2025 fallback are both exercised here — an
-// InMemoryTransport pair cannot reach the modern era.
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -65,11 +61,6 @@ const exists = (path: string) =>
     () => false,
   );
 
-/**
- * From the tool schema, not from `instructions`: on a modern connection the
- * instructions come from the SDK's throwaway probe process, while
- * `tools/list` is answered by the process that serves the session.
- */
 async function sessionDir(client: Client): Promise<string> {
   const { tools } = await client.listTools();
   const path = tools.find((tool) => tool.name === 'create_document_in_change')
@@ -108,15 +99,17 @@ describe('MCP over stdio on the 2026-07-28 revision (e2e)', () => {
     expect(await exists(dir)).toBe(true);
   });
 
-  it('offers the fourteen tools it was started with', async () => {
+  it('offers the sixteen tools it was started with', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       'create_change',
       'create_design_doc_in_change',
       'create_document_in_change',
       'delete_change',
+      'get_design_doc_dependencies_in_change',
       'get_design_doc_in_change',
       'get_document_in_change',
+      'get_newest_dependencies',
       'get_newest_system_model',
       'list_changes',
       'list_design_docs_in_change',
@@ -203,7 +196,6 @@ describe('MCP over stdio on the 2026-07-28 revision (e2e)', () => {
     const dir = await sessionDir(client);
     await client.close();
 
-    // The service shuts down when stdin ends; give it a moment to do so.
     const deadline = Date.now() + 5_000;
     while ((await exists(dir)) && Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 50));
@@ -212,8 +204,6 @@ describe('MCP over stdio on the 2026-07-28 revision (e2e)', () => {
   }, 10_000);
 });
 
-// A host that has not adopted the modern revision opens with the 2025
-// `initialize` handshake; `serveStdio` serves it from the same factory.
 describe('MCP over stdio for a 2025-era host (e2e)', () => {
   let client: Client;
 
@@ -235,8 +225,10 @@ describe('MCP over stdio for a 2025-era host (e2e)', () => {
       'create_design_doc_in_change',
       'create_document_in_change',
       'delete_change',
+      'get_design_doc_dependencies_in_change',
       'get_design_doc_in_change',
       'get_document_in_change',
+      'get_newest_dependencies',
       'get_newest_system_model',
       'list_changes',
       'list_design_docs_in_change',
@@ -262,8 +254,6 @@ describe('MCP over stdio for a 2025-era host (e2e)', () => {
   }, 15_000);
 });
 
-// The ui waits for a session, so the SDK's throwaway era probe never binds a
-// port or opens a browser.
 describe('the ui half (e2e)', () => {
   let service: Service;
 
@@ -279,7 +269,6 @@ describe('the ui half (e2e)', () => {
     readFile(join(service.repoRoot, '.noesis', 'logs', LOG_FILE_NAME), 'utf8');
 
   it('starts on the first request that is not the era probe, in the serving process alone', async () => {
-    // Both processes serve MCP: the throwaway probe and the one that stays.
     await until(
       async () =>
         occurrences(await logText(), 'MCP server serving on stdio') === 2,

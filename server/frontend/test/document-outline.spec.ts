@@ -38,7 +38,6 @@ describe('documentHeadings', () => {
 
 describe('documentLinks', () => {
   it('lists each web link once, a bare one by its host, none from code', () => {
-    // An address alone in a code span counts: the page draws it as a link.
     expect(documentLinks(DOC)).toEqual([
       { label: 'Open-Meteo', href: 'https://open-meteo.com' },
       {

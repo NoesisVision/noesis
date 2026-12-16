@@ -7,10 +7,6 @@ import type {
 } from '../code-parsers/code-model';
 import type { ParameterMembers } from './vocabulary';
 
-/**
- * A positional property of a record is written as a parameter of the primary
- * constructor, and an annotation written there stays on the parameter.
- */
 export const csharpPositionalMembers: ParameterMembers = (file) => {
   const parameters = new Map<NodeId, Parameter>();
   for (const members of membersByTypeOf(file).values()) {

@@ -11,7 +11,6 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import vision.noesis.parser.core.java.ReleaseClassFiles;
 
-/** The JDK API of a release read from ct.sym, independent of the JDK that runs the test. */
 class ReleaseClassFilesTest {
 
     @Test
@@ -39,7 +38,7 @@ class ReleaseClassFilesTest {
     @Test
     void release21HasSequencedCollectionWhenTheJdkKnowsIt() {
         Optional<ReleaseClassFiles> release = ReleaseClassFiles.open(21);
-        if (release.isEmpty()) return; // no release 21 in ct.sym: the running JDK is 21 itself, or older
+        if (release.isEmpty()) return;
         try (ReleaseClassFiles files = release.get()) {
             assertTrue(files.resource("java/util/SequencedCollection.class").isPresent());
         }

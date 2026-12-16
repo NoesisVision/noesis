@@ -22,7 +22,6 @@ public final class StubRegistry {
     private final Map<NodeId, NamespaceStub> namespaces = new LinkedHashMap<>();
     private final List<Edge> edges = new ArrayList<>();
 
-    /** A namespace may be declared by several artifacts; the stub names the first by id. */
     private record NamespaceStub(String name, TreeSet<NodeId> artifacts) {}
 
     /** @return true when the type was not stubbed before, so the caller adds its base chain. */

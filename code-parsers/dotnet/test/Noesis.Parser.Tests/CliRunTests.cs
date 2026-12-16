@@ -16,7 +16,7 @@ public class CliRunTests
             Assert.True(File.Exists(dll), dll);
             var process = Process.Start(new ProcessStartInfo("dotnet")
             {
-                ArgumentList = { dll, RepositoryPaths.Fixture("CSharpSyntax.slnx"), "--out", output, "--repository-root", RepositoryPaths.Root, "--repository", "noesis", "--revision", "r1", "--no-restore", "--verbosity", "quiet" },
+                ArgumentList = { dll, RepositoryPaths.Fixture("CSharpSyntax.slnx"), "--out", output, "--repository-root", RepositoryPaths.Root, "--repository", "noesis", "--revision", "r1", "--no-restore", "--exclude-projects", "NoesisVision.*", "--verbosity", "quiet" },
                 RedirectStandardError = true,
                 RedirectStandardOutput = true,
                 WorkingDirectory = RepositoryPaths.Root,

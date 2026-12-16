@@ -61,12 +61,16 @@ browser UI once at start on an ephemeral port. Set `NOESIS_OPEN_BROWSER=0`
 in the environment to keep it closed. The UI lives as long as the session:
 when Claude Code exits, the service exits with it.
 
-The service exposes fourteen MCP tools: `create_change`, `update_change`,
+The service exposes sixteen MCP tools: `create_change`, `update_change`,
 `delete_change`, `list_changes`, `create_document_in_change`, `update_document_in_change`,
 `list_documents_in_change`, `get_document_in_change`,
 `create_design_doc_in_change`, `update_design_doc_in_change`,
 `list_design_docs_in_change`, `get_design_doc_in_change`,
-`scan_system_model` and `get_newest_system_model`. Tools never
+`get_design_doc_dependencies_in_change`, `scan_system_model`,
+`get_newest_system_model` and `get_newest_dependencies`. The two dependency
+tools answer with what depends on what — building blocks and modules — as
+the service works it out from the newest scan, or from that scan with a
+design document applied, each time they are asked. Tools never
 take content inline: `get_design_doc_in_change`, asked for a working file,
 writes the design document into the scratch directory and answers with its
 path. The agent writes
@@ -117,7 +121,9 @@ nothing.
   scan refuses its code model schema; `setup-dotnet-scanner` installs the `noesis-parse-csharp`
   tool, adds the `NoesisVision.Annotations` package to the domain projects
   and writes `{ "language": "csharp" }` there. Both prove the setup with
-  `scan_system_model`. A skill
+  `scan_system_model`. `write-dotnet-specs` writes BDD specs with the Noesis
+  BDD toolkit and declares the behaviors they name, one class for each
+  building block in the namespace that mirrors the block's. A skill
   names the contract it needs by a path under `contracts/`. Where the tool
   takes a file, the
   skill writes its working file to the session's scratch directory and hands
@@ -223,8 +229,9 @@ git tag -a v0.2.0 -m "Release 0.2.0" && git push origin main v0.2.0
 ```
 
 The plugin and the parsers meet only at the code model schema
-(`CODE_MODEL_SCHEMA_VERSION` in `server/backend`; "Versions" in
-`docs/arch/code-model.md`). A plugin release that changes it needs a parser
-release writing that schema on Maven Central first, or every scan refuses
-until one exists; its release note names the schema it reads. A release
-that keeps the schema needs nothing from the parsers.
+(`READ_CODE_MODEL_SCHEMA_VERSIONS`, the schemas the service reads, in
+`server/backend`). A plugin release
+that stops reading a schema needs a release of each parser writing one it
+reads first, or every scan with the older parser refuses; a release that
+reads a new schema needs nothing first. Its release note names the schemas
+it reads.

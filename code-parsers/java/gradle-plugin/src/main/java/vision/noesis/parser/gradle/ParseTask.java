@@ -114,7 +114,6 @@ public abstract class ParseTask extends DefaultTask {
                 result.models().size(), outputRoot.resolve(CodeModelWriter.manifestFile(Language.JAVA)), (System.nanoTime() - started) / 1_000_000));
     }
 
-    /** Projects before the projects that depend on them, in project path order otherwise; what Maven's reactor order gives the Maven plugin. */
     static List<ModuleInputs> inDependencyOrder(List<ModuleInputs> modules) {
         Map<String, ModuleInputs> byPath = new LinkedHashMap<>();
         List<ModuleInputs> sorted = new ArrayList<>(modules);
@@ -131,7 +130,6 @@ public abstract class ParseTask extends DefaultTask {
         onPath.add(module);
         for (String dependency : module.projectDependencies()) {
             ModuleInputs other = byPath.get(dependency);
-            // A dependency outside the parsed projects, or a cycle Gradle would have rejected anyway: nothing to order.
             if (other != null && !onPath.contains(other)) visit(other, byPath, visited, onPath, order);
         }
         onPath.remove(module);

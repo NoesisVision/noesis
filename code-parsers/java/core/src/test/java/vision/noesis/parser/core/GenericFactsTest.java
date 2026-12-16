@@ -21,7 +21,6 @@ import vision.noesis.parser.model.TypeNode;
 import vision.noesis.parser.model.TypeParameter;
 import vision.noesis.parser.model.TypeRef;
 
-/** Generics as the .NET parser's GenericTests pin them: parameter ids, constraints, shadowing, invocations and constructed types. */
 class GenericFactsTest {
 
     private static final String GM = Models.SYNTAX + "generics.GenericMethods";
@@ -206,7 +205,6 @@ class GenericFactsTest {
                 Map.entry("M:" + ONE + "+NestedGenericClass`1#.ctor()", 1));
         expected.forEach((target, calls) -> assertEquals(calls.intValue(), Models.invokesTo(model, INVOCATIONS, target).size(), target));
         Models.one(Models.invokes(model, INVOCATIONS), e -> e.to().value().equals("M:java.util.Map`2#size()"), "closedNested.map.size()");
-        // every fixture target is one of the definitions above, never an erased id such as #identity(java.lang.Object)
         List<String> ownTargets = Models.invokes(model, INVOCATIONS).stream().map(e -> e.to().value()).filter(id -> id.startsWith("M:" + Models.SYNTAX)).distinct().sorted().toList();
         assertEquals(expected.keySet().stream().sorted().toList(), ownTargets);
         if (engine == EngineKind.BYTECODE) {
@@ -239,7 +237,6 @@ class GenericFactsTest {
         CodeModelFile model = Models.syntax(engine);
         String usages = GT + "ClosedGenericUsages";
         if (engine == EngineKind.BYTECODE) {
-            // bytecode puts field initializers into the constructor; lines 140-141 only store the fields
             String ctor = "M:" + usages + "#.ctor()";
             assertTrue(Models.invokes(model, ctor).stream().noneMatch(e -> e.site().location().startLine() == 140 || e.site().location().startLine() == 141));
             List<Edge.Accesses> stores = Models.accesses(model, ctor).stream().filter(e -> e.site().location().startLine() == 140 || e.site().location().startLine() == 141).toList();

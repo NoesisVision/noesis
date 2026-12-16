@@ -9,7 +9,6 @@ import {
 } from '../src/features/system-model/system-model-exploration';
 import { SlotExplorer } from '../src/features/system-model/ui/exploration/slot-explorer';
 import { MantineProvider } from '../src/shared/design-system/provider';
-// A copy of the discounts example's committed scan, kept with the specs.
 import scanned from './fixtures/discounts-java.system-model.json';
 
 const exploration = explorationOf(SystemModel.parse(scanned));
@@ -19,11 +18,9 @@ const elements = new Map(exploration.elements.map((each) => [each.id, each]));
 const CALCULATE =
   'behavior|discounts.calculation.DiscountCalculation.calculate';
 
-/** The slot of `holder` named `name`, as a badge on its card opens a tree. */
 const slotOf = (holder: string, name: string): WalkStep =>
   slots.of.get(holder)!.find((one) => one.name === name)!;
 
-/** A way from `root` on by the slots named, each among its type's relations. */
 const walk = (root: WalkStep, ...names: string[]): WalkStep[] => {
   const path = [root];
   for (const name of names) {
@@ -35,8 +32,6 @@ const walk = (root: WalkStep, ...names: string[]): WalkStep[] => {
   return path;
 };
 
-// calculate's result: DiscountedOffer › products › discountAmounts ›
-// appliedDiscount › apply's result, round to DiscountedOffer again.
 const round = walk(
   slotOf(CALCULATE, 'result'),
   'products',
@@ -64,7 +59,6 @@ describe('the keys of the slots a tree opens', () => {
   it('keys a slot by the way to it, the same whichever way reaches it so', () => {
     expect(walkKeyOf(round, 1)).toBe(walkKeyOf([root!, products!], 1));
     expect(walkKeyOf(round, 2)).not.toBe(walkKeyOf(offer, 1));
-    // The same type reached by another way is another slot of the tree.
     expect(walkKeyOf([root!, products!, amounts!, applied!], 3)).not.toBe(
       walkKeyOf(round, 4),
     );
@@ -78,7 +72,6 @@ describe('the keys of the slots a tree opens', () => {
 describe('the popup a badge opens', () => {
   it('heads it with its type as a card names it and what it is', () => {
     const html = explorer(round[0]!);
-    // Its kind's icon, then its name: not the slot, which the badge says.
     expect(html).toMatch(
       /<svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg><span[^>]*><span[^>]*>DiscountedOffer<\/span><\/span>/s,
     );
@@ -89,7 +82,6 @@ describe('the popup a badge opens', () => {
 
   it('offers the way to the type’s own card when it has one, and says where it goes', () => {
     const html = explorer(round[0]!, () => {});
-    // An icon after the type, named for where it goes; no words beside it.
     expect(html).toMatch(
       /DiscountedOffer<\/span><\/span><button[^>]*aria-label="Go to DiscountedOffer on the diagram"[^>]*>.*?tabler-icon-arrow-up-right/s,
     );
@@ -114,7 +106,6 @@ describe('the tree of what a type relates to', () => {
     expect(html).toMatch(
       /<li role="treeitem"[^>]*aria-expanded="true"[^>]*aria-label="state, 2"/,
     );
-    // Only the first row is reached by Tab; the keys move along the rest.
     expect(html.match(/tabindex="0"/g)).toHaveLength(1);
   });
 
@@ -126,7 +117,6 @@ describe('the tree of what a type relates to', () => {
     expect(html).toMatch(
       /<li role="treeitem"[^>]*aria-expanded="false"[^>]*aria-label="state offerLevelDiscounts: DiscountAmount, many"/,
     );
-    // What a slot's type relates to is drawn once the reader opens it.
     expect(html).not.toContain('discountAmounts');
   });
 
@@ -135,12 +125,10 @@ describe('the tree of what a type relates to', () => {
     expect(html).toMatch(
       />products<\/span><span[^>]*><span[^>]*>DiscountedProduct<\/span><span[^>]*>, many<\/span><span[^>]*data-cardinality="\*"[^>]*><span[^>]*>\[\]</s,
     );
-    // Many is its mark, never `[*]` written after the type.
     expect(html).not.toContain('[*]');
   });
 
   it('names a behavior’s slot with its behavior, unmarked while its type is not on the way to it', () => {
-    // Discount's apply gives a DiscountedOffer back.
     const html = explorer(round[3]!);
     expect(html).toMatch(/aria-label="output, \d+"/);
     expect(html).toContain('>apply · result<');
@@ -149,12 +137,10 @@ describe('the tree of what a type relates to', () => {
   });
 
   it('draws no relation the type has no slot of, and says a type holds nothing', () => {
-    // Offer has state but exposes no behavior: no input or output is drawn.
     const offer = explorer(slotOf(CALCULATE, 'offer'));
     expect(offer).toMatch(/aria-label="state, \d+"/);
     expect(offer).not.toMatch(/aria-label="(input|output), \d+"/);
 
-    // Product holds nothing.
     const [, products] = walk(slotOf(CALCULATE, 'offer'), 'products');
     const product = explorer(products!);
     expect(product).toContain('nothing inside');

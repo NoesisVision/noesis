@@ -20,6 +20,5 @@ it('draws the spinner, and hides it from what reads the line', () => {
 
 it('adds nothing to the outline of a page it is only passing through', () => {
   expect(html).not.toMatch(/<h[1-6]/);
-  // `role="alert"` would say it twice: the `output` already announces.
   expect(html).not.toContain('role="alert"');
 });

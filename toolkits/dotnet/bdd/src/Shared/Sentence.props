@@ -1,0 +1,7 @@
+<Project>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Sentence.cs" LinkBase="Shared" />
+  </ItemGroup>
+
+</Project>

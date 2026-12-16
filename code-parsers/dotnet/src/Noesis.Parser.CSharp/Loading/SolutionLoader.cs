@@ -9,7 +9,6 @@ using DiagnosticSeverity = Noesis.Parser.Model.DiagnosticSeverity;
 
 namespace Noesis.Parser.CSharp.Loading;
 
-/// <summary>Discovers the projects behind the inputs, restores when needed and opens them with MSBuildWorkspace.</summary>
 internal sealed partial class SolutionLoader(ParseRequest request, ParseLog log)
 {
     public async Task<LoadedSolution> LoadAsync(CancellationToken cancellationToken)
@@ -133,7 +132,6 @@ internal sealed partial class SolutionLoader(ParseRequest request, ParseLog log)
         return order.Select(project => selected[project.File]).ToArray();
     }
 
-    /// <summary>One entry per project file: the references of a multi-targeted project are those of all its target frameworks together.</summary>
     private IReadOnlyList<ScannedProject> ProjectFilesOf(Solution solution)
     {
         var graph = solution.GetProjectDependencyGraph();
@@ -152,7 +150,6 @@ internal sealed partial class SolutionLoader(ParseRequest request, ParseLog log)
             .ToArray();
     }
 
-    /// <summary>A project named on the command line, or any project when a directory or solution was given; never a project pulled in only by a reference.</summary>
     private bool IsRequested(string projectFile)
     {
         if (request.Inputs.Any(input => Directory.Exists(input) || IsSolutionFile(input))) return true;

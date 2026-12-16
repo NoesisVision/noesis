@@ -10,18 +10,9 @@ import type {
   SystemModel,
 } from '#backend/app/system-model/system-model.ts';
 
-/*
- * The scanned model read as the design documents are read: every element it
- * holds written out in full, so the model tree and the element panel show it
- * as they show a design. Nothing here is a change — the reader marks every
- * row unchanged — so the change sets only carry what the scan found.
- */
-
-/** A value as a design document holds one. */
 const field = <T>(value: T) =>
   ({ changed: true, value, author: 'agent' }) as const;
 
-/** A field the scan has nothing for. */
 const UNSET = { changed: false } as const;
 
 const optional = <T>(value: T | null) =>
@@ -53,20 +44,14 @@ function rules(found: ScannedRule[]) {
   );
 }
 
-/**
- * A relation as a design document holds one: what may change in place as a
- * field. Null for a kind a design document does not hold yet.
- */
 function relation(found: Relation): DesignedRelation | null {
   switch (found.kind) {
     case 'unit_contains_module':
     case 'library_contains_block':
     case 'layer_contains_block':
     case 'container_contains_unit':
-    case 'has_collaborator':
       return null;
     case 'has_state':
-      // A design holds no `sourceOfTruth`: only a scan reads it from the code.
       return {
         kind: found.kind,
         from: found.from,
@@ -88,7 +73,6 @@ function relation(found: Relation): DesignedRelation | null {
         position: field(found.position),
       };
     case 'behavior_invokes_behavior':
-    case 'process_invokes_behavior':
       return { ...found, order: field(found.order) };
     default:
       return found;
@@ -97,7 +81,6 @@ function relation(found: Relation): DesignedRelation | null {
 
 export function designOf(model: SystemModel): DesignDocument {
   return {
-    // Not a document the graph holds: the id only keys what the reader keeps.
     id: `${model.scanned_at.slice(0, 10)}-${model.name}` as DesignDocId,
     name: model.name,
     description: '',
@@ -149,15 +132,9 @@ export function designOf(model: SystemModel): DesignDocument {
   };
 }
 
-/** The ways the scanned model is read: as the model tree, or explored as a diagram. */
 export const SYSTEM_MODEL_VIEWS = ['model', 'exploration'] as const;
 export type SystemModelViewName = (typeof SYSTEM_MODEL_VIEWS)[number];
 
-/**
- * What each view is called, as a design document's are: the model's tree
- * reads as its structure, so it is not mistaken for the exploration, which
- * draws the same model; its address keeps the name `model`.
- */
 export const SYSTEM_MODEL_VIEW_LABELS = {
   model: 'Structure',
   exploration: 'Exploration',
@@ -168,10 +145,8 @@ export const isSystemModelView = (
 ): value is SystemModelViewName =>
   (SYSTEM_MODEL_VIEWS as readonly unknown[]).includes(value);
 
-/** Where the reader is in the model, as the address names it; no view is the model. */
 export interface SystemModelSearch {
   view?: 'exploration';
-  /** The layer or deployable unit explored on its own; none is the whole model. */
   slice?: string;
   node?: string;
   q?: string;

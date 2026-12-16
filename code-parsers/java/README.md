@@ -5,10 +5,7 @@ the common **code model**: one
 JSON file per module with every package, type and member, the edges between
 them (containment, inheritance, overrides, interface member mapping,
 invocations, field accesses, body-level type uses) and stubs for the external
-symbols it reached. The model, its ids and the mapping rules are designed in
-[`docs/plans/code-model-java-parser.md`](../../docs/plans/code-model-java-parser.md)
-on top of the model document the .NET parser shares. This README is about
-building and running the parser.
+symbols it reached. This README is about building and running the parser.
 
 Two engines read the code into the same model. The **source** engine runs
 javac over the sources and is the reference: full symbol resolution, source
@@ -33,8 +30,7 @@ parser's tests pin, against every engine that holds them.
 ## Compatibility
 
 The Noesis service reads one version of the code model schema, and a scan
-refuses a model written in another (see "Versions" in
-[`docs/arch/code-model.md`](../../docs/arch/code-model.md)). The table says
+refuses a model written in another. The table says
 which schema each release writes; the `setup-java-scanner` skill of the
 Claude Code plugin reads it to pick a release the plugin can read.
 

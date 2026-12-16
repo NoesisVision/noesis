@@ -8,26 +8,15 @@ import type { ViewPlace } from './view-place.ts';
 
 const route = getRouteApi('/_shell/changes/$changeId/design-docs/$docId');
 
-/**
- * One design document, opened from the list or from the sidebar. Where the
- * reader is in it lives in the address: stepping away and back returns them
- * to the element they were reading, and Back walks the ones before it.
- */
 export function DesignDocView() {
   const { changeId, docId } = route.useParams();
   const view = readingView(route.useSearch());
   const navigate = route.useNavigate();
   const model = usePlace('node', 'q');
-  // The requirements' place is kept as the model's is, under names of its own.
   const requirements = usePlace('entry', 'entryQ');
 
-  // Another view is a place to come back to, so switching leaves an entry
-  // for Back; the element in hand stays in the address for the model. The
-  // view is named outright, since an element in hand would otherwise read as
-  // the model.
   const onView = useCallback(
     (next: DesignDocViewName) => {
-      // The browser fades one view into the next, where it can.
       void navigate({
         search: (prev) => ({ ...prev, view: next }),
         viewTransition: true,
@@ -36,7 +25,6 @@ export function DesignDocView() {
     [navigate],
   );
 
-  // A link from the overview is a place to come back to, in the view it names.
   const onOpen = useCallback(
     (target: DescriptionTarget) => {
       void navigate({
@@ -63,28 +51,18 @@ export function DesignDocView() {
   );
 }
 
-/**
- * One view's place in the address, under the two names the view keeps it by:
- * the row in hand, and what is being looked for.
- */
 function usePlace(row: 'node' | 'entry', asked: 'q' | 'entryQ'): ViewPlace {
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const onSelect = useCallback(
     (next: string, source: SelectSource) => {
       void navigate({
-        // Nothing in hand leaves no name in the address.
         search: (prev) => ({ ...prev, [row]: next === '' ? undefined : next }),
-        // The row the outline opens at is not a place the reader went: it
-        // names where they already are, so it takes the entry they arrived
-        // on rather than leaving one for Back to walk through.
         replace: source === 'init',
       });
     },
     [navigate, row],
   );
-  // Typing is not a place to come back to, so a query replaces the entry it
-  // is in rather than adding one per keystroke.
   const onQuery = useCallback(
     (next: string) => {
       void navigate({

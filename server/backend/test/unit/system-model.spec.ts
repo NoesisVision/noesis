@@ -11,13 +11,6 @@ import {
   TypeId,
 } from '#backend/app/system-model/system-model';
 
-/*
- * The system model is what a scanner found in the code of one unit: its
- * modules, building blocks and behaviors, each flat, and the relations
- * between them in one list beside them. A design document is a diff
- * against it.
- */
-
 const MODULE = 'module|sales.orders';
 const ORDER = 'building_block|sales.orders.Order';
 const PLACE = 'behavior|sales.orders.Order.place';
@@ -231,33 +224,53 @@ describe('An actor and a manual process', () => {
   });
 
   it.each([
-    { kind: 'performs', from: ACTOR, to: PROCESS },
-    { kind: 'process_invokes_behavior', from: PROCESS, to: PLACE, order: 1 },
+    { kind: 'actor_invokes_behavior', from: ACTOR, to: PLACE },
+    { kind: 'manual_process_invokes_behavior', from: PROCESS, to: PLACE },
     { kind: 'process_governs_rule', from: PROCESS, to: 'rule|sales.Paid' },
+    {
+      kind: 'scenario_illustrates_manual_process',
+      from: 'scenario|Refund a returned order.Refunded',
+      to: PROCESS,
+    },
   ])('join by $kind', (relation) => {
     expect(isRelation(relation)).toBe(true);
   });
 
+  it.each([
+    { kind: 'performs', from: ACTOR, to: PROCESS },
+    { kind: 'process_invokes_behavior', from: PROCESS, to: PLACE, order: 1 },
+    { kind: 'process_invokes_behavior', from: PROCESS, to: PLACE },
+  ])('join no longer by $kind', (relation) => {
+    expect(isRelation(relation)).toBe(false);
+  });
+
   it('join only ends of the kinds each relation allows', () => {
-    expect(isRelation({ kind: 'performs', from: PROCESS, to: ACTOR })).toBe(
-      false,
-    );
-    expect(isRelation({ kind: 'performs', from: ACTOR, to: PLACE })).toBe(
-      false,
-    );
+    expect(
+      isRelation({ kind: 'actor_invokes_behavior', from: PROCESS, to: PLACE }),
+    ).toBe(false);
+    expect(
+      isRelation({ kind: 'actor_invokes_behavior', from: ACTOR, to: PROCESS }),
+    ).toBe(false);
     expect(
       isRelation({
-        kind: 'process_invokes_behavior',
+        kind: 'manual_process_invokes_behavior',
         from: ACTOR,
+        to: PLACE,
+      }),
+    ).toBe(false);
+    expect(
+      isRelation({
+        kind: 'manual_process_invokes_behavior',
+        from: PROCESS,
         to: PLACE,
         order: 1,
       }),
     ).toBe(false);
     expect(
       isRelation({
-        kind: 'process_invokes_behavior',
-        from: PROCESS,
-        to: PLACE,
+        kind: 'scenario_illustrates_manual_process',
+        from: 'scenario|Refund a returned order.Refunded',
+        to: 'rule|sales.Paid',
       }),
     ).toBe(false);
     expect(
@@ -319,6 +332,18 @@ describe('A relation', () => {
     ).toBe(false);
   });
 
+  it('is no has_collaborator: a block that does the work, held by another, is no relation', () => {
+    const held = {
+      kind: 'has_collaborator',
+      from: ORDER,
+      to: 'building_block|sales.pricing.Pricing',
+      name: 'pricing',
+      cardinality: '1',
+    };
+    expect(isRelation(held)).toBe(false);
+    expect(isValid(withRelation(held))).toBe(false);
+  });
+
   it('carries the data its edge shows, and nothing more', () => {
     expect(
       isRelation({
@@ -373,15 +398,9 @@ describe('A named slot', () => {
       sourceOfTruth: false,
     });
     expect(isRelation(state({ sourceOfTruth: 'no' }))).toBe(false);
-    // A whole model saved before the field was there.
     expect(SystemModel.parse(withRelation(state({}))).relations).toMatchObject([
       { kind: 'has_state', sourceOfTruth: true },
     ]);
-    expect(
-      isRelation(
-        state({ kind: 'has_collaborator', to: ORDER, sourceOfTruth: true }),
-      ),
-    ).toBe(false);
   });
 
   it("is named 'result' when it is what a behavior gives back", () => {
@@ -470,7 +489,7 @@ describe('A scanned rule', () => {
         scenarios: [scenario],
         relations: [
           { kind: 'behavior_governs_rule', from: PLACE, to: RULE },
-          { kind: 'illustrates', from: SCENARIO, to: RULE },
+          { kind: 'scenario_illustrates_rule', from: SCENARIO, to: RULE },
         ],
       }),
     );
@@ -478,7 +497,7 @@ describe('A scanned rule', () => {
     expect<unknown>(parsed.rules.map((r) => r.id)).toEqual([RULE]);
     expect(parsed.relations.map((r) => r.kind)).toEqual([
       'behavior_governs_rule',
-      'illustrates',
+      'scenario_illustrates_rule',
     ]);
   });
 
@@ -517,7 +536,7 @@ describe('A scanned rule', () => {
     expect(isValid(model({ modules: [{ ...module, rules: [] }] }))).toBe(false);
   });
 
-  it('has a description only when the feature file gives one', () => {
+  it('has a description only when the spec gives one', () => {
     expect(
       SystemModel.parse(model({ rules: [rule] })).rules[0]?.description,
     ).toBe(null);
@@ -542,7 +561,16 @@ describe('A scanned rule', () => {
       isValid(withRelation({ kind: 'governs', from: PLACE, to: RULE })),
     ).toBe(false);
     expect(
-      isValid(withRelation({ kind: 'illustrates', from: PLACE, to: RULE })),
+      isValid(
+        withRelation({
+          kind: 'scenario_illustrates_rule',
+          from: PLACE,
+          to: RULE,
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      isValid(withRelation({ kind: 'illustrates', from: SCENARIO, to: RULE })),
     ).toBe(false);
   });
 });
@@ -556,7 +584,7 @@ describe('A scanned scenario', () => {
     ).toBe(false);
   });
 
-  it('always has its steps and where the feature file states it', () => {
+  it('always has its steps and where the spec states it', () => {
     expect(ScannedScenario.safeParse({ ...scenario, steps: [] }).success).toBe(
       false,
     );
@@ -565,10 +593,47 @@ describe('A scanned scenario', () => {
     ).toBe(false);
   });
 
-  it('is named under its rule', () => {
+  it('is named under what it illustrates: a rule, or a manual process', () => {
     expect(
-      ScannedScenario.safeParse({ ...scenario, id: 'scenario|sales.Placing' })
+      ScannedScenario.safeParse({
+        ...scenario,
+        id: 'scenario|Refund a returned order.Refunded',
+      }).success,
+    ).toBe(true);
+    expect(
+      ScannedScenario.safeParse({ ...scenario, id: 'scenario|Placing' })
         .success,
+    ).toBe(false);
+  });
+
+  it('runs once unless it has a table of examples, a header and rows of values', () => {
+    expect(ScannedScenario.parse(scenario).examples).toBe(null);
+    expect(
+      ScannedScenario.parse({
+        ...scenario,
+        examples: {
+          header: ['quantity', 'refused'],
+          rows: [
+            ['0', 'true'],
+            ['1', 'false'],
+          ],
+        },
+      }).examples?.rows,
+    ).toEqual([
+      ['0', 'true'],
+      ['1', 'false'],
+    ]);
+    expect(
+      ScannedScenario.safeParse({
+        ...scenario,
+        examples: { header: [], rows: [['0']] },
+      }).success,
+    ).toBe(false);
+    expect(
+      ScannedScenario.safeParse({
+        ...scenario,
+        examples: { header: ['quantity'], rows: [[0]] },
+      }).success,
     ).toBe(false);
   });
 });

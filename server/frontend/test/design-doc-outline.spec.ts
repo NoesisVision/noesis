@@ -215,15 +215,10 @@ describe('outlineOf', () => {
   it('labels a part with its own type, spelled as the design spells it', () => {
     const labelAt = (path: string) => at(path).patternLabel;
     const refund = 'building_block|sales.refunds.Refund';
-    // A type is a name somebody wrote: writing it out would leave `Orderid`
-    // beside a `RefundLine [*]` that kept its own spelling, and `date` — a
-    // primitive the model does spell in lower case — would read `Date`.
     expect(labelAt(`${refund}#property:orderId`)).toBe('OrderId');
     expect(labelAt(`${refund}#property:lines`)).toBe('RefundLine [*]');
     expect(labelAt(`${refund}#property:issuedAt`)).toBe('date');
-    // A rule's is its kind, written out.
     expect(labelAt(`${ISSUE}#rule:${PAID_ONLY}`)).toBe('State Change');
-    // An element's pattern is the model's own word, and is written out.
     expect(labelAt(refund)).toBe('Aggregate');
   });
 

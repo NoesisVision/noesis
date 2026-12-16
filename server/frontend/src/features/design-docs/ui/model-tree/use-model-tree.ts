@@ -27,34 +27,18 @@ import {
   outlineTree,
 } from './outline-tree.ts';
 
-/**
- * Where a selection was made. The tree cannot tell what a page should do
- * about one — a row the reader clicked is already under their eye, while a row
- * reached from the panel beside the tree may be anywhere — so it says where
- * the move came from and leaves the page to answer for it. `init` is the
- * tree's own: the row it opened at, which the reader neither clicked nor
- * navigated to.
- */
 export type SelectSource = 'tree' | 'detail' | 'init';
 
-/**
- * What the tree is currently showing. The outline itself never changes while
- * a document is open, so everything here is the reader's own doing: what they
- * have opened, what they are looking for, and what they are looking at.
- */
 export interface ModelTreeController {
   readonly tree: OutlineTree;
   readonly selected: string | null;
   readonly selectedNode: OutlineNode | null;
   readonly query: string;
   readonly search: OutlineSearch;
-  /* Plain function properties, not methods: they are closures over the
-     controller's state and are meant to be pulled off it and passed on. */
   readonly ask: (query: string) => void;
   readonly isExpanded: (path: string) => boolean;
   readonly isVisible: (path: string) => boolean;
   readonly select: (path: string, source: SelectSource) => void;
-  /** Opens a row that is shut and shuts one that is open; a leaf is neither. */
   readonly toggle: (path: string) => void;
   readonly expand: (path: string) => void;
   readonly collapse: (path: string) => void;
@@ -62,31 +46,14 @@ export interface ModelTreeController {
   readonly collapseAll: () => void;
 }
 
-/**
- * Where the reader is and what they are looking for belong to the page, not
- * to the tree: they are in the address, so they survive a step away and come
- * back, and a link to one of them means something. The shape the tree is in
- * is the tree's own, and is remembered rather than addressed.
- */
 export interface ModelTreeState {
   readonly selected: string | null;
   readonly onSelect: (path: string, source: SelectSource) => void;
   readonly query: string;
   readonly onQuery: (query: string) => void;
   readonly memory?: ExpansionMemory;
-  /** The kinds left out of the tree; a model's parts unless said otherwise. Keep it stable. */
   readonly excludeKinds?: readonly OutlineKind[];
-  /**
-   * Whether the tree opens at its top row when the address names none of its
-   * rows; true unless said otherwise. A page whose selection may be something
-   * the tree has no row for says false, and the tree then has none in hand.
-   */
   readonly opensAtTop?: boolean;
-  /**
-   * What a reader who has opened nothing sees; a model's shape — its modules
-   * down to their building blocks — unless said otherwise. Asked once, when
-   * the tree opens and its memory holds nothing.
-   */
   readonly opensOn?: (tree: OutlineTree) => Set<string>;
 }
 
@@ -108,34 +75,16 @@ export function useModelTree(
     () => outlineTree(nodes, excludeKinds),
     [nodes, excludeKinds],
   );
-  /*
-   * The tree opens at a row whether or not the address names one: an empty
-   * panel beside a full outline says nothing, and the top of the tree is where
-   * a reader would have started anyway. An address naming a row this outline
-   * has not got is the same case and not an error to put in front of them —
-   * the model was rewritten under their link.
-   */
   const selected = useMemo(() => {
     if (addressed !== null && tree.byPath.has(addressed)) return addressed;
     return opensAtTop ? (tree.nodes[0]?.path ?? null) : null;
   }, [tree, addressed, opensAtTop]);
-  /*
-   * Said once, and only the page can answer it: the row is the tree's own
-   * choice, so nothing else knows to put it in the address or to scroll to it.
-   * An outline that has no rows yet has nothing to open at, and says so when
-   * it has.
-   */
   const opened = useRef(false);
   useEffect(() => {
     if (!opensAtTop || opened.current || selected === null) return;
     opened.current = true;
     onSelect(selected, 'init');
   }, [opensAtTop, selected, onSelect]);
-  /*
-   * Whatever shape the tree was left in, the row the address names has to be
-   * a row: a link into the middle of a design that opened on a closed branch
-   * would show its element in the panel and nowhere in the tree.
-   */
   const [expanded, setExpanded] = useState(() => {
     const shape = memory.recall() ?? opensOn(tree);
     return selected === null ? shape : withWayDown(shape, tree, selected);
@@ -150,11 +99,6 @@ export function useModelTree(
     [memory],
   );
 
-  /*
-   * The box shows what was typed at once; the tree follows when it can. On a
-   * large design, searching and redrawing every row it leaves standing would
-   * otherwise hold up each keystroke.
-   */
   const searched = useDeferredValue(query);
   const search = useMemo(() => searchOutline(tree, searched), [tree, searched]);
 
@@ -207,11 +151,6 @@ export function useModelTree(
     else setExpanded(keep(new Set()));
   }, [tree, search, keep]);
 
-  /*
-   * Putting a query away puts the tree back as it was, plus the way down to
-   * whatever the reader had reached through the search — losing sight of the
-   * row you just chose is the one thing a search must not cost you.
-   */
   const ask = useCallback(
     (next: string) => {
       onQuery(next);
@@ -226,12 +165,6 @@ export function useModelTree(
     [query, selected, tree, onQuery, keep],
   );
 
-  /*
-   * A row chosen from anywhere but the tree — a step of the breadcrumb, an
-   * item listed in the panel — may sit under a branch the reader shut. The
-   * way down to it is opened first, so it is a row the moment it is chosen.
-   * A row clicked in the tree is already on screen.
-   */
   const select = useCallback(
     (path: string, source: SelectSource) => {
       if (source !== 'tree') {

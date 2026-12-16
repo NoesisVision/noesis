@@ -8,23 +8,10 @@ import {
   elementsOf,
 } from './architecture-outline.ts';
 
-/*
- * What a hexagonal architecture asks of a design, checked against what the
- * document holds: building block types, the calls its manual processes and
- * behaviors make, and the types its `has_state`, `has_input` and
- * `has_output` relations name. A design holds only the calls it changes, so
- * nothing here says which service uses which port beyond them and what the
- * types give away.
- *
- * Each check names the elements it concerns, or, when it passes, the ones it
- * looked at, so a reviewer can see what a pass covers.
- */
-
 type Placed = Pick<ArchitectureOutline, 'hexagons' | 'unplaced'>;
 
 const LEVEL_ORDER: ArchitectureCheck['level'][] = ['warning', 'note', 'pass'];
 
-/** Every check, the failing ones first and in the order a reviewer acts on them. */
 export function architectureChecks(placed: Placed): ArchitectureCheck[] {
   return [
     domainDependsOnNoPort(placed),
@@ -79,7 +66,7 @@ function onlyApplicationServicesArePublic({
       title,
       ports.length === 0
         ? 'The design has no behavior of an application service.'
-        : `No manual process and no other module calls a behavior of a block other than an application service; the driving ports are ${list(ports)}.`,
+        : `No actor, no manual process and no other module calls a behavior of a block other than an application service; the driving ports are ${list(ports)}.`,
       ports.map(({ id }) => id),
     );
   }
@@ -87,12 +74,11 @@ function onlyApplicationServicesArePublic({
     id: 'only-application-services-are-public',
     level: 'warning',
     title,
-    text: `${list(exposed)} ${plural(exposed.length, 'is', 'are')} called by a manual process or from another module, on a block that is not an application service: the core is exposed past its ports.`,
+    text: `${list(exposed)} ${plural(exposed.length, 'is', 'are')} called by an actor, a manual process or from another module, on a block that is not an application service: the core is exposed past its ports.`,
     elementIds: exposed.map(({ id }) => id),
   };
 }
 
-/** Types: the blocks a property, an input or an output can be of. */
 const TYPES = DOMAIN_TYPES;
 
 function typeInNoContract({ hexagons, unplaced }: Placed): ArchitectureCheck {
@@ -128,7 +114,7 @@ function callerUnknown({ hexagons }: Placed): ArchitectureCheck {
     return pass(
       'caller-unknown',
       title,
-      'Every driving port is invoked by a manual process.',
+      'Every driving port is invoked by an actor or a manual process.',
       ports.map(({ behavior }) => behavior.id),
     );
   const behaviors = unknown.map(({ behavior }) => behavior);
@@ -136,7 +122,7 @@ function callerUnknown({ hexagons }: Placed): ArchitectureCheck {
     id: 'caller-unknown',
     level: 'note',
     title,
-    text: `${list(behaviors)} ${plural(behaviors.length, 'is', 'are')} invoked by no manual process, so another subsystem calls ${plural(behaviors.length, 'it', 'them')}. Which one is not in the design document.`,
+    text: `${list(behaviors)} ${plural(behaviors.length, 'is', 'are')} invoked by no actor and no manual process, so another subsystem calls ${plural(behaviors.length, 'it', 'them')}. Which one is not in the design document.`,
     elementIds: behaviors.map(({ id }) => id),
   };
 }
@@ -150,14 +136,12 @@ function pass(
   return { id, level: 'pass', title, text, elementIds };
 }
 
-/** `A`, `A and B`, `A, B and C`. */
 function list(named: { name: string }[]): string {
   const names = named.map(({ name }) => name);
   if (names.length < 2) return names.join('');
   return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 }
 
-/** Clauses of one finding, joined into one sentence. */
 const sentence = (clauses: string[]) => clauses.join('; ');
 
 const unique = (ids: readonly ElementId[]) => [...new Set(ids)];

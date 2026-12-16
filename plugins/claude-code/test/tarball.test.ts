@@ -1,4 +1,3 @@
-// Tests run in file order; the pack test seeds the state the rest assert on.
 import { afterAll, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -65,6 +64,7 @@ test('ships exactly the expected plugin files', async () => {
     'skills/implement-java-spring/references/testing.md',
     'skills/setup-java-scanner/SKILL.md',
     'skills/setup-dotnet-scanner/SKILL.md',
+    'skills/write-dotnet-specs/SKILL.md',
     'hooks/hooks.json',
     'hooks/check-scanner-settings.ts',
     'contracts/system-model.schema.json',
@@ -74,7 +74,6 @@ test('ships exactly the expected plugin files', async () => {
   const missing = required.filter((f) => !existsSync(join(packageDir, f)));
   expect(missing).toEqual([]);
 
-  // The marketplace catalog points at the package — it must not ship inside it.
   const excluded = [
     '.claude-plugin/marketplace.json',
     'tools',
@@ -93,11 +92,7 @@ test('ships the built service: one bundle and the page beside it', async () => {
     .filter((e) => e.isFile())
     .map((e) => join(e.parentPath.slice(serverDir.length + 1), e.name))
     .sort();
-  // Only main.js and ui/ are copied, so a stale chunk in the service's
-  // dist/ can't ship.
   expect(shipped.filter((f) => !f.startsWith('ui/'))).toEqual(['main.js']);
-  // The page's assets are vite's own files. Their hashes are base64url, so
-  // `-` is in them.
   expect(shipped.some((f) => /^ui\/assets\/index-[\w-]+\.js$/.test(f))).toBe(
     true,
   );
@@ -108,8 +103,6 @@ test('ships the built service: one bundle and the page beside it', async () => {
   const bin = await readFile(join(serverDir, 'main.js'), 'utf8');
   expect(bin.startsWith('#!/usr/bin/env bun\n')).toBe(true);
 
-  // The service has no runtime dependencies: Claude Code installs none for
-  // an npm-source plugin without a lockfile, so the bundle must stand alone.
   const service = JSON.parse(
     await readFile(join(serviceRoot, 'package.json'), 'utf8'),
   ) as Record<string, unknown>;
@@ -130,8 +123,6 @@ test('publishes a self-contained, version-consistent manifest', async () => {
   expect(packed.version).toBe(source.version);
   expect(pluginManifest.version).toBe(source.version);
 
-  // bun pm pack must have rewritten workspace:*/catalog: specifiers — npm
-  // consumers cannot resolve them.
   const raw = JSON.stringify(packed);
   expect(raw).not.toContain('workspace:');
   expect(raw).not.toContain('catalog:');
@@ -149,13 +140,10 @@ test('.mcp.json launches the bundled service', async () => {
 
   const service = mcp.mcpServers.noesis;
   if (!service) throw new Error('.mcp.json has no noesis server entry');
-  // Installed plugins run the bundle from their own directory; a checkout
-  // points NOESIS_SERVICE_ENTRY at the source.
   expect(service.command).toBe('bun');
   expect(service.args).toEqual([
     '${NOESIS_SERVICE_ENTRY:-${CLAUDE_PLUGIN_ROOT}/server/main.js}',
   ]);
-  // The service serves the project the plugin runs in, not its own cwd.
   expect(service.env.NOESIS_ROOT).toBe('${CLAUDE_PROJECT_DIR}');
 });
 
@@ -173,8 +161,6 @@ test('the shipped service boots from the tarball, lists tools and serves the pag
   const projectDir = join(workDir, 'project');
   await mkdir(projectDir, { recursive: true });
 
-  // Launched from another directory, as Claude Code does: the extracted
-  // tarball holds everything the service needs.
   const transport = new StdioClientTransport({
     command: 'bun',
     args: [join(packageDir, 'server', 'main.js')],
@@ -199,8 +185,10 @@ test('the shipped service boots from the tarball, lists tools and serves the pag
       'create_design_doc_in_change',
       'create_document_in_change',
       'delete_change',
+      'get_design_doc_dependencies_in_change',
       'get_design_doc_in_change',
       'get_document_in_change',
+      'get_newest_dependencies',
       'get_newest_system_model',
       'list_changes',
       'list_design_docs_in_change',
@@ -225,8 +213,6 @@ test('the shipped service boots from the tarball, lists tools and serves the pag
   }
 }, 120_000);
 
-// The port is ephemeral, so the URL is read from the service's stderr
-// announcement: a JSON line from the built bin, the URL in escaped quotes.
 async function listeningUrl(
   stderr: () => string,
   timeoutMs: number,

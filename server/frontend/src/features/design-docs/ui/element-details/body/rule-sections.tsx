@@ -11,7 +11,6 @@ import { section } from './section.ts';
 import { DescriptionSection } from './sections/description-section.tsx';
 import { RuleTraceSection } from './sections/rule-trace-section.tsx';
 
-/** A rule's own scenarios read in the column beside these sections. */
 export const ruleSections = (
   owner: OwnerRef,
   rule: DesignedRuleInput,
@@ -30,7 +29,6 @@ export const ruleSections = (
       element,
       field: rule.description,
     }),
-    // Optional: a rule its source gives no reason for has none to show.
     ...(isUnchanged(rule.rationale)
       ? []
       : section(DescriptionSection, 'rationale', {

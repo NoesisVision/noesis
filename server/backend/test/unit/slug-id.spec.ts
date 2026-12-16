@@ -44,7 +44,6 @@ describe('slugIdCandidates', () => {
 
   it('cuts the slug so the whole id, suffix included, fits 64 characters', () => {
     expect(first('x'.repeat(80))).toHaveLength(64);
-    // A cut that lands on a separator leaves no trailing hyphen.
     expect(first(`${'a'.repeat(52)} bcd`)).toBe(`2026-09-24-${'a'.repeat(52)}`);
     const [, second] = firstN('x'.repeat(80), 2);
     expect(second).toBe(`2026-09-24-${'x'.repeat(51)}-2`);

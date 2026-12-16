@@ -29,10 +29,6 @@ type EdgesOf = (
   members: readonly DeclarationNode[],
 ) => DerivedEdge[];
 
-/**
- * What a type holds, the members both its state and its collaborators are
- * read from, and which method reads a held member, so that the two are one.
- */
 interface Idioms {
   readonly holding: HoldingIdiom;
   readonly readers: ReaderIdiom;
@@ -40,7 +36,6 @@ interface Idioms {
 
 interface NormalizedLanguage {
   readonly platformTypes: readonly PlatformType[];
-  /** The idioms, by what the platform types of the scan are: the manifest's, with the language's own. */
   readonly idioms: (platformTypes: readonly PlatformType[]) => Idioms;
 }
 
@@ -159,7 +154,6 @@ class FileStructure {
   readonly ownReadsOf = (member: DeclarationNode): ReadonlySet<NodeId> =>
     this.ownReads.get(member.id) ?? NOTHING;
 
-  /** The edges of every type that the file does not hold yet; each is taken once. */
   takeUnwritten(edgesOf: EdgesOf): DerivedEdge[] {
     const added: DerivedEdge[] = [];
     for (const type of this.types) {
@@ -188,7 +182,6 @@ class FileStructure {
   }
 }
 
-/** A read of a member of the reader's own object or type, not of another object's. */
 function isOwnRead(edge: Extract<Edge, { kind: 'ACCESSES' }>): boolean {
   return (
     edge.access !== 'write' &&

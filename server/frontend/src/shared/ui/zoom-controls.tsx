@@ -12,19 +12,12 @@ import { type Store, useStoreValue } from '#/shared/store.ts';
 import classes from './zoom-controls.module.css';
 
 const ICON_SIZE = { md: 16, lg: 20 } as const;
-/** Snug beside a small canvas's buttons; the theme's step beside a large one's. */
 const GAP = { md: 4, lg: 'xs' } as const;
 
-/** A scale as it stands, or one that changes and is followed. */
 type Zoom = number | Pick<Store<number>, 'get' | 'subscribe'>;
 
 const STILL = { subscribe: () => () => {} };
 
-/**
- * How far in the canvas is, as a percentage. A scale that changes is
- * followed here alone, so the buttons round it — and the canvas — are not
- * drawn again as it does.
- */
 function Level({ zoom, large }: { zoom: Zoom; large: boolean }) {
   const scale = useStoreValue(
     typeof zoom === 'number' ? { ...STILL, get: () => zoom } : zoom,
@@ -41,11 +34,6 @@ function Level({ zoom, large }: { zoom: Zoom; large: boolean }) {
   );
 }
 
-/**
- * The buttons a canvas is zoomed with, the same wherever one is drawn: out,
- * how far in it is, in, and fit. The canvas does the zooming; this only asks
- * for it and says where it stands.
- */
 export function ZoomControls({
   zoom,
   onZoomOut,
@@ -56,20 +44,13 @@ export function ZoomControls({
   disabled = false,
   quiet = false,
 }: {
-  /** The scale the canvas is at; 1 is the size it was drawn. */
   zoom: Zoom;
   onZoomOut: () => void;
   onZoomIn: () => void;
   onFit: () => void;
-  /** For a canvas whose picture has a size of its own to go back to. */
   onActualSize?: () => void;
   size?: keyof typeof ICON_SIZE;
-  /** While the canvas is not there to be zoomed yet. */
   disabled?: boolean;
-  /**
-   * Quiet buttons on a soft grey pill, as a canvas's toolbar draws a group of
-   * its controls, rather than outlined ones standing on their own.
-   */
   quiet?: boolean;
 }) {
   const button = quiet
@@ -77,8 +58,6 @@ export function ZoomControls({
     : ({ variant: 'default', size, disabled } as const);
   const icon = { size: ICON_SIZE[size], stroke: 1.6, 'aria-hidden': true };
   return (
-    // A fieldset by its legend, laid out as a group, with nothing a fieldset
-    // draws of its own: Group takes no `component`, so it is given the tag.
     <Group
       renderRoot={(props) => <fieldset {...props} />}
       gap={GAP[size]}

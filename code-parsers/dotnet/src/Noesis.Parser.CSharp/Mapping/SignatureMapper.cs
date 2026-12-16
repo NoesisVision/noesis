@@ -4,10 +4,8 @@ using Noesis.Parser.Model;
 
 namespace Noesis.Parser.CSharp.Mapping;
 
-/// <summary>Parameters, type parameters and signatures of methods, delegates, indexers and function pointers.</summary>
 internal sealed class SignatureMapper(ParseContext context)
 {
-    /// <summary>`captured` names the parameters of a primary constructor that carry `csharp.captured`.</summary>
     public Signature SignatureOf(IMethodSymbol method, RefContext refContext, IReadOnlySet<IParameterSymbol>? captured = null) =>
         new(
             method.Parameters.Select(parameter => ParameterOf(parameter, refContext, captured?.Contains(parameter) ?? false)).ToArray(),

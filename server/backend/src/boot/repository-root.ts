@@ -1,7 +1,6 @@
 import { existsSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
-/** No root found is a refusal to start, not a default. */
 export type RootResult =
   | { ok: true; root: string }
   | { ok: false; message: string };
@@ -54,7 +53,6 @@ export class RepositoryRoot {
   }
 }
 
-/** `.git` is a directory in a checkout but a file in a worktree. */
 function findRepositoryRoot(start: string): string | null {
   let dir = resolve(start);
   for (;;) {

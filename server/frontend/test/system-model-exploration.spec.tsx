@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { ReactFlowProvider } from '@xyflow/react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import type { Dependency } from '#backend/app/system-model/dependencies.ts';
 import type { SystemModel } from '#backend/app/system-model/system-model.ts';
 import {
   DesignDocumentContext,
@@ -76,7 +77,6 @@ import { borderTowards } from '../src/shared/ui/diagram-canvas/floating-edge';
 
 const source = { path: 'X.java', startLine: null, endLine: null };
 
-/** The model with each module and block containing what its id says it does, as a scan writes it, beside the relations it is given. */
 function contained<
   Model extends {
     modules: { id: string }[];
@@ -113,7 +113,6 @@ function contained<
   };
 }
 
-/** A named slot of a scan: a piece of state, an input, an output. */
 const slot = (
   kind: 'has_state' | 'has_input' | 'has_output',
   from: string,
@@ -198,7 +197,6 @@ const model = contained({
 }) as unknown as SystemModel;
 
 const exploration = explorationOf(model);
-/** The shop, its order also extending its line: a relation drawn as an edge. */
 const extending = explorationOf({
   ...model,
   relations: [
@@ -319,7 +317,7 @@ describe('the exploration of a system model', () => {
     ).toEqual(['building_block|shop.orders.Line']);
   });
 
-  it('draws what a block works with, once a pair, only between blocks it knows', () => {
+  it('draws nothing of what a block works with, which a model no longer holds', () => {
     const repository = {
       id: 'building_block|shop.orders.Orders',
       name: 'Orders',
@@ -327,37 +325,33 @@ describe('the exploration of a system model', () => {
       description: null,
       source,
     };
-    const collaborator = (name: string, to: string) => ({
-      ...slot('has_state', 'building_block|shop.orders.Order', name, to),
-      kind: 'has_collaborator',
-    });
     const read = explorationOf({
       ...model,
       buildingBlocks: [...model.buildingBlocks, repository],
       relations: [
         ...model.relations,
-        collaborator('orders', repository.id),
-        collaborator('archive', repository.id),
-        collaborator('payments', 'building_block|shop.payments.Payments'),
+        {
+          ...slot(
+            'has_state',
+            'building_block|shop.orders.Order',
+            'orders',
+            repository.id,
+          ),
+          kind: 'has_collaborator',
+        },
       ],
     } as unknown as SystemModel);
-    expect(read.edges.collaborator).toEqual([
-      ['building_block|shop.orders.Order', repository.id],
-    ]);
+    expect(Object.keys(read.edges)).not.toContain('collaborator');
     const graph = graphOf(read, {
       hidden: new Set(),
-      relations: new Set(['collaborator']),
+      relations: new Set(RELATIONS.map(({ kind }) => kind)),
     });
-    expect(graph.relations.map(({ id }) => id)).toEqual([
-      `collaborator:building_block|shop.orders.Order->${repository.id}`,
-    ]);
-    const neighbours = neighboursOf(read);
     expect(
-      neighbours.get('building_block|shop.orders.Order')!.worksWith,
-    ).toEqual([repository.id]);
-    expect(neighbours.get(repository.id)!.collaboratorOf).toEqual([
-      'building_block|shop.orders.Order',
-    ]);
+      graph.relations.filter(({ target }) => target === repository.id),
+    ).toEqual([]);
+    expect(
+      Object.keys(neighboursOf(read).get('building_block|shop.orders.Order')!),
+    ).not.toContain('worksWith');
   });
 
   describe('what the code is built into, runs on and is cut in', () => {
@@ -464,7 +458,6 @@ describe('the exploration of a system model', () => {
   });
 
   it('draws a call between behaviors as an edge, and reads it from both sides', () => {
-    // The order's place calls a check on its line, as a scanner records it.
     const check = {
       ...model.behaviors[0]!,
       id: 'behavior|shop.orders.Line.check',
@@ -506,25 +499,26 @@ describe('the exploration of a system model', () => {
     ).toEqual(['behavior|shop.orders.Order.place']);
   });
 
-  it('draws an actor and a manual process, which performs and invokes join', () => {
+  it('draws an actor and a manual process, each invoking behaviors', () => {
     const ACTOR = 'actor|Customer';
     const PROCESS = 'manual_process|Place an order';
     const PLACE = 'behavior|shop.orders.Order.place';
+    const CHECK = 'behavior|shop.orders.Line.check';
     const people = explorationOf({
       ...model,
+      behaviors: [
+        ...model.behaviors,
+        { id: CHECK, name: 'check', description: null, source },
+      ],
       actors: [{ id: ACTOR, name: 'Customer', description: null, source }],
       manualProcesses: [
         { id: PROCESS, name: 'Place an order', description: null, source },
       ],
       relations: [
         ...model.relations,
-        { kind: 'performs', from: ACTOR, to: PROCESS },
-        {
-          kind: 'process_invokes_behavior',
-          from: PROCESS,
-          to: PLACE,
-          order: 1,
-        },
+        { kind: 'actor_invokes_behavior', from: ACTOR, to: PLACE },
+        { kind: 'manual_process_invokes_behavior', from: PROCESS, to: PLACE },
+        { kind: 'manual_process_invokes_behavior', from: PROCESS, to: CHECK },
       ],
     } as unknown as SystemModel);
     expect(
@@ -535,8 +529,11 @@ describe('the exploration of a system model', () => {
       [ACTOR, null],
       [PROCESS, null],
     ]);
-    expect(people.edges.performs).toEqual([[ACTOR, PROCESS]]);
-    expect(people.edges.invokes).toEqual([[PROCESS, PLACE]]);
+    expect(people.edges.actorInvokes).toEqual([[ACTOR, PLACE]]);
+    expect(people.edges.invokes).toEqual([
+      [PROCESS, CHECK],
+      [PROCESS, PLACE],
+    ]);
     expect(elementSectionsOf(people).map(({ title }) => title)).toEqual([
       'Modules',
       'Building Blocks',
@@ -544,47 +541,69 @@ describe('the exploration of a system model', () => {
       'Actors',
       'Manual Processes',
     ]);
-    expect(neighboursOf(people).get(PROCESS)!.performedBy).toEqual([ACTOR]);
+    const neighbours = neighboursOf(people);
+    expect(neighbours.get(ACTOR)!.actorInvokes).toEqual([PLACE]);
+    expect(neighbours.get(PLACE)!.invokedByActor).toEqual([ACTOR]);
+    expect(neighbours.get(PLACE)!.invokedBy).toEqual([PROCESS]);
+    const graph = graphOf(people, {
+      hidden: new Set(),
+      relations: new Set(['actorInvokes']),
+    });
+    expect(graph.relations.map(({ id }) => id)).toEqual([
+      `actorInvokes:${ACTOR}->${PLACE}`,
+    ]);
     expect(
       chainOf(
-        neighboursOf(people),
+        neighbours,
         new Map(people.elements.map((each) => [each.id, each])),
         PROCESS,
         'invokes',
       ),
-    ).toEqual([PLACE]);
+    ).toEqual([CHECK, PLACE]);
   });
 
   it('draws no edge between a card and the frame it is drawn inside', () => {
-    // Were the order's place to work with the block it belongs to.
     const own = explorationOf({
       ...model,
       relations: [
         ...model.relations,
         {
-          ...slot(
-            'has_state',
-            'behavior|shop.orders.Order.place',
-            'order',
-            'building_block|shop.orders.Order',
-          ),
-          kind: 'has_collaborator',
+          kind: 'extends',
+          from: 'behavior|shop.orders.Order.place',
+          to: 'building_block|shop.orders.Order',
         },
       ],
     } as unknown as SystemModel);
     const id =
-      'collaborator:behavior|shop.orders.Order.place->building_block|shop.orders.Order';
+      'extends:behavior|shop.orders.Order.place->building_block|shop.orders.Order';
     const nested = graphOf(own, {
       hidden: new Set(),
-      relations: new Set(['contains', 'collaborator']),
+      relations: new Set(['contains', 'extends']),
     });
     expect(nested.relations.map(({ id }) => id)).not.toContain(id);
-    // Not nested, the two are cards apart, and the edge is drawn.
     const apart = graphOf(own, {
       hidden: new Set(),
-      relations: new Set(['collaborator']),
+      relations: new Set(['extends']),
     });
     expect(apart.relations.map(({ id }) => id)).toContain(id);
+  });
+
+  it('draws what depends on what from the dependencies it is given, not asked for by default', () => {
+    const ORDER = 'building_block|shop.orders.Order';
+    const LINE = 'building_block|shop.orders.Line';
+    const depending = explorationOf(model, [
+      {
+        kind: 'building_block_depends_on_building_block',
+        from: ORDER,
+        to: LINE,
+        via: [`has_state|${ORDER}|#lines`],
+      },
+    ] as unknown as Dependency[]);
+    expect(depending.edges.dependsOn).toEqual([[ORDER, LINE]]);
+    expect(exploration.edges.dependsOn).toEqual([]);
+    expect(
+      draw(['dependsOn'], [], depending).relations.map(({ id }) => id),
+    ).toEqual([`dependsOn:${ORDER}->${LINE}`]);
   });
 
   it('groups what may be hidden by kind of element', () => {
@@ -610,10 +629,10 @@ it('lays out every relation and every kind in the visibility panel', () => {
     'input',
     'output',
     'extends',
-    'collaborator',
     'invokes',
-    'performs',
+    'actorInvokes',
     'provides',
+    'dependsOn',
   ]);
   const html = renderToStaticMarkup(
     <MantineProvider>
@@ -629,11 +648,8 @@ it('lays out every relation and every kind in the visibility panel', () => {
   );
   expect(html).toMatch(/<h2[^>]*>Visibility<\/h2>/);
   expect(html).toContain('aria-label="Close the visibility panel"');
-  // What an element contains is always drawn inside it: not to switch,
-  // either way round.
   expect(html).not.toContain('>Contains<');
   expect(html).not.toContain('>Is part of<');
-  // Input and output, a behavior's signature, are one to switch.
   expect(html).not.toContain('>Input<');
   expect(html).not.toContain('>Output<');
   for (const label of [
@@ -641,7 +657,8 @@ it('lays out every relation and every kind in the visibility panel', () => {
     'Input and output',
     'Extends',
     'Invokes',
-    'Performs',
+    'Actor invokes',
+    'Depends on',
   ])
     expect(html).toContain(`>${label}<`);
   expect(html).not.toContain('Not implemented');
@@ -667,7 +684,6 @@ describe('placing the exploration', () => {
     expect(at(ORDER).holds).toBe(true);
     expect(at(PLACE).holds).toBe(false);
     expect(at(ORDER).width).toBeGreaterThan(at(PLACE).width);
-    // Inside its padding, clear of the frame's name.
     expect(at(PLACE)).toMatchObject({ x: PADDING.left, y: PADDING.top });
     expect(at(ORDER).height).toBe(
       PADDING.top + at(PLACE).height + PADDING.bottom,
@@ -676,11 +692,9 @@ describe('placing the exploration', () => {
 
   it('sets a value object out after the rest of what its module holds', () => {
     const [order, line] = [at(ORDER), at(LINE)];
-    // After it in its row, or in a row under it.
     expect(line.y > order.y || (line.y === order.y && line.x > order.x)).toBe(
       true,
     );
-    // And neither on the other.
     expect(
       line.x >= order.x + order.width || line.y >= order.y + order.height,
     ).toBe(true);
@@ -756,11 +770,9 @@ describe('placing the exploration', () => {
     const graph = draw(['contains', 'extends'], [], extending);
     const ids = (placed: readonly { element: { id: string } }[]) =>
       placed.map(({ element }) => element.id);
-    // Set out with the value object first, then put back in order.
     const scrambled = layoutExploration(graph).elements.toReversed();
     const ordered = inGraphOrder(graph, scrambled);
     expect(ids(ordered).toSorted()).toEqual(ids(scrambled).toSorted());
-    // Each container before what it holds, siblings as the graph lists them.
     expect(ids(ordered).indexOf('module|shop')).toBeLessThan(
       ids(ordered).indexOf('module|shop.orders'),
     );
@@ -783,7 +795,6 @@ describe('placing the exploration', () => {
       const rows = setOutInSquare(boxes(9));
       expect(rowsOf(rows.at)).toBe(3);
       expect(rows.width).toBe(rows.height);
-      // In their order, each row from the left.
       expect(rows.at.slice(0, 4)).toEqual([
         { x: 0, y: 0 },
         { x: 100 + SPACING, y: 0 },
@@ -798,7 +809,6 @@ describe('placing the exploration', () => {
     });
 
     it('counts what is round them: under a frame’s long name, across it', () => {
-      // Four alike are two by two; in a frame 700 wide at least, all in a row.
       expect(rowsOf(setOutInSquare(boxes(4)).at)).toBe(2);
       expect(
         rowsOf(setOutInSquare(boxes(4), { across: 0, down: 0, least: 700 }).at),
@@ -806,8 +816,6 @@ describe('placing the exploration', () => {
     });
 
     it('lets a short box stand under a short one beside a tall one', () => {
-      // A small module, a large one beside it, and another small one: under
-      // the first, not in a row of its own below the large one.
       const rows = setOutInSquare([
         { width: 200, height: 180 },
         { width: 600, height: 540 },
@@ -818,13 +826,10 @@ describe('placing the exploration', () => {
         { x: 200 + SPACING, y: 0 },
         { x: 0, y: 180 + SPACING },
       ]);
-      // As tall as the large one alone.
       expect(rows.height).toBe(540);
     });
 
     it('never sets a box before the one that came before it, as the page is read', () => {
-      // Uneven widths and heights: read from the top, each row from the
-      // left, the boxes are in the order they came in.
       const mixed = [
         { width: 180, height: 56 },
         { width: 192, height: 140 },
@@ -843,7 +848,6 @@ describe('placing the exploration', () => {
             here.y > before.y || (here.y === before.y && here.x > before.x),
           ).toBe(true);
         }
-        // And none on another, or nearer it than the room between two.
         for (let one = 0; one < at.length; one++)
           for (let other = one + 1; other < at.length; other++) {
             const [a, b] = [
@@ -861,7 +865,6 @@ describe('placing the exploration', () => {
     });
 
     describe('told where the boxes stood', () => {
-      /** How many of the first boxes a setting out moves from one under another. */
       const fromOneColumn =
         (stood: number, height = 56) =>
         (at: readonly { x: number; y: number }[]) =>
@@ -872,7 +875,6 @@ describe('placing the exploration', () => {
             ).length;
 
       it('keeps their rows when one more would make another shape a little squarer', () => {
-        // Four wide cards are squarest two by two; three stood in a column.
         expect(rowsOf(setOutInSquare(boxes(4, 200, 56)).at)).toBe(2);
         const rows = setOutInSquare(
           boxes(4, 200, 56),
@@ -884,7 +886,6 @@ describe('placing the exploration', () => {
       });
 
       it('gives their rows up once keeping them is a quarter larger round', () => {
-        // Eight in a column are 200 by 1120; two across, 496 by 512.
         const rows = setOutInSquare(
           boxes(8, 200, 56),
           undefined,
@@ -907,7 +908,6 @@ describe('placing the exploration', () => {
 });
 
 describe('a floating edge', () => {
-  // As React Flow keeps a card: where it stands on the canvas, and its size.
   const card = (x: number, y: number, width = 100, height = 50) =>
     ({
       internals: { positionAbsolute: { x, y } },
@@ -916,10 +916,8 @@ describe('a floating edge', () => {
 
   it('meets a card where the line between the two centres crosses its border', () => {
     const left = card(0, 0);
-    // Straight across: the middle of the facing sides.
     expect(borderTowards(left, card(300, 0))).toEqual({ x: 100, y: 25 });
     expect(borderTowards(card(300, 0), left)).toEqual({ x: 300, y: 25 });
-    // Straight down: the middle of the bottom.
     expect(borderTowards(left, card(0, 200))).toEqual({ x: 50, y: 50 });
   });
 
@@ -1115,17 +1113,12 @@ describe('the selection', () => {
     expect(html).toContain(
       'aria-label="Line, Building Block · Value Object, related to the selection"',
     );
-    // What it is is its icon's to say on the card, and the tooltip's in a word.
     expect(html).toContain('data-element-kind="Value Object"');
     expect(html).not.toContain('>Value Object<');
     expect(html).toContain('aria-pressed="false"');
-    // Its buttons are there whether or not it is in hand.
     expect(html).toContain('aria-label="More for Line"');
-    // What it can bring is in its menu, not on the card.
     expect(html).not.toContain('aria-label="Show what Line is part of"');
     expect(html).toContain('aria-label="Remove Line from the view"');
-    // With nothing to bring in, and no frame to tidy, its menu has nothing
-    // to offer: no dots, only the way off.
     const bare = render(new Map());
     expect(bare).not.toContain('aria-label="More for Line"');
     expect(bare).toContain('aria-label="Remove Line from the view"');
@@ -1203,16 +1196,13 @@ it('marks what steps back from further off, and gives each card what its name is
   expect(holderOf(render(PLACE, false))).toContain(
     'data-stepped-back-from="blocks"',
   );
-  // Drawn inside a frame: not moved from further off.
   expect(holderOf(render(PLACE, false))).toContain('data-nested="true"');
   const orders = holderOf(render(ORDERS, true));
   expect(orders).not.toContain('data-stepped-back-from');
   expect(orders).toContain('data-hollow-from="modules"');
-  // Its name's width, in a frame 400 by 300.
   expect(orders).toContain(
     `--name-width:${nameWidthOf('orders')};--frame-width:400;--frame-height:300`,
   );
-  // With slots hidden on it, a mark after its name says so, and shows them.
   expect(render(PLACE, false)).not.toContain('data-part="slots-hidden"');
   const hid = render(PLACE, false, {
     state: new Set(),
@@ -1222,8 +1212,6 @@ it('marks what steps back from further off, and gives each card what its name is
     /data-part="slots-hidden"[^>]*data-tip="Show input and output"/,
   );
   expect(hid).toContain('input and output hidden"');
-  // With calls to read as a sequence, a way to it beside its menu, saying
-  // from how many entry points; the card leaves its name the room.
   expect(render(PLACE, false)).not.toContain('data-part="sequence"');
   const calling = render(
     PLACE,
@@ -1235,8 +1223,6 @@ it('marks what steps back from further off, and gives each card what its name is
     /data-part="sequence"[^>]*data-tip="Show sequence · 1 entry point"/,
   );
   expect(calling).toContain('data-extra="1"');
-  // A value object holding others keeps its cut corners as a frame: its
-  // face and edge one polygon under what it holds. Any other frame is a box.
   const line = render('building_block|shop.orders.Line', true);
   expect(holderOf(line)).toContain('data-shape="bevel"');
   expect(line).toContain('data-part="bevel-frame"');
@@ -1312,7 +1298,6 @@ describe('finding an element', () => {
     const listed = paths(find({ flat: true, onlyOnDiagram: false }));
     expect(listed).toContain('building_block|shop.orders.Order');
     expect(listed.length).toBeGreaterThan(2);
-    // A behavior is named with its block's name: `Order.place`.
     const names = listed.map((path) => {
       const [kind = '', id = ''] = path.split('|');
       return id
@@ -1452,13 +1437,11 @@ describe('slots drawn on the cards that hold them', () => {
     graph.elements.map(({ id }) => id);
   const kinds = (graph: ReturnType<typeof onCards>) =>
     graph.relations.map(({ kind }) => kind);
-  /** A card's badges as a reader sees them, ↗ for a type still on the diagram. */
   const badges = (graph: ReturnType<typeof onCards>, id: string) =>
     (graph.badges.get(id) ?? []).map(
       ({ relation, name, typeName, cardinality, onDiagram }) =>
         `${relation} ${name}: ${typeName} ${cardinality}${onDiagram ? ' ↗' : ''}`,
     );
-  /** The shop with these relations besides its own. */
   const shopWith = (...relations: object[]) =>
     explorationOf({
       ...model,
@@ -1473,18 +1456,14 @@ describe('slots drawn on the cards that hold them', () => {
     expect(badges(graph, ORDER)).toEqual([]);
     expect(badges(graph, PLACE)).toEqual([]);
     expect(graph.noOutput.has(PLACE)).toBeFalse();
-    // Its menu still offers each to show again, and nothing it has not got.
     const groups = slotGroupsOf(exploration, graph.elements, new Set(all));
     expect(groups.get(ORDER)).toEqual(['state']);
     expect(groups.get(PLACE)).toEqual(['signature']);
-    // A group not asked for is not the card's to show.
     expect(
       slotGroupsOf(exploration, graph.elements, new Set(['contains'])).has(
         ORDER,
       ),
     ).toBeFalse();
-    // Hidden on the card, a slot is no more drawn than one not asked for:
-    // the type it alone kept off the diagram is a card again.
     expect(ids(graph)).toContain(LINE);
     expect(ids(onCards(all))).not.toContain(LINE);
   });
@@ -1506,12 +1485,9 @@ describe('slots drawn on the cards that hold them', () => {
   });
 
   it('tells the behaviors that give nothing back, when their output is asked for', () => {
-    // The order's place takes a line and gives nothing back.
     const asked = onCards(['contains', 'state', 'input', 'output']);
     expect([...asked.noOutput]).toEqual([PLACE]);
-    // With outputs not drawn, none is said to be missing.
     expect(onCards(['contains', 'state', 'input']).noOutput.size).toBe(0);
-    // One that gives something back is not among them.
     const giving = onCards(['contains', 'input', 'output'], {
       from: shopWith(slot('has_output', PLACE, 'placed', ORDER)),
     });
@@ -1567,7 +1543,6 @@ describe('slots drawn on the cards that hold them', () => {
   });
 
   describe('drawn as the app draws them, every card put in by the reader', () => {
-    /** The diagram with every kind hidden, as the app has it, and these picks. */
     const asTheAppDraws = (picks: ReturnType<typeof picked>) =>
       graphOf(exploration, {
         hidden: hiddenBy(NOTHING_CHOSEN, exploration),
@@ -1624,7 +1599,7 @@ describe('slots drawn on the cards that hold them', () => {
         ].every((reach) => isSlotReach(reach as never)),
       ).toBeTrue();
       expect(
-        ['invokes', 'worksWith', 'extends', 'contains', 'isPartOf'].some(
+        ['invokes', 'actorInvokes', 'extends', 'contains', 'isPartOf'].some(
           (reach) => isSlotReach(reach as never),
         ),
       ).toBeFalse();
@@ -1660,7 +1635,6 @@ describe('slots drawn on the cards that hold them', () => {
     });
 
     it('does not offer the types of the card’s own slots: they are its badges', () => {
-      // All the order and its behavior still reach is the line, by a slot.
       const drawn = reading('module|shop.orders', ORDER, PLACE);
       expect(hasNodeMenu(ORDER, false, drawn)).toBeFalse();
       expect(hasNodeMenu(PLACE, false, drawn)).toBeFalse();
@@ -1691,7 +1665,6 @@ describe('slots drawn on the cards that hold them', () => {
       expect.arrayContaining([ORDER, PLACE]),
     );
     expect([...relatedTo(graph, ORDER).elements]).toContain(LINE);
-    // A type with no card of its own is related to nothing on the diagram.
     const folded = onCards(['contains', 'state', 'input']);
     expect([...relatedTo(folded, ORDER).elements]).not.toContain(LINE);
   });
@@ -1702,17 +1675,14 @@ describe('slots drawn on the cards that hold them', () => {
       graph.elements.find((each) => each.id === id)!;
     const order = element(ORDER);
     const place = element(PLACE);
-    // A card with no badges is as it was.
     const bare = draw(['contains']).elements.find(({ id }) => id === PLACE)!;
     expect(cardSizeOf(bare, { badges: new Map() })).toEqual({
       width: widthOf('place'),
       height: HEIGHT,
     });
-    // A signature of one line: taller than its name and what it is alone.
     const sized = cardSizeOf(place, graph);
     expect(sized.height).toBeGreaterThan(HEIGHT);
     expect(sized.width).toBeGreaterThanOrEqual(widthOf('place'));
-    // Order holds place, so it is a frame: its top grows for its badges.
     expect(paddingOf(order, graph).top).toBeGreaterThan(PADDING.top);
     expect(frameLeastWidthOf(order, graph)).toBeGreaterThan(0);
     expect(paddingOf(order, { badges: new Map() })).toEqual(PADDING);
@@ -1723,13 +1693,10 @@ describe('slots drawn on the cards that hold them', () => {
     const place = draw(['contains']).elements.find(({ id }) => id === PLACE)!;
     const long = 'PreparationEventPublisher';
     const far = nameWidthOf(long) * FAR_NAME_SCALE;
-    // Close up the name alone would leave it narrower.
     expect(far).toBeGreaterThan(widthOf(long));
     const block = { ...place, name: long, kind: 'building_block' as const };
     expect(cardSizeOf(block, none).width).toBeGreaterThan(far);
     expect(frameLeastWidthOf(block, none)).toBeGreaterThan(far);
-    // A module's name is half as large again as a block's: its frame is
-    // as wide as the name then takes from further off, and its top as tall.
     const moduleOf = (name: string) =>
       frameLeastWidthOf({ ...place, name, kind: 'module' as const }, none);
     for (const name of ['catalog', 'payments', long])
@@ -1745,9 +1712,6 @@ describe('slots drawn on the cards that hold them', () => {
         none,
       ),
     );
-    // A behavior in a frame has stepped back by then: its card is as wide
-    // as its whole name close up, past the widest a card is for its name
-    // alone; one standing on its own is as wide as from further off.
     const behavior = { ...place, name: long, kind: 'behavior' as const };
     expect(
       cardSizeOf({ ...behavior, parent: ORDER }, none).width,
@@ -1755,23 +1719,19 @@ describe('slots drawn on the cards that hold them', () => {
     expect(cardSizeOf({ ...behavior, parent: ORDER }, none).width).toBeLessThan(
       far,
     );
-    // However long, it is never cut short.
     const longer = { ...behavior, parent: ORDER, name: `${long}${long}` };
     expect(cardSizeOf(longer, none).width).toBeGreaterThan(
       nameWidthOf(longer.name),
     );
-    // A card with slots hidden on it has room for the way to show them.
     expect(
       cardSizeOf(longer, { ...none, slotsHiddenOn: new Set([PLACE]) }).width,
     ).toBe(cardSizeOf(longer, none).width + 24);
-    // So has one whose calls can be read as a sequence, for the way to it.
     expect(
       cardSizeOf(longer, { ...none, sequenced: new Set([PLACE]) }).width,
     ).toBe(cardSizeOf(longer, none).width + 24);
     expect(cardSizeOf({ ...behavior, parent: null }, none).width).toBe(
       cardSizeOf(block, none).width,
     );
-    // Wide letters take more than narrow ones.
     expect(nameWidthOf('WWWW')).toBeGreaterThan(nameWidthOf('iiii'));
   });
 
@@ -1852,15 +1812,11 @@ describe('slots drawn on the cards that hold them', () => {
 
     const place = render(PLACE, false);
     expect(place).toContain('data-badged="true"');
-    // The badge is no part of the card's button, but a button of its own
-    // that opens what its type relates to.
     const card = /<button[^>]*data-part="card"[^>]*>(.*?)<\/button>/s.exec(
       place,
     )?.[1];
     expect(card).toContain('place');
     expect(card).not.toContain('Line');
-    // Written as the code declares it: `(line: Line)`, its brackets not
-    // read out, the slot between them.
     expect(place).toMatch(
       /<span aria-hidden="true">\(<\/span><span[^>]*><button[^>]*data-relation="input"[^>]*data-related="true"[^>]*aria-label="line: Line, also on the diagram"[^>]*aria-haspopup="dialog"[^>]*aria-expanded="false"[^>]*>/,
     );
@@ -1870,16 +1826,11 @@ describe('slots drawn on the cards that hold them', () => {
     expect(place).toMatch(
       /<\/button><\/span><span aria-hidden="true">\)<\/span>/,
     );
-    // A type with a card of its own says so with ↗.
     expect(place).toMatch(/<span[^>]*>↗<\/span>/);
     expect(place).toContain('also on the diagram');
-    // Its output not asked for, the signature ends at its bracket.
     expect(place).not.toContain('void');
 
-    // Order holds place: a frame, its top as tall as its name and badges,
-    // each field of its state a line of its own.
     const order = render(ORDER, true);
-    // A frame has one way off the diagram, and it takes what it holds too.
     expect(order.match(/aria-label="Remove [^"]*"/g)).toEqual([
       'aria-label="Remove Order and what it holds from the view"',
     ]);
@@ -1887,7 +1838,6 @@ describe('slots drawn on the cards that hold them', () => {
     expect(order).toMatch(
       />lines<\/span><span[^>]*>: <\/span><span[^>]*><span[^>]*>Line<\/span><span[^>]*>, many<\/span><span[^>]*data-cardinality="\*"/,
     );
-    // A primitive leads nowhere: its badge is words, not a button.
     expect(order).toMatch(
       /<div><span><span[^>]*data-relation="state"[^>]*><span[^>]*>id<\/span><span[^>]*>: <\/span><span[^>]*><span[^>]*>uuid<\/span><\/span><\/span><\/span><\/div>/,
     );
@@ -1909,13 +1859,10 @@ describe('slots drawn on the cards that hold them', () => {
         </MantineProvider>,
       );
     const html = drawn(true);
-    // `() → void`: the arrow not read out, the word read as it is.
     expect(html).toMatch(
       /<span aria-hidden="true">\) → <\/span><span[^>]*>void<\/span>/,
     );
-    // No slot has a tooltip, the word for none neither.
     expect(html).not.toContain('data-tip');
-    // With no slot and nothing to say, a card has no signature.
     expect(drawn(false)).not.toContain('data-part="badges"');
   });
 
@@ -1940,7 +1887,6 @@ describe('slots drawn on the cards that hold them', () => {
       state('recipient', 'string'),
     );
     expect(three.height - one.height).toBe(2 * SIGNATURE_LINE);
-    // A line too long for the widest card is cut short there, not wrapped.
     const long = sizeOf(state('a'.repeat(60), 'AVeryLongTypeNameIndeed'));
     expect(long.width).toBe(420);
     expect(long.height).toBe(one.height);
@@ -2045,12 +1991,10 @@ describe('a card that stands without what holds it', () => {
     });
 
   it('is told apart: its parent is in the model, and not on the diagram', () => {
-    // The order's module is not drawn; its behavior's block is.
     expect([...drawnWith(ORDER, PLACE).parentless]).toEqual([ORDER]);
     expect([...drawnWith(ORDER, 'module|shop.orders').parentless]).toEqual([
       'module|shop.orders',
     ]);
-    // The outermost module has nothing round it to miss.
     expect(drawnWith('module|shop').parentless.size).toBe(0);
   });
 
@@ -2076,7 +2020,6 @@ describe('how much of an element is drawn, with all inside it', () => {
   it('is all of it, none of it, or only part', () => {
     expect(much(ORDER, PLACE).get(ORDER)).toBe(true);
     expect(much().get(ORDER)).toBe(false);
-    // The block without its behavior, and the behavior without its block.
     expect(much(ORDER).get(ORDER)).toBe('mixed');
     expect(much(PLACE).get(ORDER)).toBe('mixed');
   });
@@ -2087,11 +2030,9 @@ describe('how much of an element is drawn, with all inside it', () => {
   });
 
   it('counts what is inside all the way down', () => {
-    // A behavior alone marks every frame round it as partly drawn.
     expect(much(PLACE).get(ORDERS)).toBe('mixed');
     expect(much(PLACE).get('module|shop')).toBe('mixed');
     expect(much(ORDERS, ORDER, LINE, PLACE).get(ORDERS)).toBe(true);
-    // Its own module is not inside it.
     expect(much(ORDERS, ORDER, LINE, PLACE).get('module|shop')).toBe('mixed');
   });
 });
@@ -2228,7 +2169,6 @@ describe('placing a change from one card', () => {
     x: number,
     y: number,
     width = 150,
-    // As tall as a card is drawn.
     height = 56,
     holds = false,
   ) => ({ element: each, holds, x, y, width, height });
@@ -2300,8 +2240,6 @@ describe('placing a change from one card', () => {
     )!;
     const byId = new Map(placed.map((each) => [each.element.id, each]));
     const frame = byId.get('Module')!;
-    // Positions inside a module are its own: the new card stands beside
-    // the one already there, and the module grows only to hold it.
     const added = byId.get('Kid')!;
     expect(apart(added, byId.get('Held')!)).toBe(true);
     expect(Math.hypot(added.x - 24, added.y - 60)).toBeLessThan(300);
@@ -2310,8 +2248,6 @@ describe('placing a change from one card', () => {
   });
 
   it('draws a card now drawn round others as a frame round them, where the card stood', () => {
-    // Containment shown again: Box stood as a card, Kid under it, as far
-    // in as it stood inside Box.
     const box = element('Box');
     const kid = element('Kid', 'Box');
     const next = element('Next');
@@ -2323,7 +2259,6 @@ describe('placing a change from one card', () => {
     const byId = new Map(placed.map((each) => [each.element.id, each]));
     const frame = byId.get('Box')!;
     expect(frame).toMatchObject({ holds: true, x: 0, y: 0 });
-    // What it holds raised to the top of its room, and nothing moved.
     expect(byId.get('Kid')).toMatchObject({ x: 16, y: 60 });
     expect(frame.height).toBe(60 + 56 + 40);
     expect(byId.get('Next')).toMatchObject({ x: 600, y: 0 });
@@ -2344,7 +2279,6 @@ describe('placing a change from one card', () => {
       [0, 0, cardSizeOf(a, graph).width, HEIGHT],
       [400, 0, cardSizeOf(b, graph).width, HEIGHT],
     ]);
-    // Unasked, they keep the sizes they had.
     expect(
       placeLocally([at(a, 0, 0, 150, 200)], graphOf(a), { x: 0, y: 0 })![0],
     ).toMatchObject({ width: 150, height: 200 });
@@ -2372,11 +2306,9 @@ describe('placing a change from one card', () => {
     const byId = new Map(placed.map((each) => [each.element.id, each]));
     const grown = byId.get('Box')!;
     expect(grown.holds).toBe(true);
-    // Relative to the container, below its name.
     expect(byId.get('Kid')).toMatchObject({ x: 16, y: 60 });
     expect(grown.width).toBeGreaterThanOrEqual(150 + 32);
     expect(apart(grown, byId.get('Next')!)).toBe(true);
-    // Containers come before what they hold, as React Flow needs.
     expect(
       placed.findIndex(({ element: { id } }) => id === 'Box'),
     ).toBeLessThan(placed.findIndex(({ element: { id } }) => id === 'Kid'));
@@ -2421,19 +2353,14 @@ describe('placing a change from one card', () => {
     )!;
     const byId = new Map(placed.map((each) => [each.element.id, each]));
     const frame = byId.get('Box')!;
-    // Its corner where it was, down to the one let go of at 200, which
-    // stands where it was dropped; a card is 56 high.
     expect(frame).toMatchObject({ x: 0, y: 0 });
     expect(byId.get('Kid')).toMatchObject({ x: 260, y: 200 });
     expect(frame.width).toBe(260 + 150 + 16);
     expect(frame.height).toBe(200 + 56 + 40);
-    // What the frame then reaches is pushed aside.
     expect(apart(frame, byId.get('Next')!)).toBe(true);
   });
 
   it('moves what a dropped card lies on off it, each the way it lies, and on', () => {
-    // As in the Orders module: a factory let go of over the invoicing
-    // details, down to its left, and the repository, up to its right.
     const orders = element('Orders');
     const invoicing = element('Invoicing', 'Orders');
     const factory = element('Factory', 'Orders');
@@ -2449,7 +2376,6 @@ describe('placing a change from one card', () => {
         at(made, 16, 60, 300, 56),
         at(repository, 595, 72, 352, 250, true),
         at(saved, 16, 60, 216, 56),
-        // Right of the repository: in its way once it moves.
         at(beyond, 1100, 72, 150, 56),
       ],
       graphOf(orders, invoicing, factory, made, repository, saved, beyond),
@@ -2457,20 +2383,16 @@ describe('placing a change from one card', () => {
       { x: 290, y: 97 },
     )!;
     const byId = new Map(placed.map((each) => [each.element.id, each]));
-    // On the canvas: the Orders frame is fitted round them again too.
     const frame = byId.get('Orders')!;
     const on = (id: string) => {
       const one = byId.get(id)!;
       return { ...one, x: frame.x + one.x, y: frame.y + one.y };
     };
-    // The one let go of stays where it was let go of.
     expect(on('Factory')).toMatchObject({ x: 290, y: 97 });
-    // The invoicing details go left, the repository right, neither up or down.
     expect(on('Invoicing').x).toBeLessThan(90);
     expect(on('Invoicing').y).toBe(385);
     expect(on('Repository').x).toBeGreaterThan(595);
     expect(on('Repository').y).toBe(72);
-    // And what the repository then reached went on before it.
     expect(on('Beyond').x).toBeGreaterThan(1100);
     for (const [a, b] of [
       ['Factory', 'Invoicing'],
@@ -2488,7 +2410,6 @@ describe('placing a change from one card', () => {
       element('Four', 'Box'),
       element('Five', 'Box'),
     ];
-    // A frame with its room full, the reader adding three more from it.
     const placed = placeLocally(
       [
         at(box, 100, 100, 16 + 150 + 32 + 150 + 16, 60 + 56 + 40, true),
@@ -2502,7 +2423,6 @@ describe('placing a change from one card', () => {
     expect(byId.get('Box')).toMatchObject({ x: 100, y: 100 });
     for (const { id } of added) {
       const card = byId.get(id)!;
-      // Inside its room: right of its left padding, below its name.
       expect(card.x).toBeGreaterThanOrEqual(16);
       expect(card.y).toBeGreaterThanOrEqual(60);
     }
@@ -2517,8 +2437,6 @@ describe('placing a change from one card', () => {
       { x: 100 + 400, y: 100 + 300 },
     )!;
     const byId = new Map(placed.map((each) => [each.element.id, each]));
-    // Centred on the click — a new card 180 wide, 56 high — in the frame,
-    // which keeps its place and size.
     expect(byId.get('Two')).toMatchObject({ x: 400 - 90, y: 300 - 28 });
     expect(byId.get('Box')).toMatchObject({ x: 100, y: 100, width: 600 });
   });
@@ -2542,7 +2460,6 @@ describe('placing a change from one card', () => {
 
     it('moves what they land on off them, and none of them off each other', () => {
       const [a, b, c] = [element('A'), element('B'), element('C')];
-      // A and B, side by side as close as cards stand, land over C.
       const placed = movedAllTo(
         [at(a, 0, 0), at(b, 182, 0), at(c, 600, 300)],
         graphOf(a, b, c),
@@ -2573,7 +2490,6 @@ describe('placing a change from one card', () => {
         ],
         graphOf(box, one, two, other, kid),
         [
-          // Two cards down inside their frame, and another frame as far.
           { id: 'One', to: { x: 16, y: 260 } },
           { id: 'Two', to: { x: 200, y: 260 } },
           { id: 'Other', to: { x: 1000, y: 200 } },
@@ -2583,14 +2499,12 @@ describe('placing a change from one card', () => {
       expect(byId.get('One')).toMatchObject({ x: 16, y: 260 });
       expect(byId.get('Two')).toMatchObject({ x: 200, y: 260 });
       expect(byId.get('Box')!.height).toBeGreaterThanOrEqual(260 + 56);
-      // The frame moved, what it holds where it was inside it.
       expect(byId.get('Other')).toMatchObject({ x: 1000, y: 200 });
       expect(byId.get('Kid')).toMatchObject({ x: 16, y: 60 });
     });
   });
 
   describe('dropped in another module', () => {
-    // A frame drawn round one card, standing where it is put.
     const frameAt = (
       name: string,
       x: number,
@@ -2651,7 +2565,6 @@ describe('placing a change from one card', () => {
         placed.find(({ element }) => element.id === 'A.kid')!.element.parent,
       ).toBe('A');
       expect(inside(b, card)).toBe(false);
-      // Its own module, fitted round it, stands clear of the other.
       const a = placed.find(({ element }) => element.id === 'A')!;
       expect(apart(a, b)).toBe(true);
     });
@@ -2665,7 +2578,6 @@ describe('placing a change from one card', () => {
         'A.kid',
       );
       expect(frames).toEqual([{ x: 400, y: 0, width: 300, height: 200 }]);
-      // A card lands in a frame when its centre is inside it.
       expect(landsIn(frames, { x: 450, y: 60, width: 150, height: 56 })).toBe(
         true,
       );
@@ -2730,8 +2642,6 @@ describe('placing a change from one card', () => {
       'One',
     )!;
     const byId = new Map(placed.map((each) => [each.element.id, each]));
-    // Its corner where it was; what is left raised to the top of it, so it
-    // shrinks from its bottom.
     expect(byId.get('Box')).toMatchObject({
       x: 100,
       y: 100,
@@ -2765,7 +2675,6 @@ describe('placing a change from one card', () => {
     )!;
     const byId = new Map(placed.map((each) => [each.element.id, each]));
     const frame = byId.get('Box')!;
-    // The frame starts its padding before the card, which keeps its place.
     expect(frame).toMatchObject({ x: 20 - 16, y: 40 - 60 });
     expect(byId.get('Kid')).toMatchObject({ x: 16, y: 60 });
   });
@@ -2836,7 +2745,6 @@ describe('holdersOf', () => {
       'building_block|a.C',
     ]);
     expect(holdersOf(new Set(['building_block|a.C']), elements).size).toBe(0);
-    // Its block in hand too, the block stays selected rather than related.
     expect(
       holdersOf(new Set(['behavior|a.C.apply', 'building_block|a.C']), elements)
         .size,

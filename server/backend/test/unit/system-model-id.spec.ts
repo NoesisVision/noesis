@@ -2,12 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { z } from 'zod';
 import { SystemModelId } from '#backend/app/system-model/system-model-id';
 
-/*
- * A system model's id is a lower-case UUIDv7 the server mints per scan. Its
- * leading digits are the time it was minted, so ids sort by scan time and the
- * newest model is found from file names alone.
- */
-
 describe('SystemModelId', () => {
   it('accepts a lower-case UUIDv7', () => {
     expect(

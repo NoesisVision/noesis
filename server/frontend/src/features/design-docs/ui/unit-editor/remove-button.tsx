@@ -7,10 +7,6 @@ import { useUnitEditing } from './unit-editing.ts';
 import { useWritableUnit } from './writable-unit.ts';
 import quiet from './icon-button.module.css';
 
-/**
- * Deletes a unit, once the confirmation agrees. Nothing where the document is
- * read only, or for a unit the design removes already.
- */
 export function RemoveButton({ unit }: { unit: UnitRef }) {
   const editing = useUnitEditing();
   const writable = useWritableUnit(unit);
@@ -32,6 +28,5 @@ export function RemoveButton({ unit }: { unit: UnitRef }) {
   );
 }
 
-/** A rule or a scenario by its name, which its id ends in; anything else by its key. */
 const labelOf = (unit: UnitRef): string =>
   unit.kind === 'rule' || unit.kind === 'scenario' ? nameOf(unit.id) : unit.id;

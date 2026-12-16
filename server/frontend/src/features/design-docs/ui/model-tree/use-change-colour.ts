@@ -4,11 +4,6 @@ import { useMantineTheme } from '#/shared/design-system/hooks.ts';
 import type { OutlineChange } from './model-outline.ts';
 import { CHANGE_COLOUR } from './outline-change.ts';
 
-/**
- * The colours Mantine gives a `light` badge in a change's colour — its text,
- * fill and border — so anything shown beside a `ChangeBadge` can match it
- * exactly. `null` for an element the design leaves alone.
- */
 export function useChangeColour() {
   const theme = useMantineTheme();
   const computed = useComputedColorScheme('light');

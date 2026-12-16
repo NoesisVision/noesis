@@ -1,0 +1,21 @@
+[
+  ["PricesOfPlacedOrderAreFinal", "Prices of placed order are final"],
+  ["SalesRepresentative", "Sales representative"],
+  ["Client", "Client"],
+  ["VIPClient", "VIP client"],
+  ["OrderForVIPClient", "Order for VIP client"],
+  ["OrderID", "Order ID"],
+  ["PlaceAOrder", "Place a order"],
+  ["Top10Products", "Top 10 products"],
+  ["Top10products", "Top 10products"],
+  ["B2BClient", "B 2 b client"],
+  ["HTTP2Client", "HTTP 2 client"],
+  ["A", "A"],
+  ["Version2", "Version 2"],
+  ["V10_Process", "V 10 process"],
+  ["Order_is_placed", "Order is placed"],
+  ["Order_IsPlaced", "Order is placed"],
+  ["__Leading__Trailing__", "Leading trailing"],
+  ["camelCaseName", "camel case name"],
+  ["", ""]
+]

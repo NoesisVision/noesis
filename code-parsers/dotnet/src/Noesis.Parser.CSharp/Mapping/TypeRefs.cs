@@ -3,7 +3,6 @@ using Noesis.Parser.Model;
 
 namespace Noesis.Parser.CSharp.Mapping;
 
-/// <summary>Builds <see cref="TypeRef"/>s from Roslyn type symbols; primitives by keyword, generics CLR-flattened.</summary>
 internal sealed class TypeRefs(ParseContext context)
 {
     private static readonly NodeId TypeOwnerPlaceholder = NodeId.Of(NodeKindLetter.Type, "?");
@@ -39,7 +38,6 @@ internal sealed class TypeRefs(ParseContext context)
     public TypeParameterRef TypeParameter(ITypeParameterSymbol parameter, bool nullable, RefContext refContext) =>
         new(Owner(parameter, refContext), Ordinal(parameter), nullable);
 
-    /// <summary>CLR-flattened position: the containing types' parameters count first; an extension block's parameters sit before the member's own.</summary>
     public static int Ordinal(ITypeParameterSymbol parameter)
     {
         if (parameter.DeclaringMethod is { } method)

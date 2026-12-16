@@ -1,4 +1,3 @@
-/* Zero weight, so the class the text already wears keeps its type and colour. */
 :where(.editable) {
   font: inherit;
   color: inherit;
@@ -6,13 +5,7 @@
   letter-spacing: inherit;
 }
 
-/*
- * Text that can be written in place reads as it always does, and answers the
- * pointer with a faint edge: click it to write it. The keyboard reaches it as
- * the button it is.
- */
 .editable {
-  /* Its pencil and figure sit in its corner. */
   position: relative;
   border-radius: var(--mantine-radius-xs);
   outline: 1px dashed transparent;
@@ -29,27 +22,17 @@
   }
 }
 
-/* A field with nothing written yet, inviting it. */
 .empty {
   color: var(--mantine-color-dimmed);
   font-style: italic;
 }
 
-/*
- * While it is written, the field takes the whole width of what holds it — a
- * whole line of a row it shares, too — not the width of the text it was.
- */
 .field.field {
   flex: 1 1 100%;
   width: 100%;
   min-width: 0;
 }
 
-/*
- * The text being written, where it stood: an edge in the brand's colour and
- * the page's ground. The edge's room is taken back by the margin, so the
- * letters do not move as it opens; it is as wide as its text.
- */
 .editing {
   display: inline-block;
   max-width: calc(100% + 14px);
@@ -63,12 +46,10 @@
   overflow-wrap: anywhere;
   cursor: text;
 
-  /* A paragraph keeps the lines it is given. */
   &[data-multiline] {
     white-space: pre-wrap;
   }
 
-  /* Nothing written yet: what goes there, dimmed. */
   &:empty::before {
     content: attr(data-placeholder);
     color: var(--mantine-color-dimmed);
@@ -84,11 +65,6 @@
   }
 }
 
-/*
- * A block of prose written in place: a click, a tap or a key anywhere on it
- * opens it, so it answers the pointer with a faint edge and the keyboard with
- * the focus ring.
- */
 .block {
   position: relative;
   border-radius: var(--mantine-radius-sm);

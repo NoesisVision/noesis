@@ -89,7 +89,6 @@ class MetadataReader {
     });
   }
 
-  /** `writtenAs` is the parameter the language writes the node as, when it does. */
   ofNode(node: DeclarationNode, writtenAs: Parameter | null): Metadata | null {
     return entryOf(
       node.id,
@@ -163,6 +162,9 @@ class MetadataReader {
           ...this.exclusionOf(annotations, 'namespace'),
           ...this.layerOf(annotations, 'namespace'),
           ...this.sourceOfTruthOf(annotations),
+          ...(node.delegateSignature === null
+            ? {}
+            : this.excludedOfSignature(node.delegateSignature)),
         };
       case 'method':
         return {

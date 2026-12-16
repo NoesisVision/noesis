@@ -9,7 +9,7 @@ namespace MyCompany.ECommerce.Sales.Orders;
 public partial class Order
 {
     [Factory]
-    public abstract class Factory(RiskManagementIntegration riskManagement)
+    public class Factory(RiskManagementIntegration riskManagement)
     {
         public async Task<Order> NewWithMaxTotalCostFor(ClientId clientId)
         {
@@ -19,22 +19,13 @@ public partial class Order
         
         public Order NewWith(Money maxTotalCost)
         {
-            var id = OrderId.New();
-            var data = CreateData(id, maxTotalCost);
-            return new Order(data);
+            return new Order(OrderId.New(), maxTotalCost, isPlaced: false, items: []);
         }
 
         public Order ImmediatelyPlacedBasedOn(Offer offer)
         {
-            var id = OrderId.New();
-            var data = CreateData(id, offer.TotalPrice);
-            var order = new Order(data);
-            foreach (var quote in offer.Quotes)
-                order._data.Add(new Item(quote.ProductAmount, new FinalAgreement(quote.Price)));
-            order._data.IsPlaced = true;
-            return order;
+            var items = offer.Quotes.Select(quote => new Item(quote.ProductAmount, new FinalAgreement(quote.Price)));
+            return new Order(OrderId.New(), offer.TotalPrice, isPlaced: true, items);
         }
-
-        protected abstract Data CreateData(OrderId id, Money maxTotalCost);
     }
 }

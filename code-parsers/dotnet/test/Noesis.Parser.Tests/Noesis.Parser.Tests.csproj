@@ -5,7 +5,7 @@
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
     <OutputType>Exe</OutputType>
-    <RollForward>Major</RollForward>
+    <RollForward>LatestMajor</RollForward>
   </PropertyGroup>
 
   <ItemGroup>
@@ -17,7 +17,6 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
-  <!-- The tests parse the fixture solution without restoring it (dotnet restore hangs inside the test host), and no solution of the parser lists its projects. -->
   <Target Name="RestoreFixtureSolution" BeforeTargets="Build">
     <Exec Command="dotnet restore &quot;$(MSBuildProjectDirectory)/../fixtures/CSharpSyntax.slnx&quot; --verbosity quiet" />
   </Target>

@@ -1,0 +1,33 @@
+<Project>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>14</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <!-- The packages: a project that ships one sets IsPackable and its description. Both toolkits
+       release together, under one version. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <Version>0.1.0</Version>
+    <!-- The assembly version moves with a breaking major only, so an upgrade keeps the id of the
+         library in a scanned model, and the parser's tests do not pin each release. -->
+    <AssemblyVersion>0.0.0.0</AssemblyVersion>
+    <Authors>NoesisVision</Authors>
+    <Company>Noesis Vision</Company>
+    <Copyright>Copyright (c) 2026 Noesis Vision</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/NoesisVision/noesis/tree/main/toolkits/dotnet</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/NoesisVision/noesis.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>noesis;ddd;bdd;architecture</PackageTags>
+    <!-- A release pack carries no paths of the machine that packed it. -->
+    <ContinuousIntegrationBuild Condition="'$(Configuration)' == 'Release'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+</Project>

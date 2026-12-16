@@ -16,12 +16,10 @@ const SET_PARSER = `"parser": { "language": … } with one of: ${CodeParserSetti
   .map((option) => option.shape.language.value)
   .join(', ')}`;
 
-/** Strict, so a misspelt or stale key fails instead of being dropped unread. */
 const RepositorySettingsSchema = NamespaceConfigSchema.extend({
   parser: CodeParserSettings.optional(),
 }).strict();
 
-/** `.noesis/settings.json` in the repository. */
 export class ScannerSettingsFileRepository implements ScannerSettingsRepository {
   private readonly noesis: NoesisDir;
 

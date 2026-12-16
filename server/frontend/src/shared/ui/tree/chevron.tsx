@@ -2,15 +2,6 @@ import { IconChevronRight } from '@tabler/icons-react';
 import type { MouseEvent } from 'react';
 import classes from './tree.module.css';
 
-/**
- * A glyph the pointer can use, and nothing more: the row itself opens and
- * shuts under the arrow keys, and `aria-expanded` on it already says which it
- * is. A named control here would be a second thing to hear on every row for a
- * job the row already does, and a second thing in the row's own name.
- *
- * A row with nothing under it keeps the space, so that every name in a branch
- * starts at the same place.
- */
 export function Chevron({
   opens,
   expanded,

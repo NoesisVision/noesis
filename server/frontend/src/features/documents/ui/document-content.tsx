@@ -17,19 +17,12 @@ import { useHeadingLinks } from './use-heading-links.ts';
 import prose from '#/shared/ui/prose.module.css';
 import classes from './document-content.module.css';
 
-/**
- * The document is imported material: its markdown is shown as written, read
- * as a design's overview is — the same type in the same card — with what it
- * is made of and where it points beside it, on the right, staying in view as
- * it is read and marking the section being read.
- */
 export function DocumentContent({ document: doc }: { document: Document }) {
   const body = useRef<HTMLDivElement>(null);
   const headings = useMemo(() => documentHeadings(doc.content), [doc.content]);
   const links = useMemo(() => documentLinks(doc.content), [doc.content]);
   const empty = doc.content.trim() === '';
   const current = useCurrentSection(body, headings);
-  // Every heading, however deep, for a link in the document to name.
   const anchors = useMemo(
     () => documentHeadings(doc.content, 6),
     [doc.content],
@@ -48,8 +41,6 @@ export function DocumentContent({ document: doc }: { document: Document }) {
           {empty ? (
             <Text c="dimmed">This document is empty.</Text>
           ) : (
-            // The editor reads its markdown once, so a different document is a
-            // different editor rather than the same one told to change.
             <MarkdownEditor key={doc.id} markdown={doc.content} readOnly />
           )}
         </Card>
@@ -65,7 +56,6 @@ export function DocumentContent({ document: doc }: { document: Document }) {
                 <SideRows>
                   {headings.map((heading, index) => (
                     <Box
-                      // Headings have no identity but their place.
                       // oxlint-disable-next-line react/no-array-index-key
                       key={index}
                       className={classes.entry}

@@ -9,17 +9,12 @@ import { SessionFiles } from './session-files';
 const log = serverLogger('session');
 
 const SESSIONS_DIR_NAME = 'sessions';
-/** Scratch left by a session that never shut down cleanly is swept after this. */
 export const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface SessionDirOptions {
   id?: string;
 }
 
-/**
- * This session's scratch directory under `.noesis/sessions/`, from boot to
- * shutdown. Nothing written here is graph content.
- */
 export class SessionDir {
   readonly path: string;
   private readonly sessionsRoot: string;
@@ -79,7 +74,6 @@ export class SessionDir {
       .map((entry) => join(this.sessionsRoot, entry.name));
   }
 
-  /** A crashed session's leftovers are never worth failing a boot over. */
   private async removeIfStale(dir: string, cutoff: number): Promise<boolean> {
     try {
       if ((await stat(dir)).mtimeMs > cutoff) return false;

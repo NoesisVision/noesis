@@ -3,12 +3,18 @@ using NoesisVision.Annotations.Logical;
 namespace MyCompany.ECommerce.Sales.Orders;
 
 [Entity]
-public class OrderNote
+public class OrderNote(
+    OrderNoteId id,
+    OrderId orderId,
+    Guid authorId,
+    DateTime addedOn,
+    DateTime? modifiedOn,
+    string text)
 {
-    public OrderNoteId Id { get; init; }
-    public OrderId OrderId { get; init; }
-    public Guid AuthorId { get; init; }
-    public DateTime AddedOn { get; init; }
-    public DateTime? ModifiedOn { get; set; }
-    public required string Text { get; set; }
+    public OrderNoteId Id { get; } = id;
+    public OrderId OrderId { get; } = orderId;
+    public Guid AuthorId { get; } = authorId;
+    public DateTime AddedOn { get; } = addedOn;
+    public DateTime? ModifiedOn { get; set; } = modifiedOn;
+    public string Text { get; set; } = text;
 }

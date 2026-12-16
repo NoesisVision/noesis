@@ -17,19 +17,8 @@ export type HeadingDepth = (typeof HEADING_DEPTHS)[number];
 
 const DEEPEST = 6;
 
-/** Ahead of the headings plugin's own pair, which map a level to itself. */
 const ABOVE_DEFAULT = 1;
 
-/**
- * The page around a document is already headed, so the document's own `#` has
- * to nest under that heading rather than open a second `h1` beside it — the
- * shift the reader did before the editor replaced it.
- *
- * It is undone on the way out, so the markdown keeps the levels its author
- * wrote. Only the bottom of the scale is lossy: a level that would land past
- * `h6` is clamped there and comes back one step short, exactly as deep a
- * document as the reader could not show either.
- */
 export const nestedHeadingsPlugin = realmPlugin<{ topLevel: HeadingDepth }>({
   init(realm, params) {
     const step = (params?.topLevel ?? 2) - 1;

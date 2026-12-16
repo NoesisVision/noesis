@@ -37,11 +37,6 @@ export function fluentGetters(sameType: SameType): ReaderIdiom {
   return fieldsReadBy(sameType, (field) => [field.name]);
 }
 
-/**
- * The fields of any visibility that a public getter of one of the names
- * returns: a getter of the field's staticness, whose return type is the
- * field's by `sameType`.
- */
 function fieldsReadBy(
   sameType: SameType,
   namesOf: (field: FieldNode) => string[],

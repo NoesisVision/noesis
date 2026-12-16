@@ -7,16 +7,13 @@ using MethodKind = Microsoft.CodeAnalysis.MethodKind;
 
 namespace Noesis.Parser.CSharp.Mapping;
 
-/// <summary>Stable ids from Roslyn's canonical names: `T:Ns.Outer`1+Inner`, `M:Ns.Type#Name`1(int,!!0)`.</summary>
 internal sealed class SymbolIds(ParseContext context)
 {
     private readonly ConcurrentDictionary<ISymbol, NodeId> _cache = new(SymbolEqualityComparer.Default);
     private readonly ConcurrentDictionary<INamedTypeSymbol, string> _typePaths = new(SymbolEqualityComparer.Default);
 
-    /// <summary>Every declaration symbol an id was built for so far; the stub collector reads the external ones off it.</summary>
     public IEnumerable<ISymbol> ReferencedSymbols => _cache.Keys.ToArray();
 
-    /// <summary>Source artifacts by assembly name; external ones add the assembly version, the identity Roslyn knows for every metadata reference.</summary>
     public NodeId Artifact(IAssemblySymbol assembly) =>
         NodeId.Of(NodeKindLetter.Artifact, context.IsSourceAssembly(assembly) ? assembly.Name : assembly.Name + "@" + assembly.Identity.Version);
 
@@ -33,7 +30,6 @@ internal sealed class SymbolIds(ParseContext context)
         return _cache.GetOrAdd(definition, _ => NodeId.Of(NodeKindLetter.Type, TypePath(definition)));
     }
 
-    /// <summary>The type's canonical path: namespace, `+`-nested names with their own `` `arity ``; an extension type is its enclosing class.</summary>
     public string TypePath(INamedTypeSymbol type)
     {
         var definition = type.OriginalDefinition;
@@ -49,7 +45,6 @@ internal sealed class SymbolIds(ParseContext context)
         });
     }
 
-    /// <summary>The id of a member, type or namespace; a partial member and a synthesised extension implementation map to their one declaration.</summary>
     public NodeId Member(ISymbol symbol) =>
         _cache.GetOrAdd(Declaration(symbol), declaration => declaration switch
         {
@@ -70,7 +65,6 @@ internal sealed class SymbolIds(ParseContext context)
         var declaration => declaration,
     };
 
-    /// <summary>The name the node carries: the member name alone, even for explicit implementations.</summary>
     public static string NodeName(ISymbol symbol) => symbol switch
     {
         IMethodSymbol { ExplicitInterfaceImplementations: [{ } implemented, ..] } => implemented.Name,
@@ -82,7 +76,6 @@ internal sealed class SymbolIds(ParseContext context)
 
     private string OwnerPath(ISymbol member) => TypePath(member.ContainingType);
 
-    /// <summary>`Type#Name`arity(parameter types)`, conversions with `:return type`; the extension block's arity counts as the hoisted member's.</summary>
     private string MethodPath(IMethodSymbol method)
     {
         var name = method.MethodKind switch
@@ -106,7 +99,6 @@ internal sealed class SymbolIds(ParseContext context)
         return ExplicitPrefix(implemented) + "this[" + parameters + "]";
     }
 
-    /// <summary>`IFoo`1[int].Bar` for an explicit implementation, built from the interface's canonical string and never from Roslyn's own spelling; the plain name otherwise.</summary>
     private string ExplicitlyImplementedName(ISymbol member, ISymbol? implemented) =>
         implemented is null ? member.Name : ExplicitPrefix(implemented) + implemented.Name;
 

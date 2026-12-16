@@ -1,5 +1,6 @@
 import type { LanguageProfile } from '../language-profile';
 import { namedMembers } from '../policies/members';
+import { useCaseSignature } from './use-case';
 
 const TECHNICAL_MEMBERS = [
   'Equals',
@@ -16,4 +17,5 @@ const TECHNICAL_MEMBERS = [
 
 export const CSHARP: LanguageProfile = {
   technicalMember: namedMembers(TECHNICAL_MEMBERS),
+  knownDelegateSignature: useCaseSignature,
 };

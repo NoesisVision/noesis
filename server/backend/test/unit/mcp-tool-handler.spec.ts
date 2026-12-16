@@ -8,7 +8,6 @@ import { InvalidDesignDocError } from '#backend/app/design-docs/invalid-design-d
 import { NotFoundError } from '#backend/app/not-found-error';
 import { textOf } from '../support/service-process';
 
-// The wrapper only hands it on, so its contents do not matter here.
 const ctx = {} as ServerContext;
 
 let records: LogRecord[];

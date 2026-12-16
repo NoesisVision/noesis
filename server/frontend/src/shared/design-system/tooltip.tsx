@@ -3,7 +3,6 @@ import { wrapComponent } from './wrap-component';
 
 export type { TooltipProps } from '@mantine/core';
 
-/** A plain tooltip: a short hint in Mantine's own colours, for a control that says what it does. */
 export const Tooltip = wrapComponent<typeof MantineComponent, TooltipProps>(
   MantineComponent,
   'Tooltip',

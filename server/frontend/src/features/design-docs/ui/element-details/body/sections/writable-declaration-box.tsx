@@ -11,11 +11,6 @@ import {
   WrittenBy,
 } from '../../human-mark.tsx';
 
-/**
- * A declaration's name with what may be written of it written in place:
- * renamed while the design adds it, else read, marked where a human wrote
- * it. Read alone where the design may not be written. An output has none.
- */
 export function WritableDeclarationName({
   item,
   kind,
@@ -34,8 +29,6 @@ export function WritableDeclarationName({
   const writable = useWritableUnit(ref);
   const doc = useDesignDocument();
   const designed = doc === null || ref === null ? null : unitOf(doc, ref);
-  // The name is the declaration's key, with no writer of its own: marked
-  // only where a human made the whole declaration.
   const whole = nameFieldsOf(designed);
   const name = item.name ?? item.key ?? item.label;
   if (writable === null || item.key === undefined)

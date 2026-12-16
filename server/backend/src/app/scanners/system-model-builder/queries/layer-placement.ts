@@ -16,7 +16,6 @@ import {
 
 export interface PlacedLayer {
   readonly name: ElementName;
-  /** Where the first annotation that names the layer and takes effect is, in scan order. */
   readonly source: SourceLocation;
 }
 

@@ -6,10 +6,6 @@ import {
   type UnitKind,
 } from '../../design-doc-edit.ts';
 
-/*
- * The editor's form for a unit, and what each field is labelled.
- */
-
 export type UnitForm = UseFormReturnType<UnitDraft>;
 
 const LABEL: Record<UnitFieldName, string> = {

@@ -51,8 +51,6 @@ describe('A rule in the details panel', () => {
 
   it('reads its rationale, when the design gives one', () => {
     const html = show(GOVERNED);
-    // The markdown reader draws the text itself once mounted.
-    // A human wrote it: the section's title is marked so.
     expect(html).toMatch(/data-written-by="human"[^>]*>Rationale</);
     expect(show(MODULE_RULE)).not.toContain('>Rationale<');
   });

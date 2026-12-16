@@ -3,10 +3,6 @@ using Noesis.Parser.Model;
 
 namespace Noesis.Parser.CSharp.Loading;
 
-/// <summary>
-/// The restore output of a project (`obj/project.assets.json`): which NuGet package ships which referenced assembly,
-/// and which shared frameworks the project targets, so their reference assemblies count as platform wherever they sit.
-/// </summary>
 internal sealed class ProjectAssets
 {
     private readonly List<(PackageReference Package, string PathSegment)> _libraries;
@@ -18,7 +14,6 @@ internal sealed class ProjectAssets
         _frameworkPackSegments = frameworkPackSegments;
     }
 
-    /// <summary>No restore output: nothing maps to a package and nothing is platform.</summary>
     public static readonly ProjectAssets Empty = new([], []);
 
     public static string PathFor(string projectFile) => Path.Combine(Path.GetDirectoryName(projectFile)!, "obj", "project.assets.json");
@@ -40,7 +35,6 @@ internal sealed class ProjectAssets
         }
     }
 
-    /// <summary>The package whose extracted directory holds the assembly; null for anything outside a package.</summary>
     public PackageReference? PackageOf(string? assemblyPath)
     {
         if (assemblyPath is null) return null;
@@ -50,11 +44,6 @@ internal sealed class ProjectAssets
         return null;
     }
 
-    /// <summary>
-    /// True for a reference assembly of a framework the project references: the targeting pack `&lt;framework&gt;.Ref`
-    /// is a directory on the path whether the SDK ships it (`packs/Microsoft.NETCore.App.Ref/`) or restore downloaded
-    /// it (`.nuget/packages/microsoft.netcore.app.ref/`).
-    /// </summary>
     public bool IsFrameworkAssembly(string? assemblyPath)
     {
         if (assemblyPath is null) return false;
@@ -62,7 +51,6 @@ internal sealed class ProjectAssets
         return _frameworkPackSegments.Any(segment => normalised.Contains(segment, StringComparison.Ordinal));
     }
 
-    /// <summary>`libraries` entries of type `package`, keyed by their `path` so an assembly under the extracted package maps back.</summary>
     private static List<(PackageReference, string)> Libraries(JsonElement root)
     {
         var libraries = new List<(PackageReference, string)>();
@@ -78,18 +66,21 @@ internal sealed class ProjectAssets
         return libraries;
     }
 
-    /// <summary>`project.frameworks.*.frameworkReferences` names (`Microsoft.NETCore.App`, `Microsoft.AspNetCore.App`), as targeting pack directory segments.</summary>
     private static List<string> FrameworkPackSegments(JsonElement root)
     {
-        var segments = new List<string>();
-        if (!root.TryGetProperty("project", out var project) || !project.TryGetProperty("frameworks", out var frameworks)) return segments;
-        foreach (var framework in frameworks.EnumerateObject())
-        {
-            if (!framework.Value.TryGetProperty("frameworkReferences", out var references)) continue;
-            foreach (var reference in references.EnumerateObject())
-                segments.Add(DirectorySegment(reference.Name + ".Ref"));
-        }
-        return segments;
+        var names = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (root.TryGetProperty("project", out var project) && project.TryGetProperty("frameworks", out var frameworks))
+            foreach (var framework in frameworks.EnumerateObject())
+                if (framework.Value.TryGetProperty("frameworkReferences", out var references))
+                    foreach (var reference in references.EnumerateObject())
+                        names.Add(reference.Name);
+        if (root.TryGetProperty("targets", out var targets))
+            foreach (var target in targets.EnumerateObject())
+                foreach (var library in target.Value.EnumerateObject())
+                    if (library.Value.TryGetProperty("frameworkReferences", out var brought) && brought.ValueKind == JsonValueKind.Array)
+                        foreach (var reference in brought.EnumerateArray())
+                            if (reference.GetString() is { } name) names.Add(name);
+        return [.. names.Select(name => DirectorySegment(name + ".Ref"))];
     }
 
     private static string DirectorySegment(string name) => "/" + name.ToLowerInvariant().Trim('/') + "/";

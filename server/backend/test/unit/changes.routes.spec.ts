@@ -14,7 +14,6 @@ let app: ReturnType<typeof createUiApp>;
 
 beforeEach(async () => {
   t = await testNoesis();
-  // Through the whole surface: its error handler answers a missing change.
   app = createUiApp(t);
 });
 
@@ -30,7 +29,6 @@ const post = (body: unknown) =>
     body: JSON.stringify(body),
   });
 
-/** Writes a change as the agent's tools leave it, bypassing the service. */
 const add = async (
   id: string,
   name: string,

@@ -7,19 +7,10 @@
   scroll-margin-top: var(--mantine-spacing-md);
 }
 
-/*
- * The title's line is as tall as the button it may hold (Mantine's `xs`), so
- * the title sits at the same height whether or not there are scenarios to
- * expand.
- */
 .header {
   min-height: calc(1.875rem * var(--mantine-scale));
 }
 
-/*
- * A label or a heading, whichever the page needs, drawn the same: named with
- * the column, to win over the type scale of Mantine's own text and title.
- */
 .column .title {
   display: flex;
   align-items: center;
@@ -30,15 +21,10 @@
   color: var(--mantine-color-text);
 }
 
-/*
- * Mantine draws a line under each item; that is the one line between two
- * scenarios. Named with the column, to win over it for the last.
- */
 .column .item:last-of-type {
   border-bottom: none;
 }
 
-/* Room above and below each scenario; named with the column, to win over Mantine's own. */
 .column .control {
   gap: var(--mantine-spacing-xs);
   padding-block: var(--mantine-spacing-sm);
@@ -48,11 +34,6 @@
   }
 }
 
-/*
- * The control is the whole row; the scenario's buttons sit over its end, and
- * the room around them is still the control's — a press there opens the
- * scenario, and the row lights up as one wherever the pointer is.
- */
 .head {
   position: relative;
 
@@ -80,14 +61,12 @@
   }
 }
 
-/* The name, and what the design does to it, side by side. */
 .nameLine {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
 
-  /* A long name gives way, not the badge after it. */
   & > :first-child {
     min-width: 0;
     overflow: hidden;
@@ -100,7 +79,6 @@
   }
 }
 
-/* A quarter turn, as the tree's own chevrons turn, not Mantine's half. */
 .chevron {
   margin: 0;
   color: var(--mantine-color-dimmed);
@@ -110,7 +88,6 @@
   }
 }
 
-/* Read at a glance, on the canvas: the rule by its name alone, no room spent on its icon. */
 [data-glance] .rule svg {
   display: none;
 }
@@ -164,16 +141,10 @@
   padding: 4px 14px 6px 36px;
 }
 
-/*
- * In an element's panel each scenario is a box on the panel's grey, a little
- * apart from the next: its own border in place of Mantine's line under it,
- * named with the column to win over that line.
- */
 .column[data-panel] .accordion {
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-xs);
-  /* Room over the first for the badge on its edge. */
   padding: 10px var(--mantine-spacing-sm) 0;
 }
 
@@ -197,22 +168,16 @@
     box-shadow 150ms ease;
 }
 
-/* The one being read, lifted off the others. */
 .column[data-panel] .item[data-active] {
   box-shadow:
     0 1px 3px rgba(16, 24, 40, 0.1),
     0 0 0 1px var(--scenario-edge);
 }
 
-/* Its row's light under the pointer keeps to the box's rounding. */
 .column[data-panel] .control {
   border-radius: 12px;
 }
 
-/*
- * A scenario the design adds, changes or removes is edged in that change's
- * colour, as a rule's card is (rule-cards.module.css).
- */
 .column[data-panel] .item[data-change] {
   --scenario-edge: color-mix(
     in srgb,
@@ -233,11 +198,6 @@
   --change: var(--noesis-diagram-change-removed);
 }
 
-/*
- * Its badge, after its name in a list; in a panel centred on the box's top
- * edge at the right, just past the corner's rounding, as a rule's is —
- * backed by the box's colour, so the edge does not run through it.
- */
 .change:empty {
   display: none;
 }
@@ -253,7 +213,6 @@
   transform: translateY(-50%);
 }
 
-/* Another rule's, while one rule's scenarios stand out: there, but behind. */
 .column .item[data-dimmed] {
   opacity: 0.45;
 }

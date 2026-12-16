@@ -2,18 +2,11 @@ import { describe, expect, it } from 'bun:test';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
-/*
- * The neutrality guard of docs/plans/system-model-builder-redesign.md: the
- * shared code, the queries and the builders know no language. Everything that
- * does lives under `languages/`.
- */
-
 const BUILDERS = join(
   import.meta.dir,
   '../../src/app/scanners/system-model-builder',
 );
 
-/** What only a language file may say: a language or family name, a node id literal, a language bag key. */
 const LANGUAGE_MARKS = [
   /\b(csharp|java|dotnet|jvm|kotlin|typescript|roslyn|lombok)\b/i,
   /['"`][ATMPF]:[A-Za-z]/,

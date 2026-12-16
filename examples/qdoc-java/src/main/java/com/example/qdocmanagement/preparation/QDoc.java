@@ -37,7 +37,7 @@ public final class QDoc {
 
 	private final Instant createdAt;
 
-	@SuppressWarnings("unused") // optimistic locking, mapped by the persistence adapter
+	@SuppressWarnings("unused")
 	private long version;
 
 	private final List<QDocCreated> events = new ArrayList<>();

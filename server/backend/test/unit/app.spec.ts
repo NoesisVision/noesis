@@ -72,7 +72,6 @@ describe('app', () => {
     });
     const bare = await app.request(url, { method: 'DELETE' });
 
-    // Past the guards: the change holds no such document.
     expect(fromPage.status).toBe(404);
     expect(bare.status).toBe(403);
   });

@@ -17,13 +17,8 @@ import { useChangeId } from '../../current-change.ts';
 import { OverviewSection } from './overview-section.tsx';
 import classes from './overview.module.css';
 
-// The change layout loads the change once for every view under it.
 const changeRoute = getRouteApi('/_shell/changes/$changeId');
 
-/**
- * What a change holds, on one card: what it is about, then its documents and
- * its design docs, each a tile that opens it.
- */
 export function OverviewView() {
   const { changeId } = useChangeId();
   const { change } = changeRoute.useLoaderData();
@@ -84,7 +79,6 @@ export function OverviewView() {
   );
 }
 
-// A failure never reaches here: it is thrown to the route's boundary.
 function emptyText(query: UseQueryResult<unknown>, what: string): string {
   if (query.isPending) return `Loading ${what}…`;
   return `No ${what} yet for this change.`;

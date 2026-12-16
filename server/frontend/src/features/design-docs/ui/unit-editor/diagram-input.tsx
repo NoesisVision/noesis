@@ -4,12 +4,6 @@ import { Textarea } from '#/shared/design-system/textarea.tsx';
 import { MermaidDiagram } from '#/shared/ui/mermaid-diagram.tsx';
 import { type UnitForm, valueProps } from './unit-form.ts';
 
-/*
- * A description's diagram typed in Mermaid, its picture drawn beside it
- * as it is typed.
- */
-
-/** The source as it is typed, and the picture it draws once the typing stops. */
 export function DiagramInput({
   form,
   invalid,

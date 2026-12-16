@@ -18,19 +18,6 @@ import {
   SPACING,
 } from './layout-exploration.ts';
 
-/*
- * The diagram changed from one card, placed without moving the rest: what
- * stays keeps where it stands, what is gone is only gone, and what comes is
- * set beside that card where nothing else stands — inside its container
- * when it has one drawn, the container growing to hold it and pushing
- * aside whatever it then reaches. A container a card brings round others
- * already drawn is drawn round them; if it would then lie over anything
- * else, there is no placing it here, and the caller places everything anew.
- *
- * Positions are worked out on the canvas, then made relative to each
- * element's container, as React Flow reads them.
- */
-
 export * from './canvas-workspace.ts';
 export * from './arrange-within.ts';
 export * from './move-card.ts';
@@ -38,9 +25,7 @@ export * from './move-card.ts';
 export function placeLocally(
   previous: readonly PlacedElement[],
   graph: ExplorationGraph,
-  /** The card the change came from, or the point it was asked for at. */
   anchor: string | CanvasPoint,
-  /** Every card at the size it is drawn at now (workspaceOf). */
   { asSized = false }: { asSized?: boolean } = {},
 ): PlacedElement[] | null {
   const {
@@ -71,7 +56,6 @@ export function placeLocally(
     return Math.hypot(a.x - b.x, a.y - b.y);
   };
 
-  /** The free spot for a card of this size nearest the anchor, among those offered. */
   const spotFor = (
     width: number,
     height: number,
@@ -79,7 +63,6 @@ export function placeLocally(
     standing: Rect[],
     start: { x: number; y: number } | null,
     room: Rect | null,
-    /** What it goes nearest to: the card or point it came from, else that. */
     toward: Rect = anchorRect,
   ): Rect => {
     const near = nearTo(toward);
@@ -93,14 +76,11 @@ export function placeLocally(
         at(rect.x, rect.y - SPACING - height),
       ]),
     ];
-    // Inside a container, never above or left of its room: the container
-    // grows right and down to hold it, its top left corner where it was.
     const free = candidates.filter(
       (spot) =>
         (room === null || (spot.x >= room.x && spot.y >= room.y)) &&
         standing.every((rect) => !overlaps(spot, rect)),
     );
-    // Inside the room it has first, then nearest the card it came from.
     const outside = (spot: Rect) =>
       room === null ||
       (spot.x >= room.x &&
@@ -111,7 +91,6 @@ export function placeLocally(
         : 1;
     return (
       free.sort((a, b) => outside(a) - outside(b) || near(a) - near(b))[0] ??
-      // Past everything there is, which nothing can stand on.
       at(
         Math.max(...standing.map((rect) => rect.x + rect.width), 0) + SPACING,
         room?.y ?? anchorRect.y,
@@ -124,7 +103,6 @@ export function placeLocally(
     const parent = element.parent;
     const [first, ...others] = held;
     if (first !== undefined) {
-      // A container round what is already drawn of it.
       const box = others.reduce((all, rect) => union(all, rect), first);
       const padding = paddingOf(element, graph);
       const rect = {
@@ -160,8 +138,6 @@ export function placeLocally(
         width: container.width - padding.left - padding.right,
         height: container.height - padding.top - padding.bottom,
       };
-      // Asked for at a point outside its module, it still goes in it, among
-      // what it holds — never stretching the module out to that point.
       const pointIn =
         point !== null &&
         point.x >= room.x &&
@@ -177,8 +153,6 @@ export function placeLocally(
           height,
           siblings,
           siblings,
-          // Asked for at a point inside the container: centred on it, kept
-          // inside the room; else, with nothing beside it, at its corner.
           pointIn !== null
             ? {
                 x: Math.max(room.x, pointIn.x - width / 2),
@@ -194,7 +168,6 @@ export function placeLocally(
       return fit(parent);
     }
     const roots = placedKids(null).map(({ id }) => rects.get(id)!);
-    // At the point itself, centred on it, when nothing stands there.
     if (point !== null) {
       rects.set(
         element.id,
@@ -218,7 +191,6 @@ export function placeLocally(
     return true;
   };
 
-  // Each new element once its container stands, so it has a room to go in.
   const waiting = graph.elements.filter(({ id }) => !rects.has(id));
   while (waiting.length > 0) {
     const index = waiting.findIndex(

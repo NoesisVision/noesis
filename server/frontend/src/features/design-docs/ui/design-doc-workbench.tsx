@@ -22,16 +22,6 @@ import { Outline } from './outline.tsx';
 import { useUnitEditing } from './unit-editor/unit-editing.ts';
 import type { ViewPlace } from './view-place.ts';
 
-/*
- * The design read as what it designs: the model on the left, the element in
- * hand on the right. The document's own name heads the page it stands in; the
- * element's name heads the panel, so the outline of the page is the outline
- * of what is being read.
- *
- * Mount it under the document's id — every piece of state here is about the
- * document open, and opening another one starts again rather than carrying a
- * selection that names nothing.
- */
 export function DesignDocWorkbench({
   detail,
   selected: addressed,
@@ -42,7 +32,6 @@ export function DesignDocWorkbench({
   detail: DesignDocDetail;
 } & ViewPlace) {
   const { document: doc, outline } = detail;
-  // All of the model, or only its public face; kept for the reader.
   const [scope, setScope] = useLocalStorage<OutlineScope>({
     key: 'noesis.designDocs.modelScope',
     defaultValue: 'all',
@@ -63,8 +52,6 @@ export function DesignDocWorkbench({
     onQuery,
     memory,
   });
-  // The public face is a few rows deep at most: switched to, it opens in
-  // full — once, so a row shut after is left shut and a search keeps its own.
   const { expandAll } = controller;
   const openedFor = useRef<OutlineScope>('all');
   useEffect(() => {
@@ -97,7 +84,6 @@ export function DesignDocWorkbench({
       }
       outline={<Outline controller={controller} moving={moving} />}
       outlineRef={outlineRef}
-      // An element draws its content and its scenarios as panes of their own.
       detailFrames={selected !== null}
       detail={
         selected === null ? (
@@ -116,11 +102,6 @@ export function DesignDocWorkbench({
   );
 }
 
-/**
- * Dragging an element the design adds onto another parent, which asks where
- * it goes as the menu's "Move to…" does; nothing where the document is read
- * only.
- */
 function useTreeMoving(): TreeMoving | undefined {
   const editing = useUnitEditing();
   return useMemo(() => {

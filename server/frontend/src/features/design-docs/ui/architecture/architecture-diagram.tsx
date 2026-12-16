@@ -58,29 +58,14 @@ import {
 } from './layout-architecture.ts';
 import classes from './architecture-diagram.module.css';
 
-/*
- * The hexagons, drawn from the layout: React Flow pans, zooms and fits them;
- * what each card is and how it looks is ours. Cards are buttons, so a card is
- * chosen by pointer or by keyboard alike; the tree beside the diagram stays
- * the way through the view for a reader who cannot see it.
- */
-
 export interface ArchitectureDiagramProps {
   outline: ArchitectureOutline;
-  /** The hexagons as drawn: without the building block types the reader left out. */
   layout: ArchitectureLayout;
   focus: DiagramFocus;
   onSelectElement: (id: string) => void;
-  /** Lets go of what is in hand: a click on the empty canvas, as on the exploration. */
   onClear?: () => void;
-  /** The `DetailsDock` the selection is read in, on the canvas beside the cards it outlines; none with nothing in hand. */
   selection?: ReactNode;
-  /**
-   * An element a link in the details asked for, to bring to the middle of
-   * the canvas when it is drawn; a new object for each time it is asked.
-   */
   centred?: { id: string } | null;
-  /** The building block types the hexagons hold, the ones to be left out, and the way to change them. */
   types: TypeRing[];
   hiddenTypes: ReadonlySet<string>;
   onHideTypes: (hidden: ReadonlySet<string>) => void;
@@ -92,7 +77,6 @@ const NODE_TYPES = {
   card: CardNode,
 } satisfies Record<Kind['type'], unknown>;
 
-/** Every line floats, meeting each card at its border, as on the exploration. */
 const EDGE_TYPES = { floating: FloatingEdgeView };
 
 export function ArchitectureDiagram({
@@ -107,7 +91,6 @@ export function ArchitectureDiagram({
   hiddenTypes,
   onHideTypes,
 }: ArchitectureDiagramProps) {
-  // Escape lets go of what is in hand, as on the exploration.
   useLetGoOnEscape(onClear !== undefined, onClear ?? NOTHING);
   const [overlays, setOverlays] = useState<Overlays>({
     checks: true,
@@ -116,29 +99,23 @@ export function ArchitectureDiagram({
   });
   const changeColour = useChangeColour();
   const scheme = useComputedColorScheme('light');
-  /* Held from `onInit` rather than read from a provider around the toolbar:
-     React Flow's own provider is what seeds the nodes before the first paint. */
   const [flow, setFlow] = useState<ReactFlowInstance<
     DiagramNode,
     FloatingEdge
   > | null>(null);
   const zoom = useCanvasZoom(flow);
-  // Ctrl and the wheel zoom as gently as on every diagram.
   const frame = useRef<HTMLElement>(null);
   useEvenCtrlZoom(frame);
-  /* The legend entry the reader picked out, by its name: the rest fade. */
   const [picked, setPicked] = useState<string | null>(null);
   const findings = useMemo(
     () => findingsOf(outline, layout.nodes),
     [outline, layout],
   );
-  // Only the kinds drawn: an entry that picks out nothing is no use.
   const legend = useMemo(() => {
     const drawn = new Set(layout.nodes.map(({ kind }) => kind));
     return LEGEND.filter(({ kinds }) => kinds.some((kind) => drawn.has(kind)));
   }, [layout]);
   const pickedKinds = legend.find(({ label }) => label === picked)?.kinds;
-  // Of the layout alone, so a node stays the object React Flow has measured.
   const nodes = useMemo<DiagramNode[]>(
     () =>
       layout.nodes.map((node) => ({
@@ -153,8 +130,6 @@ export function ArchitectureDiagram({
     [layout],
   );
   const clear = useMemo(() => clearOf(focus, layout.nodes), [focus, layout]);
-  // Asked for from the details: its card in the middle of the canvas — a
-  // behavior's block's when the behavior has none, a module's hexagon.
   useEffect(() => {
     if (centred === null || flow === null) return;
     const drawn = new Set(layout.nodes.map(({ id }) => id));
@@ -188,17 +163,13 @@ export function ArchitectureDiagram({
       const kind = kindAt.get(id);
       return kind !== undefined && fades(kind, pickedKinds);
     };
-    // With something in hand, a line stays clear between two cards that do,
-    // or from the selection itself.
     const dimmedAt = (edge: LaidOutEdge) =>
       clear !== null &&
       !(clear.has(edge.source) && clear.has(edge.target)) &&
       !focus.selected.has(edge.source) &&
       !focus.selected.has(edge.target);
-    // The selection's own lines stand out, as on the exploration.
     const highlightedAt = (edge: LaidOutEdge) =>
       focus.selected.has(edge.source) || focus.selected.has(edge.target);
-    // A line fades only when both its ends do.
     return layout.edges.map((edge) =>
       edgeOf(
         edge,
@@ -243,7 +214,6 @@ export function ArchitectureDiagram({
               colorMode={scheme}
               fitView
               fitViewOptions={FIT}
-              // The bottom left corner is the legend's.
               {...CANVAS_FLOW}
               minZoom={0.2}
               maxZoom={2}
@@ -258,7 +228,6 @@ export function ArchitectureDiagram({
               onMoveEnd={zoom.onMoveEnd}
             >
               {selection}
-              {/* The dot grid the Mermaid diagrams are drawn on, moving with the cards. */}
               <Background {...DOT_GRID} />
               <Legend entries={legend} picked={picked} onPick={setPicked} />
             </ReactFlow>
@@ -269,7 +238,6 @@ export function ArchitectureDiagram({
   );
 }
 
-/** How many warnings and notes name each card's element, or a behavior found on it. */
 function findingsOf(
   outline: ArchitectureOutline,
   nodes: readonly LaidOutNode[],
@@ -278,7 +246,6 @@ function findingsOf(
   const found = new Map<string, { warnings: number; notes: number }>();
   for (const check of outline.checks) {
     if (check.level === 'pass') continue;
-    // A block two of its behaviors put under one check is named by it once.
     const cards = new Set(check.elementIds.map((id) => cardIdOf(id, drawn)));
     for (const id of cards) {
       const counts = found.get(id) ?? { warnings: 0, notes: 0 };
@@ -311,9 +278,7 @@ function edgeOf(
     source: edge.source,
     target: edge.target,
     type: 'floating',
-    // Straight: the cards stand where the hexagon's rings put them.
     data: { orthogonal: false, straight: true },
-    // The selection's lines are drawn over the rest.
     zIndex: highlighted ? 1 : 0,
     className: clsx(
       classes.edge,
@@ -321,7 +286,6 @@ function edgeOf(
       dimmed && classes.dimmedEdge,
       highlighted && classes.highlighted,
     ),
-    // The adapters are not designed, so the lines to them are not either.
     style: { strokeDasharray: DASHED.has(edge.kind) ? '6 6' : undefined },
     ...(edge.kind === 'owns'
       ? {}

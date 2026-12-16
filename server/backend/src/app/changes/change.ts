@@ -1,14 +1,9 @@
 import { z } from 'zod';
 import { ChangeId } from './change-id';
 
-// The directory named after the change, beside its file, collects its
-// documents and design docs.
-
-/** The commit-type vocabulary, with `feature` as the long form of `feat`. */
 export const CHANGE_TYPES = ['feature', 'fix', 'improvement', 'chore'] as const;
 export type ChangeType = (typeof CHANGE_TYPES)[number];
 
-/** Order matters: later stages sort after earlier ones. */
 export const CHANGE_STATUSES = [
   'discovery',
   'design',
@@ -59,9 +54,7 @@ export const ChangeSchema = z
   .describe('One change: graph/changes/<id>.change.json.');
 export type Change = z.infer<typeof ChangeSchema>;
 
-/** The working file of a new change: the server mints its id, and it starts in discovery. */
 export const NewChangeSchema = ChangeSchema.omit({ id: true, status: true });
 export type NewChange = z.infer<typeof NewChangeSchema>;
 
-/** The working file of a change update: the id travels beside it. */
 export const ChangeContentSchema = ChangeSchema.omit({ id: true });

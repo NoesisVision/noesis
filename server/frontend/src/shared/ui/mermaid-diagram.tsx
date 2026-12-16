@@ -35,18 +35,11 @@ type Drawing =
   | { state: 'graph'; graph: DiagramGraph; layout: DiagramLayout }
   | { state: 'failed'; reason: string };
 
-/** What mermaid's parser keeps of a diagram, as far as it is read here. */
 interface ParsedDb {
   getData?: () => Omit<MermaidDiagramData, 'type'>;
   getDirection?: () => string | undefined;
 }
 
-/**
- * The diagram as the app draws it on its own canvas: a graph read by mermaid's
- * parser and placed by ELK (mermaid-canvas/mermaid-graph.ts), or a sequence
- * laid out down its lifelines (mermaid-sequence.ts). None for any other kind,
- * which mermaid draws itself.
- */
 async function graphFor(
   mermaid: typeof import('mermaid').default,
   chart: string,
@@ -66,28 +59,17 @@ async function graphFor(
     direction: db.getDirection?.() ?? data.direction,
   });
   if (graph === null || graph.boxes.length === 0) return null;
-  // Sized by the words as the page draws them, so in its own font.
   await document.fonts?.ready;
   return { graph, layout: await layoutDiagram(graph, measure) };
 }
 
-/**
- * One mermaid fence from a markdown document. Mermaid is a megabyte and needs
- * the DOM, so it is imported the first time a diagram is on screen rather than
- * with the bundle, and the document reads fine in the moment before it lands.
- */
 export function MermaidDiagram({ chart }: { chart: string }) {
   const scheme = useComputedColorScheme('light');
   const theme = useMantineTheme();
   const [drawing, setDrawing] = useState<Drawing>({ state: 'drawing' });
   const [viewing, viewer] = useDisclosure(false);
-  // `useId` is stable across renders but contains colons, which are not valid
-  // in the DOM id mermaid puts on the element it renders through.
   const id = `mermaid-${useId().replaceAll(':', '')}`;
 
-  // Nothing is reset here on the way in: a redraw for a new theme keeps the
-  // diagram already on screen until its replacement is ready, rather than
-  // blinking through the loading line.
   useEffect(() => {
     let live = true;
 
@@ -97,8 +79,6 @@ export function MermaidDiagram({ chart }: { chart: string }) {
         mermaid.initialize({
           startOnLoad: false,
           securityLevel: 'strict',
-          // `base` is the theme mermaid means to be overridden; the named
-          // ones ignore most of what is handed to them.
           theme: 'base',
           themeVariables: diagramTheme(theme, scheme),
           themeCSS: diagramCss(theme, scheme),
@@ -161,24 +141,16 @@ export function MermaidDiagram({ chart }: { chart: string }) {
     );
   }
 
-  // Mermaid hands back a finished SVG document, which is the only shape it
-  // renders to; `securityLevel: 'strict'` is what keeps the input from
-  // reaching the output unescaped. The wrapper carries the name, because the
-  // SVG inside it is a picture and arrives without one.
   return (
     <Box className={classes.frame}>
       <Box
         className={classes.diagram}
-        // Not an `img`: the picture is an inline SVG document mounted here, and
-        // an `img` cannot hold one. The role is what names it.
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
         role="img"
         aria-label={name}
         // oxlint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: drawing.svg }}
       />
-      {/* Placed by a wrapper: Mantine's own `position` on the button comes
-          later in the bundle than a class on it could. */}
       <Box className={classes.expand}>
         <ActionIcon
           variant="default"
@@ -199,11 +171,6 @@ export function MermaidDiagram({ chart }: { chart: string }) {
   );
 }
 
-/**
- * What the diagram is called. Mermaid's own `accTitle:` is the author's
- * answer and the only one worth reading aloud; without it the kind of
- * diagram is all the source says.
- */
 function diagramName(chart: string): string {
   const lines = chart.split('\n');
   for (const line of lines) {
@@ -214,10 +181,8 @@ function diagramName(chart: string): string {
 }
 
 const ACC_TITLE = 'accTitle:';
-/** Mermaid's accessibility directives, which never name the kind. */
 const ACC_PREFIX = 'acc';
 
-/** Read off the line rather than matched: a document's text is unbounded. */
 function accessibleTitle(line: string): string | null {
   const trimmed = line.trim();
   if (!trimmed.startsWith(ACC_TITLE)) return null;
@@ -225,7 +190,6 @@ function accessibleTitle(line: string): string | null {
   return declared === '' ? null : declared;
 }
 
-/** The first word that declares a diagram, past any directive above it. */
 function diagramKind(lines: string[]): string {
   for (const line of lines) {
     const word = line.trim().split(/\s/)[0] ?? '';

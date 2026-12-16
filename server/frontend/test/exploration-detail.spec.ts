@@ -7,13 +7,6 @@ import {
 } from '../src/features/system-model/system-model-exploration';
 import { drawingOf, element, relation } from './drawn-graph';
 
-/*
- * A shop of two modules, sales holding a module of its own:
- *
- *   sales ─ orders ─ Order ─ place        payments ─ Payments ─ pay
- *         └ Catalog                       Clerk (an actor, in no module)
- *                                         Loose ─ run (a block in no module)
- */
 const graph = drawingOf(
   [
     element('module', 'sales'),
@@ -32,11 +25,11 @@ const graph = drawingOf(
   [
     relation('invokes', 'place', 'pay'),
     relation('invokes', 'place', 'run'),
-    relation('collaborator', 'Order', 'Payments'),
-    relation('collaborator', 'Order', 'Payments'),
-    relation('collaborator', 'Order', 'Catalog'),
+    relation('state', 'Order', 'Payments'),
+    relation('state', 'Order', 'Payments'),
+    relation('state', 'Order', 'Catalog'),
     relation('extends', 'Catalog', 'Payments'),
-    relation('performs', 'Clerk', 'alone'),
+    relation('actorInvokes', 'Clerk', 'alone'),
   ],
 );
 const lines = (detail: Parameters<typeof graphInDetail>[1]) =>
@@ -75,7 +68,6 @@ describe('how much of the diagram is read from how far off', () => {
   it('steps the behaviors drawn inside a frame back first, not one standing alone', () => {
     const { steppedBack, hollow } = graphInDetail(graph, 'blocks');
     expect([...steppedBack].sort()).toEqual(['pay', 'place', 'run']);
-    // The blocks that held only behaviors hold only what stepped back.
     expect([...hollow].sort()).toEqual(['Loose', 'Order', 'Payments']);
   });
 
@@ -89,10 +81,8 @@ describe('how much of the diagram is read from how far off', () => {
       'place',
       'run',
     ]);
-    // Sales still shows the module inside it; the others show nothing.
     expect(hollow.has('sales')).toBeFalse();
     expect(['orders', 'payments'].every((id) => hollow.has(id))).toBeTrue();
-    // What stands in no module stays.
     expect(
       ['Clerk', 'Loose', 'alone'].some((id) => steppedBack.has(id)),
     ).toBeFalse();
@@ -102,34 +92,28 @@ describe('how much of the diagram is read from how far off', () => {
     expect(lines('blocks')).toEqual([
       'invokes:Order->Payments',
       'invokes:Order->Loose',
-      // Twice in the model, once on the diagram.
-      'collaborator:Order->Payments',
-      'collaborator:Order->Catalog',
+      'state:Order->Payments',
+      'state:Order->Catalog',
       'extends:Catalog->Payments',
-      // Seen, and in no frame: where they stand.
-      'performs:Clerk->alone',
+      'actorInvokes:Clerk->alone',
     ]);
   });
 
   it('runs every relation between modules once they alone are left, once a kind', () => {
     expect(lines('modules')).toEqual([
       'invokes:orders->payments',
-      // In no module, Loose has not stepped back: the line ends on it.
       'invokes:orders->Loose',
-      'collaborator:orders->payments',
-      // Order and Catalog are both in sales, orders inside it: not drawn.
+      'state:orders->payments',
       'extends:sales->payments',
-      'performs:Clerk->alone',
+      'actorInvokes:Clerk->alone',
     ]);
   });
 
   it('says once from how far off each card steps back, whatever the zoom', () => {
     const { steppedBackFrom, hollowFrom } = steppingBackOf(graph);
-    // A behavior in a frame from the first step, a block in a module from the second.
     expect(steppedBackFrom.get('place')).toBe('blocks');
     expect(steppedBackFrom.get('Order')).toBe('modules');
     expect(steppedBackFrom.has('sales')).toBeFalse();
-    // A block holds only what stepped back from the first step; a module from the second.
     expect(hollowFrom.get('Order')).toBe('blocks');
     expect(hollowFrom.get('orders')).toBe('modules');
     expect(hollowFrom.has('sales')).toBeFalse();

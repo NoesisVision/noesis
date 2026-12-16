@@ -1,19 +1,3 @@
-/*
- * The flat look from further off (data-detail, below half size): soft
- * layers. No edges — a module, what it holds and the modules inside it are
- * each a plain ground laid on the one that holds it, told apart by their
- * shade alone. Close up nothing here applies: the diagram is drawn by
- * exploration.module.css. How far off it is, is said on the whole
- * exploration, above the theme's root; the root's class is doubled to win
- * over that stylesheet's own rules for the same zooms.
- *
- * What says something else stays: the selection's accent, and the colour of
- * what a design changes. Nothing is read from the zoom itself, only from
- * which detail it falls in, and nothing but the canvas and opacities is
- * animated, as thousands of cards may be in sight.
- */
-
-/* The canvas: plain under the layers, easing between its two grounds. */
 .theme[data-diagram-theme] :global(.react-flow__background) {
   & rect {
     transition: opacity 250ms ease;
@@ -39,7 +23,6 @@
   }
 }
 
-/* A module's ground. Its edge keeps its room, so nothing it holds moves. */
 [data-detail] .theme.theme[data-diagram-theme] [data-part='container'] {
   &[data-kind='module'] {
     border-color: transparent;
@@ -61,7 +44,6 @@
     border-color: transparent;
   }
 
-  /* A value object's cut corners, its face and edge one shape under it. */
   &[data-shape='bevel']:not([data-change]) {
     --shape-fill: var(--noesis-diagram-far-block);
   }
@@ -75,7 +57,6 @@
   }
 }
 
-/* A card's ground: its block's, its module's or its behavior's. */
 [data-detail]
   .theme.theme[data-diagram-theme]
   [data-part='holder']:not([data-change])
@@ -109,11 +90,6 @@
     filter: none;
   }
 
-  /*
-   * In hand, its edge is a layer of the accent under its whole face, which
-   * a see-through one would let through: the grounds it stands on are laid
-   * under it.
-   */
   &[data-shape='bevel'][data-state='selected'] {
     --shape-fill:
       linear-gradient(var(--layer), var(--layer)),
@@ -129,11 +105,6 @@
   }
 }
 
-/*
- * What has stepped back is not faded: its ground, and its names growing
- * smaller beside its module's, say it already. With something in hand it
- * steps back as all that has nothing to do with it does.
- */
 [data-detail]:not([data-in-hand])
   .theme.theme[data-diagram-theme]
   [data-stepped-back-from]:not([data-leaving]),
@@ -143,7 +114,6 @@
   opacity: 1;
 }
 
-/* A behavior's name is quieter than its block's. */
 [data-detail]
   .theme.theme[data-diagram-theme]
   [data-stepped-back-from='blocks']
@@ -151,10 +121,6 @@
   opacity: 0.75;
 }
 
-/*
- * A module a design changes: its colour over the module's own ground, and
- * along its edge, wide enough to read from that far.
- */
 [data-detail]
   .theme.theme[data-diagram-theme]
   [data-part='container'][data-kind='module'][data-change] {
@@ -182,7 +148,6 @@
   box-shadow: inset 0 0 0 8px var(--change-edge);
 }
 
-/* The selection, its line as much wider as it is further off. */
 [data-detail]
   .theme.theme[data-diagram-theme]
   [data-part='container'][data-kind='module'] {
@@ -220,12 +185,6 @@
   }
 }
 
-/*
- * With modules alone left to read, a module's name fills its top, clear of
- * what it holds, as wide as its frame lets it be. The label gives up its
- * padding for that. One that holds only what stepped back is all top: it
- * is taken from anywhere.
- */
 [data-detail='modules']
   .theme.theme[data-diagram-theme]
   [data-part='container'][data-kind='module'] {
@@ -236,7 +195,6 @@
   &:is([data-nested], [data-hollow-from])
     > [data-part='frame-top']
     > [data-part='frame-label'] {
-    /* Its line alone, and its padding either side. */
     --label-height: 19;
     --label-width: calc(var(--name-width) + 8);
     --label-scale: max(
@@ -254,12 +212,6 @@
   }
 }
 
-/*
- * From furthest off a module's top is too small for a name that reads, and
- * the names of what it holds are past reading: they go, what they are on
- * fades, and the module's takes its middle, over them — broken between its
- * words where that lets it be larger.
- */
 [data-farthest]
   .theme.theme[data-diagram-theme]
   [data-stepped-back-from]
@@ -281,7 +233,6 @@
   justify-content: center;
 
   & > [data-part='frame-label'] {
-    /* Without its icon (22px of its width), but for a change's, which says which. */
     --icon-room: 22;
     --room-across: calc(var(--frame-width) - 70);
     --room-down: calc(var(--frame-height) - 40);
@@ -335,7 +286,6 @@
   }
 }
 
-/* A module in no other that shows modules inside it, named above its frame. */
 [data-farthest][data-detail]
   .theme.theme[data-diagram-theme]
   [data-part='container'][data-kind='module']:not(
@@ -348,7 +298,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Not close up, where nothing is drawn in a layer of its own for it. */
   [data-detail] .theme[data-diagram-theme] [data-part='name'] {
     transition: opacity 250ms ease;
   }

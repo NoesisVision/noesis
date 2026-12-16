@@ -1,13 +1,3 @@
-/*
- * A card's badges, laid over the card under its name — or under a
- * frame's name — as its corner controls are: the card's signature,
- * as the code declares it, each slot a badge in it. Its sizes are the ones
- * the layout leaves room for (BADGES_TOP, SIGNATURE_LINE, SIGNATURE_BOX in
- * layout-exploration.ts, SIGNATURE_CHAR in badge-signature.ts): lines of
- * 20px in a box 9px each side, 16px in from either side of the card.
- *
- * It lets a click through to the card under it, all but its slots.
- */
 .badges {
   position: absolute;
   top: 32px;
@@ -21,16 +11,9 @@
   }
 }
 
-/*
- * Each slot's badge in one neutral ink, whatever its relation: where it
- * stands in the signature says that, and a colour is left for what a
- * design changes. Named with its signature, to win over the unstyled
- * button's own reset, which loads later.
- */
 .signature .token {
   --badge-line: var(--noesis-diagram-slot-line);
   --badge-word: var(--noesis-diagram-slot-word);
-  /* Its cardinality's mark in the badge's own colour. */
   --cardinality-mark-ink: var(--badge-word);
 
   display: inline-flex;
@@ -44,7 +27,6 @@
   white-space: nowrap;
   pointer-events: auto;
 
-  /* A badge typed by a block opens what its type relates to. */
   &:is(button) {
     cursor: pointer;
   }
@@ -59,14 +41,12 @@
     outline-offset: 1px;
   }
 
-  /* Its type in hand: ringed as a card related to the selection is. */
   &[data-related] {
     outline: 2px dashed var(--noesis-diagram-related);
     outline-offset: 1px;
   }
 }
 
-/* The signature: a box of monospace lines, as code is set, as wide as the card has room for. */
 .signature {
   box-sizing: border-box;
   padding: 8px;
@@ -86,16 +66,11 @@
 }
 
 .signatureItem {
-  /* Where a badge's popup hangs, once it is drawn (`.opening`). */
   position: relative;
   display: flex;
   min-width: 0;
 }
 
-/*
- * Laid over a badge once its popup is first asked for: what the popup
- * hangs on and follows, the badge itself being drawn before there is one.
- */
 .opening {
   position: absolute;
   inset: 0;
@@ -107,11 +82,6 @@
   white-space: pre;
 }
 
-/*
- * Where a behavior that gives nothing back would write its output's type:
- * `void`, gray as the signature's punctuation is — it names no slot — and
- * as wide as the layout counts it (NO_OUTPUT_WIDTH in badge-signature.ts).
- */
 .noOutput {
   display: inline-flex;
   align-items: center;
@@ -121,17 +91,14 @@
   pointer-events: auto;
 }
 
-/* A slot's name, quieter than the type it holds. */
 .tokenName {
   opacity: 0.8;
 }
 
-/* Its type, in bold, then its marks, which stay whole as it is cut short. */
 .type {
   display: flex;
   gap: 3px;
 
-  /* Its cardinality's mark close after the type's name (cardinality-mark.module.css). */
   & > [data-cardinality] {
     margin-left: -2px;
   }
@@ -140,7 +107,6 @@
   font-weight: 650;
 }
 
-/* Cut short at the signature's edge, never wrapped; underlined in its badge's colour. */
 .typeName {
   overflow: hidden;
   min-width: 0;
@@ -152,10 +118,6 @@
   text-underline-offset: 3px;
 }
 
-/*
- * The mark after a type with a card of its own on the diagram (↗), in the
- * badge's own colour, faint.
- */
 .mark {
   flex: none;
   font-size: 10px;

@@ -6,23 +6,14 @@ import { SystemModel } from '#backend/app/system-model/system-model';
 import { SystemModelId } from '#backend/app/system-model/system-model-id';
 import { fixedClock } from '../support/fixed-clock';
 import {
-  collaboratorsOf,
   inputOf,
   invokesOf,
   outputOf,
   stateOf,
+  workersHeldBy,
 } from '../support/relations';
 import { settingsScanner } from '../support/test-scanner';
 import { NOW, type TestNoesis, testNoesis } from './test-noesis';
-
-/*
- * A Java repository declares the Noesis Maven plugin in its build and runs
- * it through the `java` parser (test/fixtures/java/shop/.noesis/settings.json).
- * Here the build is a bun script (test/support/fake-code-model-tool.ts) that
- * copies the committed code model of the fixture into `-Dnoesis.out`, so the
- * Java system model is built without a JDK. The real build runs in
- * test/e2e-toolchain/java-parser.e2e.spec.ts.
- */
 
 const FIXTURE = join(import.meta.dir, '..', 'fixtures', 'java', 'shop');
 const FAKE_TOOL = join(
@@ -73,8 +64,6 @@ describe('A Java repository scanned through its Maven plugin', () => {
     expect<unknown>(model.name).toBe(basename(t.root));
     expect<unknown>(model.scanned_at).toBe(NOW);
 
-    // com.acme is skipped by .noesis/settings.json, *.internal excluded; the
-    // infrastructure module has no blocks.
     const domain = 'shop-domain/src/main/java/com/acme/shop';
     const firstLine = (path: string) => ({ path, startLine: 1, endLine: 1 });
     expect<unknown>(model.modules.map((m) => [m.id, m.source])).toEqual([
@@ -113,9 +102,6 @@ describe('A Java repository scanned through its Maven plugin', () => {
         endLine: 76,
       },
     });
-    // A class's fields are its state whatever their visibility, with or
-    // without a getter (R5.1), and Order's are all private; so are a
-    // record's components (R5.7), the UUID a primitive, OrderId a block.
     expect<unknown>(stateOf(model, 'building_block|shop.orders.Order')).toEqual(
       [
         ['discount', 'building_block|shop.orders.Money', '1'],
@@ -134,10 +120,6 @@ describe('A Java repository scanned through its Maven plugin', () => {
     expect<unknown>(
       stateOf(model, 'building_block|shop.orders.OrderId'),
     ).toEqual([['value', 'primitive|uuid', '1']]);
-    // A private field without a getter is state like the public one, and
-    // the private one behind a getter is one with its
-    // fluent getter product() (R5.8), which is then no behavior; a record's
-    // accessors are not behaviors.
     expect<unknown>(
       stateOf(model, 'building_block|shop.orders.OrderLine'),
     ).toEqual([
@@ -145,20 +127,13 @@ describe('A Java repository scanned through its Maven plugin', () => {
       ['product', 'building_block|shop.products.ProductId', '1'],
       ['quantity', 'primitive|integer', '1'],
     ]);
-    // The private fields that hold a block that does the work are
-    // collaborators; the data blocks hold none.
     expect<unknown>(
-      collaboratorsOf(model, 'building_block|shop.orders.PlaceOrderHandler'),
-    ).toEqual([
-      ['pricing', 'building_block|shop.pricing.PricingService', '1'],
-      ['repository', 'building_block|shop.orders.Order Repository', '1'],
-    ]);
+      stateOf(model, 'building_block|shop.orders.PlaceOrderHandler'),
+    ).toEqual([]);
     expect<unknown>(
-      collaboratorsOf(model, 'building_block|shop.pricing.PricingService'),
-    ).toEqual([['prices', 'building_block|shop.pricing.PriceRepository', '1']]);
-    expect<unknown>(
-      model.relations.filter(({ kind }) => kind === 'has_collaborator'),
-    ).toHaveLength(3);
+      stateOf(model, 'building_block|shop.pricing.PricingService'),
+    ).toEqual([]);
+    expect<unknown>(workersHeldBy(model)).toEqual([]);
     expect<unknown>(ids(model.behaviors)).not.toContain(
       'behavior|shop.orders.Money.amount',
     );
@@ -189,8 +164,12 @@ describe('A Java repository scanned through its Maven plugin', () => {
         ['building_block|shop.orders.Order'],
       ],
       ['behavior|shop.orders.Order Repository.save', ['order'], []],
-      // The overload with the most parameters stands for both addLine methods.
-      ['behavior|shop.orders.Order.addLine', ['product', 'quantity'], []],
+      ['behavior|shop.orders.Order.addLine(ProductId)', ['product'], []],
+      [
+        'behavior|shop.orders.Order.addLine(ProductId, int)',
+        ['product', 'quantity'],
+        [],
+      ],
       [
         'behavior|shop.orders.Order.create',
         ['id'],
@@ -198,7 +177,6 @@ describe('A Java repository scanned through its Maven plugin', () => {
       ],
       ['behavior|shop.orders.Order.persist', ['repository'], []],
       ['behavior|shop.orders.Order.placeOrder', [], []],
-      // @QueryHandler fixes the type (R9.4).
       [
         'behavior|shop.orders.Order.total',
         [],
@@ -216,7 +194,6 @@ describe('A Java repository scanned through its Maven plugin', () => {
         ['building_block|shop.orders.Order'],
       ],
       ['behavior|shop.pricing.PricingService.discount', [], []],
-      // List<Money> is a collection, Optional<Money> and CompletableFuture<Money> are looked through.
       [
         'behavior|shop.pricing.PricingService.history',
         ['id'],
@@ -255,10 +232,6 @@ describe('A Java repository scanned through its Maven plugin', () => {
       },
     });
 
-    // Calls in the order they are made, directly and through methods that
-    // are no behavior: handle → logTotal → total, at logTotal's place; the
-    // SqlOrderRepository implementation's calls count for the interface's
-    // behaviors.
     expect<unknown>(
       Object.fromEntries(
         model.behaviors.map((b) => [b.name, invokesOf(model, b.id)]),

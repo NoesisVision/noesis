@@ -22,28 +22,14 @@ import { ElementFindings } from './element-findings.tsx';
 import { ElementLinks } from './element-links.tsx';
 import { hexagonId, type LaidOutNode } from './layout-architecture.ts';
 
-/*
- * What the selection says, under the rows that chose it. An element reads as
- * the model reads it, after what the architecture finds about it; a check, a
- * need or a placeholder the design does not hold gets a short body of its
- * own, linking to the elements it is about.
- *
- * The page heading is the document's; the subject here is an `h2`, its parts
- * `h3`s.
- */
-
 export interface ArchitectureDetailsProps {
   subject: ArchitectureSubject;
   outline: ArchitectureOutline;
   document: DesignDocumentInput;
-  /** The model's own tree, which an element's body sections read through. */
   modelTree: OutlineTree;
-  /** Every card the diagram draws, by id. */
   cards: ReadonlyMap<string, LaidOutNode>;
   onSelectElement: (id: string) => void;
-  /** Read at a glance, over its card: smaller type, descriptions folded. */
   glance?: boolean;
-  /** Shrinks the panel out of the way; without it there is no such button. */
   onMinimize?: () => void;
 }
 
@@ -78,7 +64,6 @@ export function ArchitectureDetails(props: ArchitectureDetailsProps) {
   );
 }
 
-/** The name the details are read under, for what points at them. */
 export function subjectTitleOf(props: ArchitectureDetailsProps): string {
   return bodyOf(props).title;
 }
@@ -157,14 +142,11 @@ function bodyOf({
       const node = modelTree.byPath.get(subject.id);
       if (card !== undefined && card.element === null)
         return placeholderBody(card, cards, links);
-      // A module's card is its hexagon, which goes by an id of its own.
       const drawn = card ?? cards.get(hexagonId(subject.id));
       return {
         eyebrow:
-          // An element no card draws is called by what it is.
           (drawn && KINDS[drawn.kind].name) ?? kindLabelOf(kindOf(subject.id)),
         title: drawn?.label ?? node?.name ?? nameOf(subject.id),
-        // Where it sits the diagram shows, as on the exploration.
         content: (
           <ElementFindings
             id={subject.id}
@@ -199,7 +181,6 @@ function placeholderBody(
   };
 }
 
-/** What the checks found, counted, and what they cannot see. */
 function ChecksSummary({ checks }: { checks: ArchitectureCheck[] }) {
   const count = (level: ArchitectureCheck['level']) =>
     checks.filter((check) => check.level === level).length;

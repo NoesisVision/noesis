@@ -1,16 +1,7 @@
-/*
- * The overview is read as a document is on its own page: the page scrolls
- * under the surface's sticky title rather than a pane of its own, and it
- * draws no pane — the card holds the prose.
- */
 .pane {
   flex: none;
 }
 
-/*
- * The prose in a card, and beside it what the prose links to; the side
- * column drops under the prose where the two do not fit side by side.
- */
 .layout {
   display: flex;
   flex-wrap: wrap;
@@ -31,11 +22,6 @@
   min-width: 230px;
 }
 
-/*
- * A link is a chip in the colour of the view it opens: the model's violet,
- * the requirements' blue. The legend draws the same chip, so a reader learns
- * it once.
- */
 [data-view='model'],
 .body a[href*='?view=model'] {
   --chip-bg: var(--mantine-color-violet-light);
@@ -64,10 +50,6 @@
   gap: 4px;
 }
 
-/*
- * In the prose the chip flows as words do, so it sits on the line's baseline
- * with no gap of its own before or after it.
- */
 .chip,
 .body a[href*='?view=model'],
 .body a[href*='?view=requirements'] {
@@ -89,13 +71,6 @@
   background-color: var(--chip-bg-hover);
 }
 
-/*
- * Each link carries the icon of the view it opens: the same drawing as the
- * view's tab, IconBinaryTree2 for the model and IconTarget for the
- * requirements. The editor renders plain anchors, so the icon is painted
- * from the link's own address rather than placed in the markup.
- */
-/* A link is a name: it wraps whole, so its icon never ends a line alone. */
 .body a[href*='?view=model'],
 .body a[href*='?view=requirements'] {
   white-space: nowrap;

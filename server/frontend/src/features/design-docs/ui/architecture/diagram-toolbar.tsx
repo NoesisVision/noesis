@@ -9,7 +9,6 @@ import type { PlacedElement } from '../../architecture-outline.ts';
 import type { TypeRing } from '../../building-block-types.ts';
 import { BuildingBlockFilter } from './building-block-filter.tsx';
 
-/** What is drawn over the cards, each for the reader to switch on or off. */
 export interface Overlays {
   checks: boolean;
   rules: boolean;
@@ -22,11 +21,6 @@ const OVERLAYS: { key: keyof Overlays; label: string }[] = [
   { key: 'rules', label: 'Rule counts' },
 ];
 
-/*
- * What the reader draws the hexagons with, as the exploration's toolbar is
- * laid out: which building blocks, then which marks over the cards, and at
- * the far end how close. Under them, a word on what the diagram cannot draw.
- */
 export function DiagramToolbar({
   types,
   hiddenTypes,
@@ -36,15 +30,12 @@ export function DiagramToolbar({
   unplaced,
   children,
 }: {
-  /** The building block types the hexagons hold, the ones to be left out, and the way to change them. */
   types: TypeRing[];
   hiddenTypes: ReadonlySet<string>;
   onHideTypes: (hidden: ReadonlySet<string>) => void;
   overlays: Overlays;
   onOverlays: (overlays: Overlays) => void;
-  /** The elements the hexagons cannot place. */
   unplaced: PlacedElement[];
-  /** The zoom controls, at the row's far end: the canvas they move is the diagram's. */
   children: ReactNode;
 }) {
   return (
