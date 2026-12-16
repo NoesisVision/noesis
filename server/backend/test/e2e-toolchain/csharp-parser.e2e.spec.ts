@@ -110,7 +110,7 @@ describe('the fixture solution through the C# parser (e2e)', () => {
       ).repositorySettings();
       const scanner = scannerOver(
         noesis,
-        new CSharpParser({ noesis, command }),
+        new CSharpParser({ noesis, command: [...command, ...SKIP_TOOLKITS] }),
         config,
         systemClock,
       );
