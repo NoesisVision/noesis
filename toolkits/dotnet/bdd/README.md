@@ -103,7 +103,9 @@ does not map.
 Start the application once for each test class: an `IClassFixture` derived
 from `WebApplicationFactory<Program>`, of the package
 `Microsoft.AspNetCore.Mvc.Testing`, that fixes the level and creates the
-driver. The example in the Noesis repository,
+driver. In its `ConfigureTestServices`, `services.Fake<Clock, FixedClock>()`
+replaces every registration of a service with one fake, a singleton, so only
+the infrastructure is faked. The example in the Noesis repository,
 `examples/ecommerce-dotnet/Sales/Sales.Specs/`, has this shape.
 
 ## Analyzers

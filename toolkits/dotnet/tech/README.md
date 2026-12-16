@@ -53,6 +53,26 @@ orders.MapPost<PlaceOrder, OrderPlaced>("/placements");
   client, so a refusal's message must be fit to show. A refusal without a
   message of its own has no `detail`.
 
+## Domain errors and value objects
+
+- `DomainError` is a refusal of the domain: a business rule that the
+  requested change would break. `Refusing<DomainError>` answers it with 422.
+- `DesignError` is a mistake in the code, never answered to a client;
+  `CorruptedDataError` is stored data that breaks a rule the domain never
+  lets it break.
+- `ValueObject<T>` is a value object over one value, such as an id:
+  `public readonly record struct OrderId(Guid Value) : ValueObject<Guid>`.
+- `"pallet".ToDomainModel<Packing>()` reads the member of an enum that a
+  command or a query names, in any case.
+
+## Messages
+
+`NoesisVision.TechToolkit.Messages` holds the kinds of input: `Command` and
+`Query`, the inputs of use cases, and `DomainEvent`, both a `Message`. A
+`DomainEventHandler<TEvent>` handles the events of its type; as a
+`MessageHandler` it takes any message, passes an event of its type on, and
+throws `DesignError` for a message of another type.
+
 ## In the Noesis repository
 
 ```bash
