@@ -12,7 +12,6 @@ import {
 import {
   ChangeMarksContext,
   DesignDocumentContext,
-  ElementPanel,
   type OutlineChange,
 } from '#/features/design-docs/element-reader.ts';
 import { byIdOf } from '#/shared/collections.ts';
@@ -48,7 +47,6 @@ import { FloatingEdgeView } from '#/shared/ui/diagram-canvas/floating-edge.tsx';
 import type { Rect } from '#/shared/ui/diagram-canvas/geometry.ts';
 import { useEvenCtrlZoom } from '#/shared/ui/diagram-canvas/use-even-ctrl-zoom.ts';
 import { ZoomControls } from '#/shared/ui/zoom-controls.tsx';
-import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import type { SystemModel } from '#backend/app/system-model/system-model.ts';
 import { callIndexOf, hasCalls } from '../../call-sequence.ts';
 import {
@@ -117,6 +115,7 @@ import {
 } from './exploration-timing.ts';
 import { type Drawing, ExplorationToolbar } from './exploration-toolbar.tsx';
 import { FindElement } from './find-element.tsx';
+import { type ExploredDesign, InHandPanel } from './in-hand-panel.tsx';
 import {
   FAR_NAME_SCALE,
   MODULE_NAME_SCALE,
@@ -215,16 +214,6 @@ export interface ExplorationViewProps {
   corner?: ReactNode;
   /** It takes another diagram's place on the canvas, so it comes in whole as its cards land (ENTRY_ANIMATION). */
   arriving?: boolean;
-}
-
-/** A design document drawn among the model it changes. */
-interface ExploredDesign {
-  /** The design, read among the model: what it leaves unsaid of an element it names, carried unmarked. */
-  document: DesignDocumentInput;
-  /** What it does to each element it names. */
-  changes: ReadonlyMap<string, OutlineChange>;
-  /** The elements it speaks of, read from it rather than from the model. */
-  designed: ReadonlySet<string>;
 }
 
 const NO_CHANGES: ReadonlyMap<string, OutlineChange> = new Map();
@@ -1488,6 +1477,8 @@ export function ExplorationView({
                   id={sequenceFrom}
                   calls={calls}
                   elements={elementsById}
+                  model={document}
+                  design={design}
                   onClose={() => setSequenceFrom(null)}
                   onShowOnExploration={(id) => {
                     setSequenceFrom(null);
@@ -1507,41 +1498,6 @@ export function ExplorationView({
           </Box>
         </Stack>
       </DiagramThemeContext.Provider>
-    </ChangeMarksContext.Provider>
-  );
-}
-
-/**
- * The element in hand, read where it is written: from the design, with what
- * it does to it, when the design speaks of it; else from the model as it
- * stands, nothing on it marked.
- */
-function InHandPanel({
-  id,
-  model,
-  design,
-  ...panel
-}: {
-  id: string;
-  model: DesignDocumentInput;
-  design: ExploredDesign | undefined;
-  eyebrow: string;
-  title: string;
-  onSelectElement: (id: string) => void;
-  onMinimize: () => void;
-}) {
-  const fromDesign = design?.designed.has(id) === true;
-  const document = fromDesign ? design.document : model;
-  return (
-    <ChangeMarksContext.Provider value={fromDesign}>
-      <DesignDocumentContext.Provider value={document}>
-        <ElementPanel
-          id={id}
-          document={document}
-          marked={fromDesign}
-          {...panel}
-        />
-      </DesignDocumentContext.Provider>
     </ChangeMarksContext.Provider>
   );
 }

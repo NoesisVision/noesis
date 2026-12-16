@@ -98,6 +98,8 @@ interface MermaidViewerProps {
   name: string;
   opened: boolean;
   onClose: () => void;
+  /** Not while Escape is the canvas's, to let go of what is in hand on it. */
+  closeOnEscape?: boolean;
 }
 
 /**
@@ -110,6 +112,7 @@ export function MermaidViewer({
   name,
   opened,
   onClose,
+  closeOnEscape = true,
 }: MermaidViewerProps) {
   const root = useFullscreenRoot();
 
@@ -129,6 +132,7 @@ export function MermaidViewer({
     <Modal
       opened={opened}
       onClose={onClose}
+      closeOnEscape={closeOnEscape}
       fullScreen
       title={
         // The frame's title type; the frame itself is for dialogs, not a

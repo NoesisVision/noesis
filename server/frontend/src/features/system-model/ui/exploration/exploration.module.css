@@ -1641,6 +1641,8 @@
 /* A sequence's canvas, as what its lifelines' menu opens on: no box of its own, so the canvas fills the dialog. */
 .lanes {
   display: contents;
+  /* The details start under the canvas's own toolbar, in the same corner. */
+  --details-dock-head: 64px;
 }
 
 /*

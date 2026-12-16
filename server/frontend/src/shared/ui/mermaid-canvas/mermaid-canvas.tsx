@@ -142,7 +142,9 @@ export function MermaidCanvas({
   fullScreen = false,
   onFullScreen,
   marked = NONE,
-  selected: inHand = NO_HAND,
+  selected,
+  onSelect,
+  details,
   onOpenFold,
   onCloseFold,
   corner,
@@ -162,8 +164,14 @@ export function MermaidCanvas({
    * ringed as related.
    */
   marked?: ReadonlySet<string>;
-  /** What is in hand as the diagram opens. */
+  /**
+   * What is in hand, when whoever draws the diagram holds it — to read it in
+   * `details` — and is told of each change; else the canvas holds it itself.
+   */
   selected?: readonly string[];
+  onSelect?: (ids: readonly string[]) => void;
+  /** What is in hand, read over the canvas's right: a `DetailsDock`. */
+  details?: ReactNode;
   /** Shows what a fold of a sequence leaves out. */
   onOpenFold?: (id: string) => void;
   /** A way out of what is drawn — back to more of it — in the top left corner. */
@@ -183,7 +191,25 @@ export function MermaidCanvas({
   const ctrlHeld = useKeyPress('Control');
   const cmdHeld = useKeyPress('Meta');
   const wheelZooms = fullScreen || ctrlHeld || cmdHeld;
-  const [selection, setSelection] = useState<readonly string[]>(inHand);
+  const [ownHand, setOwnHand] = useState(NO_HAND);
+  const hand = selected ?? ownHand;
+  // Only what is drawn is in hand: what is read beside the diagram may have
+  // no box of its own on it.
+  const selection = useMemo(() => {
+    const drawn = new Set(
+      [...target.boxes, ...target.frames].map(({ id }) => id),
+    );
+    return hand.every((id) => drawn.has(id))
+      ? hand
+      : hand.filter((id) => drawn.has(id));
+  }, [hand, target]);
+  const setSelection = useCallback(
+    (ids: readonly string[]) => {
+      setOwnHand(ids);
+      onSelect?.(ids);
+    },
+    [onSelect],
+  );
   // Drawn anew, it lets go of what it no longer draws — a frame pressed as
   // it goes, an entry point's picked to be drawn alone — so nothing comes
   // back in hand when it is drawn again.
@@ -193,12 +219,7 @@ export function MermaidCanvas({
   const [heldFor, setHeldFor] = useState(target);
   if (heldFor !== target) {
     setHeldFor(target);
-    const drawn = new Set([
-      ...target.boxes.map(({ id }) => id),
-      ...target.frames.map(({ id }) => id),
-    ]);
-    if (selection.some((id) => !drawn.has(id)))
-      setSelection(selection.filter((id) => drawn.has(id)));
+    if (ownHand !== selection && selected === undefined) setOwnHand(selection);
     // A step counts the messages drawn: another drawing, another count.
     setStep(null);
     setPlaying(false);
@@ -212,19 +233,26 @@ export function MermaidCanvas({
   // A box clicked is taken in hand alone; clicked again, alone in hand, it is
   // let go of. With Ctrl or Cmd it joins the hand, or leaves it. A step
   // playing gives way to it.
-  const onClick = useCallback((id: string, adding: boolean) => {
-    setPlaying(false);
-    setStep(null);
-    setSelection((held) => selectionAfterClick(held, id, adding));
-  }, []);
+  const onClick = useCallback(
+    (id: string, adding: boolean) => {
+      setPlaying(false);
+      setStep(null);
+      setSelection(selectionAfterClick(selection, id, adding));
+    },
+    [selection, setSelection],
+  );
   const letGo = useCallback(() => {
-    setSelection([]);
+    setSelection(NO_HAND);
     stop();
-  }, [stop]);
+  }, [setSelection, stop]);
 
   // Escape lets go, as on the other diagrams. In full screen the canvas sits
   // in a dialog, so a dialog's keys are the canvas's own; a menu's are not.
-  useLetGoOnEscape(selection.length > 0 || step !== null, letGo, IN_A_DIALOG);
+  useLetGoOnEscape(
+    selection.length > 0 || step !== null || details !== undefined,
+    letGo,
+    IN_A_DIALOG,
+  );
 
   /*
    * Playing, the diagram moves on a step each STEP_MS, and stops on the last;
@@ -242,21 +270,21 @@ export function MermaidCanvas({
   }, [playing, step, last]);
   const goTo = useCallback(
     (to: number) => {
-      setSelection([]);
+      setSelection(NO_HAND);
       setPlaying(false);
       setStep(Math.max(0, Math.min(last, to)));
     },
-    [last],
+    [last, setSelection],
   );
   const play = useCallback(() => {
-    setSelection([]);
+    setSelection(NO_HAND);
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setStep((at) => (at === null || at >= last ? 0 : at + 1));
       return;
     }
     setStep((at) => (at === null || at >= last ? 0 : at));
     setPlaying(true);
-  }, [last]);
+  }, [last, setSelection]);
 
   const parents = useMemo(() => {
     const of = new Map<string, string | null>();
@@ -690,6 +718,7 @@ export function MermaidCanvas({
                   <Box className={classes.toolbar}>{corner}</Box>
                 </Panel>
               )}
+              {details}
             </ReactFlow>
           </ReactFlowProvider>
         </Box>

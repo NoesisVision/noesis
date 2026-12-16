@@ -343,7 +343,7 @@ export function foldOf(
 }
 
 /** The lifeline an element is drawn on: its block for a behavior, else itself; or the module round that. */
-function lifelineOf(
+export function lifelineOf(
   elements: ReadonlyMap<string, ExploredElement>,
   id: string,
   lifelines: Lifelines,

@@ -23,6 +23,11 @@ export const isElsewhere = (
       target.closest(roles.map((role) => `[role="${role}"]`).join(', ')) !==
         null));
 
+/** A switch, a checkbox or a radio: a field with no use of its own for Escape. */
+const isToggle = (target: EventTarget | null): target is HTMLInputElement =>
+  target instanceof HTMLInputElement &&
+  (target.type === 'checkbox' || target.type === 'radio');
+
 /**
  * Escape lets go of what the canvas holds, while it holds anything. Heard on
  * its way down, as a card's tooltip stops it on its way back up; in a field,
@@ -36,7 +41,10 @@ export function useLetGoOnEscape(
   useEffect(() => {
     if (!holding) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || isElsewhere(event.target, roles)) return;
+      if (event.key !== 'Escape') return;
+      const { target } = event;
+      if (isElsewhere(isToggle(target) ? target.parentElement : target, roles))
+        return;
       letGo();
     };
     window.addEventListener('keydown', onKey, true);

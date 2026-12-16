@@ -5,7 +5,9 @@ import {
   IconFocusCentered,
   IconFold,
   IconFoldDown,
+  IconListDetails,
 } from '@tabler/icons-react';
+import { useReactFlow } from '@xyflow/react';
 import {
   type ComponentProps,
   type MouseEvent,
@@ -23,20 +25,28 @@ import { SegmentedControl } from '#/shared/design-system/segmented-control.tsx';
 import { Switch } from '#/shared/design-system/switch.tsx';
 import { Text } from '#/shared/design-system/text.tsx';
 import { addressOf } from '#/shared/model/element-id.ts';
+import { centreOn } from '#/shared/ui/diagram-canvas/centre-on.ts';
+import {
+  DetailsDock,
+  useDetailsFold,
+} from '#/shared/ui/diagram-canvas/details-dock.tsx';
 import { measureText } from '#/shared/ui/mermaid-canvas/measure-text.ts';
 import { MermaidCanvas } from '#/shared/ui/mermaid-canvas/mermaid-canvas.tsx';
 import { sequenceOf } from '#/shared/ui/mermaid-canvas/mermaid-sequence.ts';
 import { MermaidViewer } from '#/shared/ui/mermaid-viewer.tsx';
+import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import {
   type CallIndex,
   callSequenceOf,
   foldOf,
+  lifelineOf,
   type Lifelines,
   SEQUENCE_LIMITS,
 } from '../../call-sequence.ts';
 import {
   type ExploredElement,
   groupLabelOf,
+  kindWordOf,
 } from '../../system-model-exploration.ts';
 import {
   ENTRY_FRAME,
@@ -45,6 +55,7 @@ import {
 } from './call-sequence-diagram.ts';
 import { CanvasTooltips } from './canvas-tooltips.tsx';
 import { EntrySidebar, EVERY_ENTRY } from './entry-sidebar.tsx';
+import { type ExploredDesign, InHandPanel } from './in-hand-panel.tsx';
 import { NODE_MENU } from './reach-menu.tsx';
 import classes from './exploration.module.css';
 
@@ -57,7 +68,9 @@ import classes from './exploration.module.css';
  * Each call to the behavior is drawn in the highlight, and its lifeline
  * ringed, so it is found wherever it falls — a block's as well: nothing is
  * in hand as it opens, as the ring and tint already say what it is read
- * for. A lifeline, right-clicked, offers to be shown on the exploration.
+ * for. A lifeline clicked is read in the details panel, as a card on the
+ * exploration is; a call's menu offers the same of the behavior it calls.
+ * Either, right-clicked, offers to be shown on the exploration.
  */
 
 const LIFELINES = [
@@ -83,11 +96,14 @@ const nameOf = (
 };
 
 const NOTHING_OPEN: ReadonlySet<string> = new Set();
+const NOTHING_IN_HAND: readonly string[] = [];
 
 export function CallSequenceModal({
   id,
   calls,
   elements,
+  model,
+  design,
   onClose,
   onShowOnExploration,
 }: {
@@ -95,6 +111,10 @@ export function CallSequenceModal({
   id: string;
   calls: CallIndex;
   elements: ReadonlyMap<string, ExploredElement>;
+  /** What an element's details are read from: the model, */
+  model: DesignDocumentInput;
+  /** or the design drawn among it, for what the design speaks of. */
+  design: ExploredDesign | undefined;
   onClose: () => void;
   /** Closes the diagram and takes the element in hand on the exploration. */
   onShowOnExploration: (id: string) => void;
@@ -107,6 +127,28 @@ export function CallSequenceModal({
     () => callSequenceOf(calls, elements, id, lifelines),
     [calls, elements, id, lifelines],
   );
+  // What is in hand on the canvas, by its own ids; and the element read in
+  // the details panel, whose lifeline is then the one in hand — whichever it
+  // is drawn on, as blocks or as modules.
+  const [hand, setHand] = useState(NOTHING_IN_HAND);
+  const [readId, setReadId] = useState<string | null>(null);
+  const read = readId === null ? undefined : elements.get(readId);
+  const details = useDetailsFold(read?.id ?? null);
+  const selected = useMemo(
+    () =>
+      readId === null ? hand : [LANE + lifelineOf(elements, readId, lifelines)],
+    [readId, hand, elements, lifelines],
+  );
+  // A lifeline alone in hand is read; several, or a frame, are only marked.
+  const onSelect = useCallback((ids: readonly string[]) => {
+    const [only] = ids;
+    setHand(ids);
+    setReadId(
+      ids.length === 1 && only!.startsWith(LANE)
+        ? only!.slice(LANE.length)
+        : null,
+    );
+  }, []);
   // With more than one entry point, one run of calls at a time — the
   // nearest first — or all of them, as picked.
   const [entry, setEntry] = useState<string | null>(null);
@@ -114,6 +156,7 @@ export function CallSequenceModal({
   // Another entry point, or all of them, is read afresh: folded again.
   const pickEntry = (picking: string) => {
     setEntry(picking);
+    setHand(NOTHING_IN_HAND);
     setAll(false);
     setOpened(NOTHING_OPEN);
   };
@@ -247,7 +290,13 @@ export function CallSequenceModal({
   );
   const canvas = useRef<HTMLDivElement>(null);
   return (
-    <MermaidViewer name={name} opened onClose={onClose}>
+    <MermaidViewer
+      name={name}
+      opened
+      onClose={onClose}
+      // With something in hand the first Escape lets go of it.
+      closeOnEscape={selected.length === 0}
+    >
       <Group gap="lg" wrap="wrap">
         <SegmentedControl
           aria-label="Lifelines"
@@ -313,6 +362,7 @@ export function CallSequenceModal({
                 ...sectionOf(event, sections, openFolds, foldIds),
               })}
               onShow={onShowOnExploration}
+              onRead={setReadId}
               onFold={(fold) => closeFold(fold)}
               onExpand={openFold}
               onFoldAll={openFolds.size > 0 ? foldAll : null}
@@ -334,6 +384,22 @@ export function CallSequenceModal({
                 graph={drawn.graph}
                 layout={drawn.layout}
                 marked={drawn.marked}
+                selected={selected}
+                onSelect={onSelect}
+                details={
+                  read === undefined ? undefined : (
+                    <SequenceDetails
+                      element={read}
+                      model={model}
+                      design={design}
+                      fold={details}
+                      laneOf={(id) =>
+                        LANE + lifelineOf(elements, id, lifelines)
+                      }
+                      onRead={setReadId}
+                    />
+                  )
+                }
                 onOpenFold={openFold}
                 onCloseFold={closeFold}
                 // One entry point picked of several: the way back to them all.
@@ -363,6 +429,46 @@ export function CallSequenceModal({
         </div>
       )}
     </MermaidViewer>
+  );
+}
+
+/**
+ * The element in hand, read as the exploration reads it. One clicked in it is
+ * read in its place, and its lifeline, if it is drawn, brought to the middle.
+ */
+function SequenceDetails({
+  element,
+  model,
+  design,
+  fold: { folded, fold, unfold },
+  laneOf,
+  onRead,
+}: {
+  element: ExploredElement;
+  model: DesignDocumentInput;
+  design: ExploredDesign | undefined;
+  fold: ReturnType<typeof useDetailsFold>;
+  /** The canvas's id of the lifeline an element is drawn on. */
+  laneOf: (id: string) => string;
+  onRead: (id: string) => void;
+}) {
+  const flow = useReactFlow();
+  return (
+    <DetailsDock folded={folded} onUnfold={unfold} subject={element.name}>
+      <InHandPanel
+        key={element.id}
+        id={element.id}
+        model={model}
+        design={design}
+        eyebrow={kindWordOf(element)}
+        title={element.name}
+        onSelectElement={(id) => {
+          onRead(id);
+          centreOn(flow, [laneOf(id)]);
+        }}
+        onMinimize={fold}
+      />
+    </DetailsDock>
   );
 }
 
@@ -456,6 +562,7 @@ type Press = {
 function ExplorationMenu({
   pressOn,
   onShow,
+  onRead,
   onFold,
   onExpand,
   onFoldAll,
@@ -464,6 +571,8 @@ function ExplorationMenu({
 }: {
   pressOn: (event: MouseEvent) => Press;
   onShow: (id: string) => void;
+  /** Reads it in the details panel. */
+  onRead: (id: string) => void;
   onFold: (fold: string) => void;
   /** Shows the calls a fold leaves out. */
   onExpand: (fold: string) => void;
@@ -506,6 +615,14 @@ function ExplorationMenu({
           {subject !== null && (
             <>
               <Menu.Label>{subject.name}</Menu.Label>
+              <Menu.Item
+                leftSection={
+                  <IconListDetails size={14} stroke={1.8} aria-hidden />
+                }
+                onClick={() => onRead(subject.id)}
+              >
+                Show details
+              </Menu.Item>
               <Menu.Item
                 leftSection={
                   <IconFocusCentered size={14} stroke={1.8} aria-hidden />
@@ -571,6 +688,12 @@ function Lanes({
       role="presentation"
       className={classes.lanes}
       onContextMenu={(event) => {
+        // The details panel is read, not the diagram: the browser's own menu.
+        if (
+          event.target instanceof Element &&
+          event.target.closest('[data-part="details-dock"]') !== null
+        )
+          return;
         onPress(event);
         onContextMenu?.(event);
       }}
