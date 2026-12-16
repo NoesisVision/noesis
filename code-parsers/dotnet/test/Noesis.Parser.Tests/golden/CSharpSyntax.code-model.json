@@ -81325,24 +81325,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "11"
-              }
-            }
-          ]
+          "arguments": []
         }
       ],
       "documentation": null,
@@ -81389,24 +81372,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "20"
-              }
-            }
-          ]
+          "arguments": []
         }
       ],
       "documentation": null,
@@ -81477,24 +81443,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "37"
-              }
-            }
-          ]
+          "arguments": []
         }
       ],
       "documentation": null,
@@ -81556,24 +81505,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "62"
-              }
-            }
-          ]
+          "arguments": []
         },
         {
           "type": {
@@ -81639,24 +81571,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "69"
-              }
-            }
-          ]
+          "arguments": []
         }
       ],
       "documentation": null,
@@ -81703,24 +81618,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "22"
-              }
-            }
-          ]
+          "arguments": []
         }
       ],
       "documentation": null,
@@ -81767,24 +81665,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "43"
-              }
-            }
-          ]
+          "arguments": []
         }
       ],
       "documentation": null,
@@ -81860,24 +81741,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "29"
-              }
-            }
-          ]
+          "arguments": []
         },
         {
           "type": {
@@ -82074,24 +81938,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "54"
-              }
-            }
-          ]
+          "arguments": []
         },
         {
           "type": {
@@ -82496,24 +82343,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "152"
-              }
-            }
-          ]
+          "arguments": []
         }
       ],
       "documentation": "NS2004: a field that copies an actor.",
@@ -82560,24 +82390,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "95"
-              }
-            }
-          ]
+          "arguments": []
         }
       ],
       "documentation": "NS2004: the actor is not named by its field.",
@@ -82624,24 +82437,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "109"
-              }
-            }
-          ]
+          "arguments": []
         }
       ],
       "documentation": "Kept, two steps without a behavior: one named by a call (NS2009), one by a field not initialized by Bdd.Behavior (NS2009).",
@@ -82752,24 +82548,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "80"
-              }
-            }
-          ]
+          "arguments": []
         },
         {
           "type": {
@@ -82840,24 +82619,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "73"
-              }
-            }
-          ]
+          "arguments": []
         }
       ],
       "documentation": "NS2002: a hole that is a call.",
@@ -82906,24 +82668,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "62"
-              }
-            }
-          ]
+          "arguments": []
         }
       ],
       "documentation": "NS2001: kept in a local.",
@@ -82966,24 +82711,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "131"
-              }
-            }
-          ]
+          "arguments": []
         }
       ],
       "documentation": "NS2001: left as a statement.",
@@ -83030,24 +82758,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "102"
-              }
-            }
-          ]
+          "arguments": []
         }
       ],
       "documentation": "NS2006: a given name that is not a constant.",
@@ -83145,24 +82856,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "116"
-              }
-            }
-          ]
+          "arguments": []
         },
         {
           "type": {
@@ -83289,24 +82983,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "138"
-              }
-            }
-          ]
+          "arguments": []
         }
       ],
       "documentation": "NS2003: a field that copies a rule.",
@@ -83353,24 +83030,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "145"
-              }
-            }
-          ]
+          "arguments": []
         }
       ],
       "documentation": "NS2003: a rule field that is not static readonly.",
@@ -83417,24 +83077,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "88"
-              }
-            }
-          ]
+          "arguments": []
         }
       ],
       "documentation": "NS2003: the rule is not named by its field.",
@@ -83481,24 +83124,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "159"
-              }
-            }
-          ]
+          "arguments": []
         }
       ],
       "documentation": "NS2011: a step of the spec's own.",
@@ -83545,24 +83171,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "124"
-              }
-            }
-          ]
+          "arguments": []
         }
       ],
       "documentation": "NS2002: a text that is not a constant.",
@@ -83609,24 +83218,7 @@
             "unbound": false,
             "nullable": false
           },
-          "arguments": [
-            {
-              "name": "sourceFilePath",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "\"/home/marcin/Noesis/Repositories/noesis/code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs\""
-              }
-            },
-            {
-              "name": "sourceLineNumber",
-              "positional": true,
-              "value": {
-                "kind": "literal",
-                "text": "167"
-              }
-            }
-          ]
+          "arguments": []
         }
       ],
       "documentation": "NS2012: two scenarios returned; the first is read.",

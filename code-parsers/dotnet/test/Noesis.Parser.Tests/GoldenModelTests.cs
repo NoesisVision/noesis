@@ -28,6 +28,10 @@ public class GoldenModelTests(ParsedFixture parsed)
     [Fact]
     public void UnreferencedExecutableModelMatchesTheGoldenFile() => AssertGolden("CSharpSyntax.UnreferencedExecutable.code-model.json", CodeModelJson.Serialize(parsed.UnreferencedExecutable));
 
+    [Fact]
+    public void MainModelHoldsNoPathOfTheMachineItWasParsedOn() =>
+        Assert.DoesNotContain(RepositoryPaths.Root, CodeModelJson.Serialize(parsed.Main), StringComparison.Ordinal);
+
     private static void AssertGolden(string file, string actual)
     {
         var path = Path.Combine(RepositoryPaths.GoldenDirectory, file);

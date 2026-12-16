@@ -19,6 +19,7 @@ internal sealed class AnnotationMapper(ParseContext context)
         var parameters = attribute.AttributeConstructor?.Parameters ?? [];
         for (var i = 0; i < attribute.ConstructorArguments.Length; i++)
         {
+            if (i < parameters.Length && IsCallerInfo(parameters[i])) continue;
             var name = i < parameters.Length ? parameters[i].Name : "arg" + i;
             arguments.Add(new AnnotationArgument(name, true, ValueOf(attribute.ConstructorArguments[i])));
         }
@@ -26,6 +27,13 @@ internal sealed class AnnotationMapper(ParseContext context)
             arguments.Add(new AnnotationArgument(name, false, ValueOf(value)));
         return new Annotation(context.Types.Of(attribute.AttributeClass, RefContext.Node), arguments);
     }
+
+    private static bool IsCallerInfo(IParameterSymbol parameter) =>
+        parameter.GetAttributes().Any(attribute => attribute.AttributeClass is
+        {
+            Name: "CallerFilePathAttribute" or "CallerLineNumberAttribute" or "CallerMemberNameAttribute" or "CallerArgumentExpressionAttribute",
+            ContainingNamespace: { Name: "CompilerServices", ContainingNamespace: { Name: "Runtime", ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } } },
+        });
 
     public AnnotationValue ValueOf(TypedConstant constant)
     {
