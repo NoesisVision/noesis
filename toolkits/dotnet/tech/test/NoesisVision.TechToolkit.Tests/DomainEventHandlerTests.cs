@@ -22,6 +22,6 @@ public sealed class DomainEventHandlerTests
 
         var error = await Assert.ThrowsAsync<DesignError>(() => handler.Handle(new OrderReturned("paper")));
 
-        Assert.Equal("OrderReturned in incompatible with Shipping", error.Message);
+        Assert.Equal("OrderReturned is incompatible with Shipping", error.Message);
     }
 }
