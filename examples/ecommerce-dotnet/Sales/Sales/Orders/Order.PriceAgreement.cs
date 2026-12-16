@@ -15,6 +15,13 @@ public partial class Order
             FinalAgreement => false,
         };
 
+        public Money? Price => this switch
+        {
+            NoAgreement => null,
+            TemporaryAgreement temporary => temporary.Price,
+            FinalAgreement final => final.Price,
+        };
+
         public bool IsValidOn(DateTime date) => this switch
         {
             NoAgreement => false,

@@ -2,6 +2,5 @@
   "parser": {
     "language": "csharp"
   },
-  "namespacePartsToSkip": ["MyCompany.ECommerce"],
-  "namespacesToExclude": ["*.TechnicalStuff.*"]
+  "namespacePartsToSkip": ["MyCompany.ECommerce"]
 }

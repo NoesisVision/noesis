@@ -1,7 +1,7 @@
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
-using MyCompany.ECommerce.TechnicalStuff.Domain;
 using NoesisVision.BddToolkit;
+using NoesisVision.TechToolkit;
 using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Actors;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
@@ -22,6 +22,8 @@ namespace MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
 public abstract class WholesaleOrderingProcess(Driver driver)
 {
     private static readonly ManualProcess WholesaleOrdering = Bdd.ManualProcess();
+
+    private static readonly Guid TheClient = ClientId.New().Value;
 
     [Fact]
     public Task ClientPlacesAnOrderAfterConfirmingTheOffer() => Bdd.Scenario()
@@ -53,4 +55,20 @@ public abstract class WholesaleOrderingProcess(Driver driver)
         .Then("the client can still ask for an offer",
             Client, WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, "PLN"), out var offer)
         .And("the offer is for ten boxes of paper", offer.Quotes is [{ Amount: 10, UnitCode: "Box" }]);
+
+    [Fact]
+    public Task ClientAndSalesRepresentativeAskForQuickQuotesBeforeAndDuringAnOrder() => Bdd.Scenario()
+        .ManualProcess(WholesaleOrdering).Via(driver, TestContext.Current.CancellationToken)
+        .When("the client asks for a quick quote for ten boxes of paper, before any order",
+            Client, WholesaleOrderingServiceBehaviors.CalculateQuickQuote, new GetQuickQuote(TheClient, Paper.Value, 10, "Box", "PLN"),
+            out var quoteForTheClient)
+        .Then("the quick quote is 1000 PLN", quoteForTheClient.Quote is { Price: 1000, CurrencyCode: "PLN" })
+        .When("the sales representative creates an order for the client",
+            SalesRepresentative, WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(new ClientId(TheClient)), out var order)
+        .And("adds ten boxes of paper to it",
+            SalesRepresentative, WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper.Value, 10, "Box"))
+        .And("asks for a quick quote for five boxes of pens",
+            SalesRepresentative, WholesaleOrderingServiceBehaviors.CalculateQuickQuote, new GetQuickQuote(TheClient, Pens.Value, 5, "Box", "PLN"),
+            out var quoteForTheRepresentative)
+        .Then("the quick quote is 500 PLN", quoteForTheRepresentative.Quote is { Price: 500, CurrencyCode: "PLN" });
 }

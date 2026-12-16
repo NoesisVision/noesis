@@ -10,11 +10,8 @@
 
   <ItemGroup>
     <PackageReference Include="NoesisVision.Annotations" Version="0.2.3" />
-    <PackageReference Include="NoesisVision.TechToolkit" Version="0.1.0" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\..\TechnicalStuff\TechnicalStuff.csproj" />
+    <PackageReference Include="NoesisVision.TechToolkit" Version="0.2.0" />
+    <PackageReference Include="TaskTupleAwaiter" Version="2.1.0" />
   </ItemGroup>
 
 </Project>

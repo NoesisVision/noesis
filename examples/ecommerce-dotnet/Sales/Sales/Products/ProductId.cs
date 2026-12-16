@@ -1,5 +1,5 @@
-using MyCompany.ECommerce.TechnicalStuff.ValueObjects;
 using NoesisVision.Annotations.Logical;
+using NoesisVision.TechToolkit.Domain;
 
 namespace MyCompany.ECommerce.Sales.Products;
 

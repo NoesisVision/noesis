@@ -1,8 +1,7 @@
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.OnlineOrdering;
-using MyCompany.ECommerce.Sales.Orders;
-using MyCompany.ECommerce.TechnicalStuff.Domain;
 using NoesisVision.BddToolkit;
+using NoesisVision.TechToolkit;
 using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Actors;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
@@ -16,8 +15,6 @@ namespace MyCompany.ECommerce.Sales.Specs.OnlineOrdering;
 public abstract class OnlineOrderingProcess(Driver driver)
 {
     private static readonly ManualProcess OnlineOrdering = Bdd.ManualProcess();
-
-    private static readonly InvoicingDetails Invoicing = new("PL1234567890", "Paper Lovers Ltd.");
 
     [Fact]
     public Task ClientPlacesAnOrderForThePricedCart() => Bdd.Scenario()

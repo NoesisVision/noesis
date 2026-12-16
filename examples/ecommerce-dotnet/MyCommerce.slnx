@@ -4,5 +4,4 @@
     <Project Path="Sales/Sales.Specs/Sales.Specs.csproj" />
   </Folder>
   <Project Path="Startup/Startup.csproj" />
-  <Project Path="TechnicalStuff/TechnicalStuff.csproj" />
 </Solution>

@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.ExchangeRates;
@@ -9,6 +10,7 @@ using MyCompany.ECommerce.Sales.Integrations.RiskManagement;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Pricing.Discounts;
 using MyCompany.ECommerce.Sales.Pricing.PriceLists;
+using MyCompany.ECommerce.Sales.Pricing.SpecialOffers;
 using MyCompany.ECommerce.Sales.Time;
 using NoesisVision.BddToolkit;
 using Xunit;
@@ -37,13 +39,18 @@ public abstract class SalesApp(Level level) : WebApplicationFactory<Program>, IA
         .ConfigureLogging(logging => logging.ClearProviders())
         .ConfigureTestServices(services => services
             .Fake<Order.Repository, InMemoryOrders>()
-            .Fake<OrderEventsOutbox, DiscardingOutbox>()
-            .Fake<Clock, FixedClock>()
-            .Fake<RiskManagementIntegration, NoRiskLimits>()
-            .Fake<ClientRepository, NormalClients>()
+            .Fake<OrderEventsOutbox, RecordingOutbox>()
+            .AddSingleton(provider => (RecordingOutbox)provider.GetRequiredService<OrderEventsOutbox>())
+            .Fake<Clock, TestClock>()
+            .AddSingleton(provider => (TestClock)provider.GetRequiredService<Clock>())
+            .Fake<RiskManagementIntegration, SampleRiskLimits>()
+            .AddSingleton(provider => (SampleRiskLimits)provider.GetRequiredService<RiskManagementIntegration>())
+            .Fake<ClientRepository, SampleClients>()
             .Fake<PriceListRepository, FlatPriceList>()
             .Fake<DiscountsRepository, NoDiscounts>()
-            .Fake<ExchangeRateProvider, NoExchange>());
+            .Fake<SpecialOffersInForce, SampleSpecialOffers>()
+            .Fake<ExchangeRateProvider, SampleExchangeRates>()
+            .AddSingleton(provider => (SampleExchangeRates)provider.GetRequiredService<ExchangeRateProvider>()));
 
     /// <summary>
     /// Starts the application, with a real HTTP server (Kestrel on a free port) at API level, and a

@@ -1,15 +1,15 @@
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
+using MyCompany.ECommerce.Sales.ExchangeRates;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Orders.PriceChanges;
 using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.SalesChannels;
 using MyCompany.ECommerce.Sales.Time;
-using MyCompany.ECommerce.TechnicalStuff;
-using NoesisVision.TechToolkit;
-using MyCompany.ECommerce.TechnicalStuff.Domain;
 using NoesisVision.Annotations.Logical;
+using NoesisVision.TechToolkit;
+using NoesisVision.TechToolkit.Application;
 
 namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 
@@ -44,6 +44,8 @@ public static class WholesaleOrderingService
     [Behavior("Add product to wholesale order")]
     public static UseCase<AddToOrder, AddedToOrder> AddProductToWholesaleOrder(
         Order.Repository orders,
+        CalculatePrices calculatePrices,
+        ExchangeRateProvider exchangeRates,
         OrderEventsOutbox eventsOutbox) => async command =>
     {
         var orderId = new OrderId(command.OrderId);
@@ -52,7 +54,14 @@ public static class WholesaleOrderingService
             command.Amount,
             command.UnitCode.ToDomainModel<AmountUnit>());
         var order = await orders.GetBy(orderId);
-        order.Add(productAmount);
+        var clientId = await ClientOf(orderId, orders);
+        var currency = order.CurrencyOfAgreedPrices;
+        var currentPrices = await calculatePrices.For(clientId,
+            SalesChannel.Wholesale,
+            order.ProductAmounts.Append(productAmount),
+            currency);
+        var exchangeRate = await exchangeRates.GetFor(currency);
+        order.Add(productAmount, currentPrices, exchangeRate);
         await orders.Save(order);
         var addedToOrder = new AddedToOrder(
             orderId.Value,
@@ -95,6 +104,7 @@ public static class WholesaleOrderingService
         Order.Repository orders,
         CalculatePrices calculatePrices,
         PriceChangesPolicies priceChangesPolicies,
+        ExchangeRateProvider exchangeRates,
         OrderEventsOutbox eventsOutbox,
         Clock clock) => async command =>
     {
@@ -110,8 +120,9 @@ public static class WholesaleOrderingService
         if (!offer.Equals(currentOffer))
             throw new DomainError();
         var priceChangesPolicy = await priceChangesPolicies.ChooseFor(clientId);
+        var exchangeRate = await exchangeRates.GetFor(offer.Currency);
         var now = clock.Now();
-        order.ConfirmPrices(offer, priceChangesPolicy, now + OfferExpirationTime);
+        order.ConfirmPrices(offer, exchangeRate, priceChangesPolicy, now, now + OfferExpirationTime);
         await orders.Save(order);
         var offerConfirmed = new OfferConfirmed(orderId.Value, [.. offer.Quotes.Select(quote => quote.ToDto())]);
         eventsOutbox.Add(offerConfirmed);
@@ -121,17 +132,20 @@ public static class WholesaleOrderingService
     [Behavior("Place wholesale order")]
     public static UseCase<PlaceOrder, OrderPlaced> PlaceWholesaleOrder(
         Order.Repository orders,
+        ExchangeRateProvider exchangeRates,
         Clock clock,
         OrderEventsOutbox eventsOutbox) => async command =>
     {
         var orderId = new OrderId(command.OrderId);
         var order = await orders.GetBy(orderId);
-        var now = clock.Now();
-        order.Place(now);
+        var wasPlacedBefore = order.IsPlaced;
+        var exchangeRate = await exchangeRates.GetFor(order.CurrencyOfAgreedPrices);
+        order.Place(clock.Now(), exchangeRate);
         await orders.Save(order);
         var clientId = await ClientOf(order.Id, orders);
-        var orderPlaced = new OrderPlaced(order.Id.Value, clientId.Value, now);
-        eventsOutbox.Add(orderPlaced);
+        var orderPlaced = new OrderPlaced(order.Id.Value, clientId.Value, order.PlacedOn!.Value);
+        if (!wasPlacedBefore)
+            eventsOutbox.Add(orderPlaced);
         return orderPlaced;
     };
 

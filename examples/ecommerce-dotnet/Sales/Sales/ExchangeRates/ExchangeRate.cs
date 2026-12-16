@@ -1,23 +1,25 @@
 using System.Globalization;
 using MyCompany.ECommerce.Sales.Commons;
-using MyCompany.ECommerce.Sales.Pricing;
-using MyCompany.ECommerce.TechnicalStuff.Domain;
 using NoesisVision.Annotations.Logical;
+using NoesisVision.TechToolkit;
 
 namespace MyCompany.ECommerce.Sales.ExchangeRates;
 
 [Layer("Domain")]
 [ValueObject]
-public readonly record struct ExchangeRate(Currency Currency, decimal Value) : PriceModifier
+[Definition("*An exchange rate is the amount of zlotys for one unit of another currency*, " +
+            "as rates are usually quoted: about 4.3 PLN for 1 EUR.")]
+public readonly record struct ExchangeRate(Currency Currency, decimal Value)
 {
-    public Money ApplyOn(Money price)
+    public decimal Value { get; } =
+        Value > 0 && (Currency != Currency.PLN || Value == 1) ? Value : throw new DomainError();
+
+    public Money ConvertFromZlotys(Money price)
     {
         if (price.Currency != Currency.PLN) throw new DomainError();
-        return new Money(price.Value * Value, Currency);
+        return new Money(price.Value / Value, Currency);
     }
 
-    public static Money operator *(Money money, ExchangeRate exchangeRate) => exchangeRate.ApplyOn(money);
-
     public override string ToString() =>
-        $"{Value.ToString(CultureInfo.InvariantCulture)} {Currency}/{Currency.PLN}";
+        $"{Value.ToString(CultureInfo.InvariantCulture)} {Currency.PLN}/{Currency}";
 }

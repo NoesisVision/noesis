@@ -1,6 +1,6 @@
 using MyCompany.ECommerce.Sales.Clients;
-using MyCompany.ECommerce.TechnicalStuff.Application;
 using NoesisVision.Annotations.Logical;
+using NoesisVision.TechToolkit.Application;
 
 namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 

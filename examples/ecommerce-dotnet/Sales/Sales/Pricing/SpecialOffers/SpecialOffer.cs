@@ -4,11 +4,18 @@ namespace MyCompany.ECommerce.Sales.Pricing.SpecialOffers;
 
 [Layer("Domain")]
 [DomainService]
-public class SpecialOffer : OfferModifier
+public abstract class SpecialOffer : OfferModifier, QuoteModifier
 {
-    private readonly OfferModifier _fallbackModifier;
+    private readonly bool _applies;
+    private readonly OfferModifier _otherwise;
 
-    protected SpecialOffer(OfferModifier fallbackModifier) => _fallbackModifier = fallbackModifier;
+    protected SpecialOffer(bool applies, OfferModifier otherwise)
+    {
+        _applies = applies;
+        _otherwise = otherwise;
+    }
 
-    public virtual Offer ApplyOn(Offer offer) => _fallbackModifier.ApplyOn(offer);
+    public Offer ApplyOn(Offer offer) => _applies ? offer.Apply((QuoteModifier)this) : _otherwise.ApplyOn(offer);
+
+    public abstract Quote ApplyOn(Quote quote);
 }

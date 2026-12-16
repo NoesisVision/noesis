@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using MyCompany.ECommerce.Sales.Orders;
-using MyCompany.ECommerce.TechnicalStuff.Application;
 using NoesisVision.Annotations.Logical;
+using NoesisVision.TechToolkit.Application;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 

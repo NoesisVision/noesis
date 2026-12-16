@@ -22,8 +22,8 @@ public partial class Order
             PriceAgreement = new NoAgreement();
         }
 
-        internal void ConfirmPrice(Money price, PriceConfirmation confirmation) =>
-            PriceAgreement = confirmation.AgreementFor(price);
+        internal void ConfirmPrice(Money price, DateTime agreementExpiresOn) =>
+            PriceAgreement = new TemporaryAgreement(price, agreementExpiresOn);
 
         public bool Equals(Item? other) => other is not null && Id.Equals(other.Id);
 

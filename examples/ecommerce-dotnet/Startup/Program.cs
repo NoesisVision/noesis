@@ -10,10 +10,11 @@ using MyCompany.ECommerce.Sales.Orders.PriceChanges;
 using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.Pricing.Discounts;
 using MyCompany.ECommerce.Sales.Pricing.PriceLists;
+using MyCompany.ECommerce.Sales.Pricing.SpecialOffers;
 using MyCompany.ECommerce.Sales.Time;
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
 using NoesisVision.TechToolkit;
-using MyCompany.ECommerce.TechnicalStuff.Domain;
+using NoesisVision.TechToolkit.Application;
 using OnlineOrderPlaced = MyCompany.ECommerce.Sales.OnlineOrdering.OrderPlaced;
 using OnlinePlaceOrder = MyCompany.ECommerce.Sales.OnlineOrdering.PlaceOrder;
 using OrderPlaced = MyCompany.ECommerce.Sales.WholesaleOrdering.OrderPlaced;
@@ -26,6 +27,7 @@ builder.Services.AddScoped<ClientRepository, SqlClientRepository>();
 builder.Services.AddScoped<Order.Repository, SqlOrderRepository>();
 builder.Services.AddScoped<PriceListRepository, SqlPriceListRepository>();
 builder.Services.AddScoped<DiscountsRepository, SqlDiscountsRepository>();
+builder.Services.AddScoped<SpecialOffersInForce, SqlSpecialOffersInForce>();
 builder.Services.AddScoped<ExchangeRateProvider, ForexExchangeRateProvider>();
 builder.Services.AddScoped<RiskManagementIntegration, RiskManagementIntegrationAdapter>();
 builder.Services.AddScoped<PaymentsModule, PaymentsModuleAdapter>();
@@ -43,7 +45,7 @@ builder.Services.AddScoped<CalculatePrices>();
 builder.Services.AddScoped<OfferModifiers>();
 builder.Services.AddScoped<PriceChangesPolicies>();
 builder.Services.AddScoped<AllowAnyPriceChanges>();
-builder.Services.AddScoped<AllowPriceChangesIfTotalPriceIsLower>();
+builder.Services.AddScoped<AllowPriceChangesIfTotalPriceIsNotHigher>();
 
 builder.Services.AddBehaviorsOf(typeof(WholesaleOrderingService));
 builder.Services.AddBehaviorsOf(typeof(OnlineOrderingService));
@@ -58,6 +60,12 @@ wholesaleOrders.MapGet("/{orderId:guid}/offer",
         calculateOffer(new GetOffer(orderId, currencyCode)));
 wholesaleOrders.MapPost<ConfirmOffer, OfferConfirmed>("/offer-confirmations");
 wholesaleOrders.MapPost<PlaceOrder, OrderPlaced>("/placements");
+
+var wholesale = app.MapGroup("/wholesale").AddEndpointFilter(UseCaseEndpoints.Refusing<DomainError>);
+wholesale.MapGet("/quick-quotes",
+    (Guid clientId, Guid productId, int amount, string unitCode, string currencyCode,
+            UseCase<GetQuickQuote, QuickQuoteCalculated> calculateQuickQuote) =>
+        calculateQuickQuote(new GetQuickQuote(clientId, productId, amount, unitCode, currencyCode)));
 
 var onlineOrdering = app.MapGroup("/online").AddEndpointFilter(UseCaseEndpoints.Refusing<DomainError>);
 onlineOrdering.MapPost<PriceCart, CartPriced>("/cart-pricings");

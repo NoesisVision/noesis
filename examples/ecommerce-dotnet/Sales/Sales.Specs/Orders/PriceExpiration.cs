@@ -1,0 +1,40 @@
+using MyCompany.ECommerce.Sales.ExchangeRates;
+using MyCompany.ECommerce.Sales.Orders;
+using MyCompany.ECommerce.Sales.Orders.PriceChanges;
+using NoesisVision.BddToolkit;
+using NoesisVision.TechToolkit;
+using Xunit;
+using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
+
+namespace MyCompany.ECommerce.Sales.Specs.Orders;
+
+public class PriceExpiration
+{
+    private static readonly Rule<(DateTime, ExchangeRate), Nothing> OrderIsPlacedOnlyWhileItsConfirmedPricesAreValid =
+        Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.Place);
+
+    private static readonly DateTime Noon = Today.AddHours(12);
+
+    private readonly Order _order = OrderWith();
+
+    [Theory]
+    [InlineData(11)]
+    [InlineData(12)]
+    public Task OrderIsPlacedUntilThePricesExpire(int hour) => Bdd.Scenario()
+        .Rule(OrderIsPlacedOnlyWhileItsConfirmedPricesAreValid).On(_order)
+        .Given("an order with ten boxes of paper", () => _order.Add(TenBoxesOfPaper))
+        .And("the client confirmed 1000 PLN for the paper, valid until noon",
+            () => _order.ConfirmPrices(StandardOffer, ZlotyRate, new AllowAnyPriceChanges(), Today, Noon))
+        .When($"the client places the order at {hour}:00", Today.AddHours(hour), ZlotyRate)
+        .Then("the order is placed", _order.IsPlaced);
+
+    [Fact]
+    public Task OrderIsNotPlacedAfterThePricesExpire() => Bdd.Scenario()
+        .Rule(OrderIsPlacedOnlyWhileItsConfirmedPricesAreValid).On(_order)
+        .Given("an order with ten boxes of paper", () => _order.Add(TenBoxesOfPaper))
+        .And("the client confirmed 1000 PLN for the paper, valid until noon",
+            () => _order.ConfirmPrices(StandardOffer, ZlotyRate, new AllowAnyPriceChanges(), Today, Noon))
+        .When("the client places the order at 13:00", Today.AddHours(13), ZlotyRate)
+        .ThenThrows<DomainError>("placing the order is refused")
+        .And("the order is not placed", !_order.IsPlaced);
+}

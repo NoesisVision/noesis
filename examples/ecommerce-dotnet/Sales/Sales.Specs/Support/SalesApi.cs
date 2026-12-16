@@ -1,7 +1,7 @@
 using MyCompany.ECommerce.Sales.Specs.OnlineOrdering;
 using MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
-using MyCompany.ECommerce.TechnicalStuff.Domain;
 using NoesisVision.BddToolkit;
+using NoesisVision.TechToolkit;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
@@ -16,6 +16,9 @@ internal static class SalesApi
         .Map(WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, command => Post("/wholesale/orders/items", command))
         .Map(WholesaleOrderingServiceBehaviors.CalculateOffer, query => new HttpRequestMessage(HttpMethod.Get,
             $"/wholesale/orders/{query.OrderId}/offer?currencyCode={query.CurrencyCode}"))
+        .Map(WholesaleOrderingServiceBehaviors.CalculateQuickQuote, query => new HttpRequestMessage(HttpMethod.Get,
+            $"/wholesale/quick-quotes?clientId={query.ClientId}&productId={query.ProductId}&amount={query.Amount}" +
+            $"&unitCode={query.UnitCode}&currencyCode={query.CurrencyCode}"))
         .Map(WholesaleOrderingServiceBehaviors.ConfirmOffer, command => Post("/wholesale/orders/offer-confirmations", command))
         .Map(WholesaleOrderingServiceBehaviors.PlaceWholesaleOrder, command => Post("/wholesale/orders/placements", command))
         .Map(OnlineOrderingServiceBehaviors.PriceCart, command => Post("/online/cart-pricings", command))

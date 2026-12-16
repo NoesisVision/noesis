@@ -1,7 +1,6 @@
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Specs.Support;
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
-using MyCompany.ECommerce.TechnicalStuff.Domain;
 using NoesisVision.BddToolkit;
 using NoesisVision.TechToolkit;
 using Xunit;
@@ -45,9 +44,23 @@ public sealed class OrderPlacing(SalesAtApplicationServiceLevel sales) : IClassF
             WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper.Value, 10, "Box"))
         .When("the client places the order", new PlaceOrder(order.OrderId))
         .ThenThrows<DomainError>("placing the order is refused")
-        .And("the order still waits for an offer",
+        .And("the client can still ask for an offer",
             WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, "PLN"), out var offer)
         .And("the offer is for ten boxes of paper", offer.Quotes is [{ Amount: 10, UnitCode: "Box" }])
         .When("the client places the order again", new PlaceOrder(order.OrderId))
         .ThenThrows<DomainError>("placing the order is refused again");
+
+    [Fact]
+    public Task OrderWithAProductAddedAfterTheConfirmationIsNotPlaced() => Bdd.Scenario()
+        .Rule(OrderIsPlacedOnlyWithConfirmedPrices).Via(sales.Driver, TestContext.Current.CancellationToken)
+        .Given("an order of a client", WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
+        .And("ten boxes of paper in it",
+            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper.Value, 10, "Box"))
+        .And("an offer for the order", WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, "PLN"), out var offer)
+        .And("the offer confirmed by the client",
+            WholesaleOrderingServiceBehaviors.ConfirmOffer, new ConfirmOffer(order.OrderId, "PLN", offer.Quotes))
+        .And("five boxes of pens added to the order afterwards",
+            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Pens.Value, 5, "Box"))
+        .When("the client places the order", new PlaceOrder(order.OrderId))
+        .ThenThrows<DomainError>("placing the order is refused, as the price of the pens is not confirmed");
 }

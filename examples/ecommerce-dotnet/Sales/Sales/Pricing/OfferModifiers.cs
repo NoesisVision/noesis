@@ -7,14 +7,19 @@ namespace MyCompany.ECommerce.Sales.Pricing;
 
 [Layer("Domain")]
 [Factory]
-public class OfferModifiers(DiscountsRepository discountsRepository)
+public class OfferModifiers(DiscountsRepository discountsRepository, SpecialOffersInForce specialOffers)
 {
-    public async Task<OfferModifier> ChooseFor(OfferRequest offerRequest) =>
-        ThreeForTwo.Or(
-            EverySecondBoxForHalfPrice.Or(
+    public async Task<OfferModifier> ChooseFor(OfferRequest offerRequest)
+    {
+        var (threeForTwo, everySecondBoxForHalfPrice) = await (
+            specialOffers.IsThreeForTwoInForce(),
+            specialOffers.IsEverySecondBoxForHalfPriceInForce());
+        return ThreeForTwo.If(threeForTwo, otherwise:
+            EverySecondBoxForHalfPrice.If(everySecondBoxForHalfPrice, otherwise:
                 CanApplyIndividualSalesConditions(offerRequest)
-                    ? await GetIndividualSalesConditions(offerRequest) 
+                    ? await GetIndividualSalesConditions(offerRequest)
                     : await GetProductLevelDiscounts(offerRequest)));
+    }
 
     private static bool CanApplyIndividualSalesConditions(OfferRequest offerRequest) =>
         offerRequest.SalesChannel == SalesChannel.Wholesale;

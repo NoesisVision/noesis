@@ -1,5 +1,5 @@
-using MyCompany.ECommerce.TechnicalStuff.Domain;
 using NoesisVision.Annotations.Logical;
+using NoesisVision.TechToolkit;
 
 namespace MyCompany.ECommerce.Sales.Products;
 
@@ -7,6 +7,8 @@ namespace MyCompany.ECommerce.Sales.Products;
 [ValueObject]
 public readonly record struct Amount(int Value, AmountUnit Unit)
 {
+    public int Value { get; } = Value > 0 ? Value : throw new DomainError();
+
     public static Amount operator +(Amount x, Amount y)
     {
         CheckUnits(x, y);

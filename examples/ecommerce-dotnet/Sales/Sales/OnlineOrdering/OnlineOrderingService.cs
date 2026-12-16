@@ -4,10 +4,9 @@ using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.SalesChannels;
 using MyCompany.ECommerce.Sales.Time;
-using MyCompany.ECommerce.TechnicalStuff;
-using NoesisVision.TechToolkit;
-using MyCompany.ECommerce.TechnicalStuff.Domain;
 using NoesisVision.Annotations.Logical;
+using NoesisVision.TechToolkit;
+using NoesisVision.TechToolkit.Application;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 
@@ -22,14 +21,14 @@ namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 public static class OnlineOrderingService
 {
     [Behavior("Price cart")]
-    public static UseCase<PriceCart, CartPriced> PriceCart(CalculatePrices calculatePrices) => async command =>
+    public static UseCase<PriceCart, CartPriced> PriceCart(CalculatePrices calculatePrices, Clock clock) => async command =>
     {
         var clientId = new ClientId(command.ClientId);
         var currency = command.Currency.ToDomainModel<Currency>();
         var productAmounts = command.CartItems.Select(cartItem => cartItem.ToDomainModel());
         var offer = await calculatePrices.For(clientId, SalesChannel.OnlineSale, productAmounts, currency);
         return new CartPriced(
-            DateTime.UtcNow,
+            clock.Now(),
             clientId.Value,
             offer.Currency.ToString(),
             [.. offer.Quotes.Select(quote => quote.ToDto())]);
@@ -51,11 +50,12 @@ public static class OnlineOrderingService
             offer.ProductAmounts,
             offer.Currency);
         if (!offer.Equals(currentOffer)) throw new DomainError();
-        var order = factory.ImmediatelyPlacedBasedOn(offer);
+        var now = clock.Now();
+        var order = factory.ImmediatelyPlacedBasedOn(offer, now);
         var orderHeader = new OrderHeader(order.Id, clientId, command.InvoicingDetails, notes: []);
         await repository.Save(order);
         await repository.Save(orderHeader);
-        var orderPlaced = new OrderPlaced(order.Id.Value, clientId.Value, clock.Now());
+        var orderPlaced = new OrderPlaced(order.Id.Value, clientId.Value, now);
         eventsOutbox.Add(orderPlaced);
         return orderPlaced;
     };

@@ -1,9 +1,10 @@
 using System.Collections.Immutable;
 using MyCompany.ECommerce.Sales.Commons;
+using MyCompany.ECommerce.Sales.ExchangeRates;
 using MyCompany.ECommerce.Sales.Pricing.PriceLists;
 using MyCompany.ECommerce.Sales.Products;
-using MyCompany.ECommerce.TechnicalStuff.Domain;
 using NoesisVision.Annotations.Logical;
+using NoesisVision.TechToolkit;
 
 namespace MyCompany.ECommerce.Sales.Pricing;
 
@@ -48,9 +49,9 @@ public readonly struct Offer : IEquatable<Offer>
     internal Offer Apply(QuoteModifier quoteModifier) =>
         FromQuotes(Currency, Quotes.Select(quote => quote.Apply(quoteModifier)));
 
-    internal Offer Apply<TPriceModifier>(TPriceModifier priceModifier)
-        where TPriceModifier : struct, PriceModifier
-        => FromQuotes(Currency, Quotes.Select(quote => quote.Apply(priceModifier)));
+    internal Offer Apply(ExchangeRate exchangeRate) =>
+        FromQuotes(exchangeRate.Currency,
+            Quotes.Select(quote => quote.ChangePrice(exchangeRate.ConvertFromZlotys(quote.Price))));
 
     public bool Compare(Offer other, Percentage accuracy) => TotalPrice / other.TotalPrice > accuracy;
 

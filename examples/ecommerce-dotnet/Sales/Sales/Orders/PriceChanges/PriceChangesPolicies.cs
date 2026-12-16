@@ -7,7 +7,7 @@ namespace MyCompany.ECommerce.Sales.Orders.PriceChanges;
 [Factory]
 public class PriceChangesPolicies(
     AllowAnyPriceChanges allowAny,
-    AllowPriceChangesIfTotalPriceIsLower allowIfTotalPriceIsLower,
+    AllowPriceChangesIfTotalPriceIsNotHigher allowIfTotalPriceIsNotHigher,
     ClientRepository clients)
 {
     public async Task<PriceChangesPolicy> ChooseFor(ClientId clientId)
@@ -16,7 +16,7 @@ public class PriceChangesPolicies(
         return clientStatus switch
         {
             ClientStatus.Normal => allowAny,
-            ClientStatus.Vip => allowIfTotalPriceIsLower,
+            ClientStatus.Vip => allowIfTotalPriceIsNotHigher,
             _ => throw new ArgumentOutOfRangeException(nameof(clientStatus), clientStatus, null)
         };
     }

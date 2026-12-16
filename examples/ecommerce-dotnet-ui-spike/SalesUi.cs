@@ -1,8 +1,8 @@
 using Microsoft.Playwright;
 using MyCompany.ECommerce.Sales.OnlineOrdering;
 using MyCompany.ECommerce.Sales.Specs.OnlineOrdering;
-using MyCompany.ECommerce.TechnicalStuff.Domain;
 using NoesisVision.BddToolkit;
+using NoesisVision.TechToolkit;
 using Xunit;
 
 namespace MyCompany.ECommerce.Sales.UiSpike;

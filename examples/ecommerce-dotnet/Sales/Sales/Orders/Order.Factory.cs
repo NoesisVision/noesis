@@ -3,6 +3,7 @@ using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Integrations.RiskManagement;
 using MyCompany.ECommerce.Sales.Pricing;
 using NoesisVision.Annotations.Logical;
+using NoesisVision.TechToolkit;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
@@ -19,13 +20,14 @@ public partial class Order
         
         public Order NewWith(Money maxTotalCost)
         {
-            return new Order(OrderId.New(), maxTotalCost, isPlaced: false, items: []);
+            if (maxTotalCost.Currency != Currency.PLN) throw new DomainError();
+            return new Order(OrderId.New(), maxTotalCost, placedOn: null, items: []);
         }
 
-        public Order ImmediatelyPlacedBasedOn(Offer offer)
+        public Order ImmediatelyPlacedBasedOn(Offer offer, DateTime now)
         {
             var items = offer.Quotes.Select(quote => new Item(quote.ProductAmount, new FinalAgreement(quote.Price)));
-            return new Order(OrderId.New(), offer.TotalPrice, isPlaced: true, items);
+            return new Order(OrderId.New(), offer.TotalPrice, placedOn: now, items);
         }
     }
 }
