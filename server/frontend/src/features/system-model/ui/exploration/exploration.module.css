@@ -759,8 +759,17 @@
  * the weight — and its ground left clear, for them to be seen through it.
  * The edges, which run between modules by then, are lifted with it: an
  * edge is drawn over what stands as deep as its ends (exploration-edges.ts).
+ *
+ * The flat look keeps the name in the module's top, clear of what it holds,
+ * until furthest off (data-farthest), and draws it there its own way
+ * (themes/flat): only then is its module lifted.
  */
 .exploration[data-detail='modules']
+  [data-diagram-theme]:not([data-diagram-theme='2d'])
+  :global(.react-flow__node):has(
+    > .container[data-kind='module'][data-hollow-from]
+  ),
+.exploration[data-farthest]
   :global(.react-flow__node):has(
     > .container[data-kind='module'][data-hollow-from]
   ) {
@@ -772,6 +781,7 @@
 }
 
 .exploration[data-detail='modules']
+  [data-diagram-theme]:not([data-diagram-theme='2d'])
   .container[data-kind='module'][data-hollow-from] {
   background: none;
 
@@ -1216,6 +1226,11 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+
+  /* Where a module's name may be broken: only where a look stacks it (themes/flat). */
+  & wbr {
+    display: none;
+  }
 
   & > :first-child {
     flex: none;

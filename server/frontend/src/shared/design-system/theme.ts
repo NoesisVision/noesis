@@ -217,6 +217,13 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
       '--noesis-diagram-module-border': stone[3],
       // From furthest off, where modules alone are read, their edge is darker.
       '--noesis-diagram-module-border-far': stone[5],
+      // From further off the exploration has no edges but soft layers, each
+      // laid on the one that holds it: the modules' washes deepen, and the
+      // blocks stay white on them.
+      '--noesis-diagram-far-canvas': gray[1],
+      '--noesis-diagram-far-module': alpha(stone[4], 0.13),
+      '--noesis-diagram-far-block': current.white,
+      '--noesis-diagram-far-behavior': gray[2],
       '--noesis-diagram-block': current.white,
       '--noesis-diagram-block-border': gray[4],
       // A slot on a card, in its details and its popup: one neutral ink,
@@ -292,6 +299,11 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
       '--noesis-diagram-module': alpha(dark[9], 0.3),
       '--noesis-diagram-module-border': stone[5],
       '--noesis-diagram-module-border-far': stone[3],
+      // The soft layers in the dark: each a step lighter than what holds it.
+      '--noesis-diagram-far-canvas': '#17181a',
+      '--noesis-diagram-far-module': alpha(current.white, 0.05),
+      '--noesis-diagram-far-block': alpha(current.white, 0.07),
+      '--noesis-diagram-far-behavior': alpha(current.white, 0.08),
       '--noesis-diagram-block': alpha(dark[9], 0.3),
       '--noesis-diagram-block-border': dark[2],
       '--noesis-diagram-slot-line': dark[3],

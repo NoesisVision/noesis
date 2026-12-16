@@ -83,6 +83,13 @@ export const nameWidthOf = (name: string) => {
 };
 
 /**
+ * The words a module's name may be broken between from furthest off, where
+ * it is stacked to be drawn larger: `WholesaleOrdering` in two.
+ */
+export const nameWordsOf = (name: string) =>
+  name.split(/(?<=[a-z0-9])(?=[A-Z])|(?<=[._-])/);
+
+/**
  * Round a behavior's name close up: its pill's padding, the menu and cross
  * beside the name, and its edge. A behavior's name is never cut short, so
  * its card is as wide as its name takes, however long.

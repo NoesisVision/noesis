@@ -191,6 +191,22 @@
           "description": "A module frame's edge from furthest off (below a quarter size), where modules alone are read. Stone 5 / stone 3, from `cssVariablesResolver` in `theme.ts`."
         },
         {
+          "name": "--noesis-diagram-far-canvas",
+          "description": "The exploration's canvas from further off (below half size), under its soft layers. Gray 1 / a near black, from `cssVariablesResolver` in `theme.ts`."
+        },
+        {
+          "name": "--noesis-diagram-far-module",
+          "description": "A module's ground from further off: a see-through wash with no edge, so a module inside another is a step further from the canvas. Stone 4 at 13% / white at 5%, from `cssVariablesResolver` in `theme.ts`."
+        },
+        {
+          "name": "--noesis-diagram-far-block",
+          "description": "A building block's ground from further off, on its module's, with no edge. White / white at 7%, from `cssVariablesResolver` in `theme.ts`."
+        },
+        {
+          "name": "--noesis-diagram-far-behavior",
+          "description": "A behavior's ground from further off, on its block's, with no edge. Gray 2 / white at 8%, from `cssVariablesResolver` in `theme.ts`."
+        },
+        {
           "name": "--noesis-diagram-bundle",
           "description": "The line drawn for all the relations between two modules (a bundle). Gray 5 / dark 2, neutral, from `cssVariablesResolver` in `theme.ts`."
         },

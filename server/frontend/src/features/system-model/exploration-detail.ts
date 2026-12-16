@@ -30,6 +30,16 @@ export const detailAt = (zoom: number): Detail => {
   return zoom < BLOCKS_BELOW ? 'blocks' : 'all';
 };
 
+/** The zoom below which a module's name no longer reads in its top. */
+const FARTHEST_BELOW = 0.15;
+
+/**
+ * Whether it is looked at from so far off that even a module's top is too
+ * small to hold a name that reads. What is read is the same — modules
+ * alone — only where a name is drawn differs, so it is no detail of its own.
+ */
+export const isFarthest = (zoom: number) => zoom < FARTHEST_BELOW;
+
 /** The graph as one detail shows it. */
 export interface GraphInDetail {
   /** Drawn, in their places, but stepped back: dimmed, and not taken in hand. */

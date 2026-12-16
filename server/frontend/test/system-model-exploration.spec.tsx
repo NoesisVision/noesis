@@ -52,6 +52,7 @@ import {
   layoutExploration,
   setOutInSquare,
   nameWidthOf,
+  nameWordsOf,
   PADDING,
   paddingOf,
   SIGNATURE_LINE,
@@ -2841,4 +2842,11 @@ describe('holdersOf', () => {
         .size,
     ).toBe(0);
   });
+});
+
+it('breaks a module’s name between its words, for it to be stacked from furthest off', () => {
+  expect(nameWordsOf('WholesaleOrdering')).toEqual(['Wholesale', 'Ordering']);
+  expect(nameWordsOf('order-items')).toEqual(['order-', 'items']);
+  expect(nameWordsOf('orders')).toEqual(['orders']);
+  expect(nameWordsOf('API')).toEqual(['API']);
 });

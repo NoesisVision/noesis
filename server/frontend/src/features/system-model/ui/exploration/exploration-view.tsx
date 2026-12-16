@@ -54,6 +54,7 @@ import { callIndexOf, hasCalls } from '../../call-sequence.ts';
 import {
   choiceWithin,
   detailAt,
+  isFarthest,
   type ElementChoice,
   elementSectionsOf,
   explorationOf,
@@ -486,6 +487,7 @@ export function ExplorationView({
   // only as the zoom crosses from one to the next, not with every turn of
   // the wheel.
   const detail = useStoreValue(zoom.level, detailAt);
+  const farthest = useStoreValue(zoom.level, isFarthest);
   const detailNow = useRef(detail);
   useLayoutEffect(() => {
     detailNow.current = detail;
@@ -1327,6 +1329,8 @@ export function ExplorationView({
           // less of it (exploration.module.css), its names then as large as
           // the layout left each card and frame the room for.
           data-detail={detail === 'all' ? undefined : detail}
+          // So far off that a module's name needs more than its top.
+          data-farthest={farthest || undefined}
           // With something in hand, what has nothing to do with it steps
           // back: drawn by the page from this, so no such card is told.
           data-in-hand={

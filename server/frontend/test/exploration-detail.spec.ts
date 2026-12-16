@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
   detailAt,
   graphInDetail,
+  isFarthest,
   steppingBackOf,
 } from '../src/features/system-model/system-model-exploration';
 import { drawingOf, element, relation } from './drawn-graph';
@@ -51,6 +52,17 @@ describe('how much of the diagram is read from how far off', () => {
       'modules',
       'modules',
     ]);
+  });
+
+  it('is farthest off below fifteen hundredths, still reading modules alone', () => {
+    expect([0.5, 0.25, 0.15, 0.14, 0.1].map(isFarthest)).toEqual([
+      false,
+      false,
+      false,
+      true,
+      true,
+    ]);
+    expect(detailAt(0.14)).toBe('modules');
   });
 
   it('leaves all of it as it is drawn, close up', () => {

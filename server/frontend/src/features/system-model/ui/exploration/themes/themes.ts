@@ -30,6 +30,7 @@ import { isometric } from './isometric/index.ts';
  * background does not reach) and `start` (the way to start, over it),
  * `card`, `holder` (what a card sits in), `container` (a frame others are
  * drawn inside), `frame-top` and `frame-label` (its top and its name),
+ * `name` (a card's or a frame's name, with the icon of its kind),
  * `contains` (the round plus on a border), `face` (a bevelled card's face:
  * a value object's or a message's) and `bevel-ring` (its related ring). Each
  * part also says what it draws, to be told apart: `data-kind` (module,
