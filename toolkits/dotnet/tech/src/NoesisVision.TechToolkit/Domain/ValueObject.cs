@@ -1,6 +1,6 @@
 using NoesisVision.Annotations.Logical;
 
-namespace NoesisVision.TechToolkit;
+namespace NoesisVision.TechToolkit.Domain;
 
 /// <summary>
 /// A value object that wraps one value of a primitive type, such as an id over a

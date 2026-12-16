@@ -1,8 +1,8 @@
-using NoesisVision.TechToolkit.Messages;
+using NoesisVision.TechToolkit.Application;
 
 namespace NoesisVision.TechToolkit.Tests;
 
-public sealed class Shipping : DomainEventHandler<OrderShipped>
+public sealed class Shipping : Application.EventHandler<OrderShipped>
 {
     public List<OrderShipped> Handled { get; } = [];
 

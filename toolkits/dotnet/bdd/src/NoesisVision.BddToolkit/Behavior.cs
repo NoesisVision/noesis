@@ -1,6 +1,6 @@
 using NoesisVision.Annotations.Logical;
 using System.Reflection;
-using NoesisVision.TechToolkit;
+using NoesisVision.TechToolkit.Application;
 
 namespace NoesisVision.BddToolkit;
 

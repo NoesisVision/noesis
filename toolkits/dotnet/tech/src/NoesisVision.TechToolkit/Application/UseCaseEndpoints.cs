@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using NoesisVision.Annotations.Logical;
 
-namespace NoesisVision.TechToolkit;
+namespace NoesisVision.TechToolkit.Application;
 
 [InAdapter]
 public static class UseCaseEndpoints

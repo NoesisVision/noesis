@@ -5074,7 +5074,7 @@ describe('9. behaviors', () => {
   });
 
   it('R9.15 takes the inputs and output of a public static method of an application service that returns a delegate from the delegate, not from its own parameters', () => {
-    const USE_CASE = 'T:NoesisVision.TechToolkit.UseCase`2';
+    const USE_CASE = 'T:NoesisVision.TechToolkit.Application.UseCase`2';
     const VERDICT = 'T:Sales.Orders.Verdict`1';
     const dependency = {
       parameters: [{ name: 'orders', type: named('T:Sales.Orders.Order') }],

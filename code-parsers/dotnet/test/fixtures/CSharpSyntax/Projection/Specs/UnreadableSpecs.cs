@@ -1,6 +1,6 @@
 using CSharpSyntax.Projection.Behaviors;
 using NoesisVision.BddToolkit;
-using NoesisVision.TechToolkit;
+using NoesisVision.TechToolkit.Application;
 using Xunit;
 
 // Every shape the reader of specs cannot read: each is a warning of the model file, and what it

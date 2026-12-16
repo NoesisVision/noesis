@@ -22,7 +22,7 @@ attributes of `NoesisVision.Annotations` (`[Aggregate]`,
 ```csharp
 public class PriceConfirmation
 {
-    private static readonly Rule<(Offer, PriceChangesPolicy), Nothing> PricesOfPlacedOrderAreFinal =
+    private static readonly Rule<(Offer, ExchangeRate, PriceChangesPolicy, DateTime, DateTime), Nothing> PricesOfPlacedOrderAreFinal =
         Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.ConfirmPrices);
 
     private readonly Order _order = OrderWith();
@@ -31,11 +31,14 @@ public class PriceConfirmation
     public Task PricesCanNotBeConfirmedAfterOrderIsPlaced() => Bdd.Scenario()
         .Rule(PricesOfPlacedOrderAreFinal).On(_order)
         .Given("an order with ten boxes of paper", () => _order.Add(TenBoxesOfPaper))
-        .And("the client confirmed the standard offer",
-            () => _order.ConfirmPrices(StandardOffer, new AllowAnyPriceChanges()))
+        .And("the client confirmed 1000 PLN for the paper, valid until tomorrow",
+            () => _order.ConfirmPrices(StandardOffer, ZlotyRate, new AllowAnyPriceChanges(), Today, Tomorrow))
         .And("the order was placed", () => _order.Place(Today))
-        .When("the client confirms a better offer", BetterOffer, new AllowAnyPriceChanges())
-        .ThenThrows<DomainError>("the confirmation is refused");
+        .When("the client confirms 900 PLN for the paper, valid until tomorrow",
+            BetterOffer, ZlotyRate, new AllowAnyPriceChanges(), Today, Tomorrow)
+        .ThenThrows<DomainError>("the confirmation is refused")
+        .And("the paper stays agreed at 1000 PLN",
+            _order.Items is [{ PriceAgreement: Order.TemporaryAgreement { Price.Value: 1000 } }]);
 }
 ```
 
@@ -60,8 +63,9 @@ building block:
 ```csharp
 public static class OrderBehaviors
 {
-    public static readonly Behavior<(Offer, PriceChangesPolicy), Nothing> ConfirmPrices =
-        Bdd.Behavior((Order order, Offer offer, PriceChangesPolicy policy) => order.ConfirmPrices(offer, policy));
+    public static readonly Behavior<(Offer, ExchangeRate, PriceChangesPolicy, DateTime, DateTime), Nothing> ConfirmPrices =
+        Bdd.Behavior((Order order, Offer offer, ExchangeRate exchangeRate, PriceChangesPolicy policy, DateTime now, DateTime validUntil) =>
+            order.ConfirmPrices(offer, exchangeRate, policy, now, validUntil));
 }
 
 public static class WholesaleOrderingServiceBehaviors
@@ -103,10 +107,22 @@ does not map.
 Start the application once for each test class: an `IClassFixture` derived
 from `WebApplicationFactory<Program>`, of the package
 `Microsoft.AspNetCore.Mvc.Testing`, that fixes the level and creates the
-driver. In its `ConfigureTestServices`, `services.Fake<Clock, FixedClock>()`
+driver. In its `ConfigureTestServices`, `services.Fake<Clock, TestClock>()`
 replaces every registration of a service with one fake, a singleton, so only
 the infrastructure is faked. The example in the Noesis repository,
 `examples/ecommerce-dotnet/Sales/Sales.Specs/`, has this shape.
+
+A scenario reaches a fake only through behaviors. A clock that lets time pass
+is registered as itself too, and its behaviors run at the application
+service level:
+
+```csharp
+services.Fake<Clock, TestClock>()
+    .AddSingleton(provider => (TestClock)provider.GetRequiredService<Clock>());
+
+public static readonly Behavior<TimeSpan, Nothing> TimePasses =
+    Bdd.Behavior((TestClock clock, TimeSpan time) => clock.MoveForward(time));
+```
 
 ## Analyzers
 

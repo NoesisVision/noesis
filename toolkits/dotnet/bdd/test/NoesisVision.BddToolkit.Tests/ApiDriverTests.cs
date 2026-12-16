@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using NoesisVision.TechToolkit;
+using NoesisVision.TechToolkit.Application;
 
 namespace NoesisVision.BddToolkit.Tests;
 

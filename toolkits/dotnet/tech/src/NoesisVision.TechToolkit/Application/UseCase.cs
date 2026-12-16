@@ -1,4 +1,4 @@
-namespace NoesisVision.TechToolkit;
+namespace NoesisVision.TechToolkit.Application;
 
 /// <summary>
 /// A behavior of an application service: a use case that an endpoint or a test runs, with a

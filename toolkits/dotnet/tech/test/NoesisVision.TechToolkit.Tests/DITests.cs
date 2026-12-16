@@ -1,8 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 
+using NoesisVision.TechToolkit.Application;
+
 namespace NoesisVision.TechToolkit.Tests;
 
-public sealed class UseCaseRegistrationTests
+public sealed class DITests
 {
     [Fact]
     public void TwoBehaviorsThatTakeOneInputTypeAreRefused()

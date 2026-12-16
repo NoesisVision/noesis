@@ -8299,7 +8299,7 @@
         "typeArguments": [
           {
             "kind": "named",
-            "type": "T:NoesisVision.TechToolkit.UseCase`2",
+            "type": "T:NoesisVision.TechToolkit.Application.UseCase`2",
             "typeArguments": [
               {
                 "kind": "primitive",
@@ -55005,7 +55005,7 @@
         "parameters": [],
         "returnType": {
           "kind": "named",
-          "type": "T:NoesisVision.TechToolkit.UseCase`2",
+          "type": "T:NoesisVision.TechToolkit.Application.UseCase`2",
           "typeArguments": [
             {
               "kind": "primitive",
@@ -55140,7 +55140,7 @@
         ],
         "returnType": {
           "kind": "named",
-          "type": "T:NoesisVision.TechToolkit.UseCase`2",
+          "type": "T:NoesisVision.TechToolkit.Application.UseCase`2",
           "typeArguments": [
             {
               "kind": "primitive",
@@ -250905,6 +250905,13 @@
       "artifact": "A:NoesisVision.TechToolkit@0.0.0.0"
     },
     {
+      "id": "N:NoesisVision.TechToolkit.Application",
+      "kind": "namespace",
+      "name": "Application",
+      "typeKind": null,
+      "artifact": "A:NoesisVision.TechToolkit@0.0.0.0"
+    },
+    {
       "id": "N:System",
       "kind": "namespace",
       "name": "System",
@@ -252242,7 +252249,7 @@
       "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
-      "id": "T:NoesisVision.TechToolkit.UseCase`2",
+      "id": "T:NoesisVision.TechToolkit.Application.UseCase`2",
       "kind": "type",
       "name": "UseCase",
       "typeKind": "delegate",

@@ -1,7 +1,7 @@
 using CSharpSyntax.Projection.Blocks;
 using CSharpSyntax.Projection.Invocations;
 using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit;
+using NoesisVision.TechToolkit.Application;
 
 namespace CSharpSyntax.Projection.Behaviors;
 

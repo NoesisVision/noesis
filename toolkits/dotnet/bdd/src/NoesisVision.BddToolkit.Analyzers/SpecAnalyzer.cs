@@ -30,7 +30,7 @@ public sealed class SpecAnalyzer : DiagnosticAnalyzer
         {
             if (SpecGrammar.Of(start.Compilation) is not { } grammar) return;
             var reader = new SpecShapeReader(grammar, SemanticModels.Of(start.Compilation));
-            var useCase = start.Compilation.GetTypeByMetadataName("NoesisVision.TechToolkit.UseCase`2");
+            var useCase = start.Compilation.GetTypeByMetadataName("NoesisVision.TechToolkit.Application.UseCase`2");
             var ruleScenario = start.Compilation.GetTypeByMetadataName("NoesisVision.BddToolkit.RuleScenario`2");
             start.RegisterSemanticModelAction(analysis =>
             {

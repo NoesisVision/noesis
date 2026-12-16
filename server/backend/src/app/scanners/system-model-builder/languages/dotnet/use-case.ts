@@ -1,7 +1,7 @@
 import type { Signature } from '../../../code-parsers/code-model';
 import type { KnownDelegateSignature } from '../language-profile';
 
-const USE_CASE = 'T:NoesisVision.TechToolkit.UseCase`2';
+const USE_CASE = 'T:NoesisVision.TechToolkit.Application.UseCase`2';
 
 export const useCaseSignature: KnownDelegateSignature = (
   delegate,

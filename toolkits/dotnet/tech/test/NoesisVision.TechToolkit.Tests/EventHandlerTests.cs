@@ -1,8 +1,8 @@
-using NoesisVision.TechToolkit.Messages;
+using NoesisVision.TechToolkit.Application;
 
 namespace NoesisVision.TechToolkit.Tests;
 
-public sealed class DomainEventHandlerTests
+public sealed class EventHandlerTests
 {
     [Fact]
     public async Task AMessageOfTheEventTypeIsHandledAsThatEvent()

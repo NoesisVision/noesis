@@ -5,7 +5,7 @@ internal static class Support
     public const string Usings = """
         using NoesisVision.Annotations.Logical;
         using NoesisVision.BddToolkit;
-        using NoesisVision.TechToolkit;
+        using NoesisVision.TechToolkit.Application;
         using Xunit;
 
         namespace Specs;

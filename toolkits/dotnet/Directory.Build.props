@@ -23,11 +23,16 @@
     <Copyright>Copyright (c) 2026 Noesis Vision</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/NoesisVision/noesis/tree/main/toolkits/dotnet</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/NoesisVision/noesis.git</RepositoryUrl>
+    <RepositoryUrl>https://github.com/NoesisVision/noesis</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>noesis;ddd;bdd;architecture</PackageTags>
+    <PackageIcon>logo.png</PackageIcon>
     <!-- A release pack carries no paths of the machine that packed it. -->
     <ContinuousIntegrationBuild Condition="'$(Configuration)' == 'Release'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
+
+  <ItemGroup Condition="'$(IsPackable)' == 'true'">
+    <None Include="$(MSBuildThisFileDirectory)logo.png" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
 
 </Project>

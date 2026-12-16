@@ -1,5 +1,5 @@
-using NoesisVision.TechToolkit.Messages;
+using NoesisVision.TechToolkit.Application;
 
 namespace NoesisVision.TechToolkit.Tests;
 
-public sealed record OrderShipped(string Product) : DomainEvent;
+public sealed record OrderShipped(string Product) : Event;

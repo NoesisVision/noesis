@@ -2,10 +2,10 @@ using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using NoesisVision.Annotations.Logical;
 
-namespace NoesisVision.TechToolkit;
+namespace NoesisVision.TechToolkit.Application;
 
 [TechnicalService]
-public static class UseCaseRegistration
+public static class DI
 {
     /// <summary>
     /// Registers each behavior of an application service on its own: every public static method of

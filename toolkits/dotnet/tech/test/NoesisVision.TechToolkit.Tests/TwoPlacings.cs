@@ -1,3 +1,5 @@
+using NoesisVision.TechToolkit.Application;
+
 namespace NoesisVision.TechToolkit.Tests;
 
 public static class TwoPlacings

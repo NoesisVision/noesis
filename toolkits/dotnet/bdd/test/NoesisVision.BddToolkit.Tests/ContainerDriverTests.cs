@@ -1,5 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using NoesisVision.TechToolkit;
+using NoesisVision.TechToolkit.Application;
 
 namespace NoesisVision.BddToolkit.Tests;
 

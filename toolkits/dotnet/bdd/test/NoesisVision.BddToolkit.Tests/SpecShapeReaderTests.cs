@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using NoesisVision.BddToolkit.Shared.Specs;
-using NoesisVision.TechToolkit;
+using NoesisVision.TechToolkit.Application;
 
 namespace NoesisVision.BddToolkit.Tests;
 

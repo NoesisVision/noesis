@@ -1,5 +1,5 @@
 using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit;
+using NoesisVision.TechToolkit.Application;
 
 namespace NoesisVision.BddToolkit.Tests;
 

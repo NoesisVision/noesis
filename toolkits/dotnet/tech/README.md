@@ -7,6 +7,10 @@ package, which needs the framework reference `Microsoft.AspNetCore.App`.
 dotnet add package NoesisVision.TechToolkit
 ```
 
+Two namespaces: `NoesisVision.TechToolkit.Application`, for use cases and
+the messages they take, and `NoesisVision.TechToolkit.Domain`, for value
+objects. The errors and `ToDomainModel` stay in `NoesisVision.TechToolkit`.
+
 ## A behavior of an application service is a use case
 
 ```csharp
@@ -31,11 +35,11 @@ and the BDD toolkit declares the behavior with
 builder.Services.AddBehaviorsOf(typeof(WholesaleOrderingService));
 ```
 
-Registers every public static method of the service that returns a
-`UseCase` on its own, scoped. Resolving one use case creates its own
-dependencies and no others. One input type belongs to one use case, since
-the container finds a use case by it: a second behavior that takes the same
-input type throws `InvalidOperationException` and names it.
+`DI.AddBehaviorsOf` registers every public static method of the service
+that returns a `UseCase` on its own, scoped. Resolving one use case creates
+its own dependencies and no others. One input type belongs to one use case,
+since the container finds a use case by it: a second behavior that takes the
+same input type throws `InvalidOperationException` and names it.
 
 ## Endpoints
 
@@ -53,25 +57,33 @@ orders.MapPost<PlaceOrder, OrderPlaced>("/placements");
   client, so a refusal's message must be fit to show. A refusal without a
   message of its own has no `detail`.
 
-## Domain errors and value objects
+## Messages
+
+`Command` and `Query` are the inputs of use cases, and `Event` something
+that happened, which other parts of the system react to; a command and an
+event are each a `Message`. An `EventHandler<TEvent>` handles the events of
+its type; as a `MessageHandler` it takes any message, passes an event of its
+type on, and throws `DesignError` for a message of another type.
+
+`System.EventHandler<TEventArgs>` has the same name, so a file with implicit
+usings names the handler with its namespace:
+
+```csharp
+public class OrderPlacedHandler : NoesisVision.TechToolkit.Application.EventHandler<OrderPlaced>
+```
+
+## Errors and value objects
 
 - `DomainError` is a refusal of the domain: a business rule that the
   requested change would break. `Refusing<DomainError>` answers it with 422.
-- `DesignError` is a mistake in the code, never answered to a client;
-  `CorruptedDataError` is stored data that breaks a rule the domain never
-  lets it break.
-- `ValueObject<T>` is a value object over one value, such as an id:
+  Its message, when given, reaches the client:
+  `throw new DomainError("The order has no box of paper to confirm the price of.")`.
+- `DesignError` is a mistake in the code, never answered to a client.
+- `ValueObject<T>`, in `NoesisVision.TechToolkit.Domain`, is a value object
+  over one value, such as an id:
   `public readonly record struct OrderId(Guid Value) : ValueObject<Guid>`.
 - `"pallet".ToDomainModel<Packing>()` reads the member of an enum that a
   command or a query names, in any case.
-
-## Messages
-
-`NoesisVision.TechToolkit.Messages` holds the kinds of input: `Command` and
-`Query`, the inputs of use cases, and `DomainEvent`, both a `Message`. A
-`DomainEventHandler<TEvent>` handles the events of its type; as a
-`MessageHandler` it takes any message, passes an event of its type on, and
-throws `DesignError` for a message of another type.
 
 ## In the Noesis repository
 
