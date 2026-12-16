@@ -258,25 +258,31 @@ const middleOf = ({ x, y }: At, { width, height }: Box): At => ({
   y: y + height / 2,
 });
 
-function runsThrough(a: At, b: At, corner: At, { width, height }: Box) {
-  let enter = 0;
-  let leave = 1;
+function runsThrough(a: At, b: At, { x, y }: At, { width, height }: Box) {
+  const right = x + width;
+  const bottom = y + height;
+  if (
+    (a.x <= x && b.x <= x) ||
+    (a.x >= right && b.x >= right) ||
+    (a.y <= y && b.y <= y) ||
+    (a.y >= bottom && b.y >= bottom)
+  )
+    return false;
   const dx = b.x - a.x;
   const dy = b.y - a.y;
-  for (const [step, room] of [
-    [-dx, a.x - corner.x],
-    [dx, corner.x + width - a.x],
-    [-dy, a.y - corner.y],
-    [dy, corner.y + height - a.y],
-  ] as const) {
-    if (step === 0) {
-      if (room <= 0) return false;
-      continue;
-    }
-    const reach = room / step;
-    if (step < 0) enter = Math.max(enter, reach);
-    else leave = Math.min(leave, reach);
-    if (enter >= leave) return false;
+  let enter = 0;
+  let leave = 1;
+  if (dx !== 0) {
+    const one = (x - a.x) / dx;
+    const other = (right - a.x) / dx;
+    enter = Math.max(enter, Math.min(one, other));
+    leave = Math.min(leave, Math.max(one, other));
   }
-  return true;
+  if (dy !== 0) {
+    const one = (y - a.y) / dy;
+    const other = (bottom - a.y) / dy;
+    enter = Math.max(enter, Math.min(one, other));
+    leave = Math.min(leave, Math.max(one, other));
+  }
+  return enter < leave;
 }

@@ -552,6 +552,11 @@
 }
 
 .exploration[data-detail='modules']
+  [data-diagram-theme]:not([data-diagram-theme='2d'])
+  :global(.react-flow__node):has(
+    > .container[data-kind='module'][data-hollow-from]
+  ),
+.exploration[data-farthest]
   :global(.react-flow__node):has(
     > .container[data-kind='module'][data-hollow-from]
   ) {
@@ -563,6 +568,7 @@
 }
 
 .exploration[data-detail='modules']
+  [data-diagram-theme]:not([data-diagram-theme='2d'])
   .container[data-kind='module'][data-hollow-from] {
   background: none;
 
@@ -943,6 +949,10 @@
   gap: 6px;
   min-width: 0;
 
+  & wbr {
+    display: none;
+  }
+
   & > :first-child {
     flex: none;
   }
@@ -993,6 +1003,7 @@
 .side {
   position: absolute;
   top: 16px;
+  right: 16px;
   bottom: 16px;
   left: 16px;
   z-index: 6;
@@ -1004,6 +1015,70 @@
 
   & > * {
     pointer-events: auto;
+  }
+}
+
+.slices {
+  flex: none;
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  border-radius: 14px;
+  background-color: light-dark(
+    var(--mantine-color-gray-1),
+    var(--mantine-color-dark-6)
+  );
+  box-shadow: 0 4px 14px rgba(16, 24, 40, 0.12);
+}
+
+.sliceChoices {
+  display: grid;
+  grid-template-columns: minmax(0, 0fr);
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  opacity: 0;
+
+  .slices[data-expanded] & {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-x: auto;
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      grid-template-columns 200ms ease,
+      opacity 200ms ease;
+
+    .slices[data-expanded] & {
+      transition:
+        grid-template-columns 200ms ease,
+        opacity 200ms ease,
+        overflow 0s 200ms allow-discrete;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .arriving .holder,
+  .arriving .container {
+    animation-duration: 0ms;
+  }
+
+  .arriving :global(.react-flow__edges),
+  .arriving :global(.react-flow__edgelabel-renderer) {
+    animation: none;
+  }
+
+  .arriving[data-entry='animated'] :global(.react-flow__renderer) {
+    animation: arrive 150ms ease-out;
+  }
+}
+
+@keyframes arrive {
+  from {
+    transform: scale(0.97);
+    opacity: 0;
   }
 }
 
@@ -1204,6 +1279,7 @@
 
 .lanes {
   display: contents;
+  --details-dock-head: 64px;
 }
 
 .lanes [data-line] {

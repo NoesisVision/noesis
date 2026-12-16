@@ -34,9 +34,6 @@ export const EDGE_ARROW = {
   extends: MarkerType.Arrow,
   invokes: MarkerType.ArrowClosed,
   actorInvokes: MarkerType.ArrowClosed,
-  ships: MarkerType.Arrow,
   provides: MarkerType.Arrow,
-  places: MarkerType.Arrow,
-  runs: MarkerType.Arrow,
   dependsOn: MarkerType.Arrow,
 } as const satisfies Record<DrawnRelationKind, MarkerType>;

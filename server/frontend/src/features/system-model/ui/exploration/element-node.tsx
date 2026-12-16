@@ -1,5 +1,5 @@
 import { type NodeProps, Position } from '@xyflow/react';
-import { type CSSProperties, memo, useContext, useRef } from 'react';
+import { type CSSProperties, Fragment, memo, useContext, useRef } from 'react';
 import { ChangeMark, KindIcon } from '#/features/design-docs/element-reader.ts';
 import { Box } from '#/shared/design-system/box.tsx';
 import { Text } from '#/shared/design-system/text.tsx';
@@ -19,7 +19,7 @@ import {
   ExplorationReadingContext,
   useSelectionState,
 } from './exploration-reading.ts';
-import { nameWidthOf, paddingOf } from './layout-exploration.ts';
+import { nameWidthOf, nameWordsOf, paddingOf } from './layout-exploration.ts';
 import { Contains, Remove } from './node-controls.tsx';
 import { hiddenSlotsWord, SLOT_GROUPS } from './reach-words.ts';
 import { SlotBadges } from './slot-badges.tsx';
@@ -73,8 +73,10 @@ const ElementCard = memo(function ElementCard({
   const select = (adding: boolean) => onSelect(element.id, adding);
   const viewing = useViewingFromFrame(select, goInto);
   const pressedTop = useRef<{ x: number; y: number } | null>(null);
+  const words =
+    element.kind === 'module' ? nameWordsOf(element.name) : [element.name];
   const label = (
-    <span className={classes.nameLine}>
+    <span className={classes.nameLine} data-part="name">
       {change === undefined ? (
         <KindIcon kind={element.kind} pattern={element.pattern} size={16} />
       ) : (
@@ -92,7 +94,12 @@ const ElementCard = memo(function ElementCard({
         fw={600}
         truncate={element.kind !== 'behavior'}
       >
-        {element.name}
+        {words.map((word, index) => (
+          <Fragment key={index}>
+            {index > 0 && <wbr />}
+            {word}
+          </Fragment>
+        ))}
       </Text>
     </span>
   );
@@ -141,6 +148,10 @@ const ElementCard = memo(function ElementCard({
       style={
         {
           '--name-width': nameWidthOf(element.name),
+          ...(words.length > 1 && {
+            '--word-width': Math.max(...words.map(nameWidthOf)),
+            '--name-words': words.length,
+          }),
           '--frame-width': width ?? data.placed.width,
           '--frame-height': height ?? data.placed.height,
         } as CSSProperties

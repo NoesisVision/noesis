@@ -1,3 +1,4 @@
+import { type NodeHandle, Position } from '@xyflow/react';
 import { byIdOf } from '#/shared/collections.ts';
 import '@xyflow/react/dist/base.css';
 import { type ExplorationNode } from './element-node.tsx';
@@ -60,6 +61,16 @@ export const withHandle = (node: ExplorationNode): ExplorationNode =>
         ...node,
         dragHandle: node.data.placed.holds ? FRAME_HANDLE : undefined,
       };
+
+export function measuredOf(node: ExplorationNode): ExplorationNode {
+  const { width, height } = node;
+  if (width === undefined || height === undefined) return node;
+  const handles: NodeHandle[] = [
+    { type: 'target', position: Position.Top, x: width / 2, y: 0 },
+    { type: 'source', position: Position.Bottom, x: width / 2, y: height },
+  ];
+  return { ...node, measured: { width, height }, handles };
+}
 
 export function nodeOf(placed: PlacedElement): ExplorationNode {
   const { element } = placed;

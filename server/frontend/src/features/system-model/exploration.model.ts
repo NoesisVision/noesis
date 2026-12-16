@@ -24,9 +24,7 @@ export type ExploredKind =
   | 'behavior'
   | 'actor'
   | 'manual_process'
-  | 'deployable_unit'
   | 'library'
-  | 'layer'
   | 'deployment_container';
 
 export interface ExploredElement {
@@ -146,12 +144,7 @@ export function explorationOf(
 }
 
 const artifactsOf = (model: SystemModel) => [
-  ...model.deployableUnits.map((element) => ({
-    kind: 'deployable_unit' as const,
-    element,
-  })),
   ...model.libraries.map((element) => ({ kind: 'library' as const, element })),
-  ...model.layers.map((element) => ({ kind: 'layer' as const, element })),
   ...model.deploymentContainers.map((element) => ({
     kind: 'deployment_container' as const,
     element,

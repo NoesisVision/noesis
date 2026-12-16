@@ -16,6 +16,10 @@ export const detailAt = (zoom: number): Detail => {
   return zoom < BLOCKS_BELOW ? 'blocks' : 'all';
 };
 
+const FARTHEST_BELOW = 0.15;
+
+export const isFarthest = (zoom: number) => zoom < FARTHEST_BELOW;
+
 export interface GraphInDetail {
   steppedBack: ReadonlySet<string>;
   hollow: ReadonlySet<string>;

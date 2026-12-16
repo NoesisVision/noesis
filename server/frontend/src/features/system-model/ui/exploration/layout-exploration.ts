@@ -44,6 +44,9 @@ export const nameWidthOf = (name: string) => {
   return Math.ceil(width);
 };
 
+export const nameWordsOf = (name: string) =>
+  name.split(/(?<=[a-z0-9])(?=[A-Z])|(?<=[._-])/);
+
 const BEHAVIOR_INSET = 18 + 72 + 2;
 
 const cardWidthOf = (element: DrawnElement) =>
@@ -236,17 +239,17 @@ function packedWithin(boxes: readonly Box[], limit: number) {
     height = Math.max(height, under);
     const from = spot.x;
     const to = from + box.width + SPACING;
-    line = [
-      ...line.flatMap((stretch) => [
-        ...(stretch.from < from
-          ? [{ ...stretch, to: Math.min(stretch.to, from) }]
-          : []),
-        ...(stretch.to > to
-          ? [{ ...stretch, from: Math.max(stretch.from, to) }]
-          : []),
-      ]),
-      { from, to, down: under + SPACING },
-    ].toSorted((a, b) => a.from - b.from);
+    const lowered: typeof line = [];
+    let added = false;
+    for (const stretch of line) {
+      if (stretch.from < from)
+        lowered.push(stretch.to <= from ? stretch : { ...stretch, to: from });
+      if (stretch.to <= to) continue;
+      if (!added) lowered.push({ from, to, down: under + SPACING });
+      added = true;
+      lowered.push(stretch.from >= to ? stretch : { ...stretch, from: to });
+    }
+    line = lowered;
   }
   return { at, width, height, next };
 }

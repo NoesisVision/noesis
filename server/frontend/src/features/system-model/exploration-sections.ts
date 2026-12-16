@@ -16,9 +16,7 @@ const SECTIONS = [
   'behavior',
   'actor',
   'manual_process',
-  'deployable_unit',
   'library',
-  'layer',
   'deployment_container',
 ] as const satisfies readonly ExploredKind[];
 

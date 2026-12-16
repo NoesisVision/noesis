@@ -1,8 +1,11 @@
-.dock {
+.dock.dock {
   display: flex;
   flex-direction: column;
-  max-width: calc(100% - 30px);
-  max-height: calc(100% - 15px - var(--details-dock-foot, 15px));
+  margin: var(--details-dock-head, 16px) 16px 16px;
+  max-width: calc(100% - 32px);
+  max-height: calc(
+    100% - var(--details-dock-head, 16px) - var(--details-dock-foot, 16px)
+  );
   pointer-events: none;
 }
 

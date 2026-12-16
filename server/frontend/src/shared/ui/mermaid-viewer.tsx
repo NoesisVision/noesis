@@ -89,6 +89,7 @@ interface MermaidViewerProps {
   name: string;
   opened: boolean;
   onClose: () => void;
+  closeOnEscape?: boolean;
 }
 
 export function MermaidViewer({
@@ -97,6 +98,7 @@ export function MermaidViewer({
   name,
   opened,
   onClose,
+  closeOnEscape = true,
 }: MermaidViewerProps) {
   const root = useFullscreenRoot();
 
@@ -111,6 +113,7 @@ export function MermaidViewer({
     <Modal
       opened={opened}
       onClose={onClose}
+      closeOnEscape={closeOnEscape}
       fullScreen
       title={
         <Text span fz="h3" fw={600}>

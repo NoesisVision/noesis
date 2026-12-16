@@ -16,6 +16,10 @@ export const isElsewhere = (
       target.closest(roles.map((role) => `[role="${role}"]`).join(', ')) !==
         null));
 
+const isToggle = (target: EventTarget | null): target is HTMLInputElement =>
+  target instanceof HTMLInputElement &&
+  (target.type === 'checkbox' || target.type === 'radio');
+
 export function useLetGoOnEscape(
   holding: boolean,
   letGo: () => void,
@@ -24,7 +28,10 @@ export function useLetGoOnEscape(
   useEffect(() => {
     if (!holding) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || isElsewhere(event.target, roles)) return;
+      if (event.key !== 'Escape') return;
+      const { target } = event;
+      if (isElsewhere(isToggle(target) ? target.parentElement : target, roles))
+        return;
       letGo();
     };
     window.addEventListener('keydown', onKey, true);

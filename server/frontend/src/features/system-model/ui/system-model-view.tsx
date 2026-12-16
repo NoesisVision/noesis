@@ -35,7 +35,7 @@ import {
   SYSTEM_MODEL_VIEWS,
   type SystemModelViewName,
 } from '../system-model.model.ts';
-import { ExplorationView } from './exploration/exploration-view.tsx';
+import { SlicedExploration } from './exploration/sliced-exploration.tsx';
 import classes from './system-model-view.module.css';
 
 const route = getRouteApi('/_shell/system-model');
@@ -125,19 +125,38 @@ function ScannedModel({
 }) {
   const document = useMemo(() => designOf(model), [model]);
   const place = usePlace();
+  const { slice, onSlice } = useSlice();
   return view === 'exploration' ? (
-    <ScannedExploration key={model.id} model={model} />
+    <ScannedExploration
+      key={model.id}
+      model={model}
+      slice={slice}
+      onSlice={onSlice}
+    />
   ) : (
     <ModelReader document={document} {...place} />
   );
 }
 
-function ScannedExploration({ model }: { model: SystemModel }) {
+function ScannedExploration({
+  model,
+  slice,
+  onSlice,
+}: {
+  model: SystemModel;
+  slice: string | null;
+  onSlice: (slice: string | null) => void;
+}) {
   const dependencies = useQuery(newestDependencies(model.id));
   if (dependencies.data === undefined)
     return <LoadingPanel label="Loading the dependencies…" />;
   return (
-    <ExplorationView model={model} dependencies={dependencies.data ?? []} />
+    <SlicedExploration
+      model={model}
+      dependencies={dependencies.data ?? undefined}
+      slice={slice}
+      onSlice={onSlice}
+    />
   );
 }
 
@@ -174,6 +193,20 @@ function useView() {
     [navigate],
   );
   return { view: view ?? ('model' as const), onView };
+}
+
+function useSlice() {
+  const { slice } = route.useSearch();
+  const navigate = route.useNavigate();
+  const onSlice = useCallback(
+    (next: string | null) => {
+      void navigate({
+        search: (prev) => ({ ...prev, slice: next ?? undefined }),
+      });
+    },
+    [navigate],
+  );
+  return { slice: slice ?? null, onSlice };
 }
 
 function usePlace() {

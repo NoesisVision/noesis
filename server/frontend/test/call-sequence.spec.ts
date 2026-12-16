@@ -4,6 +4,7 @@ import {
   callSequenceOf,
   entriesOf,
   foldOf,
+  lifelineOf,
   SEQUENCE_LIMITS,
 } from '../src/features/system-model/call-sequence';
 import type {
@@ -189,6 +190,15 @@ describe('the whole run of calls a behavior takes part in', () => {
       label: 'Place',
     });
     expect(through).toBe('module|orders');
+  });
+
+  it('finds an element read beside it on the lifeline it is drawn on, blocks or modules', () => {
+    expect(lifelineOf(elements, place.id, 'block')).toBe(order.id);
+    expect(lifelineOf(elements, order.id, 'block')).toBe(order.id);
+    expect(lifelineOf(elements, place.id, 'module')).toBe('module|orders');
+    expect(lifelineOf(elements, 'module|orders', 'module')).toBe(
+      'module|orders',
+    );
   });
 
   it('stops at the limit and says it was cut short', () => {

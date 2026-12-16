@@ -31,6 +31,11 @@ const PREFIX = 'noesis.systemModel.exploration.steps.';
 const keyOf = (diagramId: string) => `${PREFIX}${diagramId}`;
 const DIAGRAMS_KEPT = 5;
 
+const SLICE = '#';
+export const sliceDiagramId = (modelId: string, sliceId: string) =>
+  `${modelId}${SLICE}${sliceId}`;
+const familyOf = (key: string) => key.split(SLICE, 1)[0]!;
+
 function keptDiagrams(): { key: string; savedAt: number }[] {
   const kept: { key: string; savedAt: number }[] = [];
   for (let index = 0; index < window.localStorage.length; index++) {
@@ -51,11 +56,36 @@ function keptDiagrams(): { key: string; savedAt: number }[] {
 }
 
 function forgetOthers(diagramId: string, all: boolean): void {
+  const own = familyOf(keyOf(diagramId));
   const others = keptDiagrams()
-    .filter(({ key }) => key !== keyOf(diagramId))
+    .filter(({ key }) => familyOf(key) !== own)
     .sort((a, b) => b.savedAt - a.savedAt);
-  for (const { key } of others.slice(all ? 0 : DIAGRAMS_KEPT - 1))
-    window.localStorage.removeItem(key);
+  const families = [...new Set(others.map(({ key }) => familyOf(key)))];
+  const going = new Set(families.slice(all ? 0 : DIAGRAMS_KEPT - 1));
+  for (const { key } of others)
+    if (going.has(familyOf(key))) window.localStorage.removeItem(key);
+}
+
+function forgetStepsBeside(diagramId: string): void {
+  const own = keyOf(diagramId);
+  for (const { key } of keptDiagrams()) {
+    if (key === own || familyOf(key) !== familyOf(own)) continue;
+    const beside = key.slice(PREFIX.length);
+    const stored = readStored(beside);
+    const standing = stored?.list[stored.at];
+    if (stored === null || standing === undefined || stored.list.length === 1)
+      continue;
+    window.localStorage.setItem(
+      key,
+      JSON.stringify({
+        v: VERSION,
+        savedAt: Date.now(),
+        at: 0,
+        list: [standing],
+        edges: stored.edges,
+      }),
+    );
+  }
 }
 
 interface StoredNode {
@@ -72,7 +102,7 @@ interface StoredStep {
   added: string[];
   removed: string[];
   bySlot: string[];
-  relations: RelationKind[];
+  relations: string[];
   hiddenState?: string[];
   hiddenSignature?: string[];
   nodes: StoredNode[];
@@ -131,6 +161,7 @@ export function rememberSteps(diagramId: string, steps: DiagramSteps): void {
         room = true;
         try {
           forgetOthers(diagramId, true);
+          forgetStepsBeside(diagramId);
         } catch {
           return;
         }
@@ -163,7 +194,7 @@ export function recallSteps(
           bySlot: new Set(step.bySlot),
         },
       },
-      relations: new Set(step.relations),
+      relations: new Set(step.relations.filter(isRelation)),
       slotsHidden: {
         state: new Set(step.hiddenState),
         signature: new Set(step.hiddenSignature),
@@ -181,7 +212,7 @@ export function recallSteps(
 const isNames = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((each) => typeof each === 'string');
 
-const isRelation = (value: unknown): value is RelationKind =>
+const isRelation = (value: string): value is RelationKind =>
   RELATIONS.some(({ kind }) => kind === value);
 
 const isNumber = (value: unknown): value is number =>
@@ -226,8 +257,7 @@ function isStep(value: unknown): value is StoredStep {
     isNames(field(value, 'bySlot')) &&
     namesOrNone('hiddenState') &&
     namesOrNone('hiddenSignature') &&
-    Array.isArray(relations) &&
-    relations.every(isRelation) &&
+    isNames(relations) &&
     Array.isArray(nodes) &&
     nodes.every(isNode)
   );

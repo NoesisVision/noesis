@@ -1,4 +1,5 @@
 import {
+  type FitViewOptions,
   type NodeChange,
   type OnNodeDrag,
   type ReactFlowInstance,
@@ -23,6 +24,7 @@ import {
   absoluteOf,
   descendantsOf,
   type HeldCard,
+  measuredOf,
   nodeOf,
   standingOf,
   standsAsBefore,
@@ -107,6 +109,7 @@ export function usePlacement(
   graph: ExplorationGraph,
   opening: { nodes: ExplorationNode[] } | null,
   inHand: readonly string[] = NONE_IN_HAND,
+  fitting: FitViewOptions = FIT,
 ) {
   const {
     features: { outlineDragForBigGroups, placeByKinds },
@@ -193,7 +196,8 @@ export function usePlacement(
         const landed = next.map((given) => {
           const node = withHandle(given);
           const was = before.get(node.id);
-          return was !== undefined && standsAsBefore(was, node) ? was : node;
+          if (was === undefined) return measuredOf(node);
+          return standsAsBefore(was, node) ? was : node;
         });
         return [...landed, ...leaving];
       });
@@ -536,9 +540,9 @@ export function usePlacement(
 
   useEffect(() => {
     if (placed === null || !placed.fit || flow === null) return;
-    const frame = requestAnimationFrame(() => void flow.fitView(FIT));
+    const frame = requestAnimationFrame(() => void flow.fitView(fitting));
     return () => cancelAnimationFrame(frame);
-  }, [placed, flow]);
+  }, [placed, flow, fitting]);
 
   const onNodesChange = useCallback(
     (all: NodeChange<ExplorationNode>[]) => {

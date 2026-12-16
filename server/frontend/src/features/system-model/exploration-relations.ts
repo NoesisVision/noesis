@@ -23,10 +23,7 @@ const DRAWN = {
     'actorInvokes',
     'invokedByActor',
   ],
-  ships: [['unit_contains_module'], 'ships', 'ships', 'shippedIn'],
   provides: [['library_contains_block'], 'provides', 'provides', 'providedBy'],
-  places: [['layer_contains_block'], 'places', 'places', 'placedIn'],
-  runs: [['container_contains_unit'], 'runs', 'runs', 'runsOn'],
   dependsOn: [
     ['building_block_depends_on_building_block', 'module_depends_on_module'],
     'depends on',

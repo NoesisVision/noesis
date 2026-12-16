@@ -113,7 +113,9 @@ export function MermaidCanvas({
   fullScreen = false,
   onFullScreen,
   marked = NONE,
-  selected: inHand = NO_HAND,
+  selected,
+  onSelect,
+  details,
   onOpenFold,
   onCloseFold,
   corner,
@@ -127,6 +129,8 @@ export function MermaidCanvas({
   onFullScreen?: () => void;
   marked?: ReadonlySet<string>;
   selected?: readonly string[];
+  onSelect?: (ids: readonly string[]) => void;
+  details?: ReactNode;
   onOpenFold?: (id: string) => void;
   corner?: ReactNode;
   onCloseFold?: (id: string) => void;
@@ -140,18 +144,29 @@ export function MermaidCanvas({
   const ctrlHeld = useKeyPress('Control');
   const cmdHeld = useKeyPress('Meta');
   const wheelZooms = fullScreen || ctrlHeld || cmdHeld;
-  const [selection, setSelection] = useState<readonly string[]>(inHand);
+  const [ownHand, setOwnHand] = useState(NO_HAND);
+  const hand = selected ?? ownHand;
+  const selection = useMemo(() => {
+    const drawn = new Set(
+      [...target.boxes, ...target.frames].map(({ id }) => id),
+    );
+    return hand.every((id) => drawn.has(id))
+      ? hand
+      : hand.filter((id) => drawn.has(id));
+  }, [hand, target]);
+  const setSelection = useCallback(
+    (ids: readonly string[]) => {
+      setOwnHand(ids);
+      onSelect?.(ids);
+    },
+    [onSelect],
+  );
   const [step, setStep] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [heldFor, setHeldFor] = useState(target);
   if (heldFor !== target) {
     setHeldFor(target);
-    const drawn = new Set([
-      ...target.boxes.map(({ id }) => id),
-      ...target.frames.map(({ id }) => id),
-    ]);
-    if (selection.some((id) => !drawn.has(id)))
-      setSelection(selection.filter((id) => drawn.has(id)));
+    if (ownHand !== selection && selected === undefined) setOwnHand(selection);
     setStep(null);
     setPlaying(false);
   }
@@ -161,17 +176,24 @@ export function MermaidCanvas({
     setStep(null);
   }, []);
 
-  const onClick = useCallback((id: string, adding: boolean) => {
-    setPlaying(false);
-    setStep(null);
-    setSelection((held) => selectionAfterClick(held, id, adding));
-  }, []);
+  const onClick = useCallback(
+    (id: string, adding: boolean) => {
+      setPlaying(false);
+      setStep(null);
+      setSelection(selectionAfterClick(selection, id, adding));
+    },
+    [selection, setSelection],
+  );
   const letGo = useCallback(() => {
-    setSelection([]);
+    setSelection(NO_HAND);
     stop();
-  }, [stop]);
+  }, [setSelection, stop]);
 
-  useLetGoOnEscape(selection.length > 0 || step !== null, letGo, IN_A_DIALOG);
+  useLetGoOnEscape(
+    selection.length > 0 || step !== null || details !== undefined,
+    letGo,
+    IN_A_DIALOG,
+  );
 
   const last = steps.length - 1;
   useEffect(() => {
@@ -184,21 +206,21 @@ export function MermaidCanvas({
   }, [playing, step, last]);
   const goTo = useCallback(
     (to: number) => {
-      setSelection([]);
+      setSelection(NO_HAND);
       setPlaying(false);
       setStep(Math.max(0, Math.min(last, to)));
     },
-    [last],
+    [last, setSelection],
   );
   const play = useCallback(() => {
-    setSelection([]);
+    setSelection(NO_HAND);
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setStep((at) => (at === null || at >= last ? 0 : at + 1));
       return;
     }
     setStep((at) => (at === null || at >= last ? 0 : at));
     setPlaying(true);
-  }, [last]);
+  }, [last, setSelection]);
 
   const parents = useMemo(() => {
     const of = new Map<string, string | null>();
@@ -611,6 +633,7 @@ export function MermaidCanvas({
                   <Box className={classes.toolbar}>{corner}</Box>
                 </Panel>
               )}
+              {details}
             </ReactFlow>
           </ReactFlowProvider>
         </Box>

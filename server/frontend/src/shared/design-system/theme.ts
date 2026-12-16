@@ -161,6 +161,10 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
       '--noesis-diagram-module': alpha(stone[2], 0.3),
       '--noesis-diagram-module-border': stone[3],
       '--noesis-diagram-module-border-far': stone[5],
+      '--noesis-diagram-far-canvas': gray[1],
+      '--noesis-diagram-far-module': alpha(stone[4], 0.13),
+      '--noesis-diagram-far-block': current.white,
+      '--noesis-diagram-far-behavior': gray[2],
       '--noesis-diagram-block': current.white,
       '--noesis-diagram-block-border': gray[4],
       '--noesis-diagram-slot-line': gray[4],
@@ -210,6 +214,10 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
       '--noesis-diagram-module': alpha(dark[9], 0.3),
       '--noesis-diagram-module-border': stone[5],
       '--noesis-diagram-module-border-far': stone[3],
+      '--noesis-diagram-far-canvas': '#17181a',
+      '--noesis-diagram-far-module': alpha(current.white, 0.05),
+      '--noesis-diagram-far-block': alpha(current.white, 0.07),
+      '--noesis-diagram-far-behavior': alpha(current.white, 0.08),
       '--noesis-diagram-block': alpha(dark[9], 0.3),
       '--noesis-diagram-block-border': dark[2],
       '--noesis-diagram-slot-line': dark[3],
@@ -241,7 +249,7 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
 };
 
 function relationEdges({
-  colors: { brand, gray, violet, teal, orange, green, grape, yellow, pink },
+  colors: { brand, gray, violet, teal, orange, green, grape, pink },
 }: MantineThemeOf) {
   return {
     state: {
@@ -286,28 +294,7 @@ function relationEdges({
       gap: 3,
       seconds: 0.7,
     },
-    ships: {
-      line: { light: grape[5], dark: grape[4] },
-      word: { light: grape[8], dark: grape[2] },
-      dash: 2,
-      gap: 3,
-      seconds: 1.2,
-    },
     provides: {
-      line: { light: grape[5], dark: grape[4] },
-      word: { light: grape[8], dark: grape[2] },
-      dash: 2,
-      gap: 3,
-      seconds: 1.2,
-    },
-    places: {
-      line: { light: yellow[7], dark: yellow[5] },
-      word: { light: yellow[9], dark: yellow[3] },
-      dash: 2,
-      gap: 6,
-      seconds: 1.5,
-    },
-    runs: {
       line: { light: grape[5], dark: grape[4] },
       word: { light: grape[8], dark: grape[2] },
       dash: 2,

@@ -5,7 +5,9 @@ import {
   IconFocusCentered,
   IconFold,
   IconFoldDown,
+  IconListDetails,
 } from '@tabler/icons-react';
+import { useReactFlow } from '@xyflow/react';
 import {
   type ComponentProps,
   type MouseEvent,
@@ -23,20 +25,28 @@ import { SegmentedControl } from '#/shared/design-system/segmented-control.tsx';
 import { Switch } from '#/shared/design-system/switch.tsx';
 import { Text } from '#/shared/design-system/text.tsx';
 import { addressOf } from '#/shared/model/element-id.ts';
+import { centreOn } from '#/shared/ui/diagram-canvas/centre-on.ts';
+import {
+  DetailsDock,
+  useDetailsFold,
+} from '#/shared/ui/diagram-canvas/details-dock.tsx';
 import { measureText } from '#/shared/ui/mermaid-canvas/measure-text.ts';
 import { MermaidCanvas } from '#/shared/ui/mermaid-canvas/mermaid-canvas.tsx';
 import { sequenceOf } from '#/shared/ui/mermaid-canvas/mermaid-sequence.ts';
 import { MermaidViewer } from '#/shared/ui/mermaid-viewer.tsx';
+import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import {
   type CallIndex,
   callSequenceOf,
   foldOf,
+  lifelineOf,
   type Lifelines,
   SEQUENCE_LIMITS,
 } from '../../call-sequence.ts';
 import {
   type ExploredElement,
   groupLabelOf,
+  kindWordOf,
 } from '../../system-model-exploration.ts';
 import {
   ENTRY_FRAME,
@@ -45,6 +55,7 @@ import {
 } from './call-sequence-diagram.ts';
 import { CanvasTooltips } from './canvas-tooltips.tsx';
 import { EntrySidebar, EVERY_ENTRY } from './entry-sidebar.tsx';
+import { type ExploredDesign, InHandPanel } from './in-hand-panel.tsx';
 import { NODE_MENU } from './reach-menu.tsx';
 import classes from './exploration.module.css';
 
@@ -69,17 +80,22 @@ const nameOf = (
 };
 
 const NOTHING_OPEN: ReadonlySet<string> = new Set();
+const NOTHING_IN_HAND: readonly string[] = [];
 
 export function CallSequenceModal({
   id,
   calls,
   elements,
+  model,
+  design,
   onClose,
   onShowOnExploration,
 }: {
   id: string;
   calls: CallIndex;
   elements: ReadonlyMap<string, ExploredElement>;
+  model: DesignDocumentInput;
+  design: ExploredDesign | undefined;
   onClose: () => void;
   onShowOnExploration: (id: string) => void;
 }) {
@@ -90,10 +106,29 @@ export function CallSequenceModal({
     () => callSequenceOf(calls, elements, id, lifelines),
     [calls, elements, id, lifelines],
   );
+  const [hand, setHand] = useState(NOTHING_IN_HAND);
+  const [readId, setReadId] = useState<string | null>(null);
+  const read = readId === null ? undefined : elements.get(readId);
+  const details = useDetailsFold(read?.id ?? null);
+  const selected = useMemo(
+    () =>
+      readId === null ? hand : [LANE + lifelineOf(elements, readId, lifelines)],
+    [readId, hand, elements, lifelines],
+  );
+  const onSelect = useCallback((ids: readonly string[]) => {
+    const [only] = ids;
+    setHand(ids);
+    setReadId(
+      ids.length === 1 && only!.startsWith(LANE)
+        ? only!.slice(LANE.length)
+        : null,
+    );
+  }, []);
   const [entry, setEntry] = useState<string | null>(null);
   const [entriesShown, setEntriesShown] = useState(true);
   const pickEntry = (picking: string) => {
     setEntry(picking);
+    setHand(NOTHING_IN_HAND);
     setAll(false);
     setOpened(NOTHING_OPEN);
   };
@@ -214,7 +249,12 @@ export function CallSequenceModal({
   );
   const canvas = useRef<HTMLDivElement>(null);
   return (
-    <MermaidViewer name={name} opened onClose={onClose}>
+    <MermaidViewer
+      name={name}
+      opened
+      onClose={onClose}
+      closeOnEscape={selected.length === 0}
+    >
       <Group gap="lg" wrap="wrap">
         <SegmentedControl
           aria-label="Lifelines"
@@ -277,6 +317,7 @@ export function CallSequenceModal({
                 ...sectionOf(event, sections, openFolds, foldIds),
               })}
               onShow={onShowOnExploration}
+              onRead={setReadId}
               onFold={(fold) => closeFold(fold)}
               onExpand={openFold}
               onFoldAll={openFolds.size > 0 ? foldAll : null}
@@ -295,6 +336,22 @@ export function CallSequenceModal({
                 graph={drawn.graph}
                 layout={drawn.layout}
                 marked={drawn.marked}
+                selected={selected}
+                onSelect={onSelect}
+                details={
+                  read === undefined ? undefined : (
+                    <SequenceDetails
+                      element={read}
+                      model={model}
+                      design={design}
+                      fold={details}
+                      laneOf={(id) =>
+                        LANE + lifelineOf(elements, id, lifelines)
+                      }
+                      onRead={setReadId}
+                    />
+                  )
+                }
                 onOpenFold={openFold}
                 onCloseFold={closeFold}
                 {...(picked === EVERY_ENTRY
@@ -323,6 +380,41 @@ export function CallSequenceModal({
         </div>
       )}
     </MermaidViewer>
+  );
+}
+
+function SequenceDetails({
+  element,
+  model,
+  design,
+  fold: { folded, fold, unfold },
+  laneOf,
+  onRead,
+}: {
+  element: ExploredElement;
+  model: DesignDocumentInput;
+  design: ExploredDesign | undefined;
+  fold: ReturnType<typeof useDetailsFold>;
+  laneOf: (id: string) => string;
+  onRead: (id: string) => void;
+}) {
+  const flow = useReactFlow();
+  return (
+    <DetailsDock folded={folded} onUnfold={unfold} subject={element.name}>
+      <InHandPanel
+        key={element.id}
+        id={element.id}
+        model={model}
+        design={design}
+        eyebrow={kindWordOf(element)}
+        title={element.name}
+        onSelectElement={(id) => {
+          onRead(id);
+          centreOn(flow, [laneOf(id)]);
+        }}
+        onMinimize={fold}
+      />
+    </DetailsDock>
   );
 }
 
@@ -397,6 +489,7 @@ type Press = {
 function ExplorationMenu({
   pressOn,
   onShow,
+  onRead,
   onFold,
   onExpand,
   onFoldAll,
@@ -405,6 +498,7 @@ function ExplorationMenu({
 }: {
   pressOn: (event: MouseEvent) => Press;
   onShow: (id: string) => void;
+  onRead: (id: string) => void;
   onFold: (fold: string) => void;
   onExpand: (fold: string) => void;
   onFoldAll: (() => void) | null;
@@ -441,6 +535,14 @@ function ExplorationMenu({
           {subject !== null && (
             <>
               <Menu.Label>{subject.name}</Menu.Label>
+              <Menu.Item
+                leftSection={
+                  <IconListDetails size={14} stroke={1.8} aria-hidden />
+                }
+                onClick={() => onRead(subject.id)}
+              >
+                Show details
+              </Menu.Item>
               <Menu.Item
                 leftSection={
                   <IconFocusCentered size={14} stroke={1.8} aria-hidden />
@@ -503,6 +605,11 @@ function Lanes({
       role="presentation"
       className={classes.lanes}
       onContextMenu={(event) => {
+        if (
+          event.target instanceof Element &&
+          event.target.closest('[data-part="details-dock"]') !== null
+        )
+          return;
         onPress(event);
         onContextMenu?.(event);
       }}

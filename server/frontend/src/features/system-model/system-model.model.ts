@@ -147,6 +147,7 @@ export const isSystemModelView = (
 
 export interface SystemModelSearch {
   view?: 'exploration';
+  slice?: string;
   node?: string;
   q?: string;
 }
@@ -158,6 +159,7 @@ export const systemModelSearch = (
   search: Record<string, unknown>,
 ): SystemModelSearch => ({
   view: search.view === 'exploration' ? 'exploration' : undefined,
+  slice: word(search.slice),
   node: word(search.node),
   q: word(search.q),
 });

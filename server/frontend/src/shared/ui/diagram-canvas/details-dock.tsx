@@ -23,6 +23,7 @@ export function DetailsDock({
     <Panel
       position="top-right"
       className={`nowheel nopan ${classes.dock}`}
+      data-part="details-dock"
       data-folded={folded || undefined}
       data-wide={wide || undefined}
     >

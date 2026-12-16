@@ -1,6 +1,7 @@
 import { Background, ReactFlow, ViewportPortal } from '@xyflow/react';
 import {
   type CSSProperties,
+  type ReactNode,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -11,7 +12,6 @@ import {
 import {
   ChangeMarksContext,
   DesignDocumentContext,
-  ElementPanel,
   type OutlineChange,
 } from '#/features/design-docs/element-reader.ts';
 import { byIdOf } from '#/shared/collections.ts';
@@ -47,13 +47,13 @@ import { FloatingEdgeView } from '#/shared/ui/diagram-canvas/floating-edge.tsx';
 import type { Rect } from '#/shared/ui/diagram-canvas/geometry.ts';
 import { useEvenCtrlZoom } from '#/shared/ui/diagram-canvas/use-even-ctrl-zoom.ts';
 import { ZoomControls } from '#/shared/ui/zoom-controls.tsx';
-import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import type { Dependency } from '#backend/app/system-model/dependencies.ts';
 import type { SystemModel } from '#backend/app/system-model/system-model.ts';
 import { callIndexOf, hasCalls } from '../../call-sequence.ts';
 import {
   choiceWithin,
   detailAt,
+  isFarthest,
   type ElementChoice,
   elementSectionsOf,
   explorationOf,
@@ -108,9 +108,15 @@ import {
   recallSteps,
   rememberSteps,
 } from './exploration-steps.ts';
-import { focusOn, RAISED_Z } from './exploration-timing.ts';
+import {
+  ENTRY_ANIMATION,
+  FIT_UNDER_CORNER,
+  focusOn,
+  RAISED_Z,
+} from './exploration-timing.ts';
 import { type Drawing, ExplorationToolbar } from './exploration-toolbar.tsx';
 import { FindElement } from './find-element.tsx';
+import { type ExploredDesign, InHandPanel } from './in-hand-panel.tsx';
 import {
   FAR_NAME_SCALE,
   MODULE_NAME_SCALE,
@@ -173,13 +179,9 @@ export interface ExplorationViewProps {
   diagramId?: string;
   opensOn?: ElementChoice;
   design?: ExploredDesign;
-  dependencies?: readonly Dependency[];
-}
-
-interface ExploredDesign {
-  document: DesignDocumentInput;
-  changes: ReadonlyMap<string, OutlineChange>;
-  designed: ReadonlySet<string>;
+  corner?: ReactNode;
+  arriving?: boolean;
+  dependencies?: readonly Dependency[] | undefined;
 }
 
 const NO_CHANGES: ReadonlyMap<string, OutlineChange> = new Map();
@@ -190,8 +192,11 @@ export function ExplorationView({
   diagramId = model.id,
   opensOn,
   design,
+  corner,
+  arriving = false,
   dependencies = NO_DEPENDENCIES,
 }: ExplorationViewProps) {
+  const fitting = corner === undefined ? FIT : FIT_UNDER_CORNER;
   const {
     features: { animateEdgesWhileDragging },
   } = useDevToolsContext();
@@ -301,8 +306,9 @@ export function ExplorationView({
     outline,
     flow,
     setFlow,
-  } = usePlacement(graph, opening, selection);
-  const zoom = useCanvasZoom(flow);
+  } = usePlacement(graph, opening, selection, fitting);
+  const zoom = useCanvasZoom(flow, fitting);
+  const [fitted, setFitted] = useState(false);
   const toCanvas = useMemo(
     () => (flow === null ? null : flow.screenToFlowPosition),
     [flow],
@@ -402,6 +408,7 @@ export function ExplorationView({
     [nodes, veiled, raised],
   );
   const detail = useStoreValue(zoom.level, detailAt);
+  const farthest = useStoreValue(zoom.level, isFarthest);
   const detailNow = useRef(detail);
   useLayoutEffect(() => {
     detailNow.current = detail;
@@ -1128,6 +1135,7 @@ export function ExplorationView({
           flex={1}
           className={classes.exploration}
           data-detail={detail === 'all' ? undefined : detail}
+          data-farthest={farthest || undefined}
           data-in-hand={
             selection.length > 0 || bundleInHand !== null || undefined
           }
@@ -1180,7 +1188,7 @@ export function ExplorationView({
                     <CardContextMenu toCanvas={toCanvas}>
                       <ReactFlow
                         nodes={visibleNodes}
-                        edges={edges}
+                        edges={fitted ? edges : undefined}
                         nodeTypes={NODE_TYPES}
                         edgeTypes={EDGE_TYPES}
                         onNodesChange={onNodesChange}
@@ -1188,16 +1196,21 @@ export function ExplorationView({
                         onNodeDrag={onNodeDrag}
                         onNodeDragStop={onNodeDragStop}
                         colorMode={scheme}
+                        data-entry={ENTRY_ANIMATION ? 'animated' : undefined}
                         fitView
-                        fitViewOptions={FIT}
+                        fitViewOptions={fitting}
                         {...CANVAS_FLOW}
                         minZoom={0.1}
                         maxZoom={2}
                         onInit={(instance) => {
                           setFlow(instance);
                           zoom.readZoom(instance);
+                          setFitted(true);
                         }}
-                        onMove={zoom.onMove}
+                        onMove={(event, viewport) => {
+                          zoom.onMove(event, viewport);
+                          setFitted(true);
+                        }}
                         onMoveStart={zoom.onMoveStart}
                         onMoveEnd={zoom.onMoveEnd}
                         onPaneClick={() => {
@@ -1222,6 +1235,8 @@ export function ExplorationView({
                         className={`${
                           moves % 2 === 0 ? classes.settled : classes.resettled
                         } ${gliding ? classes.gliding : ''} ${
+                          arriving && placements === 1 ? classes.arriving : ''
+                        } ${
                           dragging && !animateEdgesWhileDragging
                             ? classes.dragging
                             : ''
@@ -1251,7 +1266,10 @@ export function ExplorationView({
               </DesignDocumentContext.Provider>
             )}
             {failure === null && exploration.elements.length > 0 && picker}
-            <Box className={classes.side}>{side}</Box>
+            <Box className={classes.side}>
+              {corner}
+              {side}
+            </Box>
             {quickAdd}
             {sequenceFrom !== null && (
               <DesignDocumentContext.Provider value={document}>
@@ -1259,6 +1277,8 @@ export function ExplorationView({
                   id={sequenceFrom}
                   calls={calls}
                   elements={elementsById}
+                  model={document}
+                  design={design}
                   onClose={() => setSequenceFrom(null)}
                   onShowOnExploration={(id) => {
                     setSequenceFrom(null);
@@ -1278,36 +1298,6 @@ export function ExplorationView({
           </Box>
         </Stack>
       </DiagramThemeContext.Provider>
-    </ChangeMarksContext.Provider>
-  );
-}
-
-function InHandPanel({
-  id,
-  model,
-  design,
-  ...panel
-}: {
-  id: string;
-  model: DesignDocumentInput;
-  design: ExploredDesign | undefined;
-  eyebrow: string;
-  title: string;
-  onSelectElement: (id: string) => void;
-  onMinimize: () => void;
-}) {
-  const fromDesign = design?.designed.has(id) === true;
-  const document = fromDesign ? design.document : model;
-  return (
-    <ChangeMarksContext.Provider value={fromDesign}>
-      <DesignDocumentContext.Provider value={document}>
-        <ElementPanel
-          id={id}
-          document={document}
-          marked={fromDesign}
-          {...panel}
-        />
-      </DesignDocumentContext.Provider>
     </ChangeMarksContext.Provider>
   );
 }

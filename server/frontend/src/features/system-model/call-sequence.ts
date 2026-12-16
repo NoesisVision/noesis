@@ -268,7 +268,7 @@ export function foldOf(
   };
 }
 
-function lifelineOf(
+export function lifelineOf(
   elements: ReadonlyMap<string, ExploredElement>,
   id: string,
   lifelines: Lifelines,
