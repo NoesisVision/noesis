@@ -11,9 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\TechnicalStuff\TechnicalStuff.csproj" />
-    <ProjectReference Include="..\Sales\Sales.Domain\Sales.Domain.csproj" />
-    <ProjectReference Include="..\Sales\Sales.Application\Sales.Application.csproj" />
-    <ProjectReference Include="..\Sales\Sales.Adapters\Sales.Adapters.csproj" />
-  </ItemGroup>
+    <ProjectReference Include="..\Sales\Sales\Sales.csproj" />
+    </ItemGroup>
 
 </Project>
