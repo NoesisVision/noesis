@@ -10,7 +10,7 @@
 
   <ItemGroup>
     <PackageReference Include="NoesisVision.Annotations" Version="0.2.3" />
-    <PackageReference Include="NoesisVision.TechToolkit" Version="0.2.0" />
+    <PackageReference Include="NoesisVision.TechToolkit" Version="0.3.0" />
     <PackageReference Include="TaskTupleAwaiter" Version="2.1.0" />
   </ItemGroup>
 

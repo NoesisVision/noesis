@@ -16,6 +16,12 @@ public class OrderNote(
     public OrderId OrderId { get; } = orderId;
     public Guid AuthorId { get; } = authorId;
     public DateTime AddedOn { get; } = addedOn;
-    public DateTime? ModifiedOn { get; set; } = modifiedOn;
-    public string Text { get; set; } = text;
+    public DateTime? ModifiedOn { get; private set; } = modifiedOn;
+    public string Text { get; private set; } = text;
+
+    internal void Edit(string text, DateTime now)
+    {
+        Text = text;
+        ModifiedOn = now;
+    }
 }

@@ -52,7 +52,7 @@ public static class OnlineOrderingService
         if (!offer.Equals(currentOffer)) throw new DomainError();
         var now = clock.Now();
         var order = factory.ImmediatelyPlacedBasedOn(offer, now);
-        var orderHeader = new OrderHeader(order.Id, clientId, command.InvoicingDetails, notes: []);
+        var orderHeader = OrderHeader.New(order.Id, clientId, command.InvoicingDetails);
         await repository.Save(order);
         await repository.Save(orderHeader);
         var orderPlaced = new OrderPlaced(order.Id.Value, clientId.Value, now);

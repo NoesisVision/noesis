@@ -14,7 +14,7 @@ namespace MyCompany.ECommerce.Sales.Specs.Orders;
 /// <summary>A guarantee VIP clients have and normal clients do not.</summary>
 public class PriceGuarantee
 {
-    private static readonly Rule<(Offer, ExchangeRate, PriceChangesPolicy, DateTime, DateTime), Nothing> VipClientNeverGetsAWorseTotalPriceThanAlreadyConfirmed =
+    private static readonly Rule<(Offer, ExchangeRate, PriceChangesPolicy, DateTime, DateTime), IReadOnlyList<Order.StateChanged>> VipClientNeverGetsAWorseTotalPriceThanAlreadyConfirmed =
         Bdd.Rule(RuleKind.Validation, "VIP client never gets a worse total price than confirmed while the confirmation is valid")
             .For(OrderBehaviors.ConfirmPrices);
 
@@ -39,8 +39,8 @@ public class PriceGuarantee
     public Task FirstPricesOfAVipClientAreConfirmed() => Bdd.Scenario()
         .Rule(VipClientNeverGetsAWorseTotalPriceThanAlreadyConfirmed).On(_order)
         .Given("an order of a VIP client with ten boxes of paper", () => _order.Add(TenBoxesOfPaper))
-        .When("the client confirms 1000 PLN for the paper, valid until tomorrow", StandardOffer, ZlotyRate, ForVipClient, Today, Tomorrow)
-        .Then("the paper is agreed at 1000 PLN", _order.Items is [{ PriceAgreement: Order.TemporaryAgreement { Price.Value: 1000 } }]);
+        .When("the client confirms 1000 PLN for the paper, valid until tomorrow", StandardOffer, ZlotyRate, ForVipClient, Today, Tomorrow, out var stateChanges)
+        .Then("the paper is agreed at 1000 PLN", stateChanges.Are(PriceAgreed(BoxOf(Paper), Pln(1000), Tomorrow)));
 
     [Theory]
     [InlineData(900)]
@@ -50,9 +50,8 @@ public class PriceGuarantee
         .Given("an order of a VIP client with ten boxes of paper", () => _order.Add(TenBoxesOfPaper))
         .And("the client confirmed 1000 PLN for the paper, valid until tomorrow",
             () => _order.ConfirmPrices(StandardOffer, ZlotyRate, ForVipClient, Today, Tomorrow))
-        .When($"the client confirms {newPrice} PLN for the paper, valid until tomorrow", OfferFor(TenBoxesOfPaper, newPrice), ZlotyRate, ForVipClient, Today, Tomorrow)
-        .Then($"the paper is agreed at {newPrice} PLN",
-            _order.Items is [{ PriceAgreement: Order.TemporaryAgreement { Price.Value: var price } }] && price == newPrice);
+        .When($"the client confirms {newPrice} PLN for the paper, valid until tomorrow", OfferFor(TenBoxesOfPaper, newPrice), ZlotyRate, ForVipClient, Today, Tomorrow, out var stateChanges)
+        .Then($"the paper is agreed at {newPrice} PLN", stateChanges.Are(PriceAgreed(BoxOf(Paper), Pln(newPrice), Tomorrow)));
 
     [Fact]
     public Task HigherPricesAreRefusedForAVipClient() => Bdd.Scenario()
@@ -62,20 +61,20 @@ public class PriceGuarantee
             () => _order.ConfirmPrices(StandardOffer, ZlotyRate, ForVipClient, Today, Tomorrow))
         .When("the client confirms 1100 PLN for the paper, valid until tomorrow", OfferFor(TenBoxesOfPaper, 1100), ZlotyRate, ForVipClient, Today, Tomorrow)
         .ThenThrows<DomainError>("the confirmation is refused")
-        .And("the paper stays agreed at 1000 PLN", _order.Items is [{ PriceAgreement: Order.TemporaryAgreement { Price.Value: 1000 } }]);
+        .And("the paper is not agreed at 1100 PLN", !_order.NewStateChanges.Contains(PriceAgreed(BoxOf(Paper), Pln(1100), Tomorrow)));
 
     [Fact]
     public Task ForAVipClientOnlyTheTotalPriceCounts() => Bdd.Scenario()
         .Rule(VipClientNeverGetsAWorseTotalPriceThanAlreadyConfirmed).On(_order)
         .Given("an order of a VIP client with ten boxes of paper and five boxes of pens",
-            () => { _order.Add(TenBoxesOfPaper); _order.Add(FiveBoxesOfPens); })
+            async () => { await _order.Add(TenBoxesOfPaper); await _order.Add(FiveBoxesOfPens); })
         .And("the client confirmed 1000 PLN for the paper and 250 PLN for the pens, 1250 PLN in total, valid until tomorrow",
             () => _order.ConfirmPrices(PaperAndPensOffer, ZlotyRate, ForVipClient, Today, Tomorrow))
         .When("the client confirms 1100 PLN for the paper and 100 PLN for the pens, 1200 PLN in total, valid until tomorrow",
-            OfferFor(QuoteFor(TenBoxesOfPaper, 1100), QuoteFor(FiveBoxesOfPens, 100)), ZlotyRate, ForVipClient, Today, Tomorrow)
-        .Then("the paper is agreed at the higher price of 1100 PLN",
-            _order.Items.Single(item => item.ProductAmount == TenBoxesOfPaper).PriceAgreement
-                is Order.TemporaryAgreement { Price.Value: 1100 });
+            OfferFor(QuoteFor(TenBoxesOfPaper, 1100), QuoteFor(FiveBoxesOfPens, 100)), ZlotyRate, ForVipClient, Today, Tomorrow,
+            out var stateChanges)
+        .Then("the paper is agreed at the higher price of 1100 PLN, and the pens at 100 PLN",
+            stateChanges.Are(PriceAgreed(BoxOf(Paper), Pln(1100), Tomorrow), PriceAgreed(BoxOf(Pens), Pln(100), Tomorrow)));
 
     [Fact]
     public Task VipClientCanConfirmHigherPricesOnceTheConfirmedOnesExpired() => Bdd.Scenario()
@@ -84,8 +83,8 @@ public class PriceGuarantee
         .And("the client confirmed 1000 PLN for the paper, valid until noon",
             () => _order.ConfirmPrices(StandardOffer, ZlotyRate, ForVipClient, Today, Noon))
         .When("at 13:00 the client confirms 1100 PLN for the paper, valid until tomorrow",
-            OfferFor(TenBoxesOfPaper, 1100), ZlotyRate, ForVipClient, Today.AddHours(13), Tomorrow)
-        .Then("the paper is agreed at 1100 PLN", _order.Items is [{ PriceAgreement: Order.TemporaryAgreement { Price.Value: 1100 } }]);
+            OfferFor(TenBoxesOfPaper, 1100), ZlotyRate, ForVipClient, Today.AddHours(13), Tomorrow, out var stateChanges)
+        .Then("the paper is agreed at 1100 PLN", stateChanges.Are(PriceAgreed(BoxOf(Paper), Pln(1100), Tomorrow)));
 
     [Fact]
     public Task NormalClientCanConfirmHigherPrices() => Bdd.Scenario()
@@ -93,14 +92,14 @@ public class PriceGuarantee
         .Given("an order of a normal client with ten boxes of paper", () => _order.Add(TenBoxesOfPaper))
         .And("the client confirmed 1000 PLN for the paper, valid until tomorrow",
             () => _order.ConfirmPrices(StandardOffer, ZlotyRate, ForNormalClient, Today, Tomorrow))
-        .When("the client confirms 1100 PLN for the paper, valid until tomorrow", OfferFor(TenBoxesOfPaper, 1100), ZlotyRate, ForNormalClient, Today, Tomorrow)
-        .Then("the paper is agreed at 1100 PLN", _order.Items is [{ PriceAgreement: Order.TemporaryAgreement { Price.Value: 1100 } }]);
+        .When("the client confirms 1100 PLN for the paper, valid until tomorrow", OfferFor(TenBoxesOfPaper, 1100), ZlotyRate, ForNormalClient, Today, Tomorrow, out var stateChanges)
+        .Then("the paper is agreed at 1100 PLN", stateChanges.Are(PriceAgreed(BoxOf(Paper), Pln(1100), Tomorrow)));
 
     [Fact]
     public Task VipClientCanNotRaiseThePriceOfOneProductAlone() => Bdd.Scenario()
         .Rule(VipClientNeverGetsAWorseTotalPriceThanAlreadyConfirmed).On(_order)
         .Given("an order of a VIP client with ten boxes of paper and five boxes of pens",
-            () => { _order.Add(TenBoxesOfPaper); _order.Add(FiveBoxesOfPens); })
+            async () => { await _order.Add(TenBoxesOfPaper); await _order.Add(FiveBoxesOfPens); })
         .And("the client confirmed 1000 PLN for the paper and 250 PLN for the pens, 1250 PLN in total, valid until tomorrow",
             () => _order.ConfirmPrices(PaperAndPensOffer, ZlotyRate, ForVipClient, Today, Tomorrow))
         .When("the client confirms 1100 PLN for the paper alone, valid until tomorrow",

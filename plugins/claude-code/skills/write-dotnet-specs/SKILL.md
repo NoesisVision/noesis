@@ -163,7 +163,7 @@ it:
      makes one call on its first parameter, the block:
 
      ```csharp
-     public static readonly Behavior<(Offer, PriceChangesPolicy), Nothing> ConfirmPrices =
+     public static readonly Behavior<(Offer, PriceChangesPolicy), IReadOnlyList<Order.StateChanged>> ConfirmPrices =
          Bdd.Behavior((Order order, Offer offer, PriceChangesPolicy policy) => order.ConfirmPrices(offer, policy));
      ```
 

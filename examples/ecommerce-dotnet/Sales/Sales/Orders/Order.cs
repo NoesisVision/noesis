@@ -1,12 +1,15 @@
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
+using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.ExchangeRates;
 using MyCompany.ECommerce.Sales.Orders.PriceChanges;
 using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.Products;
+using MyCompany.ECommerce.Sales.SalesChannels;
 using NoesisVision.Annotations.Logical;
 using NoesisVision.TechToolkit;
+using NoesisVision.TechToolkit.Domain;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
@@ -16,19 +19,16 @@ namespace MyCompany.ECommerce.Sales.Orders;
 [Definition("*An order is a request for products.* It is placed by a customer and contains " +
             "a list of products with their amounts. The order is placed when the customer " +
             "confirms the prices of the products.")]
-public partial class Order : IEquatable<Order>
+public partial class Order : RootEntity<OrderId, Order.StateChanged>
 {
-    public OrderId Id { get; }
-    public Money MaxTotalCost { get; }
-    public DateTime? PlacedOn { get; private set; }
-    public bool IsPlaced => PlacedOn is not null;
+    private Money MaxTotalCost { get; }
+    private DateTime? PlacedOn { get; set; }
+    private bool IsPlaced => PlacedOn is not null;
     private readonly List<Item> _items;
-    public IReadOnlyList<Item> Items => _items;
-    public IEnumerable<ProductAmount> ProductAmounts => _items.Select(item => item.ProductAmount);
+    private IEnumerable<ProductAmount> ProductAmounts => _items.Select(item => item.ProductAmount);
 
-    private Order(OrderId id, Money maxTotalCost, DateTime? placedOn, IEnumerable<Item> items)
+    private Order(OrderId id, Money maxTotalCost, DateTime? placedOn, IEnumerable<Item> items) : base(id)
     {
-        Id = id;
         MaxTotalCost = maxTotalCost;
         PlacedOn = placedOn;
         _items = items.ToList();
@@ -37,16 +37,27 @@ public partial class Order : IEquatable<Order>
     public static Order RestoreFrom(OrderId id, Money maxTotalCost, DateTime? placedOn, IEnumerable<Item> items) =>
         new(id, maxTotalCost, placedOn, items);
 
-    public void Add(ProductAmount productAmount, Offer currentPrices, ExchangeRate exchangeRate)
+    public async Task<IReadOnlyList<StateChanged>> Add(ProductAmount productAmount, ClientId clientId,
+        SalesChannel salesChannel, CalculatePrices calculatePrices, ExchangeRateProvider exchangeRates)
     {
         if (IsPlaced)
             throw new DomainError();
+        var currency = CurrencyOfAgreedPrices;
+        var currentPrices = await calculatePrices.For(clientId, salesChannel, ProductAmounts.Append(productAmount), currency);
+        var exchangeRate = await exchangeRates.GetFor(currency);
         if (TotalPriceAfterAdding(productAmount, currentPrices) > MaxTotalCostIn(exchangeRate))
             throw new DomainError();
-        if (TryGetItem(productAmount.ProductUnit, out var item))
-            item.Add(productAmount);
-        else
+        if (!TryGetItem(productAmount.ProductUnit, out var item))
+        {
             _items.Add(Item.For(productAmount));
+            return Record(new ProductAdded(productAmount));
+        }
+
+        var hadPriceAgreement = item.PriceAgreement is not NoAgreement;
+        item.Add(productAmount);
+        return hadPriceAgreement
+            ? Record(new ProductAmountIncreased(productAmount), new PriceAgreementSet(item.Id, item.PriceAgreement))
+            : Record(new ProductAmountIncreased(productAmount));
     }
 
     private Money TotalPriceAfterAdding(ProductAmount productAmount, Offer currentPrices) => currentPrices.Quotes
@@ -56,7 +67,7 @@ public partial class Order : IEquatable<Order>
             : quote.Price)
         .Aggregate(Money.Zero(currentPrices.Currency), (total, price) => total + price);
 
-    public void ConfirmPrices(Offer offer, ExchangeRate exchangeRate, PriceChangesPolicy priceChangesPolicy,
+    public IReadOnlyList<StateChanged> ConfirmPrices(Offer offer, ExchangeRate exchangeRate, PriceChangesPolicy priceChangesPolicy,
         DateTime now, DateTime agreementExpiresOn)
     {
         var newQuotes = offer.Quotes;
@@ -82,6 +93,11 @@ public partial class Order : IEquatable<Order>
                 throw new DomainError($"The order has no {quote.ProductAmount.ProductUnit} to confirm the price of.");
             item.ConfirmPrice(quote.Price, agreementExpiresOn);
         }
+
+        return Record([
+            .. _items
+                .Where(item => newQuotes.Any(quote => quote.ProductAmount.ProductUnit == item.Id))
+                .Select(item => (StateChanged)new PriceAgreementSet(item.Id, item.PriceAgreement))]);
     }
 
     private Money TotalPriceAfterConfirming(Offer offer) => _items
@@ -105,18 +121,27 @@ public partial class Order : IEquatable<Order>
         TryGetItem(productAmount.ProductUnit, out var item) &&
         item.PriceAgreement.CanChangePrice();
 
-    public Currency CurrencyOfAgreedPrices =>
+    private Currency CurrencyOfAgreedPrices =>
         _items.Select(item => item.PriceAgreement.Price?.Currency).FirstOrDefault(currency => currency is not null)
         ?? MaxTotalCost.Currency;
 
-    public void Place(DateTime now, ExchangeRate exchangeRate)
+    public async Task<IReadOnlyList<StateChanged>> Place(DateTime now, ExchangeRateProvider exchangeRates)
     {
-        if (IsPlaced) return;
+        if (IsPlaced) return [];
         if (_items.Count == 0) throw new DomainError();
         if (!AllItemsHaveValidPriceAgreementOn(now)) throw new DomainError();
+        var exchangeRate = await exchangeRates.GetFor(CurrencyOfAgreedPrices);
         if (AgreedTotalPrice() > MaxTotalCostIn(exchangeRate)) throw new DomainError();
         PlacedOn = now;
+        return Record(new Placed(now));
     }
+
+    /// <summary>When the order was placed, or null while it is not placed.</summary>
+    public DateTime? PlacingTime() => PlacedOn;
+
+    public Task<Offer> CalculateOffer(ClientId clientId, SalesChannel salesChannel, Currency currency,
+        CalculatePrices calculatePrices) =>
+        calculatePrices.For(clientId, salesChannel, ProductAmounts, currency);
 
     private Money AgreedTotalPrice() => _items
         .Select(item => item.PriceAgreement.Price ??
@@ -131,8 +156,4 @@ public partial class Order : IEquatable<Order>
         item = _items.SingleOrDefault(i => i.ProductAmount.ProductUnit.Equals(productUnit));
         return item != null;
     }
-
-    public override bool Equals(object? obj) => obj is Order other && Equals(other);
-    public bool Equals(Order? other) => other is not null && Id.Equals(other.Id);
-    public override int GetHashCode() => Id.GetHashCode();
 }

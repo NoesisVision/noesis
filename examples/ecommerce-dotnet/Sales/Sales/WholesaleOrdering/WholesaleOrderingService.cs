@@ -33,7 +33,7 @@ public static class WholesaleOrderingService
     {
         var clientId = command.ClientId;
         var order = await orderFactory.NewWithMaxTotalCostFor(clientId);
-        var orderHeader = new OrderHeader(order.Id, clientId, invoicingDetails: null, notes: []);
+        var orderHeader = OrderHeader.New(order.Id, clientId, invoicingDetails: null);
         await orders.Save(order);
         await orders.Save(orderHeader);
         var orderCreated = new OrderCreated(order.Id.Value, clientId.Value, SalesChannel.Wholesale.ToString());
@@ -55,13 +55,7 @@ public static class WholesaleOrderingService
             command.UnitCode.ToDomainModel<AmountUnit>());
         var order = await orders.GetBy(orderId);
         var clientId = await ClientOf(orderId, orders);
-        var currency = order.CurrencyOfAgreedPrices;
-        var currentPrices = await calculatePrices.For(clientId,
-            SalesChannel.Wholesale,
-            order.ProductAmounts.Append(productAmount),
-            currency);
-        var exchangeRate = await exchangeRates.GetFor(currency);
-        order.Add(productAmount, currentPrices, exchangeRate);
+        await order.Add(productAmount, clientId, SalesChannel.Wholesale, calculatePrices, exchangeRates);
         await orders.Save(order);
         var addedToOrder = new AddedToOrder(
             orderId.Value,
@@ -81,7 +75,7 @@ public static class WholesaleOrderingService
         var currency = query.CurrencyCode.ToDomainModel<Currency>();
         var order = await orders.GetBy(orderId);
         var clientId = await ClientOf(orderId, orders);
-        var offer = await calculatePrices.For(clientId, SalesChannel.Wholesale, order.ProductAmounts, currency);
+        var offer = await order.CalculateOffer(clientId, SalesChannel.Wholesale, currency, calculatePrices);
         return new OfferCalculated(orderId.Value, [.. offer.Quotes.Select(quote => quote.ToDto())]);
     };
 
@@ -138,13 +132,11 @@ public static class WholesaleOrderingService
     {
         var orderId = new OrderId(command.OrderId);
         var order = await orders.GetBy(orderId);
-        var wasPlacedBefore = order.IsPlaced;
-        var exchangeRate = await exchangeRates.GetFor(order.CurrencyOfAgreedPrices);
-        order.Place(clock.Now(), exchangeRate);
+        var stateChanges = await order.Place(clock.Now(), exchangeRates);
         await orders.Save(order);
         var clientId = await ClientOf(order.Id, orders);
-        var orderPlaced = new OrderPlaced(order.Id.Value, clientId.Value, order.PlacedOn!.Value);
-        if (!wasPlacedBefore)
+        var orderPlaced = new OrderPlaced(order.Id.Value, clientId.Value, order.PlacingTime()!.Value);
+        if (stateChanges.Any(stateChange => stateChange is Order.Placed))
             eventsOutbox.Add(orderPlaced);
         return orderPlaced;
     };

@@ -21,13 +21,13 @@ namespace MyCompany.ECommerce.Sales.Specs.Orders;
 /// </summary>
 public class PriceConfirmation
 {
-    private static readonly Rule<(Offer, ExchangeRate, PriceChangesPolicy, DateTime, DateTime), Nothing> PricesOfPlacedOrderAreFinal =
+    private static readonly Rule<(Offer, ExchangeRate, PriceChangesPolicy, DateTime, DateTime), IReadOnlyList<Order.StateChanged>> PricesOfPlacedOrderAreFinal =
         Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.ConfirmPrices);
 
-    private static readonly Rule<(Offer, ExchangeRate, PriceChangesPolicy, DateTime, DateTime), Nothing> OfferMustBeForProductsOfTheOrderInTheOrderedAmounts =
+    private static readonly Rule<(Offer, ExchangeRate, PriceChangesPolicy, DateTime, DateTime), IReadOnlyList<Order.StateChanged>> OfferMustBeForProductsOfTheOrderInTheOrderedAmounts =
         Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.ConfirmPrices);
 
-    private static readonly Rule<(Offer, ExchangeRate, PriceChangesPolicy, DateTime, DateTime), Nothing> PricesOfAnOrderAreAgreedInOneCurrency =
+    private static readonly Rule<(Offer, ExchangeRate, PriceChangesPolicy, DateTime, DateTime), IReadOnlyList<Order.StateChanged>> PricesOfAnOrderAreAgreedInOneCurrency =
         Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.ConfirmPrices);
 
     private readonly Order _order = OrderWith();
@@ -47,9 +47,8 @@ public class PriceConfirmation
         .And("the client confirmed 1000 PLN for the paper, valid until tomorrow",
             () => _order.ConfirmPrices(StandardOffer, ZlotyRate, new AllowAnyPriceChanges(), Today, Tomorrow))
         .When("the client confirms 900 PLN for the paper, valid until tomorrow",
-            BetterOffer, ZlotyRate, new AllowAnyPriceChanges(), Today, Tomorrow)
-        .Then("the paper is agreed at 900 PLN",
-            _order.Items is [{ PriceAgreement: Order.TemporaryAgreement { Price.Value: 900 } }]);
+            BetterOffer, ZlotyRate, new AllowAnyPriceChanges(), Today, Tomorrow, out var stateChanges)
+        .Then("the paper is agreed at 900 PLN", stateChanges.Are(PriceAgreed(BoxOf(Paper), Pln(900), Tomorrow)));
 
     [Fact]
     public Task PricesCanNotBeConfirmedAfterOrderIsPlaced() => Bdd.Scenario()
@@ -61,8 +60,7 @@ public class PriceConfirmation
         .When("the client confirms 900 PLN for the paper, valid until tomorrow",
             BetterOffer, ZlotyRate, new AllowAnyPriceChanges(), Today, Tomorrow)
         .ThenThrows<DomainError>("the confirmation is refused")
-        .And("the paper stays agreed at 1000 PLN",
-            _order.Items is [{ PriceAgreement: Order.TemporaryAgreement { Price.Value: 1000 } }]);
+        .And("the paper is not agreed at 900 PLN", !_order.NewStateChanges.Contains(PriceAgreed(BoxOf(Paper), Pln(900), Tomorrow)));
 
     [Theory]
     [InlineData(10, 5)]
@@ -94,20 +92,19 @@ public class PriceConfirmation
     public Task OfferForSomeProductsOfTheOrderIsConfirmed() => Bdd.Scenario()
         .Rule(OfferMustBeForProductsOfTheOrderInTheOrderedAmounts).On(_order)
         .Given("an order with ten boxes of paper and five boxes of pens",
-            () => { _order.Add(TenBoxesOfPaper); _order.Add(FiveBoxesOfPens); })
+            async () => { await _order.Add(TenBoxesOfPaper); await _order.Add(FiveBoxesOfPens); })
         .When("the client confirms 1000 PLN for the paper, valid until tomorrow",
-            StandardOffer, ZlotyRate, new AllowAnyPriceChanges(), Today, Tomorrow)
+            StandardOffer, ZlotyRate, new AllowAnyPriceChanges(), Today, Tomorrow, out var stateChanges)
         .Then("the paper is agreed at 1000 PLN, and the pens still wait for a price",
-            _order.Items is [{ PriceAgreement: Order.TemporaryAgreement { Price.Value: 1000 } }, { PriceAgreement: Order.NoAgreement }]);
+            stateChanges.Are(PriceAgreed(BoxOf(Paper), Pln(1000), Tomorrow)));
 
     [Fact]
     public Task PricesCanBeConfirmedInEuros() => Bdd.Scenario()
         .Rule(PricesOfAnOrderAreAgreedInOneCurrency).On(_order)
         .Given("an order with ten boxes of paper", () => _order.Add(TenBoxesOfPaper))
         .When("the client confirms 250 EUR for the paper, valid until tomorrow",
-            EuroOfferFor(TenBoxesOfPaper, 250), EuroRate, new AllowAnyPriceChanges(), Today, Tomorrow)
-        .Then("the paper is agreed at 250 EUR",
-            _order.Items is [{ PriceAgreement: Order.TemporaryAgreement { Price: { Value: 250, Currency: Currency.EUR } } }]);
+            EuroOfferFor(TenBoxesOfPaper, 250), EuroRate, new AllowAnyPriceChanges(), Today, Tomorrow, out var stateChanges)
+        .Then("the paper is agreed at 250 EUR", stateChanges.Are(PriceAgreed(BoxOf(Paper), Eur(250), Tomorrow)));
 
     [Fact]
     public Task PricesInAnotherCurrencyThanTheAgreedOnesAreRefused() => Bdd.Scenario()
@@ -118,6 +115,5 @@ public class PriceConfirmation
         .When("the client confirms 250 EUR for the paper, valid until tomorrow",
             EuroOfferFor(TenBoxesOfPaper, 250), EuroRate, new AllowAnyPriceChanges(), Today, Tomorrow)
         .ThenThrows<DomainError>("the confirmation is refused")
-        .And("the paper stays agreed at 1000 PLN",
-            _order.Items is [{ PriceAgreement: Order.TemporaryAgreement { Price: { Value: 1000, Currency: Currency.PLN } } }]);
+        .And("the paper is not agreed in euros", !_order.NewStateChanges.Contains(PriceAgreed(BoxOf(Paper), Eur(250), Tomorrow)));
 }

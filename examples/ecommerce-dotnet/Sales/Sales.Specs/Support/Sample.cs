@@ -1,8 +1,11 @@
+using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.ExchangeRates;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Pricing;
+using MyCompany.ECommerce.Sales.Pricing.PriceLists;
 using MyCompany.ECommerce.Sales.Products;
+using MyCompany.ECommerce.Sales.SalesChannels;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
@@ -40,25 +43,42 @@ public static class Sample
     public static Offer EuroOfferFor(ProductAmount productAmount, decimal totalPrice) =>
         Offer.FromQuotes(Currency.EUR, new Quote(productAmount, Eur(totalPrice)));
 
-    public static Order OrderWith(params ProductAmount[] productAmounts) => OrderUpTo(Pln(10_000), productAmounts);
+    /// <summary>The client whose wholesale order a rule of the order is about.</summary>
+    public static readonly ClientId AClient = ClientId.New();
 
-    public static Order OrderUpTo(Money maxTotalCost, params ProductAmount[] productAmounts)
-    {
-        var order = new Order.Factory(new SampleRiskLimits()).NewWith(maxTotalCost);
-        foreach (var productAmount in productAmounts) order.Add(productAmount);
-        return order;
-    }
+    /// <summary>1 EUR and 1 USD for a round 4 PLN.</summary>
+    public static readonly ExchangeRateProvider RoundExchangeRates = new SampleExchangeRates();
 
-    /// <summary>Adds a product for a rule in which the cost of the order does not matter.</summary>
-    public static void Add(this Order order, ProductAmount productAmount) =>
-        order.Add(productAmount, NoPricesFor(order, productAmount), ZlotyRate);
+    /// <summary>Prices in which every product is free, for rules in which the cost of an order does not matter.</summary>
+    public static readonly CalculatePrices FreePrices = PricesFrom(new FreePriceList(), RoundExchangeRates);
 
-    /// <summary>Current prices of the products of an order after adding one, all free, for rules in which the cost does not matter.</summary>
-    public static Offer NoPricesFor(Order order, ProductAmount added) =>
-        OfferFor([.. order.ProductAmounts.Append(added).Select(productAmount => QuoteFor(productAmount, 0))]);
+    /// <summary>Prices from a price list, with no discounts and no special offers.</summary>
+    public static CalculatePrices PricesFrom(PriceListRepository priceList, ExchangeRateProvider exchangeRates) =>
+        new(priceList, new OfferModifiers(new NoDiscounts(), new SampleSpecialOffers()), exchangeRates);
 
-    /// <summary>Places an order priced in zlotys.</summary>
-    public static void Place(this Order order, DateTime now) => order.Place(now, ZlotyRate);
+    public static Order OrderWith() => OrderUpTo(Pln(10_000));
+
+    public static Order OrderUpTo(Money maxTotalCost) => new Order.Factory(new SampleRiskLimits()).NewWith(maxTotalCost);
+
+    /// <summary>Adds a product to the wholesale order of <see cref="AClient"/>, for a rule in which the cost of the order does not matter.</summary>
+    public static Task<IReadOnlyList<Order.StateChanged>> Add(this Order order, ProductAmount productAmount) =>
+        order.Add(productAmount, AClient, SalesChannel.Wholesale, FreePrices, RoundExchangeRates);
+
+    /// <summary>Places an order at the round exchange rates.</summary>
+    public static Task<IReadOnlyList<Order.StateChanged>> Place(this Order order, DateTime now) =>
+        order.Place(now, RoundExchangeRates);
+
+    /// <summary>The price of a product of an order agreed until a time, as the order records it.</summary>
+    public static Order.StateChanged PriceAgreed(ProductUnit productUnit, Money price, DateTime expiresOn) =>
+        new Order.PriceAgreementSet(productUnit, new Order.TemporaryAgreement(price, expiresOn));
+
+    /// <summary>Whether the state changes are exactly these, in this order.</summary>
+    public static bool Are(this IReadOnlyList<Order.StateChanged> stateChanges, params Order.StateChanged[] expected) =>
+        stateChanges.SequenceEqual(expected);
+
+    /// <summary>Whether the order was placed since it was created.</summary>
+    public static bool WasPlaced(this Order order) =>
+        order.NewStateChanges.Any(stateChange => stateChange is Order.Placed);
 
     public static ProductAmount Units(ProductId product, int amount) => ProductAmount.Of(product, amount, AmountUnit.Unit);
     public static ProductUnit UnitOf(ProductId product) => new(product, AmountUnit.Unit);
