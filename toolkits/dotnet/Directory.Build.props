@@ -14,7 +14,7 @@
        release together, under one version. -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <!-- The assembly version moves with a breaking major only, so an upgrade keeps the id of the
          library in a scanned model, and the parser's tests do not pin each release. -->
     <AssemblyVersion>0.0.0.0</AssemblyVersion>

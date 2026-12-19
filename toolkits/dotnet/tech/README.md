@@ -9,7 +9,8 @@ dotnet add package NoesisVision.TechToolkit
 
 Two namespaces: `NoesisVision.TechToolkit.Application`, for use cases and
 the messages they take, and `NoesisVision.TechToolkit.Domain`, for value
-objects. The errors and `ToDomainModel` stay in `NoesisVision.TechToolkit`.
+objects, root entities and state changes. The errors and `ToDomainModel` stay in
+`NoesisVision.TechToolkit`.
 
 ## A behavior of an application service is a use case
 
@@ -84,6 +85,40 @@ public class OrderPlacedHandler : NoesisVision.TechToolkit.Application.EventHand
   `public readonly record struct OrderId(Guid Value) : ValueObject<Guid>`.
 - `"pallet".ToDomainModel<Packing>()` reads the member of an enum that a
   command or a query names, in any case.
+
+## Root entities and state changes
+
+`RootEntity<TId, TStateChange>`, in `NoesisVision.TechToolkit.Domain`, is the
+base class of an aggregate or a root entity: it has its `Id` and keeps in
+`NewStateChanges` the state changes its behaviors made since it was created
+or loaded. A behavior keeps its changes with the protected `Record`, which
+gives them back for the behavior to return. Two roots of the same type with
+the same id are equal.
+
+`StateChange` is a change of the state of a root. The root declares all its
+changes as one union that implements it. Each behavior returns the changes it
+made, one case for each effect it has on the state:
+
+```csharp
+public partial class Order(OrderId id) : RootEntity<OrderId, Order.StateChanged>(id)
+{
+    public readonly union StateChanged(Created, ProductAdded, PriceAgreementSet, Placed) : StateChange;
+
+    public readonly record struct Placed(DateTime PlacedOn);
+
+    public IReadOnlyList<StateChanged> Place(DateTime now)
+    {
+        if (IsPlaced) return [];
+        PlacedOn = now;
+        return Record(new Placed(now));
+    }
+}
+```
+
+A case holds only what its behavior changed. A behavior that changes
+nothing, such as placing an order placed before, returns no changes. A
+refusal is never a state change: the behavior throws `DomainError` and
+changes nothing.
 
 ## In the Noesis repository
 
