@@ -25,7 +25,6 @@ import type { OutlineChange } from '#/features/design-docs/element-reader.ts';
 import { Checkbox } from '#/shared/design-system/checkbox.tsx';
 import { Group } from '#/shared/design-system/group.tsx';
 import { Menu } from '#/shared/design-system/menu.tsx';
-import { SegmentedControl } from '#/shared/design-system/segmented-control.tsx';
 import { Text } from '#/shared/design-system/text.tsx';
 import { UnstyledButton } from '#/shared/design-system/unstyled-button.tsx';
 import { VisuallyHidden } from '#/shared/design-system/visually-hidden.tsx';
@@ -55,7 +54,7 @@ import {
   shapeOf,
 } from '#/shared/ui/diagram-shapes.tsx';
 import { measureText } from '#/shared/ui/mermaid-canvas/measure-text.ts';
-import { MermaidViewer } from '#/shared/ui/mermaid-viewer.tsx';
+import { SideList } from '#/shared/ui/side-list.tsx';
 import { ZoomControls } from '#/shared/ui/zoom-controls.tsx';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import {
@@ -78,7 +77,8 @@ import {
   kindWordOf,
 } from '../../system-model-exploration.ts';
 import { CanvasTooltips } from './canvas-tooltips.tsx';
-import { DiagramItems, useBack } from './diagram-trail.tsx';
+import { DiagramDialog } from './diagram-dialog.tsx';
+import { DiagramItems } from './diagram-trail.tsx';
 import { edgeOf } from './exploration-edges.ts';
 import type { Drawing } from './exploration-toolbar.tsx';
 import { type ExploredDesign, InHandPanel } from './in-hand-panel.tsx';
@@ -104,6 +104,9 @@ const LANES = {
 } as const;
 
 type Place = { x: number; y: number; width: number };
+
+const elementsWord = (count: number) =>
+  count === 1 ? '1 element' : `${count} elements`;
 
 const NOTHING_HIDDEN: ReadonlySet<string> = new Set();
 const SETTLES_MS = 220;
@@ -159,7 +162,6 @@ export function RelationsModal({
   onClose: () => void;
 }) {
   const id = opened;
-  const back = useBack();
   const [pressed, setPressed] = useState<ExploredElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const calling = useMemo(
@@ -176,6 +178,18 @@ export function RelationsModal({
   const relation =
     picked !== null && kinds.includes(picked) ? picked : firstRelationOf(kinds);
   const [hidden, setHidden] = useState(NOTHING_HIDDEN);
+  const [kindsShown, setKindsShown] = useState(true);
+  const reachedBy = useMemo(
+    () =>
+      new Map(
+        kinds.map((kind) => [
+          kind,
+          relationsAround(exploration, elements, id, kind, hidden, behaviors)
+            .reached.length,
+        ]),
+      ),
+    [exploration, elements, id, kinds, hidden, behaviors],
+  );
   const [edgesOpen, setEdgesOpen] = useState(false);
   const around = useMemo(
     () =>
@@ -283,38 +297,13 @@ export function RelationsModal({
   const subject = elements.get(id);
   const name = `Relations of ${subject?.name ?? id}`;
   return (
-    <MermaidViewer
-      name={name}
-      back={back}
-      opened
+    <DiagramDialog
+      elements={elements}
+      changes={design?.changes}
       onClose={onClose}
       closeOnEscape={readId === null && !edgesOpen}
     >
       <Group gap="lg" wrap="wrap">
-        {kinds.length > 0 && relation !== null && (
-          <SegmentedControl
-            aria-label="Relation shown"
-            value={relation}
-            onChange={(value) =>
-              setPicked(kinds.find((each) => each === value) ?? relation)
-            }
-            data={DRAWN_RELATIONS.filter(({ kind }) =>
-              kinds.includes(kind),
-            ).map(({ kind, label }) => ({
-              value: kind,
-              label: (
-                <Group gap={6} wrap="nowrap">
-                  <span
-                    className={classes.relationSwatch}
-                    style={{ background: EDGE_COLOR[kind] }}
-                    aria-hidden
-                  />
-                  {label}
-                </Group>
-              ),
-            }))}
-          />
-        )}
         <ToolbarOptions
           label="Edges"
           icon={IconRoute}
@@ -367,6 +356,9 @@ export function RelationsModal({
             ))}
           </Group>
         )}
+        <Group ml="auto">
+          <ZoomControls quiet {...zoom.controls} />
+        </Group>
       </Group>
       <Menu
         opened={menuOpen && pressed !== null}
@@ -389,6 +381,30 @@ export function RelationsModal({
               setPressed(at == null ? null : (elements.get(at) ?? null));
             }}
           >
+            {relation !== null && (
+              <SideList
+                title="Relations"
+                entries={DRAWN_RELATIONS.filter(({ kind }) =>
+                  kinds.includes(kind),
+                ).map(({ kind, label }) => ({
+                  id: kind,
+                  name: label,
+                  icon: (
+                    <span
+                      className={classes.relationSwatch}
+                      style={{ background: EDGE_COLOR[kind] }}
+                    />
+                  ),
+                  note: elementsWord(reachedBy.get(kind) ?? 0),
+                }))}
+                picked={relation}
+                onPick={(kind) =>
+                  setPicked(kinds.find((each) => each === kind) ?? relation)
+                }
+                expanded={kindsShown}
+                onToggle={() => setKindsShown((shown) => !shown)}
+              />
+            )}
             <div
               className={`${classes.relationsCanvas} ${theme.className}`}
               data-diagram-theme={theme.id}
@@ -415,9 +431,6 @@ export function RelationsModal({
                 aria-label={name}
               >
                 <Background {...DOT_GRID} />
-                <div className={classes.relationsZoom}>
-                  <ZoomControls quiet {...zoom.controls} />
-                </div>
                 {read !== undefined && (
                   <DetailsDock
                     folded={folded}
@@ -470,7 +483,7 @@ export function RelationsModal({
           </Menu.Dropdown>
         )}
       </Menu>
-    </MermaidViewer>
+    </DiagramDialog>
   );
 }
 

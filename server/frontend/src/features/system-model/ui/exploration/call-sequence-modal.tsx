@@ -23,9 +23,11 @@ import {
 import { Group } from '#/shared/design-system/group.tsx';
 import { Menu } from '#/shared/design-system/menu.tsx';
 import { SegmentedControl } from '#/shared/design-system/segmented-control.tsx';
+import { Stack } from '#/shared/design-system/stack.tsx';
 import { Switch } from '#/shared/design-system/switch.tsx';
 import { Text } from '#/shared/design-system/text.tsx';
 import { addressOf } from '#/shared/model/element-id.ts';
+import { ToolbarLegend } from '#/shared/ui/canvas-toolbar.tsx';
 import { centreOn } from '#/shared/ui/diagram-canvas/centre-on.ts';
 import {
   DetailsDock,
@@ -34,7 +36,6 @@ import {
 import { measureText } from '#/shared/ui/mermaid-canvas/measure-text.ts';
 import { MermaidCanvas } from '#/shared/ui/mermaid-canvas/mermaid-canvas.tsx';
 import { sequenceOf } from '#/shared/ui/mermaid-canvas/mermaid-sequence.ts';
-import { MermaidViewer } from '#/shared/ui/mermaid-viewer.tsx';
 import { SideList } from '#/shared/ui/side-list.tsx';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import {
@@ -54,7 +55,8 @@ import {
 } from '../../system-model-exploration.ts';
 import { lineIdOf, sequenceDbOf } from './call-sequence-diagram.ts';
 import { CanvasTooltips } from './canvas-tooltips.tsx';
-import { DiagramItems, type DiagramStop, useBack } from './diagram-trail.tsx';
+import { DiagramDialog } from './diagram-dialog.tsx';
+import { DiagramItems, type DiagramStop } from './diagram-trail.tsx';
 import { type ExploredDesign, InHandPanel } from './in-hand-panel.tsx';
 import { NODE_MENU } from './reach-menu.tsx';
 import { EDGE_COLOR } from './relation-colors.ts';
@@ -113,7 +115,6 @@ export function CallSequenceModal({
   onShowOnExploration: (id: string) => void;
 }) {
   const [lifelines, setLifelines] = useState<Lifelines>('block');
-  const back = useBack();
   const [all, setAll] = useState(false);
   const [opened, setOpened] = useState(NOTHING_OPEN);
   const whole = useMemo(
@@ -213,6 +214,8 @@ export function CallSequenceModal({
     [all, everyFold],
   );
   const subject = nameOf(elements, id);
+  const [legendOpen, setLegendOpen] = useState(false);
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null);
   const name = `Calls through ${subject}`;
   const callees = useMemo(
     () =>
@@ -275,12 +278,11 @@ export function CallSequenceModal({
   );
   const canvas = useRef<HTMLDivElement>(null);
   return (
-    <MermaidViewer
-      name={name}
-      back={back}
-      opened
+    <DiagramDialog
+      elements={elements}
+      changes={design?.changes}
       onClose={onClose}
-      closeOnEscape={selected.length === 0}
+      closeOnEscape={selected.length === 0 && !legendOpen}
     >
       <Group gap="lg" wrap="wrap">
         <SegmentedControl
@@ -313,7 +315,12 @@ export function CallSequenceModal({
             </Text>
           </Group>
         )}
-        <SequenceKey subject={subject} />
+        <Group gap="xs" ml="auto" wrap="nowrap">
+          <ToolbarLegend title="On this diagram" onOpened={setLegendOpen}>
+            <SequenceKey subject={subject} />
+          </ToolbarLegend>
+          <div ref={setToolbarSlot} />
+        </Group>
       </Group>
       {drawn !== null && (
         <div className={classes.sequenceBody}>
@@ -381,13 +388,14 @@ export function CallSequenceModal({
                 elementOf={elementOf}
                 name={name}
                 fullScreen
+                toolbarIn={toolbarSlot}
               />
             </ExplorationMenu>
             <CanvasTooltips within={canvas} dragging={false} />
           </div>
         </div>
       )}
-    </MermaidViewer>
+    </DiagramDialog>
   );
 }
 
@@ -635,7 +643,7 @@ function Lanes({
 
 function SequenceKey({ subject }: { subject: string }) {
   return (
-    <Group component="ul" gap="md" ml="auto" className={classes.sequenceKey}>
+    <Stack component="ul" gap="xs" className={classes.sequenceKey}>
       <li>
         <span className={classes.keyThrough} aria-hidden />a call to {subject}
       </li>
@@ -647,6 +655,6 @@ function SequenceKey({ subject }: { subject: string }) {
         <span className={classes.keyFolded} aria-hidden />
         folded by default
       </li>
-    </Group>
+    </Stack>
   );
 }

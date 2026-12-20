@@ -1342,13 +1342,6 @@
   border-radius: var(--mantine-radius-md);
 }
 
-.relationsZoom {
-  position: absolute;
-  z-index: 5;
-  top: var(--mantine-spacing-md);
-  right: var(--mantine-spacing-md);
-}
-
 .exploration .card.readOnlyCard {
   padding-inline-end: var(--mantine-spacing-xs);
   cursor: pointer;

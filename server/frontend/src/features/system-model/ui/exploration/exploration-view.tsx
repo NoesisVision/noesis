@@ -89,11 +89,16 @@ import { CanvasTooltips } from './canvas-tooltips.tsx';
 import { CardContextMenu } from './card-context-menu.tsx';
 import { designedCallsOf } from './designed-calls.ts';
 import {
-  type DiagramStop,
   type DiagramTrail,
   DiagramTrailContext,
+  stepOn,
+  stepTo,
   moduleOfIn,
-  stopNameOf,
+  moveOn,
+  NO_TRAIL,
+  stopOf,
+  type Trail,
+  trailFrom,
 } from './diagram-trail.tsx';
 import { ElementNode, type ExplorationNode } from './element-node.tsx';
 import {
@@ -239,7 +244,7 @@ export function ExplorationView({
     () => explorationOf(model, dependencies),
     [model, dependencies],
   );
-  const [trail, setTrail] = useState<readonly DiagramStop[]>([]);
+  const [trail, setTrail] = useState<Trail>(NO_TRAIL);
   const neighbours = useMemo(() => neighboursOf(exploration), [exploration]);
   const elementsById = useMemo(
     () => byIdOf(exploration.elements),
@@ -631,24 +636,17 @@ export function ExplorationView({
     },
     [drawn],
   );
-  const diagram = trail.at(-1) ?? null;
-  const previous = trail.at(-2);
-  const closeDiagrams = () => setTrail([]);
+  const diagram = stopOf(trail);
+  const closeDiagrams = () => setTrail(NO_TRAIL);
   const showFromDiagram = (id: string) => {
-    setTrail([]);
+    setTrail(NO_TRAIL);
     showOnExploration(id);
   };
   const diagramTrail: DiagramTrail = {
-    onOpen: (step) => setTrail((now) => [...now, step]),
-    onMove: (id) =>
-      setTrail((now) =>
-        now.map((stop, index) =>
-          index === now.length - 1 ? { ...stop, id } : stop,
-        ),
-      ),
-    onBack:
-      previous === undefined ? null : () => setTrail((now) => now.slice(0, -1)),
-    backTo: previous === undefined ? null : stopNameOf(previous, elementsById),
+    trail,
+    onOpen: (step) => setTrail((now) => stepOn(now, step)),
+    onMove: (id) => setTrail((now) => moveOn(now, id)),
+    onGo: (at) => setTrail((now) => stepTo(now, at)),
     sequenced: (id) => hasSequence(id, { calls }),
     moduleOf: (id) => moduleOfIn(elementsById, id),
   };
@@ -832,9 +830,11 @@ export function ExplorationView({
         });
       },
       calls,
-      onSequence: (id: string) => setTrail([{ kind: 'sequence', id }]),
-      onRelations: (id: string) => setTrail([{ kind: 'relations', id }]),
-      onArchitecture: (id: string) => setTrail([{ kind: 'architecture', id }]),
+      onSequence: (id: string) => setTrail(trailFrom({ kind: 'sequence', id })),
+      onRelations: (id: string) =>
+        setTrail(trailFrom({ kind: 'relations', id })),
+      onArchitecture: (id: string) =>
+        setTrail(trailFrom({ kind: 'architecture', id })),
     }),
     [
       calls,
@@ -1372,7 +1372,7 @@ export function ExplorationView({
                 <DiagramTrailContext.Provider value={diagramTrail}>
                   {diagram.kind === 'sequence' ? (
                     <CallSequenceModal
-                      key={trail.length}
+                      key={trail.at}
                       id={diagram.id}
                       calls={sequenceCalls}
                       elements={elementsById}
@@ -1384,7 +1384,7 @@ export function ExplorationView({
                     />
                   ) : diagram.kind === 'relations' ? (
                     <RelationsModal
-                      key={trail.length}
+                      key={trail.at}
                       id={diagram.id}
                       exploration={exploration}
                       elements={elementsById}
@@ -1397,7 +1397,7 @@ export function ExplorationView({
                     />
                   ) : (
                     <ArchitectureModal
-                      key={trail.length}
+                      key={trail.at}
                       id={diagram.id}
                       elements={elementsById}
                       model={document}
