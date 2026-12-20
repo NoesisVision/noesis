@@ -514,9 +514,9 @@
     [data-part='picker'],
     [data-part='quick-add'],
     [data-part='find'],
+    [data-part='visibility'],
     [data-part='tooltip']
-  ),
-.theme[data-diagram-theme] [data-part='visibility'] {
+  ) {
   --mantine-color-text: var(--cy-ink);
   --mantine-color-black: var(--cy-ink);
   --mantine-color-brand-0: var(--cy-ink);

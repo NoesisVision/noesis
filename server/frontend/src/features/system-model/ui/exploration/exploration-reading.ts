@@ -58,6 +58,8 @@ export interface ExplorationReading {
   onToggleSlots: (id: string, group: SlotGroup) => void;
   calls: CallIndex;
   onSequence: (id: string) => void;
+  onRelations: (id: string) => void;
+  onArchitecture: (id: string) => void;
 }
 
 export const ExplorationReadingContext = createContext<ExplorationReading>({
@@ -81,6 +83,8 @@ export const ExplorationReadingContext = createContext<ExplorationReading>({
   onToggleSlots: () => {},
   calls: { invokes: new Map(), invokedBy: new Map(), held: new Map() },
   onSequence: () => {},
+  onRelations: () => {},
+  onArchitecture: () => {},
 });
 
 export function useCardActions() {
@@ -96,10 +100,14 @@ export function useCardActions() {
     onToggleSlots,
     calls,
     onSequence,
+    onRelations,
+    onArchitecture,
   } = useContext(ExplorationReadingContext);
   return {
     calls,
     onSequence,
+    onRelations,
+    onArchitecture,
     drawn,
     neighbours,
     elements,

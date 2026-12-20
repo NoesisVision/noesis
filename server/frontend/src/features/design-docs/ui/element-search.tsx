@@ -1,6 +1,7 @@
 import { IconSearch, IconX } from '@tabler/icons-react';
 import {
   type KeyboardEvent,
+  type ReactNode,
   useCallback,
   useMemo,
   useRef,
@@ -39,6 +40,7 @@ const elementOf = (node: { path: string; elementId: string | null }) =>
 
 export type ElementSearchProps = {
   document: DesignDocumentInput;
+  beneathFilter?: ReactNode;
 } & (
   | {
       isShown: (id: string) => Ticked;
@@ -57,23 +59,20 @@ export type ElementSearchProps = {
 );
 
 export interface Listing {
-  flat: boolean;
   onlyOnDiagram: boolean;
 }
 
-const AS_A_TREE: Listing = { flat: false, onlyOnDiagram: false };
-
-const byName = new Intl.Collator(undefined, { sensitivity: 'base' });
+const EVERYTHING: Listing = { onlyOnDiagram: false };
 
 export function ElementSearch({
   document,
+  beneathFilter,
   isShown,
   onShow,
   onPick,
   isOnDiagram,
-  listing = AS_A_TREE,
+  listing = EVERYTHING,
 }: ElementSearchProps) {
-  const { flat } = listing;
   const only = listing.onlyOnDiagram && isOnDiagram !== undefined;
   const drawn = useCallback(
     (node: { kind: string; path: string; elementId: string | null }) =>
@@ -85,25 +84,6 @@ export function ElementSearch({
       ...node,
       change: 'unchanged' as const,
     }));
-    if (flat) {
-      const parentOf = new Map(all.map((node) => [node.path, node]));
-      const nameOf = (node: (typeof all)[number]) => {
-        const owner =
-          node.kind === 'behavior' && node.parentPath !== null
-            ? parentOf.get(node.parentPath)
-            : undefined;
-        return owner === undefined ? node.name : `${owner.name}.${node.name}`;
-      };
-      return all
-        .filter((node) => SHOWABLE.has(node.kind) && (!only || drawn(node)))
-        .map((node) => ({
-          ...node,
-          name: nameOf(node),
-          parentPath: null,
-          depth: 0,
-        }))
-        .toSorted((a, b) => byName.compare(a.name, b.name));
-    }
     if (!only) return all;
     const byPath = new Map(all.map((node) => [node.path, node]));
     const kept = new Set<string>();
@@ -117,13 +97,13 @@ export function ElementSearch({
         kept.add(at.path);
     }
     return all.filter(({ path }) => kept.has(path));
-  }, [document, flat, only, drawn]);
+  }, [document, only, drawn]);
   const inactive = useMemo<TreeInactive | undefined>(
     () =>
-      only && !flat
+      only
         ? { is: (node) => !drawn(node), note: 'Not on the diagram' }
         : undefined,
-    [only, flat, drawn],
+    [only, drawn],
   );
   const noted = useMemo<TreeNote | undefined>(
     () =>
@@ -183,10 +163,11 @@ export function ElementSearch({
             )
           }
         />
+        {beneathFilter}
       </Box>
       <Box ref={tree} px="xs" py={6} flex={1} className={classes.tree}>
         <SearchTree
-          key={`${flat}-${only}`}
+          key={String(only)}
           nodes={nodes}
           query={query}
           onQuery={setQuery}

@@ -249,8 +249,15 @@ export const cssVariablesResolver: CSSVariablesResolver = (current) => {
 };
 
 function relationEdges({
-  colors: { brand, gray, violet, teal, orange, green, grape, pink },
+  colors: { brand, gray, violet, teal, orange, grape, pink },
 }: MantineThemeOf) {
+  const invokes = {
+    line: { light: violet[6], dark: violet[2] },
+    word: { light: violet[6], dark: violet[2] },
+    dash: 10,
+    gap: 5,
+    seconds: 0.35,
+  };
   return {
     state: {
       line: { light: brand[4], dark: '#5a7aa3' },
@@ -280,20 +287,8 @@ function relationEdges({
       gap: 4,
       seconds: 1,
     },
-    invokes: {
-      line: { light: violet[6], dark: violet[2] },
-      word: { light: violet[6], dark: violet[2] },
-      dash: 10,
-      gap: 5,
-      seconds: 0.35,
-    },
-    actorInvokes: {
-      line: { light: green[6], dark: green[4] },
-      word: { light: green[8], dark: green[2] },
-      dash: 4,
-      gap: 3,
-      seconds: 0.7,
-    },
+    invokes,
+    actorInvokes: invokes,
     provides: {
       line: { light: grape[5], dark: grape[4] },
       word: { light: grape[8], dark: grape[2] },

@@ -217,6 +217,11 @@ in the same change, or the PR says why it is not.
   speed in `relationEdges`), shapes (`DIAGRAM_SHAPE`) and the dimmed
   opacities. A diagram's stylesheet names tokens, never a literal colour or
   a `light-dark()` of its own; a new one is declared in `web-types.json`.
+- **Invokes is one colour.** A call is drawn in the invokes look wherever it
+  shows: behavior to behavior, an actor's or a manual process's call
+  (`actorInvokes` is the same look in `relationEdges`, not a look of its
+  own), and a sequence diagram's calls (`ink` on `MermaidCanvas`). Only a
+  change's colour or the selection's blue is drawn over it.
 - **What colour means on a node.** Blue (the brand accent,
   `--noesis-diagram-selection` and its ring, related and highlight tokens)
   is reserved for the selection and what it reaches: no node, frame or
@@ -231,7 +236,9 @@ in the same change, or the PR says why it is not.
   row in hand shows its icon in the page's colour. The icon's own colour
   (a command's, an event's, a query's) and its change's colour give way to
   the accent while it is selected; only the change's small mark on the icon
-  keeps its colour. When someone adds anything that marks what is selected
+  keeps its colour. A sequence diagram's call is the exception: a selected call that a
+  design changes keeps its change's colour on its line and word, and shows
+  it is selected by a blue ring round the word. When someone adds anything that marks what is selected
   or in hand (a new node kind, a badge, a highlight, a panel row), propose
   the same blue and say why: it keeps every diagram and the tree consistent.
   Never mark a selection with any other colour. A selected card is always

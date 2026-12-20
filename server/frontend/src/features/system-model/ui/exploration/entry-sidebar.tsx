@@ -1,12 +1,9 @@
-import { IconListDetails } from '@tabler/icons-react';
 import { type ReactNode, useId } from 'react';
 import { Box } from '#/shared/design-system/box.tsx';
 import { ScrollArea } from '#/shared/design-system/scroll-area.tsx';
 import { UnstyledButton } from '#/shared/design-system/unstyled-button.tsx';
 import { EdgeToggle } from '#/shared/ui/edge-toggle.tsx';
 import classes from './exploration.module.css';
-
-export const EVERY_ENTRY = '';
 
 interface Entry {
   id: string;
@@ -31,7 +28,6 @@ export function EntrySidebar({
   onToggle: () => void;
 }) {
   const list = useId();
-  const total = entries.reduce((sum, { calls }) => sum + calls, 0);
   const row = (id: string, name: string, icon: ReactNode, calls: number) => (
     <li key={id}>
       <UnstyledButton
@@ -61,12 +57,6 @@ export function EntrySidebar({
           </Box>
           <ScrollArea className={classes.entriesScroll} type="auto">
             <ul className={classes.entriesList}>
-              {row(
-                EVERY_ENTRY,
-                `All ${entries.length} entry points`,
-                <IconListDetails size={16} stroke={1.7} />,
-                total,
-              )}
               {entries.map(({ id, name, icon, calls }) =>
                 row(id, name, icon, calls),
               )}

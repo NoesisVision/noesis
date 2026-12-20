@@ -642,12 +642,9 @@ it('lays out every relation and every kind in the visibility panel', () => {
         sections={elementSectionsOf(exploration)}
         veiled={new Set(['value_object'])}
         onVeil={() => {}}
-        onClose={() => {}}
       />
     </MantineProvider>,
   );
-  expect(html).toMatch(/<h2[^>]*>Visibility<\/h2>/);
-  expect(html).toContain('aria-label="Close the visibility panel"');
   expect(html).not.toContain('>Contains<');
   expect(html).not.toContain('>Is part of<');
   expect(html).not.toContain('>Input<');
@@ -1001,6 +998,8 @@ describe('the selection', () => {
                     held: new Map(),
                   },
                   onSequence: () => {},
+                  onRelations: () => {},
+                  onArchitecture: () => {},
                 }}
               >
                 <Node
@@ -1080,6 +1079,8 @@ describe('the selection', () => {
                     held: new Map(),
                   },
                   onSequence: () => {},
+                  onRelations: () => {},
+                  onArchitecture: () => {},
                 }}
               >
                 <ExplorationSelectionContext.Provider
@@ -1170,6 +1171,8 @@ it('marks what steps back from further off, and gives each card what its name is
                 onToggleSlots: () => {},
                 calls: { invokes, invokedBy: new Map(), held: new Map() },
                 onSequence: () => {},
+                onRelations: () => {},
+                onArchitecture: () => {},
               }}
             >
               <Node
@@ -1222,7 +1225,7 @@ it('marks what steps back from further off, and gives each card what its name is
   expect(calling).toMatch(
     /data-part="sequence"[^>]*data-tip="Show sequence · 1 entry point"/,
   );
-  expect(calling).toContain('data-extra="1"');
+  expect(calling).toContain('data-extra="2"');
   const line = render('building_block|shop.orders.Line', true);
   expect(holderOf(line)).toContain('data-shape="bevel"');
   expect(line).toContain('data-part="bevel-frame"');
@@ -1270,7 +1273,7 @@ describe('finding an element', () => {
     'building_block|shop.orders.Order',
     'building_block|shop.orders.Line',
   ]);
-  const find = (listing: { flat: boolean; onlyOnDiagram: boolean }) =>
+  const find = (listing: { onlyOnDiagram: boolean }) =>
     renderToStaticMarkup(
       <MantineProvider>
         <ElementSearch
@@ -1284,48 +1287,26 @@ describe('finding an element', () => {
   const paths = (html: string) =>
     [...html.matchAll(/data-path="([^"]+)"/g)].map(([, path]) => path ?? '');
 
-  it('lists what is drawn alone, flat, by name', () => {
-    const html = find({ flat: true, onlyOnDiagram: true });
-    expect(paths(html)).toEqual([
-      'building_block|shop.orders.Line',
-      'building_block|shop.orders.Order',
-    ]);
-    expect(html).not.toContain('role="group"');
-    expect(html).not.toContain('On the diagram');
-  });
-
-  it('lists every element flat, by name, without a module round it', () => {
-    const listed = paths(find({ flat: true, onlyOnDiagram: false }));
+  it('lists only what is drawn, with the way down to it', () => {
+    const listed = paths(find({ onlyOnDiagram: true }));
+    expect(listed).toContain('building_block|shop.orders.Line');
     expect(listed).toContain('building_block|shop.orders.Order');
-    expect(listed.length).toBeGreaterThan(2);
-    const names = listed.map((path) => {
-      const [kind = '', id = ''] = path.split('|');
-      return id
-        .split('.')
-        .slice(kind === 'behavior' ? -2 : -1)
-        .join('.');
-    });
-    expect(names).toEqual(
-      names.toSorted((a, b) =>
-        a.localeCompare(b, undefined, { sensitivity: 'base' }),
-      ),
-    );
+    expect(listed).toContain('module|shop.orders');
+    expect(listed).not.toContain('behavior|shop.orders.Order.place');
   });
 
-  it('names a behavior with its block in the flat list', () => {
-    const row = (html: string) =>
-      html
-        .split('<li')
-        .find((chunk) =>
-          chunk.includes('data-path="behavior|shop.orders.Order.place"'),
-        );
-    expect(row(find({ flat: true, onlyOnDiagram: false }))).toContain(
-      'Order.place',
+  it('lists the same elements as the add list when not only what is drawn', () => {
+    const all = (html: string) => paths(html).toSorted();
+    const addList = renderToStaticMarkup(
+      <MantineProvider>
+        <ElementSearch document={designOf(model)} onPick={() => {}} />
+      </MantineProvider>,
     );
+    expect(all(find({ onlyOnDiagram: false }))).toEqual(all(addList));
   });
 
   it('keeps, in the tree, the way down to what is drawn, greyed', () => {
-    const html = find({ flat: false, onlyOnDiagram: true });
+    const html = find({ onlyOnDiagram: true });
     const row = (path: string) =>
       html
         .split('<li')
@@ -1617,6 +1598,8 @@ describe('slots drawn on the cards that hold them', () => {
       slotGroups: new Map(),
       calls: { invokes: new Map(), invokedBy: new Map(), held: new Map() },
       onSequence: () => {},
+      onRelations: () => {},
+      onArchitecture: () => {},
     });
     const ORDER = 'building_block|shop.orders.Order';
     const PLACE = 'behavior|shop.orders.Order.place';
@@ -1780,6 +1763,8 @@ describe('slots drawn on the cards that hold them', () => {
                     held: new Map(),
                   },
                   onSequence: () => {},
+                  onRelations: () => {},
+                  onArchitecture: () => {},
                 }}
               >
                 <ExplorationSelectionContext.Provider

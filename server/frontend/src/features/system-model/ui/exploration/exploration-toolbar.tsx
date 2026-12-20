@@ -10,6 +10,7 @@ import { DesignDocsIcon } from '#/features/design-docs/design-docs.model.ts';
 import { ActionIcon } from '#/shared/design-system/action-icon.tsx';
 import { Badge } from '#/shared/design-system/badge.tsx';
 import { Button } from '#/shared/design-system/button.tsx';
+import { Popover } from '#/shared/design-system/popover.tsx';
 import { Tooltip } from '#/shared/design-system/tooltip.tsx';
 import {
   CanvasToolbar,
@@ -19,6 +20,7 @@ import {
 } from '#/shared/ui/canvas-toolbar.tsx';
 import { IconAutoPlace } from '#/shared/ui/icons/icons.ts';
 import { ONLY_THE_DESIGN, REORDER_DIAGRAM } from './reach-words.ts';
+import { useThemedSurface } from './themes/diagram-theme-context.ts';
 import classes from './exploration.module.css';
 
 export interface Drawing {
@@ -34,6 +36,7 @@ export function ExplorationToolbar({
   visibility,
   onVisibility,
   veiledCount,
+  visibilityPanel,
   drawing,
   onDrawing,
   onAutoPlace,
@@ -48,6 +51,7 @@ export function ExplorationToolbar({
   visibility: boolean;
   onVisibility: (open: boolean) => void;
   veiledCount: number;
+  visibilityPanel: ReactNode;
   drawing: Drawing;
   onDrawing: (drawing: Drawing) => void;
   onAutoPlace: () => void;
@@ -57,10 +61,12 @@ export function ExplorationToolbar({
 }) {
   const set = (change: Partial<Drawing>) =>
     onDrawing({ ...drawing, ...change });
+  const surface = useThemedSurface(
+    'visibility',
+    `nowheel nopan ${classes.visibility}`,
+  );
   return (
     <CanvasToolbar end={children}>
-      {find}
-      <ToolbarDivider />
       <ToolbarPill>
         <Tooltip label="Undo">
           <ActionIcon
@@ -88,29 +94,48 @@ export function ExplorationToolbar({
         </Tooltip>
       </ToolbarPill>
       <ToolbarDivider />
-      <Button
-        variant={visibility ? 'light' : 'subtle'}
-        color={visibility ? undefined : 'gray'}
-        aria-pressed={visibility}
-        leftSection={<IconEye size={16} stroke={1.6} aria-hidden />}
-        rightSection={
-          <IconChevronDown
-            size={14}
-            stroke={1.6}
-            aria-hidden
-            className={classes.chevron}
-            data-open={visibility || undefined}
-          />
-        }
-        onClick={() => onVisibility(!visibility)}
+      {find}
+      <ToolbarDivider />
+      <Popover
+        opened={visibility}
+        onChange={onVisibility}
+        position="bottom-start"
+        offset={8}
+        shadow="md"
+        trapFocus
+        returnFocus
+        clickOutsideEvents={['pointerdown']}
       >
-        Visibility
-        {veiledCount > 0 && (
-          <Badge component="span" size="sm" ml={8} tt="none">
-            {`${veiledCount} ${veiledCount === 1 ? 'kind' : 'kinds'} hidden`}
-          </Badge>
-        )}
-      </Button>
+        <Popover.Target>
+          <Button
+            variant={visibility ? 'light' : 'subtle'}
+            color={visibility ? undefined : 'gray'}
+            aria-haspopup="dialog"
+            aria-expanded={visibility}
+            onClick={() => onVisibility(!visibility)}
+            leftSection={<IconEye size={16} stroke={1.6} aria-hidden />}
+            rightSection={
+              <IconChevronDown
+                size={14}
+                stroke={1.6}
+                aria-hidden
+                className={classes.chevron}
+                data-open={visibility || undefined}
+              />
+            }
+          >
+            Visibility
+            {veiledCount > 0 && (
+              <Badge component="span" size="sm" ml={8} tt="none">
+                {`${veiledCount} ${veiledCount === 1 ? 'kind' : 'kinds'} hidden`}
+              </Badge>
+            )}
+          </Button>
+        </Popover.Target>
+        <Popover.Dropdown p={0} aria-label="Visibility" {...surface}>
+          {visibilityPanel}
+        </Popover.Dropdown>
+      </Popover>
       <ToolbarOptions
         label="Edges"
         icon={IconRoute}

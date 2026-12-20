@@ -4,7 +4,7 @@ import { Box } from '#/shared/design-system/box.tsx';
 import { Stack } from '#/shared/design-system/stack.tsx';
 import { UnstyledButton } from '#/shared/design-system/unstyled-button.tsx';
 import { CanvasLegend } from '#/shared/ui/canvas-legend.tsx';
-import type { LegendEntry } from './architecture-kinds.ts';
+import { type LegendEntry, SWATCH_ELEMENT } from './architecture-kinds.ts';
 import classes from './architecture-diagram.module.css';
 
 export function Legend({
@@ -45,6 +45,7 @@ export function Legend({
                   component="span"
                   className={classes.swatch}
                   data-kind={kinds[0]}
+                  data-element={kinds[0] && SWATCH_ELEMENT[kinds[0]]}
                   aria-hidden
                 />
                 {label}

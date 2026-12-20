@@ -40,6 +40,31 @@ describe('searchOutline', () => {
     expect(found('aggregate')).toEqual(['building_block|shop.orders.Order']);
   });
 
+  it('finds an actor and a manual process by their kind, as a block by its pattern', () => {
+    const people = outlineTree([
+      ...outlineFixture,
+      {
+        ...outlineFixture[0]!,
+        path: 'actor|Customer',
+        kind: 'actor',
+        name: 'Customer',
+      },
+      {
+        ...outlineFixture[0]!,
+        path: 'manual_process|Refund',
+        kind: 'manual_process',
+        name: 'Refund',
+      },
+    ]);
+    const foundIn = (query: string) => [
+      ...searchOutline(people, query).matched,
+    ];
+    expect(foundIn('actor')).toEqual(['actor|Customer']);
+    expect(foundIn('Manual_Process')).toEqual(['manual_process|Refund']);
+    expect(foundIn('process refund')).toEqual(['manual_process|Refund']);
+    expect(foundIn('module')).toEqual([]);
+  });
+
   it('never finds a property: the tree has no row for one', () => {
     expect(found('total')).toEqual([]);
   });

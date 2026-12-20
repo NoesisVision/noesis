@@ -38,13 +38,10 @@ const plain = (text: string) =>
     .replaceAll('*', '&#42;')
     .replaceAll('`', '&#96;');
 
-export const ENTRY_FRAME = 'entry:';
-
 export const lineIdOf = (call: { id: string }) => `message-${call.id}`;
 
 export function sequenceDbOf(
   sequence: FoldedSequence,
-  entryName: (id: string) => string,
   lane: string,
 ): {
   db: MermaidSequenceDb;
@@ -53,17 +50,10 @@ export function sequenceDbOf(
   const names = new Map(
     sequence.lifelines.map(({ id, name }) => [id, plain(name)]),
   );
-  const framed = sequence.runs.length > 1;
   const messages: Message[] = [];
   const through = new Set<string>();
   const kept = new Set([lane]);
-  for (const { entry, start, items } of sequence.runs) {
-    if (framed)
-      messages.push({
-        type: LINETYPE.RECT_START,
-        id: ENTRY_FRAME + entry,
-        message: plain(`From ${entryName(entry)}`),
-      });
+  for (const { start, items } of sequence.runs) {
     if (start.through) through.add(lineIdOf(start));
     messages.push({
       type: LINETYPE.FOUND,
@@ -108,7 +98,6 @@ export function sequenceDbOf(
       });
     }
     close();
-    if (framed) messages.push({ type: LINETYPE.RECT_END });
   }
   return {
     db: {

@@ -61,6 +61,7 @@ function BoxView({ data: { box }, width = 0, height = 0 }: NodeProps<BoxNode>) {
     'data-dimmed': dimmed || undefined,
     'data-box': box.shape,
     'data-quiet': box.quiet || undefined,
+    'data-change': element?.change,
     'aria-pressed': state === 'selected',
     onClick: (event: MouseEvent) => onClick(box.id, pressed(event)),
   };

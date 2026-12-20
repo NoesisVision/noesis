@@ -1,4 +1,11 @@
-import { IconEyeOff, IconPlus, IconTimeline, IconX } from '@tabler/icons-react';
+import {
+  IconEyeOff,
+  IconArrowsLeftRight,
+  IconHexagons,
+  IconPlus,
+  IconTimeline,
+  IconX,
+} from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
 import { ActionIcon } from '#/shared/design-system/action-icon.tsx';
 import { Menu } from '#/shared/design-system/menu.tsx';
@@ -84,8 +91,17 @@ export function Remove({
   name: string;
   holds: boolean;
 }) {
-  const { onShow, slotsHidden, onToggleSlots, calls, onSequence } =
-    useCardActions();
+  const {
+    onShow,
+    slotsHidden,
+    onToggleSlots,
+    calls,
+    onSequence,
+    onArchitecture,
+    onRelations,
+    elements,
+  } = useCardActions();
+  const architected = elements.get(id)?.kind === 'module';
   const parent = useMissingParent(id);
   const showParent = useAdd(id, 'isPartOf');
   const hid = SLOT_GROUPS.filter((group) => slotsHidden[group].has(id));
@@ -99,8 +115,9 @@ export function Remove({
     <div
       className={`nodrag nopan ${classes.corner}`}
       data-extra={
-        [hid.length > 0, sequenced, parent !== null].filter(Boolean).length ||
-        undefined
+        [hid.length > 0, sequenced, true, architected, parent !== null].filter(
+          Boolean,
+        ).length
       }
     >
       <div className={classes.strip}>
@@ -130,6 +147,30 @@ export function Remove({
             onClick={() => onSequence(id)}
           >
             <IconTimeline size={14} stroke={1.8} aria-hidden />
+          </ActionIcon>
+        )}
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          size="sm"
+          data-part="relations"
+          aria-label={`Show the relations of ${name}`}
+          data-tip="Show relations"
+          onClick={() => onRelations(id)}
+        >
+          <IconArrowsLeftRight size={14} stroke={1.8} aria-hidden />
+        </ActionIcon>
+        {architected && (
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size="sm"
+            data-part="architecture"
+            aria-label={`Show the architecture of ${name}`}
+            data-tip="Show architecture"
+            onClick={() => onArchitecture(id)}
+          >
+            <IconHexagons size={14} stroke={1.8} aria-hidden />
           </ActionIcon>
         )}
         <NodeMenuButton id={id} name={name} holds={holds} />

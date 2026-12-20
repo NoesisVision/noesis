@@ -5,6 +5,7 @@ import {
   entriesOf,
   foldOf,
   lifelineOf,
+  runOf,
   SEQUENCE_LIMITS,
 } from '../src/features/system-model/call-sequence';
 import type {
@@ -93,11 +94,7 @@ const read = (id: string, lifelines: 'block' | 'module' = 'block') =>
 const measure = (text: string) => text.length * 7;
 const drawn = (id: string, open: ReadonlySet<string> | 'all') => {
   const sequence = read(id);
-  const { db } = sequenceDbOf(
-    foldOf(sequence, open),
-    (entry) => entry,
-    sequence.through,
-  );
+  const { db } = sequenceDbOf(foldOf(sequence, open), sequence.through);
   return sequenceOf(db, measure)!;
 };
 
@@ -192,6 +189,26 @@ describe('the whole run of calls a behavior takes part in', () => {
     expect(through).toBe('module|orders');
   });
 
+  it('draws each entry point on its own, its lifeline first and only the lifelines its calls reach', () => {
+    const sequence = read(priceFor.id);
+    for (const { entry, lane, calls: made } of sequence.runs) {
+      const alone = runOf(sequence, entry);
+      expect(alone.runs.map((run) => run.entry)).toEqual([entry]);
+      expect(alone.lifelines[0]?.id).toBe(lane);
+      const reached = new Set([
+        lane,
+        sequence.through,
+        ...made.flatMap(({ from, to }) => [from, to]),
+      ]);
+      expect(alone.lifelines.every(({ id }) => reached.has(id))).toBe(true);
+    }
+  });
+
+  it('knows which behavior makes each call', () => {
+    const [first] = read(save.id).runs[0]!.calls;
+    expect(first?.caller).toBe(handle.id);
+  });
+
   it('finds an element read beside it on the lifeline it is drawn on, blocks or modules', () => {
     expect(lifelineOf(elements, place.id, 'block')).toBe(order.id);
     expect(lifelineOf(elements, order.id, 'block')).toBe(order.id);
@@ -261,11 +278,7 @@ describe('names drawn as they are', () => {
       callee.id,
       'block',
     );
-    const { db } = sequenceDbOf(
-      foldOf(sequence, 'all'),
-      (id) => id,
-      sequence.through,
-    );
+    const { db } = sequenceDbOf(foldOf(sequence, 'all'), sequence.through);
     const { graph } = sequenceOf(db, measure)!;
     expect(graph.lines.map(({ label }) => label)).toEqual(
       expect.arrayContaining(['__init__', 'Get**`Total`']),
@@ -331,33 +344,29 @@ describe('the sequence folded at first', () => {
     expect(fold).toMatchObject({ lane: handler.id, calls: 6, lifelines: 3 });
   });
 
-  it('hands the canvas a frame for each entry point, each call by its own id, the behavior’s named', () => {
+  it('hands the canvas each call by its own id, the behavior’s named, with no frame round an entry point', () => {
     const sequence = read(priceFor.id);
     const { db, through } = sequenceDbOf(
       foldOf(sequence, 'all'),
-      (id) => id,
       sequence.through,
     );
     const messages = db.getMessages();
+    expect(
+      drawn(priceFor.id, 'all').graph.frames.some(({ id }) =>
+        id.startsWith('entry:'),
+      ),
+    ).toBe(false);
     expect(messages[0]).toEqual({
-      type: db.LINETYPE['RECT_START'],
-      id: `entry:${handle.id}`,
-      message: `From ${handle.id}`,
-    });
-    expect(drawn(priceFor.id, 'all').graph.frames.map(({ id }) => id)).toEqual(
-      expect.arrayContaining([`entry:${handle.id}`, `entry:${quote.id}`]),
-    );
-    expect(messages[1]).toEqual({
       type: db.LINETYPE['FOUND'],
       id: '0.in',
       to: sequence.runs[0]!.lane,
       message: 'Handle',
     });
-    expect(messages[4]).toMatchObject({
+    expect(messages[3]).toMatchObject({
       type: db.LINETYPE['FOLDED_START'],
       id: 'fold:0.2:band',
     });
-    expect(messages[6]).toMatchObject({
+    expect(messages[5]).toMatchObject({
       id: '0.3',
       message: '↺ ApplyOn',
       type: db.LINETYPE['DOTTED'],
@@ -433,6 +442,7 @@ describe('the sequence folded at first', () => {
         id,
         from,
         to,
+        caller: from,
         callee: to,
         label: to,
         mark: null,
@@ -459,7 +469,6 @@ describe('the sequence folded at first', () => {
         shown: 2,
         total: 2,
       },
-      (id) => id,
       'B',
     );
     expect(db.getQuiet?.()).toEqual(['C']);

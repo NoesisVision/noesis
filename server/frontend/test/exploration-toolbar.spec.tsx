@@ -20,6 +20,7 @@ const toolbar = (
         visibility={false}
         onVisibility={() => {}}
         veiledCount={0}
+        visibilityPanel={null}
         drawing={drawing}
         onDrawing={() => {}}
         onAutoPlace={() => {}}

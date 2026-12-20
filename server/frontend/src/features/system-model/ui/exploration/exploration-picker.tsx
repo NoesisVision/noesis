@@ -1,4 +1,9 @@
-import { IconAffiliate, IconPlus, IconX } from '@tabler/icons-react';
+import {
+  IconAffiliate,
+  IconPlus,
+  IconSparkles,
+  IconX,
+} from '@tabler/icons-react';
 import { useId, useState } from 'react';
 import { ElementSearch } from '#/features/design-docs/element-reader.ts';
 import { ActionIcon } from '#/shared/design-system/action-icon.tsx';
@@ -26,6 +31,7 @@ export interface ExplorationPickerProps {
   onPick: (id: string) => void;
   onAddAll: () => void;
   onClear: () => void;
+  blank?: { title: string; onAsk: () => void };
 }
 
 export function ExplorationPicker({
@@ -38,6 +44,7 @@ export function ExplorationPicker({
   onPick,
   onAddAll,
   onClear,
+  blank,
 }: ExplorationPickerProps) {
   const empty = drawn === 0;
   const [centred, setCentred] = useState(false);
@@ -62,7 +69,7 @@ export function ExplorationPicker({
             <IconAffiliate size={28} stroke={1.6} />
           </ThemeIcon>
           <Title order={2} size="h4">
-            Nothing drawn yet
+            {blank?.title ?? 'Nothing drawn yet'}
           </Title>
           <Text fz="sm" ta="center" c="var(--noesis-secondary-text)">
             Pick elements from the model, or right-click the canvas to put one
@@ -78,6 +85,15 @@ export function ExplorationPicker({
           >
             Start exploration
           </Button>
+          {blank !== undefined && (
+            <Button
+              variant="subtle"
+              leftSection={<IconSparkles size={18} stroke={1.7} aria-hidden />}
+              onClick={blank.onAsk}
+            >
+              Ask the agent to fill it
+            </Button>
+          )}
           <Text fz="xs" c="var(--noesis-secondary-text)">
             {`${total} elements in the model`}
           </Text>

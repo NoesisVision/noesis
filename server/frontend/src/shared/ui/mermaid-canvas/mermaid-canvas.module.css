@@ -24,8 +24,24 @@
   color: var(--noesis-architecture-edge);
 }
 
+.markerInk {
+  color: var(--line-ink);
+}
+
 .markerHighlight {
   color: var(--noesis-diagram-highlight);
+}
+
+.markerAdded {
+  color: var(--noesis-diagram-change-added);
+}
+
+.markerModified {
+  color: var(--noesis-diagram-change-modified);
+}
+
+.markerRemoved {
+  color: var(--noesis-diagram-change-removed);
 }
 
 .fill {
@@ -442,9 +458,43 @@
   stroke-width: 3px;
 }
 
+.edge.inked :global(.react-flow__edge-path) {
+  stroke: var(--line-ink);
+}
+
+.edge.added :global(.react-flow__edge-path) {
+  stroke: var(--noesis-diagram-change-added);
+}
+
+.edge.modified :global(.react-flow__edge-path) {
+  stroke: var(--noesis-diagram-change-modified);
+}
+
+.edge.removed :global(.react-flow__edge-path) {
+  stroke: var(--noesis-diagram-change-removed);
+  stroke-dasharray: 6 4;
+}
+
 .edge.highlighted :global(.react-flow__edge-path) {
   stroke: var(--noesis-diagram-highlight);
   stroke-width: 2.5px;
+}
+
+.edge.highlighted:is(.added, .modified, .removed)
+  :global(.react-flow__edge-path) {
+  stroke: var(--line-change);
+}
+
+.edge.added {
+  --line-change: var(--noesis-diagram-change-added);
+}
+
+.edge.modified {
+  --line-change: var(--noesis-diagram-change-modified);
+}
+
+.edge.removed {
+  --line-change: var(--noesis-diagram-change-removed);
 }
 
 .edge.faded {
@@ -491,11 +541,77 @@
   border-radius: 8px;
   background: var(--noesis-diagram-edge-label);
 
+  &[data-change='added'] {
+    border-color: var(--noesis-diagram-change-added);
+    color: var(--noesis-diagram-change-added-ink);
+  }
+
+  &[data-change='modified'] {
+    border-color: var(--noesis-diagram-change-modified);
+    color: var(--noesis-diagram-change-modified-ink);
+  }
+
+  &[data-change='removed'] {
+    border-color: var(--noesis-diagram-change-removed);
+    color: var(--noesis-diagram-change-removed-ink);
+    text-decoration: line-through;
+  }
+
   &.highlighted {
     border-color: var(--noesis-diagram-edge-highlight-label-border);
     background: var(--noesis-diagram-edge-highlight-label);
     color: var(--noesis-diagram-edge-highlight-word);
   }
+}
+
+.label.label.highlighted[data-change] {
+  border-color: var(--label-change);
+  background: var(--noesis-diagram-edge-label);
+  color: var(--label-change-ink);
+  box-shadow: 0 0 0 2px var(--noesis-diagram-selection);
+}
+
+.label[data-change='added'] {
+  --label-change: var(--noesis-diagram-change-added);
+  --label-change-ink: var(--noesis-diagram-change-added-ink);
+}
+
+.label[data-change='modified'] {
+  --label-change: var(--noesis-diagram-change-modified);
+  --label-change-ink: var(--noesis-diagram-change-modified-ink);
+}
+
+.label[data-change='removed'] {
+  --label-change: var(--noesis-diagram-change-removed);
+  --label-change-ink: var(--noesis-diagram-change-removed-ink);
+}
+
+.card.card[data-change='added'] {
+  --change: var(--noesis-diagram-change-added);
+}
+
+.card.card[data-change='modified'] {
+  --change: var(--noesis-diagram-change-modified);
+}
+
+.card.card[data-change='removed'] {
+  --change: var(--noesis-diagram-change-removed);
+}
+
+.card.card[data-change] {
+  --shape-edge: color-mix(
+    in srgb,
+    var(--change) var(--noesis-diagram-change-edge),
+    var(--noesis-diagram-card-border)
+  );
+
+  &:not([data-state]) {
+    border-color: var(--shape-edge);
+  }
+}
+
+.card.card[data-change='removed'] .words {
+  text-decoration: line-through;
 }
 
 .endLabel.highlighted {

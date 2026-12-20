@@ -93,6 +93,7 @@ export function FloatingEdgeView({
   labelBgPadding,
   labelBgBorderRadius,
   markerEnd,
+  markerStart,
   style,
 }: EdgeProps<FloatingEdge>) {
   const from = useInternalNode(source);
@@ -108,6 +109,7 @@ export function FloatingEdgeView({
       labelBgPadding={labelBgPadding}
       labelBgBorderRadius={labelBgBorderRadius}
       markerEnd={markerEnd}
+      markerStart={markerStart}
       style={style}
       path={path}
       labelX={labelX}

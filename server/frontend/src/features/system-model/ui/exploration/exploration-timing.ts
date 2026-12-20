@@ -15,6 +15,10 @@ export const FIT_UNDER_CORNER = {
   padding: { top: '96px', x: FIT.padding, bottom: FIT.padding },
 } as const satisfies FitViewOptions;
 
+export const FIT_BESIDE = {
+  padding: { left: '252px', top: '32px', right: '32px', bottom: '32px' },
+} as const satisfies FitViewOptions;
+
 export const LEAVING_MS = 200;
 
 export const GLIDE_MS = 320;
