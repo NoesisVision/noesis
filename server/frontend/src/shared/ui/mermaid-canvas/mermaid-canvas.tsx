@@ -26,6 +26,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { ActionIcon } from '#/shared/design-system/action-icon.tsx';
 import { Box } from '#/shared/design-system/box.tsx';
 import { useComputedColorScheme } from '#/shared/design-system/color-scheme.ts';
@@ -128,6 +129,7 @@ export function MermaidCanvas({
   corner,
   eases = false,
   elementOf = NO_ELEMENT,
+  toolbarIn,
 }: {
   graph: DiagramGraph;
   layout: DiagramLayout;
@@ -145,6 +147,7 @@ export function MermaidCanvas({
   onCloseFold?: (id: string) => void;
   eases?: boolean;
   elementOf?: (id: string) => CanvasElement | undefined;
+  toolbarIn?: HTMLElement | null;
 }) {
   const { graph, layout, fades } = useEasedDrawing(target, drawnAt, eases);
   const scheme = useComputedColorScheme('light');
@@ -501,6 +504,82 @@ export function MermaidCanvas({
     return () => cancelAnimationFrame(frame);
   }, [flow, refitAt, across, fit, eases]);
 
+  const tools = (
+    <Box className={toolbarIn == null ? classes.toolbar : classes.docked}>
+      {steps.length > 0 && (
+        <>
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size="lg"
+            aria-label={playing ? 'Pause' : 'Play the steps'}
+            title={playing ? 'Pause' : 'Play the steps'}
+            onClick={() => (playing ? setPlaying(false) : play())}
+          >
+            {playing ? (
+              <IconPlayerPause size={18} stroke={1.6} aria-hidden />
+            ) : (
+              <IconPlayerPlay size={18} stroke={1.6} aria-hidden />
+            )}
+          </ActionIcon>
+          {step !== null && (
+            <>
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                size="lg"
+                aria-label="Back to step 1"
+                title="Back to step 1"
+                disabled={step === 0}
+                onClick={() => setStep(0)}
+              >
+                <IconPlayerSkipBack size={18} stroke={1.6} aria-hidden />
+              </ActionIcon>
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                size="lg"
+                aria-label="Previous step"
+                title="Previous step"
+                disabled={step === 0}
+                onClick={() => goTo(step - 1)}
+              >
+                <IconPlayerTrackPrev size={18} stroke={1.6} aria-hidden />
+              </ActionIcon>
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                size="lg"
+                aria-label="Next step"
+                title="Next step"
+                disabled={step === last}
+                onClick={() => goTo(step + 1)}
+              >
+                <IconPlayerTrackNext size={18} stroke={1.6} aria-hidden />
+              </ActionIcon>
+              <Text component="span" size="xs" className={classes.count}>
+                {step + 1} / {steps.length}
+              </Text>
+            </>
+          )}
+          <span className={classes.divider} aria-hidden />
+        </>
+      )}
+      <ZoomControls quiet {...zoom.controls} />
+      {onFullScreen !== undefined && (
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          size="lg"
+          aria-label="Open diagram full screen"
+          title="Open diagram full screen"
+          onClick={onFullScreen}
+        >
+          <IconMaximize size={18} stroke={1.6} aria-hidden />
+        </ActionIcon>
+      )}
+    </Box>
+  );
   return (
     <ReadingContext.Provider value={reading}>
       <CanvasElementContext.Provider value={elementOf}>
@@ -559,96 +638,7 @@ export function MermaidCanvas({
             >
               <Background {...DOT_GRID} />
               <Panel position="top-right" className={classes.corner}>
-                <Box className={classes.toolbar}>
-                  {steps.length > 0 && (
-                    <>
-                      <ActionIcon
-                        variant="subtle"
-                        color="gray"
-                        size="lg"
-                        aria-label={playing ? 'Pause' : 'Play the steps'}
-                        title={playing ? 'Pause' : 'Play the steps'}
-                        onClick={() => (playing ? setPlaying(false) : play())}
-                      >
-                        {playing ? (
-                          <IconPlayerPause size={18} stroke={1.6} aria-hidden />
-                        ) : (
-                          <IconPlayerPlay size={18} stroke={1.6} aria-hidden />
-                        )}
-                      </ActionIcon>
-                      {step !== null && (
-                        <>
-                          <ActionIcon
-                            variant="subtle"
-                            color="gray"
-                            size="lg"
-                            aria-label="Back to step 1"
-                            title="Back to step 1"
-                            disabled={step === 0}
-                            onClick={() => setStep(0)}
-                          >
-                            <IconPlayerSkipBack
-                              size={18}
-                              stroke={1.6}
-                              aria-hidden
-                            />
-                          </ActionIcon>
-                          <ActionIcon
-                            variant="subtle"
-                            color="gray"
-                            size="lg"
-                            aria-label="Previous step"
-                            title="Previous step"
-                            disabled={step === 0}
-                            onClick={() => goTo(step - 1)}
-                          >
-                            <IconPlayerTrackPrev
-                              size={18}
-                              stroke={1.6}
-                              aria-hidden
-                            />
-                          </ActionIcon>
-                          <ActionIcon
-                            variant="subtle"
-                            color="gray"
-                            size="lg"
-                            aria-label="Next step"
-                            title="Next step"
-                            disabled={step === last}
-                            onClick={() => goTo(step + 1)}
-                          >
-                            <IconPlayerTrackNext
-                              size={18}
-                              stroke={1.6}
-                              aria-hidden
-                            />
-                          </ActionIcon>
-                          <Text
-                            component="span"
-                            size="xs"
-                            className={classes.count}
-                          >
-                            {step + 1} / {steps.length}
-                          </Text>
-                        </>
-                      )}
-                      <span className={classes.divider} aria-hidden />
-                    </>
-                  )}
-                  <ZoomControls quiet {...zoom.controls} />
-                  {onFullScreen !== undefined && (
-                    <ActionIcon
-                      variant="subtle"
-                      color="gray"
-                      size="lg"
-                      aria-label="Open diagram full screen"
-                      title="Open diagram full screen"
-                      onClick={onFullScreen}
-                    >
-                      <IconMaximize size={18} stroke={1.6} aria-hidden />
-                    </ActionIcon>
-                  )}
-                </Box>
+                {toolbarIn == null ? tools : createPortal(tools, toolbarIn)}
                 <Box className={classes.caption} aria-live="polite">
                   {step !== null &&
                     (graph.lines.find((line) => line.id === steps[step])

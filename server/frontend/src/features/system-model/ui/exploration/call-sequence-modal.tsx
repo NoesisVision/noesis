@@ -24,17 +24,17 @@ import { Group } from '#/shared/design-system/group.tsx';
 import { Menu } from '#/shared/design-system/menu.tsx';
 import { SegmentedControl } from '#/shared/design-system/segmented-control.tsx';
 import { Switch } from '#/shared/design-system/switch.tsx';
-import { Text } from '#/shared/design-system/text.tsx';
 import { addressOf } from '#/shared/model/element-id.ts';
+import { CanvasToolbar } from '#/shared/ui/canvas-toolbar.tsx';
 import { centreOn } from '#/shared/ui/diagram-canvas/centre-on.ts';
 import {
   DetailsDock,
   useDetailsFold,
 } from '#/shared/ui/diagram-canvas/details-dock.tsx';
+import { DiagramFrame } from '#/shared/ui/diagram-frame.tsx';
 import { measureText } from '#/shared/ui/mermaid-canvas/measure-text.ts';
 import { MermaidCanvas } from '#/shared/ui/mermaid-canvas/mermaid-canvas.tsx';
 import { sequenceOf } from '#/shared/ui/mermaid-canvas/mermaid-sequence.ts';
-import { MermaidViewer } from '#/shared/ui/mermaid-viewer.tsx';
 import { SideList } from '#/shared/ui/side-list.tsx';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import {
@@ -54,7 +54,8 @@ import {
 } from '../../system-model-exploration.ts';
 import { lineIdOf, sequenceDbOf } from './call-sequence-diagram.ts';
 import { CanvasTooltips } from './canvas-tooltips.tsx';
-import { DiagramItems, type DiagramStop, useBack } from './diagram-trail.tsx';
+import { DiagramDialog } from './diagram-dialog.tsx';
+import { DiagramItems, type DiagramStop } from './diagram-trail.tsx';
 import { type ExploredDesign, InHandPanel } from './in-hand-panel.tsx';
 import { NODE_MENU } from './reach-menu.tsx';
 import { EDGE_COLOR } from './relation-colors.ts';
@@ -113,7 +114,6 @@ export function CallSequenceModal({
   onShowOnExploration: (id: string) => void;
 }) {
   const [lifelines, setLifelines] = useState<Lifelines>('block');
-  const back = useBack();
   const [all, setAll] = useState(false);
   const [opened, setOpened] = useState(NOTHING_OPEN);
   const whole = useMemo(
@@ -213,6 +213,7 @@ export function CallSequenceModal({
     [all, everyFold],
   );
   const subject = nameOf(elements, id);
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null);
   const name = `Calls through ${subject}`;
   const callees = useMemo(
     () =>
@@ -275,119 +276,121 @@ export function CallSequenceModal({
   );
   const canvas = useRef<HTMLDivElement>(null);
   return (
-    <MermaidViewer
-      name={name}
-      back={back}
-      opened
+    <DiagramDialog
+      elements={elements}
+      changes={design?.changes}
       onClose={onClose}
       closeOnEscape={selected.length === 0}
     >
-      <Group gap="lg" wrap="wrap">
-        <SegmentedControl
-          aria-label="Lifelines"
-          value={lifelines}
-          onChange={(value) => setLifelines(value as Lifelines)}
-          data={LIFELINES}
-        />
-        {folds && (
-          <Switch
-            label="Show all"
-            checked={showsAll}
-            onChange={(event) => {
-              setAll(event.currentTarget.checked);
-              setOpened(NOTHING_OPEN);
-            }}
-          />
-        )}
-        {sequence.cut && (
-          <Group component="output" gap={6} wrap="nowrap">
-            <IconAlertTriangle
-              size={16}
-              stroke={1.8}
-              color="var(--noesis-secondary-text)"
-              aria-hidden
+      <DiagramFrame
+        toolbar={
+          <CanvasToolbar
+            end={<div ref={setToolbarSlot} />}
+            note={
+              sequence.cut ? (
+                <Group component="output" gap={6} wrap="nowrap">
+                  <IconAlertTriangle size={14} stroke={1.8} aria-hidden />
+                  Cut short: calls are followed {SEQUENCE_LIMITS.depth} deep,
+                  and {SEQUENCE_LIMITS.calls} at most are drawn from each entry
+                  point.
+                </Group>
+              ) : undefined
+            }
+          >
+            <SegmentedControl
+              aria-label="Lifelines"
+              value={lifelines}
+              onChange={(value) => setLifelines(value as Lifelines)}
+              data={LIFELINES}
             />
-            <Text size="sm" c="var(--noesis-secondary-text)">
-              Cut short: calls are followed {SEQUENCE_LIMITS.depth} deep, and{' '}
-              {SEQUENCE_LIMITS.calls} at most are drawn from each entry point.
-            </Text>
-          </Group>
-        )}
-        <SequenceKey subject={subject} />
-      </Group>
-      {drawn !== null && (
-        <div className={classes.sequenceBody}>
-          {whole.runs.length > 1 && (
-            <SideList
-              title="Entry points"
-              entries={whole.runs.map(({ entry: from, calls: made }) => ({
-                id: from,
-                name: nameOf(elements, from),
-                icon: (
-                  <KindIcon
-                    kind={elements.get(from)?.kind ?? 'behavior'}
-                    pattern={elements.get(from)?.pattern}
-                    size={16}
-                  />
-                ),
-                note: callsWord(made.length),
-              }))}
-              picked={picked}
-              onPick={pickEntry}
-              expanded={entriesShown}
-              onToggle={() => setEntriesShown((shown) => !shown)}
-            />
-          )}
-          <div ref={canvas} className={classes.sequenceCanvas}>
-            <ExplorationMenu
-              pressOn={(event) => ({
-                subject: subjectOf(event.target, elements, callees),
-                ...sectionOf(event, sections, openFolds, foldIds),
-              })}
-              current={{ kind: 'sequence', id }}
-              onShow={onShowOnExploration}
-              onRead={setReadId}
-              onFold={(fold) => closeFold(fold)}
-              onExpand={openFold}
-              onFoldAll={openFolds.size > 0 ? foldAll : null}
-              readOn={(event) => subjectOf(event.target, elements, callees)}
-            >
-              <MermaidCanvas
-                key={lifelines}
-                graph={drawn.graph}
-                layout={drawn.layout}
-                marked={drawn.marked}
-                changes={drawn.changes}
-                ink={drawn.ink}
-                selected={selected}
-                onSelect={onSelect}
-                details={
-                  read === undefined ? undefined : (
-                    <SequenceDetails
-                      element={read}
-                      model={model}
-                      design={design}
-                      fold={details}
-                      laneOf={(id) =>
-                        LANE + lifelineOf(elements, id, lifelines)
-                      }
-                      onRead={setReadId}
-                    />
-                  )
-                }
-                onOpenFold={openFold}
-                onCloseFold={closeFold}
-                eases
-                elementOf={elementOf}
-                name={name}
-                fullScreen
+            {folds && (
+              <Switch
+                label="Show all"
+                checked={showsAll}
+                onChange={(event) => {
+                  setAll(event.currentTarget.checked);
+                  setOpened(NOTHING_OPEN);
+                }}
               />
-            </ExplorationMenu>
-            <CanvasTooltips within={canvas} dragging={false} />
-          </div>
-        </div>
-      )}
-    </MermaidViewer>
+            )}
+          </CanvasToolbar>
+        }
+      >
+        {drawn !== null && (
+          <>
+            {whole.runs.length > 1 && (
+              <SideList
+                title="Entry points"
+                entries={whole.runs.map(({ entry: from, calls: made }) => ({
+                  id: from,
+                  name: nameOf(elements, from),
+                  icon: (
+                    <KindIcon
+                      kind={elements.get(from)?.kind ?? 'behavior'}
+                      pattern={elements.get(from)?.pattern}
+                      size={16}
+                    />
+                  ),
+                  note: callsWord(made.length),
+                }))}
+                picked={picked}
+                onPick={pickEntry}
+                expanded={entriesShown}
+                onToggle={() => setEntriesShown((shown) => !shown)}
+              />
+            )}
+            <div ref={canvas} className={classes.sequenceCanvas}>
+              <ExplorationMenu
+                pressOn={(event) => ({
+                  subject: subjectOf(event.target, elements, callees),
+                  ...sectionOf(event, sections, openFolds, foldIds),
+                })}
+                current={{ kind: 'sequence', id }}
+                onShow={onShowOnExploration}
+                onRead={setReadId}
+                onFold={(fold) => closeFold(fold)}
+                onExpand={openFold}
+                onFoldAll={openFolds.size > 0 ? foldAll : null}
+                readOn={(event) => subjectOf(event.target, elements, callees)}
+              >
+                <MermaidCanvas
+                  key={lifelines}
+                  graph={drawn.graph}
+                  layout={drawn.layout}
+                  marked={drawn.marked}
+                  changes={drawn.changes}
+                  ink={drawn.ink}
+                  selected={selected}
+                  onSelect={onSelect}
+                  details={
+                    read === undefined ? undefined : (
+                      <SequenceDetails
+                        element={read}
+                        model={model}
+                        design={design}
+                        fold={details}
+                        laneOf={(id) =>
+                          LANE + lifelineOf(elements, id, lifelines)
+                        }
+                        onRead={setReadId}
+                      />
+                    )
+                  }
+                  onOpenFold={openFold}
+                  onCloseFold={closeFold}
+                  eases
+                  elementOf={elementOf}
+                  name={name}
+                  fullScreen
+                  toolbarIn={toolbarSlot}
+                />
+              </ExplorationMenu>
+              <CanvasTooltips within={canvas} dragging={false} />
+            </div>
+          </>
+        )}
+      </DiagramFrame>
+    </DiagramDialog>
   );
 }
 
@@ -630,23 +633,5 @@ function Lanes({
     >
       {children}
     </div>
-  );
-}
-
-function SequenceKey({ subject }: { subject: string }) {
-  return (
-    <Group component="ul" gap="md" ml="auto" className={classes.sequenceKey}>
-      <li>
-        <span className={classes.keyThrough} aria-hidden />a call to {subject}
-      </li>
-      <li>
-        <span className={classes.keyCycle} aria-hidden />↺ a cycle, not followed
-        again
-      </li>
-      <li>
-        <span className={classes.keyFolded} aria-hidden />
-        folded by default
-      </li>
-    </Group>
   );
 }

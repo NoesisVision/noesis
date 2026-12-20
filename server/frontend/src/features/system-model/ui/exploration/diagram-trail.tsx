@@ -7,27 +7,64 @@ import { createContext, useContext } from 'react';
 import { Menu } from '#/shared/design-system/menu.tsx';
 import type { ExploredElement } from '../../system-model-exploration.ts';
 
-type DiagramKind = 'sequence' | 'relations' | 'architecture';
+export type DiagramKind = 'sequence' | 'relations' | 'architecture';
 
 export interface DiagramStop {
   kind: DiagramKind;
   id: string;
 }
 
+export interface Trail {
+  stops: readonly DiagramStop[];
+  at: number;
+}
+
+export const NO_TRAIL: Trail = { stops: [], at: -1 };
+
+export const trailFrom = (stop: DiagramStop): Trail => ({
+  stops: [stop],
+  at: 0,
+});
+
+export const stopOf = (trail: Trail): DiagramStop | null =>
+  trail.stops[trail.at] ?? null;
+
+const sameStop = (one: DiagramStop, other: DiagramStop) =>
+  one.kind === other.kind && one.id === other.id;
+
+export function stepOn(trail: Trail, stop: DiagramStop): Trail {
+  const here = stopOf(trail);
+  if (here !== null && sameStop(here, stop)) return trail;
+  return {
+    stops: [...trail.stops.slice(0, trail.at + 1), stop],
+    at: trail.at + 1,
+  };
+}
+
+export const stepTo = (trail: Trail, at: number): Trail =>
+  at < 0 || at >= trail.stops.length ? trail : { ...trail, at };
+
+export const moveOn = (trail: Trail, id: string): Trail => ({
+  ...trail,
+  stops: trail.stops.map((stop, index) =>
+    index === trail.at ? { ...stop, id } : stop,
+  ),
+});
+
 export interface DiagramTrail {
+  trail: Trail;
   onOpen: (step: DiagramStop) => void;
   onMove: (id: string) => void;
-  onBack: (() => void) | null;
-  backTo: string | null;
+  onGo: (at: number) => void;
   sequenced: (id: string) => boolean;
   moduleOf: (id: string) => string | null;
 }
 
 export const DiagramTrailContext = createContext<DiagramTrail>({
+  trail: NO_TRAIL,
   onOpen: () => {},
   onMove: () => {},
-  onBack: null,
-  backTo: null,
+  onGo: () => {},
   sequenced: () => false,
   moduleOf: () => null,
 });
@@ -39,6 +76,30 @@ const DIAGRAM_WORD: Record<DiagramKind, string> = {
   relations: 'relations',
   architecture: 'architecture',
 };
+
+export const DIAGRAMS: readonly {
+  kind: DiagramKind;
+  label: string;
+  Icon: typeof IconTimeline;
+}[] = [
+  { kind: 'sequence', label: 'Sequence', Icon: IconTimeline },
+  { kind: 'relations', label: 'Relations', Icon: IconArrowsLeftRight },
+  { kind: 'architecture', label: 'Architecture', Icon: IconHexagons },
+];
+
+export const iconOf = (kind: DiagramKind) =>
+  DIAGRAMS.find((each) => each.kind === kind)?.Icon ?? IconTimeline;
+
+export function stopFor(
+  kind: DiagramKind,
+  id: string,
+  { sequenced, moduleOf }: Pick<DiagramTrail, 'sequenced' | 'moduleOf'>,
+): DiagramStop | null {
+  if (kind === 'sequence') return sequenced(id) ? { kind, id } : null;
+  if (kind === 'relations') return { kind, id };
+  const module = moduleOf(id);
+  return module === null ? null : { kind, id: module };
+}
 
 export const stopNameOf = (
   { kind, id }: DiagramStop,
@@ -62,45 +123,20 @@ export function DiagramItems({
   id: string;
   current: DiagramStop;
 }) {
-  const { onOpen, sequenced, moduleOf } = useDiagramTrail();
-  const module = moduleOf(id);
-  const here = (step: DiagramStop) =>
-    step.kind === current.kind && step.id === current.id;
-  const items: {
-    step: DiagramStop;
-    label: string;
-    Icon: typeof IconTimeline;
-  }[] = [];
-  if (sequenced(id))
-    items.push({
-      step: { kind: 'sequence', id },
-      label: 'Show sequence',
-      Icon: IconTimeline,
-    });
-  items.push({
-    step: { kind: 'relations', id },
-    label: 'Show relations',
-    Icon: IconArrowsLeftRight,
+  const trail = useDiagramTrail();
+  return DIAGRAMS.flatMap(({ kind, Icon }) => {
+    const step = stopFor(kind, id, trail);
+    return step === null
+      ? []
+      : [
+          <Menu.Item
+            key={kind}
+            leftSection={<Icon size={14} stroke={1.8} aria-hidden />}
+            disabled={sameStop(step, current)}
+            onClick={() => trail.onOpen(step)}
+          >
+            Show {DIAGRAM_WORD[kind]}
+          </Menu.Item>,
+        ];
   });
-  if (module !== null)
-    items.push({
-      step: { kind: 'architecture', id: module },
-      label: 'Show architecture',
-      Icon: IconHexagons,
-    });
-  return items.map(({ step, label, Icon }) => (
-    <Menu.Item
-      key={step.kind}
-      leftSection={<Icon size={14} stroke={1.8} aria-hidden />}
-      disabled={here(step)}
-      onClick={() => onOpen(step)}
-    >
-      {label}
-    </Menu.Item>
-  ));
-}
-
-export function useBack() {
-  const { onBack, backTo } = useDiagramTrail();
-  return onBack === null || backTo === null ? null : { to: backTo, onBack };
 }

@@ -112,6 +112,12 @@
   background: var(--noesis-diagram-toolbar);
 }
 
+.docked {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .card,
 .diamond,
 .dot,

@@ -1,4 +1,3 @@
-import { IconArrowLeft } from '@tabler/icons-react';
 import {
   type ReactNode,
   useCallback,
@@ -9,12 +8,10 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ActionIcon } from '#/shared/design-system/action-icon.tsx';
 import { Box } from '#/shared/design-system/box.tsx';
 import { Group } from '#/shared/design-system/group.tsx';
 import { Modal } from '#/shared/design-system/modal.tsx';
 import { Text } from '#/shared/design-system/text.tsx';
-import { Tooltip } from '#/shared/design-system/tooltip.tsx';
 import { VisuallyHidden } from '#/shared/design-system/visually-hidden.tsx';
 import { useFullscreenRoot } from './use-fullscreen-root.ts';
 import { ZoomControls } from './zoom-controls.tsx';
@@ -93,7 +90,7 @@ interface MermaidViewerProps {
   opened: boolean;
   onClose: () => void;
   closeOnEscape?: boolean;
-  back?: { to: string; onBack: () => void } | null;
+  header?: ReactNode;
 }
 
 export function MermaidViewer({
@@ -103,7 +100,7 @@ export function MermaidViewer({
   opened,
   onClose,
   closeOnEscape = true,
-  back = null,
+  header,
 }: MermaidViewerProps) {
   const root = useFullscreenRoot();
 
@@ -115,31 +112,11 @@ export function MermaidViewer({
   }, [root, onClose]);
 
   return (
-    <Modal
+    <Modal.Root
       opened={opened}
       onClose={onClose}
       closeOnEscape={closeOnEscape}
       fullScreen
-      title={
-        <Group gap="xs" wrap="nowrap">
-          {back !== null && (
-            <Tooltip label={`Back to ${back.to}`} position="bottom">
-              <ActionIcon
-                variant="subtle"
-                color="gray"
-                size="lg"
-                aria-label={`Back to ${back.to}`}
-                onClick={back.onBack}
-              >
-                <IconArrowLeft size={20} stroke={1.8} aria-hidden />
-              </ActionIcon>
-            </Tooltip>
-          )}
-          <Text span fz="h3" fw={600}>
-            {name}
-          </Text>
-        </Group>
-      }
       classNames={{
         root: classes.viewer,
         inner: classes.inner,
@@ -147,8 +124,23 @@ export function MermaidViewer({
         body: classes.body,
       }}
     >
-      {children ?? (svg !== undefined && <Canvas svg={svg} name={name} />)}
-    </Modal>
+      <Modal.Overlay />
+      <Modal.Content>
+        <Modal.Header>
+          {header ?? (
+            <Modal.Title>
+              <Text span fz="h3" fw={600}>
+                {name}
+              </Text>
+            </Modal.Title>
+          )}
+          <Modal.CloseButton />
+        </Modal.Header>
+        <Modal.Body>
+          {children ?? (svg !== undefined && <Canvas svg={svg} name={name} />)}
+        </Modal.Body>
+      </Modal.Content>
+    </Modal.Root>
   );
 }
 

@@ -20,7 +20,7 @@ export function CanvasToolbar({
 }) {
   return (
     <Box flex="none" className={classes.toolbar}>
-      <Group justify="space-between" gap={12}>
+      <Group justify="space-between" gap={12} mih={44}>
         <Group gap={8}>{children}</Group>
         {end !== undefined && <Box ml="auto">{end}</Box>}
       </Group>

@@ -1272,48 +1272,6 @@
   pointer-events: stroke;
 }
 
-.sequenceKey {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--noesis-secondary-text);
-  font-size: var(--mantine-font-size-xs);
-
-  & li {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-}
-
-.keyThrough,
-.keyCycle {
-  width: 18px;
-  height: 0;
-  border-top: 2px solid var(--noesis-diagram-highlight);
-}
-
-.keyCycle {
-  border-top: 2px dotted var(--noesis-architecture-edge);
-}
-
-.keyFolded {
-  width: 14px;
-  height: 12px;
-  border-block: 1px dashed var(--noesis-diagram-folded-border);
-  background: repeating-linear-gradient(
-    135deg,
-    var(--noesis-diagram-folded) 0 3px,
-    transparent 3px 6px
-  );
-}
-
-.sequenceBody {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-
 .sequenceCanvas {
   display: flex;
   flex: 1;
@@ -1328,10 +1286,8 @@
   min-height: 0;
 }
 
-.relationsBody {
-  display: flex;
-  flex: 1;
-  min-height: 0;
+.exploration.relationsBody {
+  border-radius: var(--noesis-diagram-frame-radius);
 }
 
 .relationsCanvas {
@@ -1339,14 +1295,6 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  border-radius: var(--mantine-radius-md);
-}
-
-.relationsZoom {
-  position: absolute;
-  z-index: 5;
-  top: var(--mantine-spacing-md);
-  right: var(--mantine-spacing-md);
 }
 
 .exploration .card.readOnlyCard {

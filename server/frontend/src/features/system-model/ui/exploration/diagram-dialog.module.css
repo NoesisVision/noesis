@@ -1,0 +1,56 @@
+.crumbs {
+  min-width: 0;
+  margin: 0 0 0 var(--mantine-spacing-xs);
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+.separator {
+  flex: none;
+  color: var(--noesis-secondary-text);
+}
+
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 16rem;
+  padding: 4px 8px;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--mantine-color-text);
+  font-size: var(--mantine-font-size-sm);
+
+  &:hover {
+    background: var(--mantine-color-default-hover);
+  }
+
+  &:focus-visible {
+    outline: var(--noesis-focus-ring);
+  }
+
+  &[data-current] {
+    background: var(--mantine-color-brand-light);
+    color: var(--mantine-color-brand-light-color);
+    font-weight: 600;
+  }
+
+  &[data-later] {
+    color: var(--noesis-secondary-text);
+  }
+}
+
+.crumbName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title {
+  white-space: nowrap;
+}
+
+.step:disabled {
+  background: transparent;
+}

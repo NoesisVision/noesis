@@ -17,13 +17,13 @@ import {
   DetailsDock,
   useDetailsFold,
 } from '#/shared/ui/diagram-canvas/details-dock.tsx';
-import { MermaidViewer } from '#/shared/ui/mermaid-viewer.tsx';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import {
   type ExploredElement,
   kindWordOf,
 } from '../../system-model-exploration.ts';
-import { DiagramItems, useBack, useDiagramTrail } from './diagram-trail.tsx';
+import { DiagramDialog } from './diagram-dialog.tsx';
+import { DiagramItems, useDiagramTrail } from './diagram-trail.tsx';
 import { type ExploredDesign, InHandPanel } from './in-hand-panel.tsx';
 import { NODE_MENU } from './reach-menu.tsx';
 import classes from './exploration.module.css';
@@ -58,7 +58,6 @@ export function ArchitectureModal({
 }) {
   const [pressed, setPressed] = useState<ExploredElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const back = useBack();
   const { onMove } = useDiagramTrail();
   const [edgesOpen, setEdgesOpen] = useState(false);
   const outline = useMemo(
@@ -89,13 +88,10 @@ export function ArchitectureModal({
   );
   const { folded, fold, unfold } = useDetailsFold(readId);
   const read = readId === null ? undefined : elements.get(readId);
-  const module = shown[0]?.module;
-  const name = `Architecture of ${module?.name ?? elements.get(id)?.name ?? id}`;
   return (
-    <MermaidViewer
-      name={name}
-      back={back}
-      opened
+    <DiagramDialog
+      elements={elements}
+      changes={design?.changes}
       onClose={onClose}
       closeOnEscape={readId === null && !edgesOpen && !menuOpen}
     >
@@ -210,7 +206,7 @@ export function ArchitectureModal({
           )}
         </Menu>
       )}
-    </MermaidViewer>
+    </DiagramDialog>
   );
 }
 

@@ -24,6 +24,7 @@ import { FIT } from '#/shared/ui/diagram-canvas/fit.ts';
 import { FloatingEdgeView } from '#/shared/ui/diagram-canvas/floating-edge.tsx';
 import { LaneEdgeView } from '#/shared/ui/diagram-canvas/lane-edge.tsx';
 import { useEvenCtrlZoom } from '#/shared/ui/diagram-canvas/use-even-ctrl-zoom.ts';
+import { DiagramFrame } from '#/shared/ui/diagram-frame.tsx';
 import { SideList } from '#/shared/ui/side-list.tsx';
 import { ZoomControls } from '#/shared/ui/zoom-controls.tsx';
 import type { ArchitectureOutline } from '../../architecture-outline.ts';
@@ -214,37 +215,40 @@ export function ArchitectureDiagram({
 
   return (
     <Stack gap={0} flex={1} className={classes.diagram}>
-      <DiagramToolbar
-        types={types}
-        hiddenTypes={hiddenTypes}
-        onHideTypes={onHideTypes}
-        overlays={overlays}
-        onOverlays={setOverlays}
-        unplaced={outline.unplaced}
-        tools={
-          <ToolbarOptions
-            label="Edges"
-            icon={IconRoute}
-            title="How the edges run"
-            onOpened={onMenuOpened}
-            options={[
-              {
-                label: 'Orthogonal edges',
-                checked: drawing.orthogonal,
-                onChange: (orthogonal) => draw({ ...drawing, orthogonal }),
-              },
-              {
-                label: 'Animate edges',
-                checked: drawing.animated,
-                onChange: (animated) => draw({ ...drawing, animated }),
-              },
-            ]}
-          />
+      <DiagramFrame
+        toolbar={
+          <DiagramToolbar
+            types={types}
+            hiddenTypes={hiddenTypes}
+            onHideTypes={onHideTypes}
+            overlays={overlays}
+            onOverlays={setOverlays}
+            unplaced={outline.unplaced}
+            tools={
+              <ToolbarOptions
+                label="Edges"
+                icon={IconRoute}
+                title="How the edges run"
+                onOpened={onMenuOpened}
+                options={[
+                  {
+                    label: 'Orthogonal edges',
+                    checked: drawing.orthogonal,
+                    onChange: (orthogonal) => draw({ ...drawing, orthogonal }),
+                  },
+                  {
+                    label: 'Animate edges',
+                    checked: drawing.animated,
+                    onChange: (animated) => draw({ ...drawing, animated }),
+                  },
+                ]}
+              />
+            }
+          >
+            <ZoomControls quiet {...zoom.controls} />
+          </DiagramToolbar>
         }
       >
-        <ZoomControls quiet {...zoom.controls} />
-      </DiagramToolbar>
-      <Box display="flex" flex={1} mih={0}>
         {modules !== null && (
           <SideList
             title="Modules"
@@ -300,7 +304,7 @@ export function ArchitectureDiagram({
             </DiagramReadingContext.Provider>
           )}
         </Box>
-      </Box>
+      </DiagramFrame>
     </Stack>
   );
 }
