@@ -12,6 +12,7 @@ export interface SequenceCall {
   id: string;
   from: string;
   to: string;
+  caller: string;
   callee: string;
   label: string;
   mark: 'cycle' | 'repeat' | null;
@@ -138,6 +139,7 @@ export function callSequenceOf(
           id: `${at}.${own}`,
           from: laneOf(id),
           to: laneOf(callee),
+          caller: id,
           callee,
           label: elements.get(callee)?.name ?? callee,
           mark,
@@ -183,6 +185,30 @@ export function callSequenceOf(
     runs,
     cut: runs.some((run) => run.cut),
   };
+}
+
+export function runOf(sequence: CallSequence, entry: string): CallSequence {
+  const run =
+    sequence.runs.find((each) => each.entry === entry) ?? sequence.runs[0]!;
+  const byId = new Map(sequence.lifelines.map((line) => [line.id, line]));
+  const used = new Set([
+    run.lane,
+    ...run.calls.flatMap(({ from, to }) => [from, to]),
+    sequence.through,
+  ]);
+  return {
+    ...sequence,
+    lifelines: [...used].flatMap((id) => {
+      const line = byId.get(id);
+      return line === undefined ? [] : [line];
+    }),
+    runs: [run],
+    cut: run.cut,
+  };
+}
+
+export function callKeyOf(caller: string, callee: string): string {
+  return `${caller}->${callee}`;
 }
 
 export interface Fold {

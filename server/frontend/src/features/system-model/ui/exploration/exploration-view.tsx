@@ -4,6 +4,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -80,11 +81,13 @@ import {
   steppingBackOf,
 } from '../../system-model-exploration.ts';
 import { designOf } from '../../system-model.model.ts';
+import { ArchitectureModal } from './architecture-modal.tsx';
 import { BundleDetails } from './bundle-details.tsx';
 import { BundleEdgeView } from './bundle-edge.tsx';
 import { CallSequenceModal } from './call-sequence-modal.tsx';
 import { CanvasTooltips } from './canvas-tooltips.tsx';
 import { CardContextMenu } from './card-context-menu.tsx';
+import { designedCallsOf } from './designed-calls.ts';
 import { ElementNode, type ExplorationNode } from './element-node.tsx';
 import {
   bundleEdgeOf,
@@ -110,6 +113,7 @@ import {
 } from './exploration-steps.ts';
 import {
   ENTRY_ANIMATION,
+  FIT_BESIDE,
   FIT_UNDER_CORNER,
   focusOn,
   RAISED_Z,
@@ -124,6 +128,7 @@ import {
 } from './layout-exploration.ts';
 import { type CanvasPoint } from './place-locally.ts';
 import { QuickAdd, type QuickAddSpot } from './quick-add.tsx';
+import { RelationsModal } from './relations-modal.tsx';
 import { ShortcutLegend } from './shortcut-legend.tsx';
 import { DiagramThemeContext } from './themes/diagram-theme-context.ts';
 import { useDiagramTheme } from './themes/use-diagram-theme.ts';
@@ -174,10 +179,23 @@ const NAME_SCALES = {
   '--module-top': MODULE_TOP,
 } as CSSProperties;
 
+export interface ExplorationCommand {
+  slice: string;
+  ids: readonly string[];
+  shown: boolean;
+}
+
 export interface ExplorationViewProps {
+  beside?: boolean;
+  command?: ExplorationCommand | null;
+  onCommandDone?: () => void;
+  onDrawn?: (ids: readonly string[]) => void;
+  onStanding?: (nodes: readonly ExplorationNode[]) => void;
+  blank?: { title: string; onAsk: () => void };
   model: SystemModel;
   diagramId?: string;
   opensOn?: ElementChoice;
+  designOpening?: ElementChoice;
   design?: ExploredDesign;
   corner?: ReactNode;
   arriving?: boolean;
@@ -191,12 +209,21 @@ export function ExplorationView({
   model,
   diagramId = model.id,
   opensOn,
+  designOpening,
   design,
   corner,
   arriving = false,
+  beside = false,
+  command = null,
+  onCommandDone,
+  onDrawn,
+  onStanding,
+  blank,
   dependencies = NO_DEPENDENCIES,
 }: ExplorationViewProps) {
-  const fitting = corner === undefined ? FIT : FIT_UNDER_CORNER;
+  const [fitting] = useState(() =>
+    corner === undefined ? FIT : beside ? FIT_BESIDE : FIT_UNDER_CORNER,
+  );
   const {
     features: { animateEdgesWhileDragging },
   } = useDevToolsContext();
@@ -205,6 +232,8 @@ export function ExplorationView({
     [model, dependencies],
   );
   const [sequenceFrom, setSequenceFrom] = useState<string | null>(null);
+  const [relationsOf, setRelationsOf] = useState<string | null>(null);
+  const [architectureOf, setArchitectureOf] = useState<string | null>(null);
   const neighbours = useMemo(() => neighboursOf(exploration), [exploration]);
   const elementsById = useMemo(
     () => byIdOf(exploration.elements),
@@ -213,6 +242,20 @@ export function ExplorationView({
   const calls = useMemo(
     () => callIndexOf(exploration.edges.invokes, elementsById),
     [exploration, elementsById],
+  );
+  const designedCalls = useMemo(
+    () => (design === undefined ? null : designedCallsOf(design.document)),
+    [design],
+  );
+  const sequenceCalls = useMemo(
+    () =>
+      designedCalls === null || designedCalls.removed.length === 0
+        ? calls
+        : callIndexOf(
+            [...exploration.edges.invokes, ...designedCalls.removed],
+            elementsById,
+          ),
+    [calls, designedCalls, exploration, elementsById],
   );
   const sections = useMemo(() => elementSectionsOf(exploration), [exploration]);
   const [opened] = useState(() => recallSteps(diagramId, elementsById));
@@ -323,6 +366,10 @@ export function ExplorationView({
   useLayoutEffect(() => {
     now.current = { stored, relations, slotsHidden, nodes };
   });
+  const standing = useRef(onStanding);
+  useLayoutEffect(() => {
+    standing.current = onStanding;
+  });
   const stepping = useRef(opening !== null);
   useEffect(() => {
     if (placements === 0) return;
@@ -346,6 +393,7 @@ export function ExplorationView({
     steps.current = { ...held, list, at: list.length - 1 };
     setStepAt({ at: list.length - 1, count: list.length });
     rememberSteps(diagramId, steps.current);
+    standing.current?.(step.nodes);
   }, [placements, edits, diagramId]);
   const goTo = useCallback(
     (by: -1 | 1) => {
@@ -355,6 +403,7 @@ export function ExplorationView({
       steps.current = { ...held, at: held.at + by };
       setStepAt({ at: held.at + by, count: held.list.length });
       rememberSteps(diagramId, steps.current);
+      standing.current?.(step.nodes);
       const {
         stored: choiceNow,
         relations: drawnRelations,
@@ -576,6 +625,11 @@ export function ExplorationView({
     },
     [drawn],
   );
+  const showOnExploration = (id: string) => {
+    if (drawn.has(id)) return readFromPanel(id);
+    onShowAll([id], true);
+    bringIn([id], null, true);
+  };
   const showInMiddle = useCallback(
     (ids: readonly string[]) => {
       if (flow === null) return;
@@ -752,6 +806,8 @@ export function ExplorationView({
       },
       calls,
       onSequence: setSequenceFrom,
+      onRelations: setRelationsOf,
+      onArchitecture: setArchitectureOf,
     }),
     [
       calls,
@@ -930,8 +986,8 @@ export function ExplorationView({
   }, [edges, writeZoom]);
 
   const onlyDesign = useMemo(() => {
-    if (design === undefined || opensOn === undefined) return undefined;
-    const designAlone = choiceWithin(opensOn, exploration);
+    if (design === undefined || designOpening === undefined) return undefined;
+    const designAlone = choiceWithin(designOpening, exploration);
     return {
       drawn: sameChoice(choice, designAlone),
       onShow: () => {
@@ -939,7 +995,7 @@ export function ExplorationView({
         setSelection([]);
       },
     };
-  }, [design, opensOn, exploration, choice]);
+  }, [design, designOpening, exploration, choice]);
   const find = useMemo(
     () => (
       <FindElement
@@ -956,6 +1012,31 @@ export function ExplorationView({
     ),
     [finding, document, isShown, drawn, readFromPanel, onShowAll, bringIn],
   );
+  const showRelations = useCallback(
+    (next: ReadonlySet<RelationKind>) => {
+      const box = canvas.current?.getBoundingClientRect();
+      if (box !== undefined && toCanvas !== null)
+        placeBeside(
+          toCanvas({ x: box.x + box.width / 2, y: box.y + box.height / 2 }),
+          [],
+          true,
+        );
+      setRelations(next);
+    },
+    [toCanvas, placeBeside],
+  );
+  const visibilityPanel = useMemo(
+    () => (
+      <VisibilityPanel
+        relations={relations}
+        onRelations={showRelations}
+        sections={sections}
+        veiled={veiled}
+        onVeil={setVeiled}
+      />
+    ),
+    [relations, showRelations, sections, veiled],
+  );
   const toolbar = useMemo(
     () => (
       <ExplorationToolbar
@@ -966,6 +1047,7 @@ export function ExplorationView({
         visibility={seeing}
         onVisibility={setSeeing}
         veiledCount={veiled.size}
+        visibilityPanel={visibilityPanel}
         drawing={drawing}
         onDrawing={setDrawing}
         onAutoPlace={autoPlace}
@@ -981,6 +1063,7 @@ export function ExplorationView({
       redo,
       seeing,
       veiled,
+      visibilityPanel,
       drawing,
       autoPlace,
       onlyDesign,
@@ -1036,6 +1119,18 @@ export function ExplorationView({
     onShowAll(all, true);
     bringIn(all);
   }, [onShowAll, bringIn, exploration]);
+  useEffect(() => onDrawn?.([...drawn]), [drawn, onDrawn]);
+  const obey = useEffectEvent(({ ids, shown }: ExplorationCommand) => {
+    onShowAll(ids, shown);
+    if (shown) bringIn(ids);
+    else setSelection([]);
+    onCommandDone?.();
+  });
+  useEffect(() => {
+    if (command === null) return;
+    const frame = requestAnimationFrame(() => obey(command));
+    return () => cancelAnimationFrame(frame);
+  }, [command]);
   const clear = useCallback(() => setChoice(NOTHING_CHOSEN), []);
   const picker = useMemo(
     () => (
@@ -1049,50 +1144,24 @@ export function ExplorationView({
         onPick={onPick}
         onAddAll={addAll}
         onClear={clear}
+        blank={blank}
       />
     ),
-    [picking, graph, exploration, document, shownOf, onPick, addAll, clear],
-  );
-  const closeVisibility = useCallback(() => setSeeing(false), []);
-  const showRelations = useCallback(
-    (next: ReadonlySet<RelationKind>) => {
-      const box = canvas.current?.getBoundingClientRect();
-      if (box !== undefined && toCanvas !== null)
-        placeBeside(
-          toCanvas({ x: box.x + box.width / 2, y: box.y + box.height / 2 }),
-          [],
-          true,
-        );
-      setRelations(next);
-    },
-    [toCanvas, placeBeside],
+    [
+      picking,
+      graph,
+      exploration,
+      document,
+      shownOf,
+      onPick,
+      addAll,
+      clear,
+      blank,
+    ],
   );
   const side = useMemo(
-    () => (
-      <>
-        {seeing && (
-          <VisibilityPanel
-            relations={relations}
-            onRelations={showRelations}
-            sections={sections}
-            veiled={veiled}
-            onVeil={setVeiled}
-            onClose={closeVisibility}
-          />
-        )}
-        {pickable && failure === null && <ShortcutLegend />}
-      </>
-    ),
-    [
-      seeing,
-      relations,
-      showRelations,
-      sections,
-      veiled,
-      closeVisibility,
-      pickable,
-      failure,
-    ],
+    () => <>{pickable && failure === null && <ShortcutLegend />}</>,
+    [pickable, failure],
   );
   const closeQuick = useCallback(() => setQuick(null), []);
   const quickAdd = useMemo(
@@ -1275,17 +1344,45 @@ export function ExplorationView({
               <DesignDocumentContext.Provider value={document}>
                 <CallSequenceModal
                   id={sequenceFrom}
-                  calls={calls}
+                  calls={sequenceCalls}
                   elements={elementsById}
                   model={document}
                   design={design}
+                  callChanges={designedCalls?.changes}
                   onClose={() => setSequenceFrom(null)}
                   onShowOnExploration={(id) => {
                     setSequenceFrom(null);
-                    if (drawn.has(id)) return readFromPanel(id);
-                    onShowAll([id], true);
-                    bringIn([id], null, true);
+                    showOnExploration(id);
                   }}
+                />
+              </DesignDocumentContext.Provider>
+            )}
+            {relationsOf !== null && (
+              <DesignDocumentContext.Provider value={document}>
+                <RelationsModal
+                  id={relationsOf}
+                  exploration={exploration}
+                  elements={elementsById}
+                  model={document}
+                  design={design}
+                  drawing={drawing}
+                  onDrawing={setDrawing}
+                  onShowOnExploration={(id) => {
+                    setRelationsOf(null);
+                    showOnExploration(id);
+                  }}
+                  onClose={() => setRelationsOf(null)}
+                />
+              </DesignDocumentContext.Provider>
+            )}
+            {architectureOf !== null && (
+              <DesignDocumentContext.Provider value={document}>
+                <ArchitectureModal
+                  id={architectureOf}
+                  elements={elementsById}
+                  model={document}
+                  design={design}
+                  onClose={() => setArchitectureOf(null)}
                 />
               </DesignDocumentContext.Provider>
             )}

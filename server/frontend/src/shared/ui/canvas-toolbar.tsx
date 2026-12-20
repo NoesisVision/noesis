@@ -56,11 +56,13 @@ export function ToolbarOptions({
   icon: ButtonIcon,
   title,
   options,
+  onOpened,
 }: {
   label: string;
   icon: Icon;
   title: string;
   options: ToolbarOption[];
+  onOpened?: (opened: boolean) => void;
 }) {
   const on = options.filter(({ checked }) => checked).length;
   return (
@@ -69,6 +71,8 @@ export function ToolbarOptions({
       width={220}
       shadow="md"
       clickOutsideEvents={['pointerdown']}
+      onOpen={() => onOpened?.(true)}
+      onClose={() => onOpened?.(false)}
     >
       <Popover.Target>
         <Button

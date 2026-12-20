@@ -50,14 +50,65 @@
     --kind-ink: var(--noesis-secondary-text);
   }
 
-  &[data-kind='drivingPort'] {
-    --kind-border: 1px solid transparent;
-    --kind-fill: var(--mantine-color-brand-filled);
-    --kind-ink: var(--mantine-color-white);
+  &[data-element='building_block'] {
+    --kind-border: 1px solid var(--noesis-diagram-block-border);
+    --kind-fill: var(--noesis-diagram-block);
   }
 
-  &[data-kind='drivenPort'] {
-    --kind-border: 2px solid var(--mantine-color-brand-filled);
+  &[data-element='behavior'] {
+    --kind-border: 1px dashed var(--noesis-diagram-card-border);
+  }
+}
+
+.diagram .card {
+  &[data-element='building_block']:not([data-shape='bevel'], [data-state]) {
+    box-shadow: var(--noesis-diagram-card-shadow);
+  }
+
+  &[data-element='building_block'][data-shape='bevel'] {
+    --shape-fill:
+      linear-gradient(var(--noesis-diagram-block), var(--noesis-diagram-block)),
+      var(--noesis-diagram-canvas);
+  }
+
+  &[data-element='behavior'][data-state='selected'] {
+    border-style: solid;
+  }
+
+  &:not([data-shape='bevel'], [data-state]):hover {
+    border-color: var(--noesis-diagram-card-border-hover);
+  }
+
+  &[data-change='added'] {
+    --change: var(--noesis-diagram-change-added);
+  }
+
+  &[data-change='modified'] {
+    --change: var(--noesis-diagram-change-modified);
+  }
+
+  &[data-change='removed'] {
+    --change: var(--noesis-diagram-change-removed);
+  }
+
+  &:is(
+    [data-change='added'],
+    [data-change='modified'],
+    [data-change='removed']
+  ) {
+    --shape-edge: color-mix(
+      in srgb,
+      var(--change) var(--noesis-diagram-change-edge),
+      var(--noesis-diagram-card-border)
+    );
+
+    &:not([data-shape='bevel'], [data-state]) {
+      border-color: var(--shape-edge);
+    }
+  }
+
+  &[data-change='removed']:not([data-state='selected']) {
+    opacity: 0.5;
   }
 }
 
@@ -197,13 +248,6 @@
   &[data-kind='adapterOut'] {
     justify-content: center;
     text-align: center;
-  }
-
-  &[data-kind='drivingPort'] {
-    & .subtitle,
-    & svg {
-      color: var(--mantine-color-brand-1);
-    }
   }
 
   &[data-change='removed'] .name {

@@ -1,6 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { ExplorationView } from '#/features/system-model/system-model-explorer.ts';
+import {
+  useViews,
+  ViewsExploration,
+} from '#/features/system-model/system-model-explorer.ts';
 import { newestSystemModel } from '#/features/system-model/system-model.api.ts';
 import { designOf } from '#/features/system-model/system-model.model.ts';
 import { Text } from '#/shared/design-system/text.tsx';
@@ -80,13 +83,19 @@ function OverlaidExploration({
     () => dependencies.filter(({ status }) => status !== 'removed'),
     [dependencies],
   );
+  const kept = useViews({ changeId, docId: document.id });
+  const [slice, setSlice] = useState<string | null>(null);
+  if (kept.isPending) return <LoadingPanel label="Loading the views…" />;
   return (
-    <ExplorationView
+    <ViewsExploration
       model={overlay.model}
+      dependencies={drawn}
+      slice={slice}
+      onSlice={setSlice}
+      kept={kept}
       diagramId={`design-doc.${changeId}.${document.id}`}
       opensOn={opensOn}
       design={design}
-      dependencies={drawn}
     />
   );
 }

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'bun:test';
+import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { SystemModel } from '#backend/app/system-model/system-model.ts';
 import { slicesOf } from '../src/features/system-model/exploration-slices';
 import { systemModelSearch } from '../src/features/system-model/system-model.model';
-import { SliceSwitch } from '../src/features/system-model/ui/exploration/slice-switch';
+import { SlicesBox } from '../src/features/system-model/ui/views/slices-box';
+import { NO_VIEWS } from '../src/features/system-model/views.model';
 import { MantineProvider } from '../src/shared/design-system/provider';
 
 const contains = (kind: string, from: string, to: string) => ({
@@ -35,7 +37,7 @@ const model = {
 } as unknown as SystemModel;
 
 describe('the slices of a system model', () => {
-  const slices = slicesOf(model);
+  const slices = slicesOf(model, NO_VIEWS);
 
   it('are its layers, then its deployable units, without one that holds nothing', () => {
     expect(slices.map(({ kind, name }) => [kind, name])).toEqual([
@@ -45,7 +47,7 @@ describe('the slices of a system model', () => {
   });
 
   const heldBy = (at: number) =>
-    [...(slices[at]?.holds.picks.added ?? [])].sort();
+    (slices[at]?.holds ?? []).toSorted((a, b) => (a < b ? -1 : 1));
 
   it('hold a layer’s blocks, their behaviors and the modules round them, and nothing beside', () => {
     expect(heldBy(0)).toEqual([
@@ -66,50 +68,26 @@ describe('the slices of a system model', () => {
     ]);
   });
 
-  it('are offered after the whole model, the one shown checked', () => {
-    const html = renderToStaticMarkup(
-      <MantineProvider>
-        <SliceSwitch
-          slices={slices}
-          slice="layer|Domain"
-          onSlice={() => {}}
-          focused={false}
-          expanded
-          onExpanded={() => {}}
-        />
-      </MantineProvider>,
-    );
-    const values = [...html.matchAll(/<input[^>]*value="([^"]+)"/g)];
-    expect(values.map(([, value]) => value)).toEqual([
-      'all',
-      'layer|Domain',
-      'deployable_unit|Shop.Api',
+  it('are followed by the views made here, and take the names given here', () => {
+    const named = slicesOf(model, {
+      views: [
+        {
+          id: 'view|1',
+          name: 'Orders',
+          by: 'agent',
+          holds: ['block|Order'],
+          places: {},
+        },
+      ],
+      names: { 'layer|Domain': 'Core' },
+    });
+    expect(
+      named.map(({ kind, name, modelName, by }) => [kind, name, modelName, by]),
+    ).toEqual([
+      ['layer', 'Core', 'Domain', 'model'],
+      ['deployable_unit', 'Shop.Api', 'Shop.Api', 'model'],
+      ['view', 'Orders', null, 'agent'],
     ]);
-    const checked = values.filter(([input]) => input.includes('checked'));
-    expect(checked.map(([, value]) => value)).toEqual(['layer|Domain']);
-  });
-
-  it('are folded behind the layers’ icon until asked for', () => {
-    const drawn = (expanded: boolean) =>
-      renderToStaticMarkup(
-        <MantineProvider>
-          <SliceSwitch
-            slices={slices}
-            slice={null}
-            onSlice={() => {}}
-            focused={false}
-            expanded={expanded}
-            onExpanded={() => {}}
-          />
-        </MantineProvider>,
-      );
-    const folded = drawn(false);
-    expect(folded).toMatch(/aria-label="Show layers" aria-expanded="false"/);
-    expect(folded).toContain('tabler-icon-stack-2');
-    expect(folded).toContain(' inert=""');
-    const open = drawn(true);
-    expect(open).toMatch(/aria-label="Collapse layers" aria-expanded="true"/);
-    expect(open).not.toContain(' inert=""');
   });
 
   it('are named in the address, the whole model by none', () => {
@@ -117,5 +95,77 @@ describe('the slices of a system model', () => {
       'layer|Domain',
     );
     expect(systemModelSearch({}).slice).toBeUndefined();
+  });
+});
+
+describe('the box of layers and views', () => {
+  const slices = slicesOf(model, {
+    names: {},
+    views: ['Orders', 'Payments'].map((name) => ({
+      id: `view|${name}`,
+      name,
+      by: 'user' as const,
+      holds: ['block|Order'],
+      places: {},
+    })),
+  });
+  const drawn = (props: Partial<ComponentProps<typeof SlicesBox>> = {}) =>
+    renderToStaticMarkup(
+      <MantineProvider>
+        <SlicesBox
+          slices={slices}
+          viewsOf="system-model"
+          open={null}
+          expanded
+          editing={null}
+          focusOpen={false}
+          onExpanded={() => {}}
+          onOpen={() => {}}
+          onNew={() => {}}
+          onEdit={() => {}}
+          onRename={() => {}}
+          onDelete={() => {}}
+          {...props}
+        />
+      </MantineProvider>,
+    );
+  const rowsIn = (html: string) =>
+    [...html.matchAll(/<button[^>]*data-slice[^>]*>(.*?)<\/button>/g)].map(
+      ([row, inside]) => ({
+        name: inside!.replace(/<svg.*?<\/svg>/g, '').replace(/<[^>]+>/g, ''),
+        isCurrent: row.includes('aria-current="true"'),
+      }),
+    );
+
+  it('lists the whole model, its layers and units, then the views, the open one marked', () => {
+    const html = drawn({ open: 'layer|Domain' });
+    expect(rowsIn(html).map(({ name }) => name)).toEqual([
+      'Main',
+      'Domain',
+      'Shop.Api',
+      'Orders',
+      'Payments',
+      'New view',
+    ]);
+    expect(
+      rowsIn(html).flatMap(({ name, isCurrent }) => (isCurrent ? name : [])),
+    ).toEqual(['Domain']);
+    expect(html).not.toContain('Bring to front');
+  });
+
+  it('names whose views they are, the system model’s or the design doc’s', () => {
+    expect(drawn()).toMatch(/<h3[^>]*>System model views<\/h3>/);
+    expect(drawn({ viewsOf: 'design-doc' })).toMatch(
+      /<h3[^>]*>Design doc views<\/h3>/,
+    );
+  });
+
+  it('folds behind the layers’ icon, saying what is shown', () => {
+    const folded = drawn({ expanded: false, open: 'view|Orders' });
+    expect(folded).toMatch(
+      /aria-label="Show layers and views \(Orders shown\)" aria-expanded="false"/,
+    );
+    expect(folded).toContain(' inert=""');
+    expect(drawn()).not.toContain(' inert=""');
   });
 });

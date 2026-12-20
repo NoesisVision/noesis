@@ -35,7 +35,9 @@ import {
   SYSTEM_MODEL_VIEWS,
   type SystemModelViewName,
 } from '../system-model.model.ts';
-import { SlicedExploration } from './exploration/sliced-exploration.tsx';
+import { useViews } from '../views.api.ts';
+import { AgentToggle } from './views/agent-toggle.tsx';
+import { ViewsExploration } from './views/views-exploration.tsx';
 import classes from './system-model-view.module.css';
 
 const route = getRouteApi('/_shell/system-model');
@@ -69,6 +71,7 @@ export function SystemModelView() {
               />
             </>
           )}
+          {model !== null && view === 'exploration' && <AgentToggle />}
           {!query.isPending && scanButton}
         </Group>
       </Group>
@@ -148,14 +151,16 @@ function ScannedExploration({
   onSlice: (slice: string | null) => void;
 }) {
   const dependencies = useQuery(newestDependencies(model.id));
-  if (dependencies.data === undefined)
+  const kept = useViews();
+  if (dependencies.data === undefined || kept.isPending)
     return <LoadingPanel label="Loading the dependencies…" />;
   return (
-    <SlicedExploration
+    <ViewsExploration
       model={model}
       dependencies={dependencies.data ?? undefined}
       slice={slice}
       onSlice={onSlice}
+      kept={kept}
     />
   );
 }

@@ -46,6 +46,7 @@ export interface CanvasElement {
   icon: ReactNode;
   tip: string;
   kind: string;
+  change?: 'added' | 'modified' | 'removed';
 }
 
 export const CanvasElementContext = createContext<

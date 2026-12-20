@@ -1,7 +1,6 @@
 import {
   IconAlertTriangle,
   IconArrowAutofitHeight,
-  IconArrowLeft,
   IconFocusCentered,
   IconFold,
   IconFoldDown,
@@ -17,8 +16,10 @@ import {
   useRef,
   useState,
 } from 'react';
-import { KindIcon } from '#/features/design-docs/element-reader.ts';
-import { Button } from '#/shared/design-system/button.tsx';
+import {
+  KindIcon,
+  type OutlineChange,
+} from '#/features/design-docs/element-reader.ts';
 import { Group } from '#/shared/design-system/group.tsx';
 import { Menu } from '#/shared/design-system/menu.tsx';
 import { SegmentedControl } from '#/shared/design-system/segmented-control.tsx';
@@ -37,10 +38,12 @@ import { MermaidViewer } from '#/shared/ui/mermaid-viewer.tsx';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import {
   type CallIndex,
+  callKeyOf,
   callSequenceOf,
   foldOf,
   lifelineOf,
   type Lifelines,
+  runOf,
   SEQUENCE_LIMITS,
 } from '../../call-sequence.ts';
 import {
@@ -48,15 +51,12 @@ import {
   groupLabelOf,
   kindWordOf,
 } from '../../system-model-exploration.ts';
-import {
-  ENTRY_FRAME,
-  lineIdOf,
-  sequenceDbOf,
-} from './call-sequence-diagram.ts';
+import { lineIdOf, sequenceDbOf } from './call-sequence-diagram.ts';
 import { CanvasTooltips } from './canvas-tooltips.tsx';
-import { EntrySidebar, EVERY_ENTRY } from './entry-sidebar.tsx';
+import { EntrySidebar } from './entry-sidebar.tsx';
 import { type ExploredDesign, InHandPanel } from './in-hand-panel.tsx';
 import { NODE_MENU } from './reach-menu.tsx';
+import { EDGE_COLOR } from './relation-colors.ts';
 import classes from './exploration.module.css';
 
 const LIFELINES = [
@@ -79,7 +79,15 @@ const nameOf = (
   return holder === undefined ? element.name : `${holder.name}.${element.name}`;
 };
 
+export type CallChange = 'added' | 'modified' | 'removed';
+
 const NOTHING_OPEN: ReadonlySet<string> = new Set();
+const changeOf = (change: OutlineChange | undefined) =>
+  change === 'unchanged' ? undefined : change;
+
+const CALL_LINE = 'message-';
+
+const NO_CALL_CHANGES: ReadonlyMap<string, CallChange> = new Map();
 const NOTHING_IN_HAND: readonly string[] = [];
 
 export function CallSequenceModal({
@@ -88,6 +96,7 @@ export function CallSequenceModal({
   elements,
   model,
   design,
+  callChanges = NO_CALL_CHANGES,
   onClose,
   onShowOnExploration,
 }: {
@@ -96,6 +105,7 @@ export function CallSequenceModal({
   elements: ReadonlyMap<string, ExploredElement>;
   model: DesignDocumentInput;
   design: ExploredDesign | undefined;
+  callChanges?: ReadonlyMap<string, CallChange>;
   onClose: () => void;
   onShowOnExploration: (id: string) => void;
 }) {
@@ -129,26 +139,14 @@ export function CallSequenceModal({
   const pickEntry = (picking: string) => {
     setEntry(picking);
     setHand(NOTHING_IN_HAND);
+    setReadId(null);
     setAll(false);
     setOpened(NOTHING_OPEN);
   };
-  const picked =
-    entry === EVERY_ENTRY || whole.runs.length < 2
-      ? EVERY_ENTRY
-      : whole.runs.some((run) => run.entry === entry)
-        ? entry!
-        : whole.runs[0]!.entry;
-  const sequence = useMemo(
-    () =>
-      picked === EVERY_ENTRY
-        ? whole
-        : {
-            ...whole,
-            runs: whole.runs.filter((run) => run.entry === picked),
-            cut: whole.runs.some((run) => run.entry === picked && run.cut),
-          },
-    [whole, picked],
-  );
+  const picked = whole.runs.some((run) => run.entry === entry)
+    ? entry!
+    : whole.runs[0]!.entry;
+  const sequence = useMemo(() => runOf(whole, picked), [whole, picked]);
   const folded = useMemo(
     () => foldOf(sequence, all ? 'all' : opened),
     [sequence, all, opened],
@@ -164,16 +162,37 @@ export function CallSequenceModal({
   const folds = everyFold.length > 0;
   const foldIds = useMemo(() => new Set(everyFold), [everyFold]);
   const drawn = useMemo(() => {
-    const { db, through } = sequenceDbOf(
-      folded,
-      (entry) => nameOf(elements, entry),
-      sequence.through,
-    );
+    const { db, through } = sequenceDbOf(folded, sequence.through);
     const laid = sequenceOf(db, measureText);
+    const changes = new Map(
+      folded.runs.flatMap(({ items }) =>
+        items.flatMap((item) => {
+          if (item.kind !== 'call') return [];
+          const change = callChanges.get(
+            callKeyOf(item.call.caller, item.call.callee),
+          );
+          return change === undefined
+            ? []
+            : [[lineIdOf(item.call), change] as const];
+        }),
+      ),
+    );
     return laid === null
       ? null
-      : { ...laid, marked: new Set([...through, LANE + sequence.through]) };
-  }, [folded, sequence.through, elements]);
+      : {
+          ...laid,
+          marked: new Set([...through, LANE + sequence.through]),
+          changes,
+          ink: {
+            color: EDGE_COLOR.invokes,
+            lines: new Set(
+              laid.graph.lines
+                .filter(({ id }) => id.startsWith(CALL_LINE))
+                .map(({ id }) => id),
+            ),
+          },
+        };
+  }, [folded, sequence.through, callChanges]);
   const openFold = useCallback(
     (fold: string) => setOpened((now) => new Set([...now, fold])),
     [],
@@ -243,9 +262,12 @@ export function CallSequenceModal({
             ),
             tip: addressOf(element.id),
             kind: groupLabelOf(element.pattern ?? element.kind),
+            change: drawn.startsWith(LANE)
+              ? changeOf(design?.changes.get(element.id))
+              : undefined,
           };
     },
-    [elements, callees],
+    [elements, callees, design],
   );
   const canvas = useRef<HTMLDivElement>(null);
   return (
@@ -321,21 +343,15 @@ export function CallSequenceModal({
               onFold={(fold) => closeFold(fold)}
               onExpand={openFold}
               onFoldAll={openFolds.size > 0 ? foldAll : null}
-              onPick={
-                picked === EVERY_ENTRY
-                  ? (frame) => {
-                      if (!frame.startsWith(ENTRY_FRAME)) return;
-                      pickEntry(frame.slice(ENTRY_FRAME.length));
-                      setEntriesShown(true);
-                    }
-                  : null
-              }
+              readOn={(event) => subjectOf(event.target, elements, callees)}
             >
               <MermaidCanvas
                 key={lifelines}
                 graph={drawn.graph}
                 layout={drawn.layout}
                 marked={drawn.marked}
+                changes={drawn.changes}
+                ink={drawn.ink}
                 selected={selected}
                 onSelect={onSelect}
                 details={
@@ -354,21 +370,6 @@ export function CallSequenceModal({
                 }
                 onOpenFold={openFold}
                 onCloseFold={closeFold}
-                {...(picked === EVERY_ENTRY
-                  ? {}
-                  : {
-                      corner: (
-                        <Button
-                          variant="subtle"
-                          color="gray"
-                          size="compact-sm"
-                          leftSection={<IconArrowLeft size={14} aria-hidden />}
-                          onClick={() => pickEntry(EVERY_ENTRY)}
-                        >
-                          All {whole.runs.length} entry points
-                        </Button>
-                      ),
-                    })}
                 eases
                 elementOf={elementOf}
                 name={name}
@@ -493,7 +494,7 @@ function ExplorationMenu({
   onFold,
   onExpand,
   onFoldAll,
-  onPick,
+  readOn,
   children,
 }: {
   pressOn: (event: MouseEvent) => Press;
@@ -502,7 +503,7 @@ function ExplorationMenu({
   onFold: (fold: string) => void;
   onExpand: (fold: string) => void;
   onFoldAll: (() => void) | null;
-  onPick: ((id: string) => void) | null;
+  readOn: (event: MouseEvent) => Subject | null;
   children: ReactNode;
 }) {
   const [press, setPress] = useState<Press | null>(null);
@@ -520,12 +521,14 @@ function ExplorationMenu({
       <Menu.ContextMenu>
         <Lanes
           onPress={(event) => setPress(pressOn(event))}
-          onPick={onPick}
-          hasMenu={(event) =>
-            event.target instanceof Element &&
-            event.target.closest('[data-line]') !== null &&
-            pressOn(event).subject !== null
-          }
+          onLine={(event) => {
+            const read =
+              event.target instanceof Element &&
+              event.target.closest('[data-line]') !== null
+                ? readOn(event)
+                : null;
+            if (read !== null) onRead(read.id);
+          }}
         >
           {children}
         </Lanes>
@@ -590,14 +593,12 @@ function ExplorationMenu({
 
 function Lanes({
   onPress,
-  onPick,
-  hasMenu,
+  onLine,
   children,
   onContextMenu,
 }: Pick<ComponentProps<'div'>, 'onContextMenu'> & {
   onPress: (event: MouseEvent) => void;
-  onPick: ((id: string) => void) | null;
-  hasMenu: (event: MouseEvent) => boolean;
+  onLine: (event: MouseEvent) => void;
   children: ReactNode;
 }) {
   return (
@@ -613,23 +614,7 @@ function Lanes({
         onPress(event);
         onContextMenu?.(event);
       }}
-      onClick={(event) => {
-        const box =
-          event.target instanceof Element
-            ? event.target.closest('.react-flow__node')
-            : null;
-        const id = box?.getAttribute('data-id');
-        if (onPick !== null && id != null) onPick(id);
-        if (hasMenu(event) && event.target instanceof Element)
-          event.target.dispatchEvent(
-            new globalThis.MouseEvent('contextmenu', {
-              bubbles: true,
-              cancelable: true,
-              clientX: event.clientX,
-              clientY: event.clientY,
-            }),
-          );
-      }}
+      onClick={onLine}
     >
       {children}
     </div>

@@ -4,6 +4,8 @@ import {
   IconEyeOff,
   IconPlus,
   IconTimeline,
+  IconArrowsLeftRight,
+  IconHexagons,
 } from '@tabler/icons-react';
 import { type MouseEvent, useState } from 'react';
 import { KindIcon } from '#/features/design-docs/element-reader.ts';
@@ -190,9 +192,24 @@ export function NodeMenuDropdown({
             leftSection={<IconTimeline size={14} stroke={1.8} aria-hidden />}
             onClick={() => sequence(id)}
           >
-            Show sequence…
+            Show sequence
           </Menu.Item>
         </>
+      )}
+      <Menu.Divider />
+      <Menu.Item
+        leftSection={<IconArrowsLeftRight size={14} stroke={1.8} aria-hidden />}
+        onClick={() => actions.onRelations(id)}
+      >
+        Show relations
+      </Menu.Item>
+      {element?.kind === 'module' && (
+        <Menu.Item
+          leftSection={<IconHexagons size={14} stroke={1.8} aria-hidden />}
+          onClick={() => actions.onArchitecture(id)}
+        >
+          Show architecture
+        </Menu.Item>
       )}
       {parent !== null && (
         <>

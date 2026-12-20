@@ -15,12 +15,14 @@ import {
   createSystemModelsApp,
   type SystemModelsDeps,
 } from './system-models/system-models.routes';
+import { createViewsApp, type ViewsDeps } from './views/views.routes';
 
 export type UiDeps = SearchDeps &
   ChangesDeps &
   DesignDocsDeps &
   DocumentsDeps &
   SystemModelsDeps &
+  ViewsDeps &
   ProjectDeps;
 
 export function createUiApp(deps: UiDeps) {
@@ -31,5 +33,6 @@ export function createUiApp(deps: UiDeps) {
     .route('/changes', createChangesApp(deps))
     .route('/changes/:change/design-docs', createDesignDocsApp(deps))
     .route('/changes/:change/documents', createDocumentsApp(deps))
-    .route('/system-models', createSystemModelsApp(deps));
+    .route('/system-models', createSystemModelsApp(deps))
+    .route('/views', createViewsApp(deps));
 }

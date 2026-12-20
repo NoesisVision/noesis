@@ -69,6 +69,7 @@ export interface ArchitectureDiagramProps {
   types: TypeRing[];
   hiddenTypes: ReadonlySet<string>;
   onHideTypes: (hidden: ReadonlySet<string>) => void;
+  legend?: boolean;
 }
 
 const NODE_TYPES = {
@@ -90,6 +91,7 @@ export function ArchitectureDiagram({
   types,
   hiddenTypes,
   onHideTypes,
+  legend: withLegend = true,
 }: ArchitectureDiagramProps) {
   useLetGoOnEscape(onClear !== undefined, onClear ?? NOTHING);
   const [overlays, setOverlays] = useState<Overlays>({
@@ -229,7 +231,9 @@ export function ArchitectureDiagram({
             >
               {selection}
               <Background {...DOT_GRID} />
-              <Legend entries={legend} picked={picked} onPick={setPicked} />
+              {withLegend && (
+                <Legend entries={legend} picked={picked} onPick={setPicked} />
+              )}
             </ReactFlow>
           </DiagramReadingContext.Provider>
         )}

@@ -413,17 +413,14 @@ export function usePlacement(
         { id: node.id, at: node.position, origin: now.origin },
         ...alongAt(now.along, now.start, node.position),
       ];
+      const moves = letGo.map(({ id, at, origin }) => ({
+        id,
+        to: { x: origin.x + at.x, y: origin.y + at.y },
+      }));
       const elements =
         drawn === undefined
           ? null
-          : movedAllTo(
-              standingOf(shown),
-              drawn,
-              letGo.map(({ id, at, origin }) => ({
-                id,
-                to: { x: origin.x + at.x, y: origin.y + at.y },
-              })),
-            );
+          : movedAllTo(standingOf(shown), drawn, moves);
       if (elements !== null) return dropNodes(elements.map(nodeOf), letGo);
       const there = byIdOf(letGo);
       setNodes((all) =>

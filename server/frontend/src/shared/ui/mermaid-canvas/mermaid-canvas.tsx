@@ -41,7 +41,11 @@ import { selectionAfterClick } from '#/shared/ui/diagram-canvas/canvas-selection
 import { useEvenCtrlZoom } from '#/shared/ui/diagram-canvas/use-even-ctrl-zoom.ts';
 import { ZoomControls } from '#/shared/ui/zoom-controls.tsx';
 import { EASE_MS, useEasedDrawing } from './eased-drawing.ts';
-import { type LineEdge, LineEdgeView } from './mermaid-canvas-edge.tsx';
+import {
+  type LineChange,
+  type LineEdge,
+  LineEdgeView,
+} from './mermaid-canvas-edge.tsx';
 import {
   type BoxNode,
   BoxNodeView,
@@ -103,6 +107,7 @@ const measuredAs = ({ width, height }: { width: number; height: number }) => ({
 });
 
 const NONE: ReadonlySet<string> = new Set();
+const NO_CHANGES: ReadonlyMap<string, LineChange> = new Map();
 const NO_HAND: readonly string[] = [];
 const NO_ELEMENT = () => undefined;
 
@@ -113,6 +118,8 @@ export function MermaidCanvas({
   fullScreen = false,
   onFullScreen,
   marked = NONE,
+  changes = NO_CHANGES,
+  ink,
   selected,
   onSelect,
   details,
@@ -128,6 +135,8 @@ export function MermaidCanvas({
   fullScreen?: boolean;
   onFullScreen?: () => void;
   marked?: ReadonlySet<string>;
+  changes?: ReadonlyMap<string, LineChange>;
+  ink?: { color: string; lines: ReadonlySet<string> };
   selected?: readonly string[];
   onSelect?: (ids: readonly string[]) => void;
   details?: ReactNode;
@@ -368,6 +377,7 @@ export function MermaidCanvas({
           reading.selected.has(line.target));
       const isStep = step !== null && steps[step] === line.id;
       const shows = reading.clear === null && marked.has(line.id);
+      const change = changes.get(line.id);
       return [
         {
           id: line.id,
@@ -380,6 +390,8 @@ export function MermaidCanvas({
             line.pattern === 'dotted' && classes.dotted,
             line.pattern === 'dashed' && classes.dashed,
             line.thick && classes.thick,
+            change !== undefined && classes[change],
+            ink?.lines.has(line.id) && classes.inked,
             isStep && classes.playing,
             reading.clear !== null &&
               (touches ? classes.highlighted : classes.faded),
@@ -398,12 +410,25 @@ export function MermaidCanvas({
                   ? 'highlighted'
                   : 'faded',
             playing: isStep,
+            inked: ink?.lines.has(line.id),
+            change,
             fade: fades.get(line.id),
           },
         },
       ];
     });
-  }, [graph, layout, reading, markers, step, steps, marked, fades]);
+  }, [
+    graph,
+    layout,
+    reading,
+    markers,
+    step,
+    steps,
+    marked,
+    changes,
+    ink,
+    fades,
+  ]);
 
   useEffect(() => {
     if (!fullScreen || flow === null || step === null) return;
@@ -485,7 +510,10 @@ export function MermaidCanvas({
           ref={frame}
           className={classes.canvas}
           data-full-screen={fullScreen || undefined}
-          style={fullScreen ? undefined : { height: inlineHeight }}
+          style={{
+            ...(fullScreen ? {} : { height: inlineHeight }),
+            ...(ink === undefined ? {} : { '--line-ink': ink.color }),
+          }}
           onKeyDown={(event) => {
             if (steps.length === 0) return;
             const onButton = event.target instanceof HTMLButtonElement;

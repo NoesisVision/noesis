@@ -1,3 +1,4 @@
+import { kindInProseOf } from '#/shared/model/element-words.ts';
 import type { OutlineNode } from './model-outline.ts';
 import type { OutlineTree } from './outline-tree.ts';
 
@@ -27,8 +28,15 @@ export function searchTokens(query: string): string[] {
   return plain === '' ? [] : plain.split(' ');
 }
 
+const NAMED_BY_KIND = ['actor', 'manual_process'] as const;
+
+const typeOf = ({ kind, patternLabel }: OutlineNode) => {
+  const byKind = NAMED_BY_KIND.find((each) => each === kind);
+  return patternLabel ?? (byKind === undefined ? '' : kindInProseOf(byKind));
+};
+
 const haystackOf = (node: OutlineNode) =>
-  plainly(`${node.name} ${node.patternLabel ?? ''}`);
+  plainly(`${node.name} ${typeOf(node)}`);
 
 const rowMatches = (tokens: readonly string[], node: OutlineNode): boolean => {
   const haystack = haystackOf(node);

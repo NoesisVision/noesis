@@ -27,3 +27,10 @@
     height: auto;
   }
 }
+
+@media (max-width: 36em) {
+  .header .controls {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+  }
+}

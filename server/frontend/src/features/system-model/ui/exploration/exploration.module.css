@@ -256,6 +256,14 @@
   padding-right: 134px;
 }
 
+.exploration .holder:has([data-extra='4']) .card {
+  padding-right: 158px;
+}
+
+.exploration .holder:has([data-extra='5']) .card {
+  padding-right: 182px;
+}
+
 .exploration .holder:has([data-extra='1']) .card[data-kind='behavior'] {
   padding-right: 96px;
 }
@@ -268,6 +276,10 @@
   padding-right: 144px;
 }
 
+.exploration .holder:has([data-extra='4']) .card[data-kind='behavior'] {
+  padding-right: 168px;
+}
+
 .exploration .container:has(> .corner[data-extra='1']) .containerLabel {
   max-width: calc(100% - 100px);
 }
@@ -278,6 +290,14 @@
 
 .exploration .container:has(> .corner[data-extra='3']) .containerLabel {
   max-width: calc(100% - 148px);
+}
+
+.exploration .container:has(> .corner[data-extra='4']) .containerLabel {
+  max-width: calc(100% - 172px);
+}
+
+.exploration .container:has(> .corner[data-extra='5']) .containerLabel {
+  max-width: calc(100% - 196px);
 }
 
 .exploration:not([data-detail])
@@ -979,25 +999,10 @@
 }
 
 .visibility {
-  flex: 0 1 auto;
-  width: 260px;
-  min-height: 0;
+  width: 280px;
+  max-height: min(560px, calc(100dvh - 220px));
   overflow-y: auto;
-  border: 1px solid
-    light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
   border-radius: 16px;
-  background: var(--mantine-color-body);
-  box-shadow:
-    0 12px 32px rgba(16, 24, 40, 0.12),
-    0 1px 3px rgba(16, 24, 40, 0.06);
-}
-
-.visibilityHead {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  border-bottom: 1px solid var(--mantine-color-default-border);
-  background: var(--mantine-color-body);
 }
 
 .side {
@@ -1015,47 +1020,6 @@
 
   & > * {
     pointer-events: auto;
-  }
-}
-
-.slices {
-  flex: none;
-  display: flex;
-  align-items: center;
-  max-width: 100%;
-  border-radius: 14px;
-  background-color: light-dark(
-    var(--mantine-color-gray-1),
-    var(--mantine-color-dark-6)
-  );
-  box-shadow: 0 4px 14px rgba(16, 24, 40, 0.12);
-}
-
-.sliceChoices {
-  display: grid;
-  grid-template-columns: minmax(0, 0fr);
-  min-width: 0;
-  overflow: hidden;
-  border-radius: 14px;
-  opacity: 0;
-
-  .slices[data-expanded] & {
-    grid-template-columns: minmax(0, 1fr);
-    overflow-x: auto;
-    opacity: 1;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    transition:
-      grid-template-columns 200ms ease,
-      opacity 200ms ease;
-
-    .slices[data-expanded] & {
-      transition:
-        grid-template-columns 200ms ease,
-        opacity 200ms ease,
-        overflow 0s 200ms allow-discrete;
-    }
   }
 }
 
@@ -1485,4 +1449,68 @@
   color: var(--noesis-secondary-text);
   font-size: var(--mantine-font-size-xs);
   font-weight: 500;
+}
+
+.architectureBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.relationsBody {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.relationsCanvas {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-md);
+}
+
+.relationsZoom {
+  position: absolute;
+  z-index: 5;
+  top: var(--mantine-spacing-md);
+  right: var(--mantine-spacing-md);
+}
+
+.exploration .card.readOnlyCard {
+  padding-inline-end: var(--mantine-spacing-xs);
+  cursor: pointer;
+}
+
+.exploration .card.readOnlyCard .name {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.relationWords {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.relationOwner {
+  color: var(--noesis-secondary-text);
+  font-weight: 500;
+}
+
+.relationSwatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.relationKinds {
+  margin: 0;
+  padding: 0;
+  border: 0;
 }

@@ -1,15 +1,45 @@
 import type { SystemModel } from '#backend/app/system-model/system-model.ts';
+import type { View, Views } from '#backend/app/views/views.ts';
 import { type ElementChoice, NO_PICKS } from './exploration-choice.ts';
 import { CONTAINMENT } from './exploration-relations.ts';
 
 export interface Slice {
   id: string;
-  kind: 'layer' | 'deployable_unit';
+  kind: 'layer' | 'deployable_unit' | 'view';
   name: string;
-  holds: ElementChoice;
+  modelName: string | null;
+  by: View['by'] | 'model';
+  holds: readonly string[];
 }
 
-export function slicesOf(model: SystemModel): Slice[] {
+export const choiceOf = ({ holds }: Slice): ElementChoice => ({
+  shown: new Set(),
+  picks: { ...NO_PICKS, added: new Set(holds) },
+});
+
+export const slicesOf = (
+  model: SystemModel,
+  { views, names }: Pick<Views, 'views' | 'names'>,
+): Slice[] => [
+  ...modelSlicesOf(model).map((slice) => ({
+    ...slice,
+    name: names[slice.id] ?? slice.name,
+    modelName: slice.name,
+    by: 'model' as const,
+  })),
+  ...views.map(({ id, name, by, holds }) => ({
+    id,
+    kind: 'view' as const,
+    name,
+    modelName: null,
+    by,
+    holds,
+  })),
+];
+
+function modelSlicesOf(
+  model: SystemModel,
+): { id: string; kind: Slice['kind']; name: string; holds: string[] }[] {
   const containerOf = new Map<string, string>();
   const insideOf = new Map<string, string[]>();
   const heldBy = new Map<string, string[]>();
@@ -24,7 +54,7 @@ export function slicesOf(model: SystemModel): Slice[] {
     )
       heldBy.set(from, [...(heldBy.get(from) ?? []), to]);
 
-  const holdsOf = (id: string): ElementChoice => {
+  const holdsOf = (id: string): string[] => {
     const added = new Set<string>();
     const addInside = (held: string) => {
       added.add(held);
@@ -39,7 +69,7 @@ export function slicesOf(model: SystemModel): Slice[] {
       )
         added.add(round);
     }
-    return { shown: new Set(), picks: { ...NO_PICKS, added } };
+    return [...added];
   };
 
   return [
@@ -55,5 +85,5 @@ export function slicesOf(model: SystemModel): Slice[] {
     })),
   ]
     .map((slice) => ({ ...slice, holds: holdsOf(slice.id) }))
-    .filter(({ holds }) => holds.picks.added.size > 0);
+    .filter(({ holds }) => holds.length > 0);
 }

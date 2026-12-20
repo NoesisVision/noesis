@@ -233,6 +233,7 @@ export function CardNode({
         <UnstyledButton
           className={clsx(classes.card, cardShapeClass, faded && classes.faded)}
           data-kind={node.kind}
+          data-element={element === null ? undefined : kindOf(element.id)}
           data-shape={shape}
           data-state={state}
           data-dimmed={dimmed || undefined}

@@ -21,6 +21,15 @@ export const KINDS: Record<ArchitectureKind, Kind> = {
   drivenPort: card('drivenPort'),
 };
 
+export const SWATCH_ELEMENT: Partial<
+  Record<ArchitectureKind, 'behavior' | 'building_block'>
+> = {
+  drivingPort: 'behavior',
+  service: 'building_block',
+  element: 'building_block',
+  drivenPort: 'building_block',
+};
+
 export const isFrame = (kind: ArchitectureKind) => KINDS[kind].type !== 'card';
 
 export const fades = (

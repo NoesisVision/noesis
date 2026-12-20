@@ -20,7 +20,9 @@ const SECTIONS = [
   'deployment_container',
 ] as const satisfies readonly ExploredKind[];
 
-export function elementSectionsOf(exploration: Exploration): ElementSection[] {
+export function elementSectionsOf(
+  exploration: Pick<Exploration, 'elements'>,
+): ElementSection[] {
   return SECTIONS.map((kind) => {
     const counts = new Map<string, number>();
     for (const element of exploration.elements)

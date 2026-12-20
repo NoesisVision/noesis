@@ -12,6 +12,8 @@ import type { DiagramLine, LineEnd } from './mermaid-graph.ts';
 import type { PlacedLine, Point, Rect } from './mermaid-layout.ts';
 import classes from './mermaid-canvas.module.css';
 
+export type LineChange = 'added' | 'modified' | 'removed';
+
 export type LineEdge = Edge<
   {
     line: DiagramLine;
@@ -19,6 +21,8 @@ export type LineEdge = Edge<
     markers: string;
     tone: 'highlighted' | 'faded' | undefined;
     playing: boolean;
+    inked?: boolean;
+    change?: LineChange;
     fade?: number;
   },
   'line'
@@ -68,7 +72,8 @@ export function LineEdgeView({ id, data }: EdgeProps<LineEdge>) {
     'data-element-kind': element?.kind,
   };
   const className = data.tone === undefined ? undefined : classes[data.tone];
-  const tone = data.tone === 'highlighted' ? 'h' : 'n';
+  const tone =
+    data.change ?? (data.tone === 'highlighted' ? 'h' : data.inked ? 'i' : 'n');
   const marker = (end: LineEnd) =>
     end === 'none' ? undefined : `url(#${markers}-${end}-${tone})`;
   return (
@@ -100,6 +105,7 @@ export function LineEdgeView({ id, data }: EdgeProps<LineEdge>) {
               key={index}
               className={clsx(classes.labelBox, kind as string, className)}
               data-line={id}
+              data-change={data.change}
               {...tipped}
               style={{
                 ...labelStyle(rect as Rect),

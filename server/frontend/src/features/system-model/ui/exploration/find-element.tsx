@@ -4,7 +4,6 @@ import {
   type Listing,
 } from '#/features/design-docs/element-reader.ts';
 import { Button } from '#/shared/design-system/button.tsx';
-import { Group } from '#/shared/design-system/group.tsx';
 import { useLocalStorage } from '#/shared/design-system/hooks.ts';
 import { Popover } from '#/shared/design-system/popover.tsx';
 import { Switch } from '#/shared/design-system/switch.tsx';
@@ -15,7 +14,7 @@ import classes from './exploration.module.css';
 
 const LISTING_KEY = 'noesis.exploration.find-listing';
 
-const FIRST_LISTING: Listing = { flat: true, onlyOnDiagram: true };
+const FIRST_LISTING: Listing = { onlyOnDiagram: true };
 
 export function FindElement({
   opened,
@@ -36,8 +35,6 @@ export function FindElement({
     defaultValue: FIRST_LISTING,
     getInitialValueInEffect: false,
   });
-  const set = (change: Partial<Listing>) =>
-    setListing((was) => ({ ...was, ...change }));
   return (
     <Popover
       opened={opened}
@@ -70,27 +67,22 @@ export function FindElement({
           document={document}
           isOnDiagram={isDrawn}
           listing={listing}
+          beneathFilter={
+            <Switch
+              size="xs"
+              mt="xs"
+              label="Only on the diagram"
+              checked={listing.onlyOnDiagram}
+              onChange={(event) =>
+                setListing({ onlyOnDiagram: event.currentTarget.checked })
+              }
+            />
+          }
           onPick={(id) => {
             onOpened(false);
             onFind(id);
           }}
         />
-        <Group gap="lg" px="md" py={10} className={classes.pickerFoot}>
-          <Switch
-            size="xs"
-            label="Flat list, by name"
-            checked={listing.flat}
-            onChange={(event) => set({ flat: event.currentTarget.checked })}
-          />
-          <Switch
-            size="xs"
-            label="Only on the diagram"
-            checked={listing.onlyOnDiagram}
-            onChange={(event) =>
-              set({ onlyOnDiagram: event.currentTarget.checked })
-            }
-          />
-        </Group>
       </Popover.Dropdown>
     </Popover>
   );
