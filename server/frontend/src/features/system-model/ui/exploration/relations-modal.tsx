@@ -304,60 +304,6 @@ export function RelationsModal({
       onClose={onClose}
       closeOnEscape={readId === null && !edgesOpen}
     >
-      <CanvasToolbar end={<ZoomControls quiet {...zoom.controls} />}>
-        <ToolbarOptions
-          label="Edges"
-          icon={IconRoute}
-          title="How the edges run"
-          onOpened={setEdgesOpen}
-          options={[
-            {
-              label: 'Orthogonal edges',
-              checked: drawing.orthogonal,
-              onChange: (orthogonal) => onDrawing({ ...drawing, orthogonal }),
-            },
-            {
-              label: 'Animate edges',
-              checked: drawing.animated,
-              onChange: (animated) => onDrawing({ ...drawing, animated }),
-            },
-          ]}
-        />
-        {calling.size > 0 && (
-          <Checkbox
-            size="xs"
-            label="Calls of its behaviors"
-            checked={throughBehaviors}
-            onChange={(event) =>
-              setThroughBehaviors(event.currentTarget.checked)
-            }
-          />
-        )}
-        {groups.length > 0 && (
-          <Group
-            component="fieldset"
-            gap="md"
-            wrap="wrap"
-            className={classes.relationKinds}
-          >
-            <VisuallyHidden component="legend">Kinds shown</VisuallyHidden>
-            {groups.map(({ group, count }) => (
-              <Checkbox
-                key={group}
-                size="xs"
-                label={`${groupLabelOf(group)} · ${count}`}
-                checked={!hidden.has(group)}
-                onChange={(event) => {
-                  const next = new Set(hidden);
-                  if (event.currentTarget.checked) next.delete(group);
-                  else next.add(group);
-                  setHidden(next);
-                }}
-              />
-            ))}
-          </Group>
-        )}
-      </CanvasToolbar>
       <Menu
         opened={menuOpen && pressed !== null}
         onChange={setMenuOpen}
@@ -365,6 +311,66 @@ export function RelationsModal({
       >
         <Menu.ContextMenu>
           <DiagramFrame
+            toolbar={
+              <CanvasToolbar end={<ZoomControls quiet {...zoom.controls} />}>
+                <ToolbarOptions
+                  label="Edges"
+                  icon={IconRoute}
+                  title="How the edges run"
+                  onOpened={setEdgesOpen}
+                  options={[
+                    {
+                      label: 'Orthogonal edges',
+                      checked: drawing.orthogonal,
+                      onChange: (orthogonal) =>
+                        onDrawing({ ...drawing, orthogonal }),
+                    },
+                    {
+                      label: 'Animate edges',
+                      checked: drawing.animated,
+                      onChange: (animated) =>
+                        onDrawing({ ...drawing, animated }),
+                    },
+                  ]}
+                />
+                {calling.size > 0 && (
+                  <Checkbox
+                    size="xs"
+                    label="Calls of its behaviors"
+                    checked={throughBehaviors}
+                    onChange={(event) =>
+                      setThroughBehaviors(event.currentTarget.checked)
+                    }
+                  />
+                )}
+                {groups.length > 0 && (
+                  <Group
+                    component="fieldset"
+                    gap="md"
+                    wrap="wrap"
+                    className={classes.relationKinds}
+                  >
+                    <VisuallyHidden component="legend">
+                      Kinds shown
+                    </VisuallyHidden>
+                    {groups.map(({ group, count }) => (
+                      <Checkbox
+                        key={group}
+                        size="xs"
+                        label={`${groupLabelOf(group)} · ${count}`}
+                        checked={!hidden.has(group)}
+                        onChange={(event) => {
+                          const next = new Set(hidden);
+                          if (event.currentTarget.checked) next.delete(group);
+                          else next.add(group);
+                          setHidden(next);
+                        }}
+                      />
+                    ))}
+                  </Group>
+                )}
+              </CanvasToolbar>
+            }
             ref={canvas}
             role="presentation"
             className={`${classes.exploration} ${classes.relationsBody}`}

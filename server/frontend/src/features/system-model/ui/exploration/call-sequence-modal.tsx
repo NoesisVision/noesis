@@ -282,108 +282,114 @@ export function CallSequenceModal({
       onClose={onClose}
       closeOnEscape={selected.length === 0}
     >
-      <CanvasToolbar
-        end={<div ref={setToolbarSlot} />}
-        note={
-          sequence.cut ? (
-            <Group component="output" gap={6} wrap="nowrap">
-              <IconAlertTriangle size={14} stroke={1.8} aria-hidden />
-              Cut short: calls are followed {SEQUENCE_LIMITS.depth} deep, and{' '}
-              {SEQUENCE_LIMITS.calls} at most are drawn from each entry point.
-            </Group>
-          ) : undefined
+      <DiagramFrame
+        toolbar={
+          <CanvasToolbar
+            end={<div ref={setToolbarSlot} />}
+            note={
+              sequence.cut ? (
+                <Group component="output" gap={6} wrap="nowrap">
+                  <IconAlertTriangle size={14} stroke={1.8} aria-hidden />
+                  Cut short: calls are followed {SEQUENCE_LIMITS.depth} deep,
+                  and {SEQUENCE_LIMITS.calls} at most are drawn from each entry
+                  point.
+                </Group>
+              ) : undefined
+            }
+          >
+            <SegmentedControl
+              aria-label="Lifelines"
+              value={lifelines}
+              onChange={(value) => setLifelines(value as Lifelines)}
+              data={LIFELINES}
+            />
+            {folds && (
+              <Switch
+                label="Show all"
+                checked={showsAll}
+                onChange={(event) => {
+                  setAll(event.currentTarget.checked);
+                  setOpened(NOTHING_OPEN);
+                }}
+              />
+            )}
+          </CanvasToolbar>
         }
       >
-        <SegmentedControl
-          aria-label="Lifelines"
-          value={lifelines}
-          onChange={(value) => setLifelines(value as Lifelines)}
-          data={LIFELINES}
-        />
-        {folds && (
-          <Switch
-            label="Show all"
-            checked={showsAll}
-            onChange={(event) => {
-              setAll(event.currentTarget.checked);
-              setOpened(NOTHING_OPEN);
-            }}
-          />
-        )}
-      </CanvasToolbar>
-      {drawn !== null && (
-        <DiagramFrame>
-          {whole.runs.length > 1 && (
-            <SideList
-              title="Entry points"
-              entries={whole.runs.map(({ entry: from, calls: made }) => ({
-                id: from,
-                name: nameOf(elements, from),
-                icon: (
-                  <KindIcon
-                    kind={elements.get(from)?.kind ?? 'behavior'}
-                    pattern={elements.get(from)?.pattern}
-                    size={16}
-                  />
-                ),
-                note: callsWord(made.length),
-              }))}
-              picked={picked}
-              onPick={pickEntry}
-              expanded={entriesShown}
-              onToggle={() => setEntriesShown((shown) => !shown)}
-            />
-          )}
-          <div ref={canvas} className={classes.sequenceCanvas}>
-            <ExplorationMenu
-              pressOn={(event) => ({
-                subject: subjectOf(event.target, elements, callees),
-                ...sectionOf(event, sections, openFolds, foldIds),
-              })}
-              current={{ kind: 'sequence', id }}
-              onShow={onShowOnExploration}
-              onRead={setReadId}
-              onFold={(fold) => closeFold(fold)}
-              onExpand={openFold}
-              onFoldAll={openFolds.size > 0 ? foldAll : null}
-              readOn={(event) => subjectOf(event.target, elements, callees)}
-            >
-              <MermaidCanvas
-                key={lifelines}
-                graph={drawn.graph}
-                layout={drawn.layout}
-                marked={drawn.marked}
-                changes={drawn.changes}
-                ink={drawn.ink}
-                selected={selected}
-                onSelect={onSelect}
-                details={
-                  read === undefined ? undefined : (
-                    <SequenceDetails
-                      element={read}
-                      model={model}
-                      design={design}
-                      fold={details}
-                      laneOf={(id) =>
-                        LANE + lifelineOf(elements, id, lifelines)
-                      }
-                      onRead={setReadId}
+        {drawn !== null && (
+          <>
+            {whole.runs.length > 1 && (
+              <SideList
+                title="Entry points"
+                entries={whole.runs.map(({ entry: from, calls: made }) => ({
+                  id: from,
+                  name: nameOf(elements, from),
+                  icon: (
+                    <KindIcon
+                      kind={elements.get(from)?.kind ?? 'behavior'}
+                      pattern={elements.get(from)?.pattern}
+                      size={16}
                     />
-                  )
-                }
-                onOpenFold={openFold}
-                onCloseFold={closeFold}
-                eases
-                elementOf={elementOf}
-                name={name}
-                fullScreen
-                toolbarIn={toolbarSlot}
+                  ),
+                  note: callsWord(made.length),
+                }))}
+                picked={picked}
+                onPick={pickEntry}
+                expanded={entriesShown}
+                onToggle={() => setEntriesShown((shown) => !shown)}
               />
-            </ExplorationMenu>
-            <CanvasTooltips within={canvas} dragging={false} />
-          </div>
-        </DiagramFrame>
-      )}
+            )}
+            <div ref={canvas} className={classes.sequenceCanvas}>
+              <ExplorationMenu
+                pressOn={(event) => ({
+                  subject: subjectOf(event.target, elements, callees),
+                  ...sectionOf(event, sections, openFolds, foldIds),
+                })}
+                current={{ kind: 'sequence', id }}
+                onShow={onShowOnExploration}
+                onRead={setReadId}
+                onFold={(fold) => closeFold(fold)}
+                onExpand={openFold}
+                onFoldAll={openFolds.size > 0 ? foldAll : null}
+                readOn={(event) => subjectOf(event.target, elements, callees)}
+              >
+                <MermaidCanvas
+                  key={lifelines}
+                  graph={drawn.graph}
+                  layout={drawn.layout}
+                  marked={drawn.marked}
+                  changes={drawn.changes}
+                  ink={drawn.ink}
+                  selected={selected}
+                  onSelect={onSelect}
+                  details={
+                    read === undefined ? undefined : (
+                      <SequenceDetails
+                        element={read}
+                        model={model}
+                        design={design}
+                        fold={details}
+                        laneOf={(id) =>
+                          LANE + lifelineOf(elements, id, lifelines)
+                        }
+                        onRead={setReadId}
+                      />
+                    )
+                  }
+                  onOpenFold={openFold}
+                  onCloseFold={closeFold}
+                  eases
+                  elementOf={elementOf}
+                  name={name}
+                  fullScreen
+                  toolbarIn={toolbarSlot}
+                />
+              </ExplorationMenu>
+              <CanvasTooltips within={canvas} dragging={false} />
+            </div>
+          </>
+        )}
+      </DiagramFrame>
     </DiagramDialog>
   );
 }

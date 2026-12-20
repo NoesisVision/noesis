@@ -214,38 +214,41 @@ export function ArchitectureDiagram({
   }, [layout, pickedKinds, clear, focus, drawing]);
 
   return (
-    <Stack gap="sm" flex={1} className={classes.diagram}>
-      <DiagramToolbar
-        types={types}
-        hiddenTypes={hiddenTypes}
-        onHideTypes={onHideTypes}
-        overlays={overlays}
-        onOverlays={setOverlays}
-        unplaced={outline.unplaced}
-        tools={
-          <ToolbarOptions
-            label="Edges"
-            icon={IconRoute}
-            title="How the edges run"
-            onOpened={onMenuOpened}
-            options={[
-              {
-                label: 'Orthogonal edges',
-                checked: drawing.orthogonal,
-                onChange: (orthogonal) => draw({ ...drawing, orthogonal }),
-              },
-              {
-                label: 'Animate edges',
-                checked: drawing.animated,
-                onChange: (animated) => draw({ ...drawing, animated }),
-              },
-            ]}
-          />
+    <Stack gap={0} flex={1} className={classes.diagram}>
+      <DiagramFrame
+        toolbar={
+          <DiagramToolbar
+            types={types}
+            hiddenTypes={hiddenTypes}
+            onHideTypes={onHideTypes}
+            overlays={overlays}
+            onOverlays={setOverlays}
+            unplaced={outline.unplaced}
+            tools={
+              <ToolbarOptions
+                label="Edges"
+                icon={IconRoute}
+                title="How the edges run"
+                onOpened={onMenuOpened}
+                options={[
+                  {
+                    label: 'Orthogonal edges',
+                    checked: drawing.orthogonal,
+                    onChange: (orthogonal) => draw({ ...drawing, orthogonal }),
+                  },
+                  {
+                    label: 'Animate edges',
+                    checked: drawing.animated,
+                    onChange: (animated) => draw({ ...drawing, animated }),
+                  },
+                ]}
+              />
+            }
+          >
+            <ZoomControls quiet {...zoom.controls} />
+          </DiagramToolbar>
         }
       >
-        <ZoomControls quiet {...zoom.controls} />
-      </DiagramToolbar>
-      <DiagramFrame>
         {modules !== null && (
           <SideList
             title="Modules"
