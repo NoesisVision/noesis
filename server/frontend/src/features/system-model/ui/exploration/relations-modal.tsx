@@ -1,16 +1,11 @@
 import {
-  IconArrowsLeftRight,
   IconFocusCentered,
   IconListDetails,
   IconRoute,
 } from '@tabler/icons-react';
 import {
   Background,
-  BaseEdge,
   type Edge,
-  type EdgeProps,
-  getBezierPath,
-  getSmoothStepPath,
   type Node,
   type NodeProps,
   Position,
@@ -49,6 +44,10 @@ import {
 } from '#/shared/ui/diagram-canvas/details-dock.tsx';
 import { FIT } from '#/shared/ui/diagram-canvas/fit.ts';
 import { HiddenHandle } from '#/shared/ui/diagram-canvas/hidden-handle.tsx';
+import {
+  LaneEdgeView,
+  lanePathOf,
+} from '#/shared/ui/diagram-canvas/lane-edge.tsx';
 import { useEvenCtrlZoom } from '#/shared/ui/diagram-canvas/use-even-ctrl-zoom.ts';
 import {
   BevelFace,
@@ -79,6 +78,7 @@ import {
   kindWordOf,
 } from '../../system-model-exploration.ts';
 import { CanvasTooltips } from './canvas-tooltips.tsx';
+import { DiagramItems, useBack } from './diagram-trail.tsx';
 import { edgeOf } from './exploration-edges.ts';
 import type { Drawing } from './exploration-toolbar.tsx';
 import { type ExploredDesign, InHandPanel } from './in-hand-panel.tsx';
@@ -134,7 +134,6 @@ type RelationCard = Node<
 >;
 
 const NODE_TYPES = { card: RelationCardView };
-type LaneEdge = Edge<{ path: string }, 'lane'>;
 
 const EDGE_TYPES = { lane: LaneEdgeView };
 
@@ -159,7 +158,8 @@ export function RelationsModal({
   onShowOnExploration: (id: string) => void;
   onClose: () => void;
 }) {
-  const [id, setId] = useState(opened);
+  const id = opened;
+  const back = useBack();
   const [pressed, setPressed] = useState<ExploredElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const calling = useMemo(
@@ -285,6 +285,7 @@ export function RelationsModal({
   return (
     <MermaidViewer
       name={name}
+      back={back}
       opened
       onClose={onClose}
       closeOnEscape={readId === null && !edgesOpen}
@@ -455,18 +456,9 @@ export function RelationsModal({
             >
               Show details
             </Menu.Item>
-            <Menu.Item
-              leftSection={
-                <IconArrowsLeftRight size={14} stroke={1.8} aria-hidden />
-              }
-              disabled={pressed.id === id}
-              onClick={() => {
-                setId(pressed.id);
-                setReadId(null);
-              }}
-            >
-              Show relations
-            </Menu.Item>
+            <Menu.Divider />
+            <DiagramItems id={pressed.id} current={{ kind: 'relations', id }} />
+            <Menu.Divider />
             <Menu.Item
               leftSection={
                 <IconFocusCentered size={14} stroke={1.8} aria-hidden />
@@ -606,46 +598,13 @@ function lanesOf(
       const otherEnd = { x: otherX, y: each.otherY };
       const [source, target] =
         each.relation.from === hub ? [hubEnd, otherEnd] : [otherEnd, hubEnd];
-      const rightwards = target.x > source.x;
-      const ends = {
-        sourceX: source.x,
-        sourceY: source.y,
-        targetX: target.x,
-        targetY: target.y,
-        sourcePosition: rightwards ? Position.Right : Position.Left,
-        targetPosition: rightwards ? Position.Left : Position.Right,
-      };
-      const [path] = orthogonal
-        ? getSmoothStepPath({
-            ...ends,
-            centerX: laneX,
-            borderRadius: 6,
-            offset: 0,
-          })
-        : getBezierPath(ends);
-      paths.set(each.relation.id, path);
+      paths.set(
+        each.relation.id,
+        lanePathOf(source, target, laneX, orthogonal),
+      );
     });
   }
   return paths;
-}
-
-function LaneEdgeView({
-  id,
-  data,
-  markerEnd,
-  markerStart,
-  style,
-}: EdgeProps<LaneEdge>) {
-  if (data === undefined) return null;
-  return (
-    <BaseEdge
-      id={id}
-      path={data.path}
-      markerEnd={markerEnd}
-      markerStart={markerStart}
-      style={style}
-    />
-  );
 }
 
 function placesOf(

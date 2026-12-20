@@ -25,9 +25,9 @@ import { ElementTooltip } from '../element-details/element-tooltip.tsx';
 import { fades, KINDS } from './architecture-kinds.ts';
 import type { DiagramFocus } from './architecture-selection.ts';
 import {
-  CORE_HEX_INSET,
-  hexagonPoints,
+  type Caption,
   type LaidOutNode,
+  octagonPoints,
 } from './layout-architecture.ts';
 import classes from './architecture-diagram.module.css';
 
@@ -69,10 +69,9 @@ function useCard(node: LaidOutNode) {
     onLetGo,
   } = useContext(DiagramReadingContext);
   const found = overlays.checks ? findings.get(node.id) : undefined;
-  const change: OutlineChange =
-    overlays.changes && node.element !== null
-      ? node.element.change
-      : 'unchanged';
+  const change: OutlineChange = overlays.changes
+    ? (node.element?.change ?? node.change ?? 'unchanged')
+    : 'unchanged';
   return {
     state: focus.selected.has(node.id)
       ? ('selected' as const)
@@ -102,12 +101,13 @@ export function HexagonNode({
   height = 0,
 }: NodeProps<DiagramNode>) {
   const { node } = data;
-  const { state, dimmed, onClick } = useCard(node);
+  const { state, dimmed, change, onClick } = useCard(node);
   return (
     <Box
       className={classes.frame}
       data-state={state}
       data-dimmed={dimmed || undefined}
+      data-change={change === 'unchanged' ? undefined : change}
     >
       <svg
         width={width}
@@ -115,14 +115,15 @@ export function HexagonNode({
         aria-hidden
         className={classes.hexagon}
       >
-        <polygon points={hexagonPoints(width, height)} />
+        <polygon points={octagonPoints(width, height, node.cut ?? 0)} />
       </svg>
+      <Captions captions={node.captions} />
       <Details id={node.selects}>
         <UnstyledButton
           className={classes.moduleLabel}
           aria-pressed={state === 'selected'}
           aria-label={withState(
-            `${node.label}, ${KINDS[node.kind].word} drawn as a hexagon`,
+            `${node.label}, ${KINDS[node.kind].word} drawn as an octagon${change === 'unchanged' ? '' : `, ${change}`}`,
             state,
           )}
           onClick={onClick}
@@ -149,12 +150,18 @@ export function DomainCoreNode({
   width = 0,
   height = 0,
 }: NodeProps<DiagramNode>) {
-  const { dimmed } = useCard(data.node);
+  const { node } = data;
+  const { dimmed } = useCard(node);
   return (
-    <Box className={classes.frame} data-dimmed={dimmed || undefined}>
+    <Box
+      className={classes.frame}
+      data-kind={node.kind}
+      data-dimmed={dimmed || undefined}
+    >
       <svg width={width} height={height} aria-hidden className={classes.core}>
-        <polygon points={hexagonPoints(width, height, CORE_HEX_INSET)} />
+        <polygon points={octagonPoints(width, height, node.cut ?? 0)} />
       </svg>
+      <Captions captions={node.captions} />
       <Text
         component="span"
         className={classes.ringLabel}
@@ -167,6 +174,23 @@ export function DomainCoreNode({
       </Text>
     </Box>
   );
+}
+
+function Captions({ captions }: { captions: Caption[] | undefined }) {
+  return captions?.map(({ text, x, y, width }) => (
+    <Text
+      key={text}
+      component="span"
+      className={classes.caption}
+      inherit
+      fz={11}
+      lts="0.06em"
+      tt="uppercase"
+      style={{ left: x, top: y, width }}
+    >
+      {text}
+    </Text>
+  ));
 }
 
 function Details({

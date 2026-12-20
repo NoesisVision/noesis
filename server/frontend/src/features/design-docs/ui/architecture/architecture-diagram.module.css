@@ -168,6 +168,39 @@
   stroke-width: 1px;
 }
 
+.frame[data-kind='application'] .core polygon {
+  fill: var(--noesis-diagram-module);
+  stroke: var(--noesis-diagram-module-border);
+}
+
+.frame[data-kind='application'] .ringLabel {
+  color: var(--noesis-secondary-text);
+}
+
+.caption {
+  position: absolute;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--noesis-secondary-text);
+}
+
+.frame[data-change] .hexagon polygon {
+  stroke: var(--change);
+  stroke-width: 2px;
+}
+
+.frame[data-change='added'] {
+  --change: var(--noesis-diagram-change-added);
+}
+
+.frame[data-change='modified'] {
+  --change: var(--noesis-diagram-change-modified);
+}
+
+.frame[data-change='removed'] {
+  --change: var(--noesis-diagram-change-removed);
+}
+
 .frame[data-state='selected'] .hexagon polygon {
   stroke: var(--noesis-diagram-selection);
   stroke-width: 3px;
@@ -209,8 +242,34 @@
 }
 
 .edge :global(.react-flow__edge-path) {
-  stroke: var(--noesis-architecture-edge);
+  stroke: var(--relation-color, var(--noesis-architecture-edge));
   stroke-width: 1.5px;
+}
+
+.edge:global(.react-flow__edge) :global(.react-flow__edge-path) {
+  stroke-dasharray: var(--relation-dash, 5px) var(--relation-gap, 5px);
+}
+
+.edge:global(.animated) :global(.react-flow__edge-path) {
+  animation: relationDash var(--relation-dash-time, 0.5s) linear infinite;
+}
+
+@keyframes relationDash {
+  from {
+    stroke-dashoffset: calc(
+      var(--relation-dash, 5px) + var(--relation-gap, 5px)
+    );
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edge:global(.animated) :global(.react-flow__edge-path) {
+    animation: none;
+  }
 }
 
 .edge.highlighted :global(.react-flow__edge-path) {

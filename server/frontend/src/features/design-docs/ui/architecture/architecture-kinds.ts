@@ -11,6 +11,7 @@ export interface Kind extends ArchitectureKindMeta {
 export const KINDS: Record<ArchitectureKind, Kind> = {
   hexagon: { ...ARCHITECTURE_KIND_META.hexagon, type: 'hexagon' },
   domainCore: { ...ARCHITECTURE_KIND_META.domainCore, type: 'domainCore' },
+  application: { ...ARCHITECTURE_KIND_META.application, type: 'domainCore' },
   actor: card('actor'),
   caller: card('caller'),
   adapterIn: card('adapterIn'),

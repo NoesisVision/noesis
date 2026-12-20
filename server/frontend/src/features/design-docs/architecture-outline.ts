@@ -20,7 +20,7 @@ export interface ArchitectureOutline {
 }
 
 export interface Hexagon {
-  module: { id: ModuleId; name: string };
+  module: { id: ModuleId; name: string; change?: OutlineChange };
   drivingPorts: DrivingPort[];
   applicationServices: PlacedBlock[];
   domainCore: PlacedBlock[];
@@ -80,6 +80,12 @@ export const elementsOf = (hexagon: Hexagon): PlacedElement[] => [
   ...hexagon.drivenPorts,
 ];
 
+export const moduleChangeOf = (hexagon: Hexagon): OutlineChange =>
+  hexagon.module.change ??
+  (elementsOf(hexagon).some(({ change }) => change !== 'unchanged')
+    ? 'modified'
+    : 'unchanged');
+
 export const placedById = (
   outline: Pick<ArchitectureOutline, 'hexagons' | 'unplaced'>,
 ): Map<string, PlacedElement> =>
@@ -99,6 +105,7 @@ export const isDrivenPort = (pattern: BuildingBlockKind | null): boolean =>
 export type ArchitectureKind =
   | 'hexagon'
   | 'domainCore'
+  | 'application'
   | 'actor'
   | 'caller'
   | 'adapterIn'
@@ -129,6 +136,7 @@ export const ARCHITECTURE_KIND_META: Record<
 > = {
   hexagon: { word: 'module', name: 'Module · hexagon' },
   domainCore: { word: 'domain core', label: DOMAIN_CORE_NAME },
+  application: { word: 'application', label: 'Application' },
   actor: {
     word: 'actor',
     about: {
