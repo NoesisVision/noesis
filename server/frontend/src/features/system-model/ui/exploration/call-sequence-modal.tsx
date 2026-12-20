@@ -23,16 +23,15 @@ import {
 import { Group } from '#/shared/design-system/group.tsx';
 import { Menu } from '#/shared/design-system/menu.tsx';
 import { SegmentedControl } from '#/shared/design-system/segmented-control.tsx';
-import { Stack } from '#/shared/design-system/stack.tsx';
 import { Switch } from '#/shared/design-system/switch.tsx';
-import { Text } from '#/shared/design-system/text.tsx';
 import { addressOf } from '#/shared/model/element-id.ts';
-import { ToolbarLegend } from '#/shared/ui/canvas-toolbar.tsx';
+import { CanvasToolbar } from '#/shared/ui/canvas-toolbar.tsx';
 import { centreOn } from '#/shared/ui/diagram-canvas/centre-on.ts';
 import {
   DetailsDock,
   useDetailsFold,
 } from '#/shared/ui/diagram-canvas/details-dock.tsx';
+import { DiagramFrame } from '#/shared/ui/diagram-frame.tsx';
 import { measureText } from '#/shared/ui/mermaid-canvas/measure-text.ts';
 import { MermaidCanvas } from '#/shared/ui/mermaid-canvas/mermaid-canvas.tsx';
 import { sequenceOf } from '#/shared/ui/mermaid-canvas/mermaid-sequence.ts';
@@ -214,7 +213,6 @@ export function CallSequenceModal({
     [all, everyFold],
   );
   const subject = nameOf(elements, id);
-  const [legendOpen, setLegendOpen] = useState(false);
   const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null);
   const name = `Calls through ${subject}`;
   const callees = useMemo(
@@ -282,9 +280,20 @@ export function CallSequenceModal({
       elements={elements}
       changes={design?.changes}
       onClose={onClose}
-      closeOnEscape={selected.length === 0 && !legendOpen}
+      closeOnEscape={selected.length === 0}
     >
-      <Group gap="lg" wrap="wrap">
+      <CanvasToolbar
+        end={<div ref={setToolbarSlot} />}
+        note={
+          sequence.cut ? (
+            <Group component="output" gap={6} wrap="nowrap">
+              <IconAlertTriangle size={14} stroke={1.8} aria-hidden />
+              Cut short: calls are followed {SEQUENCE_LIMITS.depth} deep, and{' '}
+              {SEQUENCE_LIMITS.calls} at most are drawn from each entry point.
+            </Group>
+          ) : undefined
+        }
+      >
         <SegmentedControl
           aria-label="Lifelines"
           value={lifelines}
@@ -301,29 +310,9 @@ export function CallSequenceModal({
             }}
           />
         )}
-        {sequence.cut && (
-          <Group component="output" gap={6} wrap="nowrap">
-            <IconAlertTriangle
-              size={16}
-              stroke={1.8}
-              color="var(--noesis-secondary-text)"
-              aria-hidden
-            />
-            <Text size="sm" c="var(--noesis-secondary-text)">
-              Cut short: calls are followed {SEQUENCE_LIMITS.depth} deep, and{' '}
-              {SEQUENCE_LIMITS.calls} at most are drawn from each entry point.
-            </Text>
-          </Group>
-        )}
-        <Group gap="xs" ml="auto" wrap="nowrap">
-          <ToolbarLegend title="On this diagram" onOpened={setLegendOpen}>
-            <SequenceKey subject={subject} />
-          </ToolbarLegend>
-          <div ref={setToolbarSlot} />
-        </Group>
-      </Group>
+      </CanvasToolbar>
       {drawn !== null && (
-        <div className={classes.sequenceBody}>
+        <DiagramFrame>
           {whole.runs.length > 1 && (
             <SideList
               title="Entry points"
@@ -393,7 +382,7 @@ export function CallSequenceModal({
             </ExplorationMenu>
             <CanvasTooltips within={canvas} dragging={false} />
           </div>
-        </div>
+        </DiagramFrame>
       )}
     </DiagramDialog>
   );
@@ -638,23 +627,5 @@ function Lanes({
     >
       {children}
     </div>
-  );
-}
-
-function SequenceKey({ subject }: { subject: string }) {
-  return (
-    <Stack component="ul" gap="xs" className={classes.sequenceKey}>
-      <li>
-        <span className={classes.keyThrough} aria-hidden />a call to {subject}
-      </li>
-      <li>
-        <span className={classes.keyCycle} aria-hidden />↺ a cycle, not followed
-        again
-      </li>
-      <li>
-        <span className={classes.keyFolded} aria-hidden />
-        folded by default
-      </li>
-    </Stack>
   );
 }

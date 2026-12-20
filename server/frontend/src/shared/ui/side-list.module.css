@@ -4,14 +4,13 @@
   position: relative;
   flex: none;
   width: var(--side-list-width);
-  margin-right: var(--mantine-spacing-sm);
-  transition:
-    width 200ms ease,
-    margin-right 200ms ease;
+  border-right: 1px solid
+    light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
+  background-color: var(--noesis-rail-background);
+  transition: width 200ms ease;
 
   &[data-collapsed] {
-    width: 0;
-    margin-right: var(--mantine-spacing-md);
+    width: 12px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -22,7 +21,6 @@
 .entriesClip {
   height: 100%;
   overflow: hidden;
-  border-radius: var(--mantine-radius-md);
 }
 
 .entriesPanel {

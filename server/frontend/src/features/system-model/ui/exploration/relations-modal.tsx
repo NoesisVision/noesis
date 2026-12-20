@@ -29,7 +29,7 @@ import { Text } from '#/shared/design-system/text.tsx';
 import { UnstyledButton } from '#/shared/design-system/unstyled-button.tsx';
 import { VisuallyHidden } from '#/shared/design-system/visually-hidden.tsx';
 import { addressOf } from '#/shared/model/element-id.ts';
-import { ToolbarOptions } from '#/shared/ui/canvas-toolbar.tsx';
+import { CanvasToolbar, ToolbarOptions } from '#/shared/ui/canvas-toolbar.tsx';
 import { DOT_GRID } from '#/shared/ui/diagram-canvas/canvas-background.ts';
 import {
   CANVAS_FLOW,
@@ -48,6 +48,7 @@ import {
   lanePathOf,
 } from '#/shared/ui/diagram-canvas/lane-edge.tsx';
 import { useEvenCtrlZoom } from '#/shared/ui/diagram-canvas/use-even-ctrl-zoom.ts';
+import { DiagramFrame } from '#/shared/ui/diagram-frame.tsx';
 import {
   BevelFace,
   cardShapeClass,
@@ -303,7 +304,7 @@ export function RelationsModal({
       onClose={onClose}
       closeOnEscape={readId === null && !edgesOpen}
     >
-      <Group gap="lg" wrap="wrap">
+      <CanvasToolbar end={<ZoomControls quiet {...zoom.controls} />}>
         <ToolbarOptions
           label="Edges"
           icon={IconRoute}
@@ -356,17 +357,14 @@ export function RelationsModal({
             ))}
           </Group>
         )}
-        <Group ml="auto">
-          <ZoomControls quiet {...zoom.controls} />
-        </Group>
-      </Group>
+      </CanvasToolbar>
       <Menu
         opened={menuOpen && pressed !== null}
         onChange={setMenuOpen}
         {...NODE_MENU}
       >
         <Menu.ContextMenu>
-          <div
+          <DiagramFrame
             ref={canvas}
             role="presentation"
             className={`${classes.exploration} ${classes.relationsBody}`}
@@ -456,7 +454,7 @@ export function RelationsModal({
               </ReactFlow>
               <CanvasTooltips within={canvas} dragging={false} />
             </div>
-          </div>
+          </DiagramFrame>
         </Menu.ContextMenu>
         {pressed !== null && (
           <Menu.Dropdown>

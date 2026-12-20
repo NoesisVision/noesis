@@ -505,7 +505,7 @@ export function MermaidCanvas({
   }, [flow, refitAt, across, fit, eases]);
 
   const tools = (
-    <Box className={classes.toolbar}>
+    <Box className={toolbarIn == null ? classes.toolbar : classes.docked}>
       {steps.length > 0 && (
         <>
           <ActionIcon

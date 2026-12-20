@@ -1,9 +1,5 @@
-import {
-  type Icon,
-  IconChevronDown,
-  IconInfoSquareRounded,
-} from '@tabler/icons-react';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type Icon, IconChevronDown } from '@tabler/icons-react';
+import type { ReactNode } from 'react';
 import { Badge } from '#/shared/design-system/badge.tsx';
 import { Box } from '#/shared/design-system/box.tsx';
 import { Button } from '#/shared/design-system/button.tsx';
@@ -24,7 +20,7 @@ export function CanvasToolbar({
 }) {
   return (
     <Box flex="none" className={classes.toolbar}>
-      <Group justify="space-between" gap={12}>
+      <Group justify="space-between" gap={12} mih={44}>
         <Group gap={8}>{children}</Group>
         {end !== undefined && <Box ml="auto">{end}</Box>}
       </Group>
@@ -47,59 +43,6 @@ export function ToolbarPill({ children }: { children: ReactNode }) {
 
 export function ToolbarDivider() {
   return <Box className={classes.divider} aria-hidden />;
-}
-
-export function ToolbarLegend({
-  title,
-  children,
-  onOpened,
-}: {
-  title: string;
-  children: ReactNode;
-  onOpened?: (opened: boolean) => void;
-}) {
-  const [opened, setOpened] = useState(false);
-  useEffect(() => {
-    onOpened?.(opened);
-    if (!opened) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.stopPropagation();
-      setOpened(false);
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [opened, onOpened]);
-  return (
-    <Popover
-      position="bottom-end"
-      shadow="md"
-      clickOutsideEvents={['pointerdown']}
-      opened={opened}
-      onChange={setOpened}
-    >
-      <Popover.Target>
-        <Button
-          aria-expanded={opened}
-          onClick={() => setOpened((now) => !now)}
-          variant="subtle"
-          color="gray"
-          leftSection={
-            <IconInfoSquareRounded size={16} stroke={1.6} aria-hidden />
-          }
-          rightSection={<IconChevronDown size={14} stroke={1.6} aria-hidden />}
-        >
-          Legend
-        </Button>
-      </Popover.Target>
-      <Popover.Dropdown>
-        <Text size="xs" fw={600} c="dimmed" mb="xs">
-          {title}
-        </Text>
-        {children}
-      </Popover.Dropdown>
-    </Popover>
-  );
 }
 
 export interface ToolbarOption {
