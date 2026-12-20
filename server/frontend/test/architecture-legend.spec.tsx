@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { buildingBlockTypesOf } from '../src/features/design-docs/building-block-types';
 import { architectureOf } from '../src/features/design-docs/design-doc-architecture';
 import { ArchitectureDiagram } from '../src/features/design-docs/ui/architecture/architecture-diagram';
-import { layoutArchitecture } from '../src/features/design-docs/ui/architecture/layout-architecture';
+import { layoutOctagon } from '../src/features/design-docs/ui/architecture/layout-octagon';
 import { MantineProvider } from '../src/shared/design-system/provider';
 import { qdocArchitectureFixture } from './fixtures/design-doc-architecture.fixture';
 
@@ -13,7 +13,7 @@ const html = renderToStaticMarkup(
   <MantineProvider>
     <ArchitectureDiagram
       outline={outline}
-      layout={layoutArchitecture(outline.hexagons)}
+      layout={layoutOctagon(outline.hexagons)}
       focus={{ selected: new Set(), related: new Set() }}
       onSelectElement={() => {}}
       types={buildingBlockTypesOf(outline.hexagons)}

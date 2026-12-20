@@ -6,7 +6,7 @@ import { outlineOf } from '../src/features/design-docs/design-doc-outline';
 import { ArchitectureDetails } from '../src/features/design-docs/ui/architecture/architecture-details';
 import { ArchitectureView } from '../src/features/design-docs/ui/architecture/architecture-view';
 import { DetailsPanel } from '../src/features/design-docs/ui/architecture/details-panel';
-import { layoutArchitecture } from '../src/features/design-docs/ui/architecture/layout-architecture';
+import { layoutOctagon } from '../src/features/design-docs/ui/architecture/layout-octagon';
 import { DesignDocSurface } from '../src/features/design-docs/ui/design-doc-surface';
 import { outlineTree } from '../src/features/design-docs/ui/model-tree/outline-tree';
 import { MantineProvider } from '../src/shared/design-system/provider';
@@ -42,7 +42,7 @@ function render(selected: string | null = null): string {
 
 function read(id: string, glance = true): string {
   const outline = architectureOf(document);
-  const layout = layoutArchitecture(outline.hexagons);
+  const layout = layoutOctagon(outline.hexagons);
   return renderToStaticMarkup(
     <MantineProvider>
       <DesignDocSurface document={document}>
@@ -88,12 +88,21 @@ describe('ArchitectureView', () => {
     expect(page).not.toContain('aria-label="Selection"');
   });
 
-  it('draws a card for every port, named by what it is', () => {
-    expect(page).toMatch(/aria-label="createQDoc, driving port, added"/);
+  it('draws a card for every port of the module picked, named by what it is', () => {
     expect(page).toMatch(
       /aria-label="notifyUsers, driving port, added, 1 note"/,
     );
     expect(page).toContain('aria-label="Another subsystem, unknown caller"');
+    const preparation = render(
+      'element:behavior|qdocmanagement.preparation.QDocCreationService.createQDoc',
+    );
+    expect(preparation).toMatch(/aria-label="createQDoc, driving port, added"/);
+  });
+
+  it('lists the modules on the left and draws one at a time', () => {
+    expect(page).toMatch(/<nav[^>]*aria-label="Modules"/);
+    expect(page).toMatch(/aria-current="true"[^>]*>.*?notifications/s);
+    expect(page).not.toContain('aria-label="createQDoc, driving port');
   });
 
   it('reads a check under the rows, linking to what it concerns', () => {

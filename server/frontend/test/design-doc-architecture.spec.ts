@@ -19,7 +19,7 @@ import {
   inferredFlowOf as inferredFlowOfDesign,
 } from '../src/features/design-docs/design-doc-architecture';
 import { focusOf } from '../src/features/design-docs/ui/architecture/architecture-selection';
-import { layoutArchitecture } from '../src/features/design-docs/ui/architecture/layout-architecture';
+import { layoutOctagon } from '../src/features/design-docs/ui/architecture/layout-octagon';
 import {
   behaviorIdAt,
   blockIdAt,
@@ -724,7 +724,7 @@ describe('a behavior off an application service that a process calls', () => {
   });
 
   it('is found on its building block’s card', () => {
-    const { nodes } = layoutArchitecture(outline.hexagons);
+    const { nodes } = layoutOctagon(outline.hexagons);
     const order = 'building_block|sales.orders.Order';
     expect([
       ...focusOf({ kind: 'check', check: exposing }, nodes).related,

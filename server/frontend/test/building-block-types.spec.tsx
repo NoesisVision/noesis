@@ -6,10 +6,8 @@ import {
 } from '../src/features/design-docs/building-block-types';
 import { architectureOf } from '../src/features/design-docs/design-doc-architecture';
 import { ArchitectureDiagram } from '../src/features/design-docs/ui/architecture/architecture-diagram';
-import {
-  adapterOutId,
-  layoutArchitecture,
-} from '../src/features/design-docs/ui/architecture/layout-architecture';
+import { adapterOutId } from '../src/features/design-docs/ui/architecture/layout-architecture';
+import { layoutOctagon } from '../src/features/design-docs/ui/architecture/layout-octagon';
 import { MantineProvider } from '../src/shared/design-system/provider';
 import { qdocArchitectureFixture } from './fixtures/design-doc-architecture.fixture';
 
@@ -24,9 +22,9 @@ const QDOC_ID = 'building_block|qdocmanagement.preparation.QDocId';
 
 const idsOf = (hidden: string[]) =>
   new Set(
-    layoutArchitecture(
-      withoutTypes(outline.hexagons, new Set(hidden)),
-    ).nodes.map(({ id }) => id),
+    layoutOctagon(withoutTypes(outline.hexagons, new Set(hidden))).nodes.map(
+      ({ id }) => id,
+    ),
   );
 
 function render(hidden: string[]): string {
@@ -34,9 +32,7 @@ function render(hidden: string[]): string {
     <MantineProvider>
       <ArchitectureDiagram
         outline={outline}
-        layout={layoutArchitecture(
-          withoutTypes(outline.hexagons, new Set(hidden)),
-        )}
+        layout={layoutOctagon(withoutTypes(outline.hexagons, new Set(hidden)))}
         focus={{ selected: new Set(), related: new Set() }}
         onSelectElement={() => {}}
         types={types}
@@ -94,7 +90,7 @@ describe('withoutTypes', () => {
   });
 
   it('keeps the driving ports, and draws no line to a service left out', () => {
-    const drawn = layoutArchitecture(
+    const drawn = layoutOctagon(
       withoutTypes(outline.hexagons, new Set(['application_service'])),
     );
     expect(drawn.nodes.some(({ id }) => id === CREATE)).toBe(true);
@@ -104,8 +100,7 @@ describe('withoutTypes', () => {
 
   it('lays the core out afresh, so a hidden type leaves no gap', () => {
     const height = (hidden: string[]) =>
-      layoutArchitecture(withoutTypes(outline.hexagons, new Set(hidden)))
-        .height;
+      layoutOctagon(withoutTypes(outline.hexagons, new Set(hidden))).height;
     expect(height(['value_object'])).toBeLessThan(height([]));
   });
 });

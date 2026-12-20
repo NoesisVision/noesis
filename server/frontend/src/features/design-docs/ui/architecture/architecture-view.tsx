@@ -32,12 +32,14 @@ import {
 } from './architecture-details.tsx';
 import { ArchitectureDiagram } from './architecture-diagram.tsx';
 import {
+  type ArchitectureSubject,
   elementSelection,
   focusOf,
   rowOf,
   subjectOf,
 } from './architecture-selection.ts';
-import { layoutArchitecture } from './layout-architecture.ts';
+import { layoutOctagon } from './layout-octagon.ts';
+import { useModulePick } from './module-pick.tsx';
 
 export function ArchitectureView({
   detail,
@@ -58,8 +60,6 @@ export function ArchitectureView({
       ),
     [outline, doc],
   );
-  const layout = useMemo(() => layoutArchitecture(outline.hexagons), [outline]);
-  const cards = useMemo(() => byIdOf(layout.nodes), [layout]);
   const types = useMemo(
     () => buildingBlockTypesOf(outline.hexagons),
     [outline],
@@ -79,10 +79,6 @@ export function ArchitectureView({
     },
     [hiddenMemory],
   );
-  const drawn = useMemo(() => {
-    const shown = withoutTypes(outline.hexagons, hiddenTypes);
-    return shown === outline.hexagons ? layout : layoutArchitecture(shown);
-  }, [outline, hiddenTypes, layout]);
   const modelTree = useMemo(() => outlineTree(detail.outline), [detail]);
   const memory = useMemo(
     () => expansionMemory(`noesis.designDocs.${doc.id}.architecture.expanded`),
@@ -113,6 +109,15 @@ export function ArchitectureView({
     () => subjectOf(addressed, tree, outline),
     [addressed, tree, outline],
   );
+  const { shown, pick } = useModulePick(
+    outline.hexagons,
+    useMemo(() => followedBy(subject), [subject]),
+  );
+  const drawn = useMemo(
+    () => layoutOctagon(withoutTypes(shown, hiddenTypes)),
+    [shown, hiddenTypes],
+  );
+  const cards = useMemo(() => byIdOf(drawn.nodes), [drawn]);
   const focus = useMemo(() => focusOf(subject, drawn.nodes), [subject, drawn]);
   const { folded, fold, unfold } = useDetailsFold(
     subject === null ? null : addressed,
@@ -170,10 +175,28 @@ export function ArchitectureView({
             types={types}
             hiddenTypes={hiddenTypes}
             onHideTypes={hideTypes}
+            modules={pick}
+            headingOrder={2}
           />
         }
         detailFills
       />
     </DesignDocumentContext.Provider>
   );
+}
+
+const NONE: readonly string[] = [];
+
+function followedBy(subject: ArchitectureSubject | null): readonly string[] {
+  if (subject === null) return NONE;
+  switch (subject.kind) {
+    case 'element':
+      return [subject.id];
+    case 'check':
+      return subject.check.elementIds;
+    case 'need':
+      return subject.need.ports;
+    case 'group':
+      return NONE;
+  }
 }

@@ -35,6 +35,7 @@ import { measureText } from '#/shared/ui/mermaid-canvas/measure-text.ts';
 import { MermaidCanvas } from '#/shared/ui/mermaid-canvas/mermaid-canvas.tsx';
 import { sequenceOf } from '#/shared/ui/mermaid-canvas/mermaid-sequence.ts';
 import { MermaidViewer } from '#/shared/ui/mermaid-viewer.tsx';
+import { SideList } from '#/shared/ui/side-list.tsx';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import {
   type CallIndex,
@@ -53,7 +54,7 @@ import {
 } from '../../system-model-exploration.ts';
 import { lineIdOf, sequenceDbOf } from './call-sequence-diagram.ts';
 import { CanvasTooltips } from './canvas-tooltips.tsx';
-import { EntrySidebar } from './entry-sidebar.tsx';
+import { DiagramItems, type DiagramStop, useBack } from './diagram-trail.tsx';
 import { type ExploredDesign, InHandPanel } from './in-hand-panel.tsx';
 import { NODE_MENU } from './reach-menu.tsx';
 import { EDGE_COLOR } from './relation-colors.ts';
@@ -90,6 +91,8 @@ const CALL_LINE = 'message-';
 const NO_CALL_CHANGES: ReadonlyMap<string, CallChange> = new Map();
 const NOTHING_IN_HAND: readonly string[] = [];
 
+const callsWord = (count: number) => `${count} call${count === 1 ? '' : 's'}`;
+
 export function CallSequenceModal({
   id,
   calls,
@@ -110,6 +113,7 @@ export function CallSequenceModal({
   onShowOnExploration: (id: string) => void;
 }) {
   const [lifelines, setLifelines] = useState<Lifelines>('block');
+  const back = useBack();
   const [all, setAll] = useState(false);
   const [opened, setOpened] = useState(NOTHING_OPEN);
   const whole = useMemo(
@@ -273,6 +277,7 @@ export function CallSequenceModal({
   return (
     <MermaidViewer
       name={name}
+      back={back}
       opened
       onClose={onClose}
       closeOnEscape={selected.length === 0}
@@ -313,7 +318,8 @@ export function CallSequenceModal({
       {drawn !== null && (
         <div className={classes.sequenceBody}>
           {whole.runs.length > 1 && (
-            <EntrySidebar
+            <SideList
+              title="Entry points"
               entries={whole.runs.map(({ entry: from, calls: made }) => ({
                 id: from,
                 name: nameOf(elements, from),
@@ -324,7 +330,7 @@ export function CallSequenceModal({
                     size={16}
                   />
                 ),
-                calls: made.length,
+                note: callsWord(made.length),
               }))}
               picked={picked}
               onPick={pickEntry}
@@ -338,6 +344,7 @@ export function CallSequenceModal({
                 subject: subjectOf(event.target, elements, callees),
                 ...sectionOf(event, sections, openFolds, foldIds),
               })}
+              current={{ kind: 'sequence', id }}
               onShow={onShowOnExploration}
               onRead={setReadId}
               onFold={(fold) => closeFold(fold)}
@@ -488,6 +495,7 @@ type Press = {
 };
 
 function ExplorationMenu({
+  current,
   pressOn,
   onShow,
   onRead,
@@ -497,6 +505,7 @@ function ExplorationMenu({
   readOn,
   children,
 }: {
+  current: DiagramStop;
   pressOn: (event: MouseEvent) => Press;
   onShow: (id: string) => void;
   onRead: (id: string) => void;
@@ -546,6 +555,9 @@ function ExplorationMenu({
               >
                 Show details
               </Menu.Item>
+              <Menu.Divider />
+              <DiagramItems id={subject.id} current={current} />
+              <Menu.Divider />
               <Menu.Item
                 leftSection={
                   <IconFocusCentered size={14} stroke={1.8} aria-hidden />

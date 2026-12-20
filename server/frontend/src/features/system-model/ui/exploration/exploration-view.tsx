@@ -88,6 +88,13 @@ import { CallSequenceModal } from './call-sequence-modal.tsx';
 import { CanvasTooltips } from './canvas-tooltips.tsx';
 import { CardContextMenu } from './card-context-menu.tsx';
 import { designedCallsOf } from './designed-calls.ts';
+import {
+  type DiagramStop,
+  type DiagramTrail,
+  DiagramTrailContext,
+  moduleOfIn,
+  stopNameOf,
+} from './diagram-trail.tsx';
 import { ElementNode, type ExplorationNode } from './element-node.tsx';
 import {
   bundleEdgeOf,
@@ -133,6 +140,7 @@ import { ShortcutLegend } from './shortcut-legend.tsx';
 import { DiagramThemeContext } from './themes/diagram-theme-context.ts';
 import { useDiagramTheme } from './themes/use-diagram-theme.ts';
 import { usePlacement } from './use-placement.ts';
+import { hasSequence } from './use-reaches.ts';
 import { VisibilityPanel } from './visibility-panel.tsx';
 import classes from './exploration.module.css';
 
@@ -231,9 +239,7 @@ export function ExplorationView({
     () => explorationOf(model, dependencies),
     [model, dependencies],
   );
-  const [sequenceFrom, setSequenceFrom] = useState<string | null>(null);
-  const [relationsOf, setRelationsOf] = useState<string | null>(null);
-  const [architectureOf, setArchitectureOf] = useState<string | null>(null);
+  const [trail, setTrail] = useState<readonly DiagramStop[]>([]);
   const neighbours = useMemo(() => neighboursOf(exploration), [exploration]);
   const elementsById = useMemo(
     () => byIdOf(exploration.elements),
@@ -625,6 +631,27 @@ export function ExplorationView({
     },
     [drawn],
   );
+  const diagram = trail.at(-1) ?? null;
+  const previous = trail.at(-2);
+  const closeDiagrams = () => setTrail([]);
+  const showFromDiagram = (id: string) => {
+    setTrail([]);
+    showOnExploration(id);
+  };
+  const diagramTrail: DiagramTrail = {
+    onOpen: (step) => setTrail((now) => [...now, step]),
+    onMove: (id) =>
+      setTrail((now) =>
+        now.map((stop, index) =>
+          index === now.length - 1 ? { ...stop, id } : stop,
+        ),
+      ),
+    onBack:
+      previous === undefined ? null : () => setTrail((now) => now.slice(0, -1)),
+    backTo: previous === undefined ? null : stopNameOf(previous, elementsById),
+    sequenced: (id) => hasSequence(id, { calls }),
+    moduleOf: (id) => moduleOfIn(elementsById, id),
+  };
   const showOnExploration = (id: string) => {
     if (drawn.has(id)) return readFromPanel(id);
     onShowAll([id], true);
@@ -805,9 +832,9 @@ export function ExplorationView({
         });
       },
       calls,
-      onSequence: setSequenceFrom,
-      onRelations: setRelationsOf,
-      onArchitecture: setArchitectureOf,
+      onSequence: (id: string) => setTrail([{ kind: 'sequence', id }]),
+      onRelations: (id: string) => setTrail([{ kind: 'relations', id }]),
+      onArchitecture: (id: string) => setTrail([{ kind: 'architecture', id }]),
     }),
     [
       calls,
@@ -1340,50 +1367,48 @@ export function ExplorationView({
               {side}
             </Box>
             {quickAdd}
-            {sequenceFrom !== null && (
+            {diagram !== null && (
               <DesignDocumentContext.Provider value={document}>
-                <CallSequenceModal
-                  id={sequenceFrom}
-                  calls={sequenceCalls}
-                  elements={elementsById}
-                  model={document}
-                  design={design}
-                  callChanges={designedCalls?.changes}
-                  onClose={() => setSequenceFrom(null)}
-                  onShowOnExploration={(id) => {
-                    setSequenceFrom(null);
-                    showOnExploration(id);
-                  }}
-                />
-              </DesignDocumentContext.Provider>
-            )}
-            {relationsOf !== null && (
-              <DesignDocumentContext.Provider value={document}>
-                <RelationsModal
-                  id={relationsOf}
-                  exploration={exploration}
-                  elements={elementsById}
-                  model={document}
-                  design={design}
-                  drawing={drawing}
-                  onDrawing={setDrawing}
-                  onShowOnExploration={(id) => {
-                    setRelationsOf(null);
-                    showOnExploration(id);
-                  }}
-                  onClose={() => setRelationsOf(null)}
-                />
-              </DesignDocumentContext.Provider>
-            )}
-            {architectureOf !== null && (
-              <DesignDocumentContext.Provider value={document}>
-                <ArchitectureModal
-                  id={architectureOf}
-                  elements={elementsById}
-                  model={document}
-                  design={design}
-                  onClose={() => setArchitectureOf(null)}
-                />
+                <DiagramTrailContext.Provider value={diagramTrail}>
+                  {diagram.kind === 'sequence' ? (
+                    <CallSequenceModal
+                      key={trail.length}
+                      id={diagram.id}
+                      calls={sequenceCalls}
+                      elements={elementsById}
+                      model={document}
+                      design={design}
+                      callChanges={designedCalls?.changes}
+                      onClose={closeDiagrams}
+                      onShowOnExploration={showFromDiagram}
+                    />
+                  ) : diagram.kind === 'relations' ? (
+                    <RelationsModal
+                      key={trail.length}
+                      id={diagram.id}
+                      exploration={exploration}
+                      elements={elementsById}
+                      model={document}
+                      design={design}
+                      drawing={drawing}
+                      onDrawing={setDrawing}
+                      onShowOnExploration={showFromDiagram}
+                      onClose={closeDiagrams}
+                    />
+                  ) : (
+                    <ArchitectureModal
+                      key={trail.length}
+                      id={diagram.id}
+                      elements={elementsById}
+                      model={document}
+                      design={design}
+                      drawing={drawing}
+                      onDrawing={setDrawing}
+                      onShowOnExploration={showFromDiagram}
+                      onClose={closeDiagrams}
+                    />
+                  )}
+                </DiagramTrailContext.Provider>
               </DesignDocumentContext.Provider>
             )}
             <BoxSelect within={canvas} startsOn={startsBox} onBox={selectBox} />

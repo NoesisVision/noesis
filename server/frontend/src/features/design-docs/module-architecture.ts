@@ -1,25 +1,30 @@
-import type { ArchitectureOutline, Hexagon } from './architecture-outline.ts';
+import type {
+  ArchitectureOutline,
+  PlacedElement,
+} from './architecture-outline.ts';
+import type { OutlineChange } from './ui/model-tree/model-outline.ts';
 
-const pathOf = (id: string) => id.slice(id.indexOf('|') + 1);
-
-export function moduleArchitectureOf(
+export function withChanges(
   outline: ArchitectureOutline,
-  moduleId: string,
+  changes: ReadonlyMap<string, OutlineChange>,
 ): ArchitectureOutline {
-  const path = pathOf(moduleId);
-  const within = (id: string) => {
-    const at = pathOf(id);
-    return at === path || at.startsWith(`${path}.`);
-  };
-  const hexagons: Hexagon[] = outline.hexagons.filter(({ module }) =>
-    within(module.id),
-  );
+  const changed = <Element extends PlacedElement>(element: Element) => ({
+    ...element,
+    change: changes.get(element.id) ?? 'unchanged',
+  });
   return {
-    hexagons,
-    unplaced: [],
-    checks: outline.checks.filter(({ elementIds }) => elementIds.some(within)),
-    needsAtPorts: outline.needsAtPorts.filter(({ ports }) =>
-      ports.some(within),
-    ),
+    ...outline,
+    hexagons: outline.hexagons.map((hexagon) => ({
+      ...hexagon,
+      module: { ...hexagon.module, change: changes.get(hexagon.module.id) },
+      drivingPorts: hexagon.drivingPorts.map((port) => ({
+        ...port,
+        behavior: changed(port.behavior),
+      })),
+      applicationServices: hexagon.applicationServices.map(changed),
+      domainCore: hexagon.domainCore.map(changed),
+      drivenPorts: hexagon.drivenPorts.map(changed),
+      exposed: hexagon.exposed.map(changed),
+    })),
   };
 }

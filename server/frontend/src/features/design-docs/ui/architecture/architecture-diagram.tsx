@@ -1,10 +1,10 @@
+import { IconRoute } from '@tabler/icons-react';
 import {
   Background,
-  MarkerType,
+  type Edge,
   ReactFlow,
   type ReactFlowInstance,
 } from '@xyflow/react';
-import { clsx } from 'clsx';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useChangeColour } from '#/features/design-docs/ui/model-tree/use-change-colour.ts';
 import { Box } from '#/shared/design-system/box.tsx';
@@ -12,6 +12,7 @@ import { useComputedColorScheme } from '#/shared/design-system/color-scheme.ts';
 import { Stack } from '#/shared/design-system/stack.tsx';
 import '@xyflow/react/dist/base.css';
 import { Text } from '#/shared/design-system/text.tsx';
+import { ToolbarOptions } from '#/shared/ui/canvas-toolbar.tsx';
 import { DOT_GRID } from '#/shared/ui/diagram-canvas/canvas-background.ts';
 import {
   CANVAS_FLOW,
@@ -20,14 +21,14 @@ import {
 import { useLetGoOnEscape } from '#/shared/ui/diagram-canvas/canvas-keys.ts';
 import { centreOn } from '#/shared/ui/diagram-canvas/centre-on.ts';
 import { FIT } from '#/shared/ui/diagram-canvas/fit.ts';
-import {
-  type FloatingEdge,
-  FloatingEdgeView,
-} from '#/shared/ui/diagram-canvas/floating-edge.tsx';
+import { FloatingEdgeView } from '#/shared/ui/diagram-canvas/floating-edge.tsx';
+import { LaneEdgeView } from '#/shared/ui/diagram-canvas/lane-edge.tsx';
 import { useEvenCtrlZoom } from '#/shared/ui/diagram-canvas/use-even-ctrl-zoom.ts';
+import { SideList } from '#/shared/ui/side-list.tsx';
 import { ZoomControls } from '#/shared/ui/zoom-controls.tsx';
 import type { ArchitectureOutline } from '../../architecture-outline.ts';
 import type { TypeRing } from '../../building-block-types.ts';
+import { architectureEdgeOf, type EdgeDrawing } from './architecture-edges.ts';
 import {
   fades,
   isFrame,
@@ -56,6 +57,7 @@ import {
   type LaidOutEdge,
   type LaidOutNode,
 } from './layout-architecture.ts';
+import type { ModulePick } from './module-pick.tsx';
 import classes from './architecture-diagram.module.css';
 
 export interface ArchitectureDiagramProps {
@@ -70,7 +72,16 @@ export interface ArchitectureDiagramProps {
   hiddenTypes: ReadonlySet<string>;
   onHideTypes: (hidden: ReadonlySet<string>) => void;
   legend?: boolean;
+  drawing?: EdgeDrawing;
+  onDrawing?: (drawing: EdgeDrawing) => void;
+  onMenuOpened?: (opened: boolean) => void;
+  modules?: ModulePick | null;
+  headingOrder?: 2 | 3;
 }
+
+const REFIT_MS = 60;
+
+const FIRST_DRAWING: EdgeDrawing = { orthogonal: true, animated: true };
 
 const NODE_TYPES = {
   hexagon: HexagonNode,
@@ -78,7 +89,7 @@ const NODE_TYPES = {
   card: CardNode,
 } satisfies Record<Kind['type'], unknown>;
 
-const EDGE_TYPES = { floating: FloatingEdgeView };
+const EDGE_TYPES = { floating: FloatingEdgeView, lane: LaneEdgeView };
 
 export function ArchitectureDiagram({
   outline,
@@ -92,7 +103,16 @@ export function ArchitectureDiagram({
   hiddenTypes,
   onHideTypes,
   legend: withLegend = true,
+  drawing: given,
+  onDrawing,
+  onMenuOpened,
+  modules = null,
+  headingOrder = 3,
 }: ArchitectureDiagramProps) {
+  const [own, setOwn] = useState(FIRST_DRAWING);
+  const drawing = given ?? own;
+  const draw = onDrawing ?? setOwn;
+  const [listShown, setListShown] = useState(true);
   useLetGoOnEscape(onClear !== undefined, onClear ?? NOTHING);
   const [overlays, setOverlays] = useState<Overlays>({
     checks: true,
@@ -101,10 +121,9 @@ export function ArchitectureDiagram({
   });
   const changeColour = useChangeColour();
   const scheme = useComputedColorScheme('light');
-  const [flow, setFlow] = useState<ReactFlowInstance<
-    DiagramNode,
-    FloatingEdge
-  > | null>(null);
+  const [flow, setFlow] = useState<ReactFlowInstance<DiagramNode, Edge> | null>(
+    null,
+  );
   const zoom = useCanvasZoom(flow);
   const frame = useRef<HTMLElement>(null);
   useEvenCtrlZoom(frame);
@@ -132,6 +151,14 @@ export function ArchitectureDiagram({
     [layout],
   );
   const clear = useMemo(() => clearOf(focus, layout.nodes), [focus, layout]);
+  useEffect(() => {
+    if (flow === null) return;
+    const timer = setTimeout(
+      () => void flow.fitView({ ...FIT, maxZoom: 1, duration: 300 }),
+      REFIT_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [flow, layout]);
   useEffect(() => {
     if (centred === null || flow === null) return;
     const drawn = new Set(layout.nodes.map(({ id }) => id));
@@ -173,14 +200,17 @@ export function ArchitectureDiagram({
     const highlightedAt = (edge: LaidOutEdge) =>
       focus.selected.has(edge.source) || focus.selected.has(edge.target);
     return layout.edges.map((edge) =>
-      edgeOf(
+      architectureEdgeOf(
         edge,
-        fadesAt(edge.source) && fadesAt(edge.target),
-        dimmedAt(edge),
-        highlightedAt(edge),
+        {
+          highlighted: highlightedAt(edge),
+          faded: fadesAt(edge.source) && fadesAt(edge.target),
+          dimmed: dimmedAt(edge),
+        },
+        drawing,
       ),
     );
-  }, [layout, pickedKinds, clear, focus]);
+  }, [layout, pickedKinds, clear, focus, drawing]);
 
   return (
     <Stack gap={0} flex={1} className={classes.diagram}>
@@ -191,52 +221,85 @@ export function ArchitectureDiagram({
         overlays={overlays}
         onOverlays={setOverlays}
         unplaced={outline.unplaced}
+        tools={
+          <ToolbarOptions
+            label="Edges"
+            icon={IconRoute}
+            title="How the edges run"
+            onOpened={onMenuOpened}
+            options={[
+              {
+                label: 'Orthogonal edges',
+                checked: drawing.orthogonal,
+                onChange: (orthogonal) => draw({ ...drawing, orthogonal }),
+              },
+              {
+                label: 'Animate edges',
+                checked: drawing.animated,
+                onChange: (animated) => draw({ ...drawing, animated }),
+              },
+            ]}
+          />
+        }
       >
         <ZoomControls quiet {...zoom.controls} />
       </DiagramToolbar>
-      <Box
-        ref={frame}
-        component="section"
-        pos="relative"
-        flex={1}
-        mih={0}
-        aria-label="Hexagons of the design"
-      >
-        {layout.nodes.length === 0 ? (
-          <Text c="dimmed" p="lg">
-            This design places no building block in a module.
-          </Text>
-        ) : (
-          <DiagramReadingContext.Provider value={reading}>
-            <ReactFlow
-              nodes={nodes}
-              edges={edges}
-              nodeTypes={NODE_TYPES}
-              edgeTypes={EDGE_TYPES}
-              colorMode={scheme}
-              fitView
-              fitViewOptions={FIT}
-              {...CANVAS_FLOW}
-              minZoom={0.2}
-              maxZoom={2}
-              nodesDraggable={false}
-              onPaneClick={onClear}
-              onInit={(instance) => {
-                setFlow(instance);
-                zoom.readZoom(instance);
-              }}
-              onMove={zoom.onMove}
-              onMoveStart={zoom.onMoveStart}
-              onMoveEnd={zoom.onMoveEnd}
-            >
-              {selection}
-              <Background {...DOT_GRID} />
-              {withLegend && (
-                <Legend entries={legend} picked={picked} onPick={setPicked} />
-              )}
-            </ReactFlow>
-          </DiagramReadingContext.Provider>
+      <Box display="flex" flex={1} mih={0}>
+        {modules !== null && (
+          <SideList
+            title="Modules"
+            order={headingOrder}
+            entries={modules.entries}
+            picked={modules.picked}
+            onPick={modules.onPick}
+            expanded={listShown}
+            onToggle={() => setListShown((shown) => !shown)}
+          />
         )}
+        <Box
+          ref={frame}
+          component="section"
+          pos="relative"
+          flex={1}
+          miw={0}
+          aria-label="Hexagons of the design"
+        >
+          {layout.nodes.length === 0 ? (
+            <Text c="dimmed" p="lg">
+              This design places no building block in a module.
+            </Text>
+          ) : (
+            <DiagramReadingContext.Provider value={reading}>
+              <ReactFlow
+                nodes={nodes}
+                edges={edges}
+                nodeTypes={NODE_TYPES}
+                edgeTypes={EDGE_TYPES}
+                colorMode={scheme}
+                fitView
+                fitViewOptions={{ ...FIT, maxZoom: 1 }}
+                {...CANVAS_FLOW}
+                minZoom={0.2}
+                maxZoom={2}
+                nodesDraggable={false}
+                onPaneClick={onClear}
+                onInit={(instance) => {
+                  setFlow(instance);
+                  zoom.readZoom(instance);
+                }}
+                onMove={zoom.onMove}
+                onMoveStart={zoom.onMoveStart}
+                onMoveEnd={zoom.onMoveEnd}
+              >
+                {selection}
+                <Background {...DOT_GRID} />
+                {withLegend && (
+                  <Legend entries={legend} picked={picked} onPick={setPicked} />
+                )}
+              </ReactFlow>
+            </DiagramReadingContext.Provider>
+          )}
+        </Box>
       </Box>
     </Stack>
   );
@@ -260,45 +323,5 @@ function findingsOf(
   }
   return found;
 }
-
-const arrowOf = (highlighted: boolean) => ({
-  type: MarkerType.ArrowClosed,
-  color: highlighted
-    ? 'var(--noesis-diagram-highlight)'
-    : 'var(--noesis-architecture-edge)',
-  width: 16,
-  height: 16,
-});
-
-function edgeOf(
-  edge: LaidOutEdge,
-  faded: boolean,
-  dimmed: boolean,
-  highlighted: boolean,
-): FloatingEdge {
-  const arrow = arrowOf(highlighted);
-  return {
-    id: edge.id,
-    source: edge.source,
-    target: edge.target,
-    type: 'floating',
-    data: { orthogonal: false, straight: true },
-    zIndex: highlighted ? 1 : 0,
-    className: clsx(
-      classes.edge,
-      faded && classes.faded,
-      dimmed && classes.dimmedEdge,
-      highlighted && classes.highlighted,
-    ),
-    style: { strokeDasharray: DASHED.has(edge.kind) ? '6 6' : undefined },
-    ...(edge.kind === 'owns'
-      ? {}
-      : edge.kind === 'implements'
-        ? { markerStart: arrow }
-        : { markerEnd: arrow }),
-  };
-}
-
-const DASHED = new Set<LaidOutEdge['kind']>(['adapts', 'implements']);
 
 const NOTHING = () => {};

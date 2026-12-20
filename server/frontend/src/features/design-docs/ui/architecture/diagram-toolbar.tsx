@@ -28,6 +28,7 @@ export function DiagramToolbar({
   overlays,
   onOverlays,
   unplaced,
+  tools,
   children,
 }: {
   types: TypeRing[];
@@ -36,6 +37,7 @@ export function DiagramToolbar({
   overlays: Overlays;
   onOverlays: (overlays: Overlays) => void;
   unplaced: PlacedElement[];
+  tools?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -63,6 +65,7 @@ export function DiagramToolbar({
           onChange: (checked) => onOverlays({ ...overlays, [key]: checked }),
         }))}
       />
+      {tools}
     </CanvasToolbar>
   );
 }

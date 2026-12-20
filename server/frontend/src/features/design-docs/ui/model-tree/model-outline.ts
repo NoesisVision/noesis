@@ -41,7 +41,7 @@ export const BARE_ROW = {
   hasDiagram: false,
 } as const satisfies Partial<OutlineNode>;
 
-const BUILDING_BLOCK_READING_ORDER = [
+export const BUILDING_BLOCK_READING_ORDER = [
   'in_adapter',
   'application_service',
   'domain_service',
