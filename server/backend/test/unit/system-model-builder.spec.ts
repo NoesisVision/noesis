@@ -603,6 +603,41 @@ function sales(): ArtifactBuilder {
 }
 const ORDER = 'building_block|Sales.Orders.Order';
 
+/**
+ * Puts each Noesis stereotype `kinds` names on a type of the same name, as a
+ * C# attribute in one model and as a Java annotation in another, and expects
+ * each model to give every such type the kind `kinds` maps it to.
+ */
+function expectBothLanguagesToType(kinds: Record<string, string>): void {
+  const shorts = Object.keys(kinds);
+  const csharp = buildFrom([
+    shorts.reduce(
+      (built, short) =>
+        built.type(`T:Sales.${short}`, {
+          annotations: [attr(`Logical.${short}Attribute`)],
+        }),
+      artifact('Sales'),
+    ),
+  ]).model;
+  const java = buildFrom(
+    [
+      shorts.reduce(
+        (built, short) =>
+          built.type(`T:com.acme.${short}`, {
+            annotations: [javaAnnotation(short)],
+          }),
+        artifact('shop'),
+      ),
+    ],
+    {},
+    'java',
+  ).model;
+  for (const model of [csharp, java])
+    expect<unknown>(
+      Object.fromEntries(model.buildingBlocks.map((b) => [b.name, b.type])),
+    ).toEqual(kinds);
+}
+
 describe('2. the annotation vocabulary', () => {
   it('reads a C# literal as the compiler spells it: quoted, verbatim, raw, or null', () => {
     expect<unknown>(csharpLiterals('"Customer order"')).toBe('Customer order');
@@ -2299,48 +2334,11 @@ describe('4. building blocks', () => {
   });
 
   it('R4.1 gives each outgoing port annotation its own port kind', () => {
-    const csharp = buildFrom([
-      sales()
-        .type('T:Sales.Payments', {
-          annotations: [attr('Logical.GatewayAttribute')],
-        })
-        .type('T:Sales.Clock', {
-          annotations: [attr('Logical.ProviderAttribute')],
-        })
-        .type('T:Sales.OrderEvents', {
-          annotations: [attr('Logical.PublisherAttribute')],
-        }),
-    ]).model;
-    const java = buildFrom(
-      [
-        artifact('shop')
-          .type('T:com.acme.Payments', {
-            annotations: [javaAnnotation('Gateway')],
-          })
-          .type('T:com.acme.Clock', {
-            annotations: [javaAnnotation('Provider')],
-          })
-          .type('T:com.acme.OrderEvents', {
-            annotations: [javaAnnotation('Publisher')],
-          }),
-      ],
-      {},
-      'java',
-    ).model;
-    expect<unknown>(
-      [...csharp.buildingBlocks, ...java.buildingBlocks].map((b) => [
-        b.name,
-        b.type,
-      ]),
-    ).toEqual([
-      ['Clock', 'provider'],
-      ['OrderEvents', 'publisher'],
-      ['Order', 'aggregate'],
-      ['Payments', 'gateway'],
-      ['Clock', 'provider'],
-      ['OrderEvents', 'publisher'],
-      ['Payments', 'gateway'],
-    ]);
+    expectBothLanguagesToType({
+      Gateway: 'gateway',
+      Provider: 'provider',
+      Publisher: 'publisher',
+    });
   });
 
   it('R4.1 makes a type with the Dto annotation a dto block: a class, a struct or an interface, with its state', () => {
@@ -2431,48 +2429,11 @@ describe('4. building blocks', () => {
   });
 
   it('R4.1 gives the message annotations of each language their message types', () => {
-    const csharp = buildFrom([
-      sales()
-        .type('T:Sales.Orders.PlaceOrder', {
-          annotations: [attr('Logical.CommandAttribute')],
-        })
-        .type('T:Sales.Orders.OrderTotal', {
-          annotations: [attr('Logical.QueryAttribute')],
-        })
-        .type('T:Sales.Orders.OrderShipped', {
-          annotations: [attr('Logical.EventAttribute')],
-        }),
-    ]).model;
-    const java = buildFrom(
-      [
-        artifact('shop')
-          .type('T:com.acme.PlaceOrder', {
-            annotations: [javaAnnotation('Command')],
-          })
-          .type('T:com.acme.OrderTotal', {
-            annotations: [javaAnnotation('Query')],
-          })
-          .type('T:com.acme.OrderPlaced', {
-            annotations: [javaAnnotation('Event')],
-          }),
-      ],
-      {},
-      'java',
-    ).model;
-    expect<unknown>(
-      [...csharp.buildingBlocks, ...java.buildingBlocks].map((b) => [
-        b.name,
-        b.type,
-      ]),
-    ).toEqual([
-      ['Order', 'aggregate'],
-      ['OrderShipped', 'event'],
-      ['OrderTotal', 'query'],
-      ['PlaceOrder', 'command'],
-      ['OrderPlaced', 'event'],
-      ['OrderTotal', 'query'],
-      ['PlaceOrder', 'command'],
-    ]);
+    expectBothLanguagesToType({
+      Command: 'command',
+      Query: 'query',
+      Event: 'event',
+    });
   });
 
   it('R4.2 names a block by its annotation, else by the code, enclosing types first', () => {
