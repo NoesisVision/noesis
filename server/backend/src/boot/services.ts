@@ -7,6 +7,7 @@ import { DesignDocsFileRepository } from '#backend/adapters/out/store/design-doc
 import { DocumentsFileRepository } from '#backend/adapters/out/store/documents.repository';
 import { GraphWatcher } from '#backend/adapters/out/store/graph-watcher';
 import { ScannerSettingsFileRepository } from '#backend/adapters/out/store/scanner-settings.repository';
+import { scanningStateOf } from '#backend/adapters/out/store/scanner-settings.repository';
 import { SystemModelsFileRepository } from '#backend/adapters/out/store/system-models.repository';
 import { ViewsFileRepository } from '#backend/adapters/out/store/views.repository';
 import type { AgentFiles } from '#backend/app/agent/agent-files';
@@ -84,6 +85,7 @@ export function createServices(
   const views = new ViewsFileRepository(noesis);
   return {
     projectName: basename(noesis.root),
+    scanningState: () => scanningStateOf(noesis),
     createChange: createChangeHandler(changes, clock),
     updateChange: updateChangeHandler(changes),
     deleteChange: deleteChangeHandler(changes),

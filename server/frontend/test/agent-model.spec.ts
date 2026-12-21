@@ -2,6 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import type { AgentTask } from '#backend/app/agent/agent-task.ts';
 import {
   announcementOf,
+  lastTaskOf,
+  taskToSend,
   isTextFile,
   safeFileName,
   taskPlaceholder,
@@ -97,5 +99,33 @@ describe('what the conversation says aloud', () => {
         },
       ]),
     ).toBe('The agent asks: Which prefix?');
+  });
+});
+
+describe('which task a message goes to', () => {
+  const at = '2026-11-05T10:00:00.000Z';
+  const setup = { kind: 'setup', stack: 'java' } as AgentTask;
+  const sent = (task: AgentTask | null) => ({
+    id: '1',
+    at,
+    kind: 'user' as const,
+    text: 'x',
+    attachments: [],
+    task,
+    starts: task !== null,
+  });
+
+  it('finds the task of the last message that had one', () => {
+    expect(lastTaskOf([sent(setup), sent(null)])).toEqual(setup);
+    expect(lastTaskOf([])).toBeNull();
+  });
+
+  it('keeps a setup going on a change until scanning is ready, then follows the page', () => {
+    expect(taskToSend(design, setup, 'missing')).toEqual(setup);
+    expect(taskToSend(design, setup, 'invalid')).toEqual(setup);
+    expect(taskToSend(design, setup, undefined)).toEqual(setup);
+    expect(taskToSend(design, setup, 'ready')).toEqual(design);
+    expect(taskToSend(design, revision, 'missing')).toEqual(design);
+    expect(taskToSend(undefined, null, 'missing')).toBeUndefined();
   });
 });

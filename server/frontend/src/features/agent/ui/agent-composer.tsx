@@ -4,7 +4,8 @@ import {
   IconPlayerStopFilled,
   IconX,
 } from '@tabler/icons-react';
-import { type KeyboardEvent, type ReactNode, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { type KeyboardEvent, type ReactNode, useEffect, useState } from 'react';
 import { useChangesWithEntries } from '#/features/changes/changes.api.ts';
 import { ActionIcon } from '#/shared/design-system/action-icon.tsx';
 import { Box } from '#/shared/design-system/box.tsx';
@@ -17,7 +18,7 @@ import { Textarea } from '#/shared/design-system/textarea.tsx';
 import { Tooltip } from '#/shared/design-system/tooltip.tsx';
 import type { AgentAttachment } from '#backend/app/agent/agent-session.ts';
 import type { AgentTask } from '#backend/app/agent/agent-task.ts';
-import { useAgentPlace } from '../agent-place.ts';
+import { useAgentTask } from '../agent-place.ts';
 import {
   useInterruptAgent,
   useSendAgentMessage,
@@ -39,8 +40,12 @@ export function AgentComposer({
   disabled,
   trailing,
 }: AgentComposerProps) {
-  const { task: taskNow } = useAgentPlace();
+  const taskNow = useAgentTask();
   const task = taskNow();
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!busy) void queryClient.invalidateQueries({ queryKey: ['project'] });
+  }, [busy, queryClient]);
   const [text, setText] = useState('');
   const [attachments, setAttachments] = useState<AgentAttachment[]>([]);
   const [problem, setProblem] = useState<string | null>(null);

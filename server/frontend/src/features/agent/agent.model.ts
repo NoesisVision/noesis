@@ -5,6 +5,7 @@ import type {
   PermissionDecision,
 } from '#backend/app/agent/agent-session.ts';
 import type { AgentTask } from '#backend/app/agent/agent-task.ts';
+import type { ScanningState } from '#backend/app/scanners/scanner-setup.ts';
 
 export const AgentIcon = IconSparkles;
 
@@ -75,4 +76,21 @@ export function announcementOf(entries: readonly AgentEntry[]): string | null {
   if (last.kind === 'question' && last.answers === null)
     return `The agent asks: ${last.questions.map((q) => q.question).join(' ')}`;
   return null;
+}
+
+export function lastTaskOf(entries: readonly AgentEntry[]): AgentTask | null {
+  for (let at = entries.length - 1; at >= 0; at -= 1) {
+    const entry = entries[at];
+    if (entry?.kind === 'user' && entry.task !== null) return entry.task;
+  }
+  return null;
+}
+
+export function taskToSend(
+  onPage: AgentTask | undefined,
+  last: AgentTask | null,
+  scanning: ScanningState | undefined,
+): AgentTask | undefined {
+  if (last?.kind === 'setup' && scanning !== 'ready') return last;
+  return onPage;
 }
