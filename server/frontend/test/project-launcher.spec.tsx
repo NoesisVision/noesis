@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
+  folderProblem,
   openedUrl,
   problemInWords,
   setupAsked,
@@ -51,6 +52,23 @@ describe('opening another project', () => {
     expect(problemInWords('not_a_project')).toBe(
       'This folder is not a Git checkout.',
     );
+  });
+
+  it('says a folder is not a Git checkout only once Open is clicked for it', () => {
+    const notACheckout = { ok: false, problem: 'not_a_project' } as const;
+    expect(folderProblem('/code/notes', null, notACheckout)).toBeNull();
+    expect(folderProblem('/code/notes', '/code/notes', notACheckout)).toBe(
+      'This folder is not a Git checkout.',
+    );
+    expect(
+      folderProblem('/code/other', '/code/notes', notACheckout),
+    ).toBeNull();
+    expect(
+      folderProblem('/code/payments', '/code/payments', {
+        ok: true,
+        project: folder,
+      }),
+    ).toBeNull();
   });
 
   it('lists the folders to browse, with what each one is', () => {

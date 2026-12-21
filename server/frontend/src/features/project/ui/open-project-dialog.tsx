@@ -17,7 +17,12 @@ import {
 } from '#/shared/ui/modal-frame.tsx';
 import type { ProjectFolder } from '#backend/app/projects/projects.ts';
 import { pendingTab } from '../pending-tab.ts';
-import { openedUrl, problemInWords, stackToSetUp } from '../project.model.ts';
+import {
+  folderProblem,
+  openedUrl,
+  problemInWords,
+  stackToSetUp,
+} from '../project.model.ts';
 import { useCheckedProject, useOpenProject } from '../projects.api.ts';
 import { FolderPicker } from './folder-picker.tsx';
 
@@ -48,6 +53,7 @@ function OpenProjectForm({ onClose }: { onClose: () => void }) {
   const [path, setPath] = useState('');
   const [browsing, setBrowsing] = useState(false);
   const [setUp, setSetUp] = useState(true);
+  const [tried, setTried] = useState<string | null>(null);
   const [checkedPath] = useDebouncedValue(path.trim(), CHECK_AFTER_MS);
   const { data: checked } = useCheckedProject(checkedPath);
   const open = useOpenProject();
@@ -57,8 +63,10 @@ function OpenProjectForm({ onClose }: { onClose: () => void }) {
   const project = current?.ok === true ? current.project : null;
   const setup = project === null ? null : stackToSetUp(project);
   const opening = setup !== null && setUp ? setup : null;
+  const problem = folderProblem(path.trim(), tried, current);
 
   const submit = () => {
+    setTried(path.trim());
     if (project === null) return;
     const tab = pendingTab();
     open.mutate(project.root, {
@@ -89,11 +97,7 @@ function OpenProjectForm({ onClose }: { onClose: () => void }) {
                 placeholder="/Users/me/code/payments"
                 value={path}
                 onChange={(event) => setPath(event.currentTarget.value)}
-                error={
-                  current?.ok === false
-                    ? problemInWords(current.problem)
-                    : undefined
-                }
+                error={problem ?? undefined}
                 style={{ flex: 1 }}
                 data-autofocus
                 spellCheck={false}
@@ -104,7 +108,7 @@ function OpenProjectForm({ onClose }: { onClose: () => void }) {
                 aria-expanded={browsing}
                 aria-controls={picker}
                 onClick={() => setBrowsing((shown) => !shown)}
-                style={{ alignSelf: current?.ok === false ? 'center' : 'end' }}
+                style={{ alignSelf: problem === null ? 'end' : 'center' }}
               >
                 Browse…
               </Button>
@@ -132,13 +136,13 @@ function OpenProjectForm({ onClose }: { onClose: () => void }) {
           )}
         </Stack>
       </ModalBody>
-      <ModalFooter note={noteOf(project, path)}>
+      <ModalFooter note={noteOf(project, path, problem)}>
         <Button variant="default" onClick={onClose} disabled={open.isPending}>
           Cancel
         </Button>
         <Button
           type="submit"
-          disabled={project === null}
+          disabled={path.trim() === ''}
           loading={open.isPending}
         >
           {opening === null ? 'Open' : 'Open and set up'}
@@ -194,8 +198,13 @@ function Scanning({
   );
 }
 
-function noteOf(project: ProjectFolder | null, path: string): string {
+function noteOf(
+  project: ProjectFolder | null,
+  path: string,
+  problem: string | null,
+): string {
   if (path.trim() === '') return 'A folder is required.';
-  if (project === null) return 'Choose a Git checkout.';
+  if (problem !== null) return 'Choose a Git checkout.';
+  if (project === null) return 'Ready to open.';
   return 'Ready to open in a new tab.';
 }

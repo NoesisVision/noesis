@@ -1,3 +1,4 @@
+import type { CheckedProject } from '#backend/app/projects/check-project.ts';
 import type { ProjectFolder } from '#backend/app/projects/projects.ts';
 import type { ScannerStack } from '#backend/app/scanners/scanner-setup.ts';
 
@@ -14,6 +15,15 @@ export type ProjectProblem = keyof typeof PROBLEM_WORDS;
 
 export function problemInWords(problem: ProjectProblem): string {
   return PROBLEM_WORDS[problem];
+}
+
+export function folderProblem(
+  path: string,
+  tried: string | null,
+  checked: CheckedProject | undefined,
+): string | null {
+  if (tried === null || tried !== path || checked?.ok !== false) return null;
+  return problemInWords(checked.problem);
 }
 
 export function stackToSetUp(project: ProjectFolder): ScannerStack | null {
