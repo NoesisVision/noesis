@@ -1,5 +1,12 @@
 import { Outlet } from '@tanstack/react-router';
 import { useMemo } from 'react';
+import {
+  AgentPanelProvider,
+  useAgentPanel,
+} from '#/features/agent/agent-panel-context.tsx';
+import { useAgentPlace } from '#/features/agent/agent-place.ts';
+import { AgentSurface } from '#/features/agent/ui/agent-surface.tsx';
+import { useSetupOnOpen } from '#/features/agent/use-setup-on-open.ts';
 import { AppShell } from '#/shared/design-system/app-shell';
 import {
   useDisclosure,
@@ -13,10 +20,23 @@ import {
 import { useActiveRoute } from './navigation/use-active-route.ts';
 import { Rail } from './rail';
 import { TopBar } from './top-bar';
+import { useGraphChanges } from './use-graph-changes.ts';
 import classes from './shell-layout.module.css';
 
 export function ShellLayout() {
+  return (
+    <AgentPanelProvider>
+      <ShellFrame />
+    </AgentPanelProvider>
+  );
+}
+
+function ShellFrame() {
+  useGraphChanges();
+  useSetupOnOpen();
   const [navbarOpened, navbar] = useDisclosure(false);
+  const { placement } = useAgentPanel();
+  const { shown: agentShown } = useAgentPlace();
   const [railCollapsed, setRailCollapsed] = useLocalStorage<boolean>({
     key: 'noesis.rail-collapsed',
     defaultValue: false,
@@ -59,10 +79,12 @@ export function ShellLayout() {
         ref={ref}
         className={classes.main}
         data-page-tone={activeItem?.tone}
+        data-agent-foot={(agentShown && placement === 'bar') || undefined}
       >
         <ShellFullscreenContext value={shellFullscreen}>
           <Outlet />
           <ExitFullscreenButton />
+          {agentShown && <AgentSurface />}
         </ShellFullscreenContext>
       </AppShell.Main>
     </AppShell>

@@ -5,6 +5,12 @@
   );
 }
 
+.main.main[data-agent-foot] {
+  --noesis-agent-foot: 68px;
+
+  padding-bottom: calc(var(--app-shell-padding) + var(--noesis-agent-foot));
+}
+
 @media (min-width: 62em) {
   .main.main {
     isolation: isolate;

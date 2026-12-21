@@ -16,6 +16,7 @@ import { DocumentId } from '#backend/app/information-sources/document-id';
 import { scanSystemModelHandler } from '#backend/app/scanners/scan-system-model';
 import { SystemModel } from '#backend/app/system-model/system-model';
 import { SystemModelId } from '#backend/app/system-model/system-model-id';
+import { VIEW_TOOLS } from '#backend/app/views/view-desk';
 import { MAX_WORKING_FILE_BYTES } from '#backend/platform/files/working-file-limit';
 import {
   designDocFixture,
@@ -25,6 +26,8 @@ import { textOf } from '../support/service-process';
 import { modelOf, state } from '../support/system-model-of';
 import { scannerFinding } from '../support/test-scanner';
 import { type TestNoesis, testNoesis } from './test-noesis';
+
+const VIEW_TOOL_NAMES = Object.keys(VIEW_TOOLS);
 
 let noesis: TestNoesis;
 let files: SessionFiles;
@@ -98,6 +101,7 @@ describe('the MCP surface', () => {
           'get_newest_system_model',
           'get_newest_dependencies',
           'get_design_doc_dependencies_in_change',
+          ...VIEW_TOOL_NAMES,
         ].includes(tool.name),
     );
     expect(writers).toHaveLength(6);
@@ -125,22 +129,33 @@ describe('the MCP surface', () => {
     }
   });
 
-  it('offers exactly the sixteen tools, each with an input and an output schema', async () => {
+  it('offers exactly the twenty-seven tools, each with an input and an output schema', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
+      'add_to_view',
       'create_change',
       'create_design_doc_in_change',
       'create_document_in_change',
+      'create_view',
       'delete_change',
+      'delete_view',
       'get_design_doc_dependencies_in_change',
       'get_design_doc_in_change',
       'get_document_in_change',
       'get_newest_dependencies',
       'get_newest_system_model',
+      'get_relations',
+      'get_view',
       'list_changes',
       'list_design_docs_in_change',
       'list_documents_in_change',
+      'list_views',
+      'most_connected',
+      'open_view',
+      'remove_from_view',
+      'rename_view',
       'scan_system_model',
+      'search_elements',
       'update_change',
       'update_design_doc_in_change',
       'update_document_in_change',

@@ -10,7 +10,11 @@ import {
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { use } from 'react';
+import { useAgentPanel } from '#/features/agent/agent-panel-context.tsx';
+import { useAgentPlace } from '#/features/agent/agent-place.ts';
+import { AgentIcon } from '#/features/agent/agent.model.ts';
 import { currentProject } from '#/features/project/project.api.ts';
+import { ProjectsMenu } from '#/features/project/ui/projects-menu.tsx';
 import { ActionIcon } from '#/shared/design-system/action-icon';
 import { Box } from '#/shared/design-system/box';
 import { Burger } from '#/shared/design-system/burger';
@@ -63,6 +67,7 @@ export function TopBar({ navbarOpened, onToggleNavbar }: TopBarProps) {
       <Brand />
       <SearchTool />
       <Group gap={2} wrap="nowrap">
+        <AgentTool />
         <FullscreenTool />
         <DevToolsTool />
         <SettingsTool />
@@ -88,9 +93,7 @@ function Brand() {
           <Text component="span" className={classes.slash} aria-hidden>
             /
           </Text>
-          <Text fw={300} truncate className={classes.project}>
-            {project.name}
-          </Text>
+          <ProjectsMenu name={project.name} />
         </>
       )}
     </Group>
@@ -125,6 +128,29 @@ function SearchTool() {
       </UnstyledButton>
       <SearchDialog opened={opened} onClose={dialog.close} />
     </Box>
+  );
+}
+
+function AgentTool() {
+  const { opened, toggle } = useAgentPanel();
+  const { shown } = useAgentPlace();
+  const mac = ['macos', 'ios'].includes(useOs());
+  useHotkeys([['mod+.', () => shown && toggle()]], []);
+  if (!shown) return null;
+  return (
+    <Tooltip label={`Agent conversation (${mac ? '⌘.' : 'Ctrl .'})`}>
+      <ActionIcon
+        variant={opened ? 'light' : 'subtle'}
+        color={opened ? undefined : 'gray'}
+        size={34}
+        aria-label="Agent conversation"
+        aria-pressed={opened}
+        aria-keyshortcuts="Meta+. Control+."
+        onClick={toggle}
+      >
+        <AgentIcon size={18} stroke={1.7} aria-hidden />
+      </ActionIcon>
+    </Tooltip>
   );
 }
 
