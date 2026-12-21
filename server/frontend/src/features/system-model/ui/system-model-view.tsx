@@ -10,6 +10,7 @@ import {
   ModelReader,
   type SelectSource,
 } from '#/features/design-docs/model-reader.ts';
+import { currentProject } from '#/features/project/project.api.ts';
 import { describeFailure } from '#/shared/api/failure.ts';
 import { ActionIcon } from '#/shared/design-system/action-icon.tsx';
 import { Alert } from '#/shared/design-system/alert.tsx';
@@ -36,6 +37,7 @@ import {
   type SystemModelViewName,
 } from '../system-model.model.ts';
 import { useViews } from '../views.api.ts';
+import { SetUpScanning } from './set-up-scanning.tsx';
 import { AgentToggle } from './views/agent-toggle.tsx';
 import { ViewsExploration } from './views/views-exploration.tsx';
 import classes from './system-model-view.module.css';
@@ -46,7 +48,11 @@ export function SystemModelView() {
   const query = useQuery(newestSystemModel);
   const scan = useScanSystemModel();
   const { view, onView } = useView();
-  const scanButton = (
+  const { data: project } = useQuery(currentProject);
+  const notSetUp = project !== undefined && project.scanning !== 'ready';
+  const scanButton = notSetUp ? (
+    <SetUpScanning found={project.stack} />
+  ) : (
     <Button loading={scan.isPending} onClick={() => scan.mutate()}>
       Scan
     </Button>
@@ -94,7 +100,11 @@ export function SystemModelView() {
         <StatusPanel
           headingLevel={2}
           title="No system model is scanned yet"
-          description="Scan the repository's code to read its modules, building blocks and behaviors."
+          description={
+            notSetUp
+              ? 'Scanning is not set up for this project yet. Pick what its code is written in, and the agent sets up the scanner, then scans.'
+              : "Scan the repository's code to read its modules, building blocks and behaviors."
+          }
           action={scanButton}
         />
       )}

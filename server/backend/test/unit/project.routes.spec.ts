@@ -18,7 +18,22 @@ describe('ui project route', () => {
     const response = await app.request('/project');
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
-      project: { name: basename(t.root), scanning: 'missing' },
+      project: { name: basename(t.root), scanning: 'missing', stack: null },
+    });
+  });
+
+  it('says which scanner the build files point to', async () => {
+    t.launcher.known.set(t.root, {
+      root: t.root,
+      name: basename(t.root),
+      gitCheckout: true,
+      hasNoesis: true,
+      scanning: 'missing',
+      stack: 'java',
+    });
+    const response = await app.request('/project');
+    expect(await response.json()).toMatchObject({
+      project: { stack: 'java' },
     });
   });
 

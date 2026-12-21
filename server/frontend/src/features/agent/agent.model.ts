@@ -5,7 +5,10 @@ import type {
   PermissionDecision,
 } from '#backend/app/agent/agent-session.ts';
 import type { AgentTask } from '#backend/app/agent/agent-task.ts';
-import type { ScanningState } from '#backend/app/scanners/scanner-setup.ts';
+import type {
+  ScannerStack,
+  ScanningState,
+} from '#backend/app/scanners/scanner-setup.ts';
 
 export const AgentIcon = IconSparkles;
 
@@ -21,7 +24,7 @@ export const AGENT_STATUS_META: Record<
   failed: { label: 'Unavailable', color: 'red', busy: false },
 };
 
-const STACK_NAMES = { java: 'Java', dotnet: '.NET' } as const;
+export const STACK_NAMES = { java: 'Java', dotnet: '.NET' } as const;
 
 export function taskVerb(task: AgentTask): string {
   if (task.kind === 'setup')
@@ -93,4 +96,11 @@ export function taskToSend(
 ): AgentTask | undefined {
   if (last?.kind === 'setup' && scanning !== 'ready') return last;
   return onPage;
+}
+
+export function stacksToOffer(found: ScannerStack | null): ScannerStack[] {
+  const stacks: ScannerStack[] = ['java', 'dotnet'];
+  return found === null
+    ? stacks
+    : [found, ...stacks.filter((stack) => stack !== found)];
 }

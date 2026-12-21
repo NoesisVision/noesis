@@ -86,6 +86,8 @@ export function createServices(
   return {
     projectName: basename(noesis.root),
     scanningState: () => scanningStateOf(noesis),
+    scannerStack: async () =>
+      (await launcher.folders.inspect(noesis.root))?.stack ?? null,
     createChange: createChangeHandler(changes, clock),
     updateChange: updateChangeHandler(changes),
     deleteChange: deleteChangeHandler(changes),
