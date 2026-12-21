@@ -1,8 +1,17 @@
+import { realpathSync } from 'node:fs';
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+} from 'node:path';
 import type { AgentTask } from '#backend/app/agent/agent-task';
 
 export const NOESIS_TOOL_PREFIX = 'mcp__plugin_noesis_noesis__';
 
-const SESSIONS_DIR = '.noesis/sessions/';
+const SESSIONS_DIR = '.noesis/sessions';
 
 export type ToolVerdict =
   | { verdict: 'allow' }
@@ -66,9 +75,10 @@ function judgeWorkUse(use: ToolUse, scope: ToolPolicyScope): ToolVerdict {
     case 'Glob':
     case 'Grep': {
       const path = pathOf(use.input);
-      return path === null ||
-        isPluginFile(path, scope) ||
-        isWorkingFile(path, scope)
+      return patternStaysIn(use.input) &&
+        (path === null ||
+          isPluginFile(path, scope) ||
+          isWorkingFile(path, scope))
         ? ALLOW
         : refuse(WORK_REASON);
     }
@@ -89,7 +99,8 @@ function judgeSetupUse(use: ToolUse, scope: ToolPolicyScope): ToolVerdict {
     case 'Read':
     case 'Glob':
     case 'Grep':
-      return isRepositoryFile(pathOf(use.input), scope)
+      return patternStaysIn(use.input) &&
+        isRepositoryFile(pathOf(use.input), scope)
         ? ALLOW
         : refuse(WORK_REASON);
     case 'WebFetch':
@@ -123,13 +134,16 @@ function pathOf(input: Record<string, unknown>): string | null {
 }
 
 function isPluginFile(path: string, scope: ToolPolicyScope): boolean {
-  return path.startsWith(`${scope.pluginRoot}/`);
+  return isInside(path, scope.repositoryRoot, scope.pluginRoot);
 }
 
 function isWorkingFile(path: string | null, scope: ToolPolicyScope): boolean {
   if (path === null) return false;
-  const absolute = `${scope.repositoryRoot}/${SESSIONS_DIR}`;
-  return path.startsWith(absolute) || path.startsWith(SESSIONS_DIR);
+  return isInside(
+    path,
+    scope.repositoryRoot,
+    join(scope.repositoryRoot, SESSIONS_DIR),
+  );
 }
 
 function isRepositoryFile(
@@ -137,11 +151,49 @@ function isRepositoryFile(
   scope: ToolPolicyScope,
 ): boolean {
   if (path === null) return true;
-  if (path.split('/').includes('..')) return false;
-  return !path.startsWith('/') || path.startsWith(`${scope.repositoryRoot}/`);
+  return isInside(path, scope.repositoryRoot, scope.repositoryRoot);
 }
 
-const GIT_READ = /^(?:rtk )?git (?:log|status|diff)\b/;
+function patternStaysIn(input: Record<string, unknown>): boolean {
+  return ['pattern', 'glob'].every((key) => {
+    const value = input[key];
+    if (typeof value !== 'string') return true;
+    return (
+      !isAbsolute(value) &&
+      !value.startsWith('~') &&
+      !value.split(/[\\/]/).includes('..')
+    );
+  });
+}
+
+function isInside(path: string, cwd: string, folder: string): boolean {
+  if (path.startsWith('~')) return false;
+  const real = realOf(resolve(cwd, path));
+  const within = relative(realOf(folder), real);
+  return within === '' || (!within.startsWith('..') && !isAbsolute(within));
+}
+
+function realOf(path: string): string {
+  const real = realPathOrNull(path);
+  if (real !== null) return real;
+  const parent = dirname(path);
+  return parent === path ? path : join(realOf(parent), basename(path));
+}
+
+function realPathOrNull(path: string): string | null {
+  try {
+    return realpathSync(path);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT' || code === 'ENOTDIR') return null;
+    throw error;
+  }
+}
+
+const GIT_READ =
+  /^(?:rtk )?git (?:log|status|diff)(?: (?:[\w@%:=.,/+^~-]+|"[\w@%:=.,/+^~ -]*"))*$/;
+
+const SHELL_EXPANSION = /[`$<>|\n\\]|\.\./;
 
 function isAllowedCommand(
   input: Record<string, unknown>,
@@ -154,7 +206,7 @@ function isAllowedCommand(
     `^(?:rtk )?bun "?${escape(scope.pluginRoot)}/skills/[^;&|]*$`,
   );
   return (
-    script.test(trimmed) ||
+    (script.test(trimmed) && !SHELL_EXPANSION.test(trimmed)) ||
     trimmed
       .split(/\s*(?:;|&&|\|\|)\s*/)
       .every((part) => GIT_READ.test(part.replace(/\s*2>&1$/, '')))

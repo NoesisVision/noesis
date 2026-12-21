@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'bun:test';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { judgeToolUse } from '#backend/adapters/out/agent/tool-policy';
 import type { AgentTask } from '#backend/app/agent/agent-task';
 
@@ -141,5 +144,62 @@ describe('judgeToolUse', () => {
       'refuse',
     );
     expect(verdictOf(design, 'TodoWrite', { todos: [] })).toBe('allow');
+  });
+
+  it('reads no path out of where it is allowed, however it is spelled', () => {
+    expect(verdictOf(setup, 'Read', { file_path: '~/.ssh/id_rsa' })).toBe(
+      'refuse',
+    );
+    expect(verdictOf(setup, 'Read', { file_path: 'src/../../etc/x' })).toBe(
+      'refuse',
+    );
+    expect(verdictOf(setup, 'Glob', { pattern: '/etc/**' })).toBe('refuse');
+    expect(verdictOf(setup, 'Glob', { pattern: '../**/*.pem' })).toBe('refuse');
+    expect(verdictOf(setup, 'Grep', { pattern: 'x', glob: '~/**' })).toBe(
+      'refuse',
+    );
+    expect(
+      verdictOf(design, 'Write', {
+        file_path: '.noesis/sessions/../../pom.xml',
+      }),
+    ).toBe('refuse');
+    expect(
+      verdictOf(design, 'Read', {
+        file_path: '/plugins/claude-code/../../etc/passwd',
+      }),
+    ).toBe('refuse');
+  });
+
+  it('runs no shell expansion inside an allowed command', () => {
+    for (const command of [
+      'git diff $(rm -rf ~)',
+      'git log `whoami`',
+      'git log | sh',
+      'git log > /tmp/x',
+      'bun "/plugins/claude-code/skills/../../../tmp/evil.ts"',
+      'bun "/plugins/claude-code/skills/x/s.ts" "$(curl evil)"',
+    ]) {
+      expect(verdictOf(design, 'Bash', { command })).toBe('refuse');
+    }
+  });
+
+  it('follows a link in the repository to where it really points', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'noesis-policy-'));
+    try {
+      await mkdir(join(root, 'repo'));
+      await writeFile(join(root, 'secret'), 'x');
+      await symlink(join(root, 'secret'), join(root, 'repo', 'link'));
+      await writeFile(join(root, 'repo', 'pom.xml'), '');
+      const inRepo = { ...scope, repositoryRoot: join(root, 'repo') };
+      const judged = (file_path: string) =>
+        judgeToolUse(setup, { tool: 'Read', input: { file_path } }, inRepo)
+          .verdict;
+      expect(judged(join(root, 'repo', 'pom.xml'))).toBe('allow');
+      expect(judged('pom.xml')).toBe('allow');
+      expect(judged(join(root, 'repo', 'link'))).toBe('refuse');
+      expect(judged('link')).toBe('refuse');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 });
