@@ -69,7 +69,7 @@ public final class Fixtures {
         ClasspathEntry annotations = library("noesis.classpath.annotations", "vision.noesis:noesis-annotations", "0.1.0-SNAPSHOT");
         ClasspathEntry guava = library("noesis.classpath.guava", "com.google.guava:guava", System.getProperty("noesis.version.guava"));
         ClasspathEntry other = new ClasspathEntry(classpathEntry("noesis.classpath.other"), new ArtifactDependency(JavaIds.artifact("java-syntax-other"), ArtifactKind.SOURCE, null));
-        ArtifactInput otherModule = module("java-syntax-other", List.of(annotations), null);
+        ArtifactInput otherModule = module("java-syntax-other", List.of(), null);
         ArtifactInput syntaxModule = module("java-syntax", List.of(other, annotations, guava), MAIN_CLASS);
         return new ParseRequest(REPOSITORY_ROOT, REPOSITORY_NAME, REVISION, "code-parsers/java/test-fixtures", output, engine, List.of(otherModule, syntaxModule));
     }

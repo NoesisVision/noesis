@@ -146,7 +146,7 @@ every command.
 5. A command behavior checks its preconditions, changes state and returns
    what its `has_output` says: `void` without one, an event, or a value.
    Never `this` for chaining.
-6. MUST NOT call repositories, external integrations, clocks or random
+6. MUST NOT call repositories, outgoing ports, clocks or random
    generators. It gets what it needs as arguments: an `Instant now`, a
    document number, a policy.
 7. MUST carry a `private long version` for optimistic locking, owned by the
@@ -213,7 +213,7 @@ inside one aggregate.
    document, it returns it. Otherwise the aggregate records it in a list
    and the application service takes it through a package-private
    `pullEvents()` after saving.
-4. The application service publishes it through the external integration
+4. The application service publishes it through the outgoing port
    the design document names for that (`PreparationEventPublisher`), in the
    same transaction as the save.
 5. A handler of an event is a behavior that takes the event: an
@@ -243,7 +243,7 @@ decision that needs several aggregates.
 2. MUST NOT load or save aggregates. The application service passes them
    in; the domain service returns a decision or a value, or calls
    behaviors of the aggregates it was given.
-3. MAY depend on an external integration interface when its input is
+3. MAY depend on an outgoing port interface when its input is
    outside knowledge (`ExchangeRates`).
 4. A plain class taking its policies or collaborators in its constructor,
    or a `@FunctionalInterface` for a single decision.
@@ -285,10 +285,11 @@ as a `domain_service` or a `value_object`; implement it as that.
 4. No implementation in production code now; tests use an in-memory one
    ([testing](testing.md#test-doubles)).
 
-## External integrations
+## Outgoing ports
 
-A port to another system or another bounded context: an interface in this
-module's language, implemented by an adapter later.
+A gateway, a provider or a publisher: a port to another system or another
+bounded context, an interface in this module's language, implemented by an
+adapter later.
 
 1. Its methods are the behaviors the design document names, in domain
    types only. No vendor types, HTTP status codes or foreign DTOs.
@@ -299,7 +300,7 @@ module's language, implemented by an adapter later.
 
 ```java
 /** Tells which users hold which roles. */
-@ExternalIntegration(Direction.SECONDARY)
+@Provider
 public interface IdentityProvider {
 
     /** Tells whether the user holds the quality manager role now. */
@@ -317,8 +318,8 @@ design document invokes, or one an event triggers. Orchestration only, no busine
    `@CommandHandler`, `@QueryHandler` or `@EventHandler` after the message
    it takes ([mapping](mapping.md#behaviors)): application services are
    the only building blocks whose methods do.
-2. Collaborators come through the constructor: repositories, external
-   integrations, domain services, factories and a `Clock`. Fields are
+2. Collaborators come through the constructor: repositories, outgoing
+   ports, domain services, factories and a `Clock`. Fields are
    `private final`.
 3. Each state-changing behavior is the transaction boundary:
    `@Transactional` (`org.springframework.transaction.annotation`) on the
@@ -327,7 +328,7 @@ design document invokes, or one an event triggers. Orchestration only, no busine
 4. Follows the same flow every time, in the order the behavior's diagram
    draws when it has one:
    1. check what is the application's to check: authorization through an
-      external integration, idempotency;
+      outgoing port, idempotency;
    2. load the aggregates it needs;
    3. call one behavior of one aggregate, through a domain service or a
       factory when the design says so;
@@ -360,7 +361,6 @@ public class QDocCreationService {
      * @return the identity of the created QDoc
      */
     @CommandHandler
-    @Actor("Quality manager")
     @Transactional
     public QDocId createQDoc(CreateQDoc command) {
         if (!identities.isQualityManager(command.requestedBy())) {

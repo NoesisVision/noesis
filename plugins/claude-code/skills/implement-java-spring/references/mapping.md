@@ -48,19 +48,16 @@ is one package level.
 3. **Make each segment a valid package name**: lower case, letters and
    digits only. A module `credit-notes` lives in `creditnotes`. Report such a
    rename: the scanner names a module after its package.
-4. **Annotate every module**, the root included, in its
-   `package-info.java`, with the module's name verbatim and its definition
-   as Javadoc:
+4. **Describe every module**, the root included, in its
+   `package-info.java`, with its definition as Javadoc. The package is the
+   module: no annotation marks it, and the scan reads no definition for it.
 
 ```java
 /**
  * Everything that happens to a QDoc from its creation until its first
  * version is shared for review.
  */
-@Module("preparation")
 package com.example.qdocmanagement.preparation;
-
-import vision.noesis.annotations.Module;
 ```
 
 Never add packages for technical roles (`domain`, `application`, `model`,
@@ -76,21 +73,27 @@ type `QDoc` in the package of `module|qdocmanagement.preparation`, in
 block's name, verbatim. The design document's `type` picks the shape and
 the annotation:
 
-| `type`                             | Java shape                                                         | Annotation                                  |
-| ---------------------------------- | ------------------------------------------------------------------ | ------------------------------------------- |
-| `aggregate`                        | `public final class`, the aggregate root                           | `@AggregateRoot`                            |
-| `entity`                           | `final class`, package-private when only its aggregate uses it     | `@DomainEntity`                             |
-| `value_object`                     | `public record`; an `enum` for a closed set of values (below)      | `@ValueObject`, or `@Identifier` (below)    |
-| — an identifier                    | `public record` with one component                                 | `@Identifier`                               |
-| `command`                          | `public record`                                                    | `@Command`                                  |
-| `query`                            | `public record`                                                    | `@Query`                                    |
-| `event`                            | `public record`                                                    | `@Event`                                    |
-| `dto`                              | `public record`, data only                                         | none: the annotation library has no DTO     |
-| `domain_service`                   | `public final class`, or a `@FunctionalInterface` for one decision | `@DomainService`                            |
-| `application_service`              | `public class` with constructor-injected collaborators             | `@ApplicationService`                       |
-| `repository`                       | `public interface`                                                 | `@Repository`                               |
-| `factory`                          | `public final class`                                               | `@Factory`                                  |
-| `gateway`, `provider`, `publisher` | `public interface`, the port; never its implementation             | `@ExternalIntegration(Direction.SECONDARY)` |
+| `type`                | Java shape                                                         | Annotation                               |
+| --------------------- | ------------------------------------------------------------------ | ---------------------------------------- |
+| `aggregate`           | `public final class`, the aggregate root                           | `@AggregateRoot`                         |
+| `entity`              | `final class`, package-private when only its aggregate uses it     | `@DomainEntity`                          |
+| `value_object`        | `public record`; an `enum` for a closed set of values (below)      | `@ValueObject`, or `@Identifier` (below) |
+| — an identifier       | `public record` with one component                                 | `@Identifier`                            |
+| `command`             | `public record`                                                    | `@Command`                               |
+| `query`               | `public record`                                                    | `@Query`                                 |
+| `event`               | `public record`                                                    | `@Event`                                 |
+| `dto`                 | `public record`, data only                                         | `@Dto`                                   |
+| `domain_service`      | `public final class`, or a `@FunctionalInterface` for one decision | `@DomainService`                         |
+| `application_service` | `public class` with constructor-injected collaborators             | `@ApplicationService`                    |
+| `repository`          | `public interface`                                                 | `@Repository`                            |
+| `factory`             | `public final class`                                               | `@Factory`                               |
+| `gateway`             | `public interface`, the port; never its implementation             | `@Gateway`                               |
+| `provider`            | `public interface`, the port; never its implementation             | `@Provider`                              |
+| `publisher`           | `public interface`, the port; never its implementation             | `@Publisher`                             |
+
+`@Dto`, `@Gateway`, `@Provider` and `@Publisher` are in `noesis-annotations`
+from 0.2.0. In a build on 0.1.0, leave such a type unannotated and report
+that the scan will not read it until the build moves on.
 
 A design document types identifiers as `value_object`. Tell them apart by
 their definition and their use:
@@ -101,10 +104,6 @@ their definition and their use:
   rule names a closed set of values ("takes exactly one of two values:
   active, archived") is an `enum` with one constant per value, in upper
   snake case (`ACTIVE`, `ARCHIVED`).
-
-An external integration is `Direction.SECONDARY`, a port the domain calls,
-unless its definition says the outside world calls the domain through it;
-then it is `PRIMARY`.
 
 Annotate exactly one stereotype per type. Types the design document does
 not name carry none: exceptions, test doubles, test data builders. Only
@@ -200,15 +199,14 @@ method `create` of the type `QDoc`.
   `@QueryHandler` when it only reads and `@CommandHandler` otherwise.
   Every overload of the behavior carries the same one. On any other
   building block a behavior has no annotation.
-- **Interfaces**: on a repository or an external integration, the
+- **Interfaces**: on a repository or an outgoing port, the
   behavior is an abstract method, unannotated; no implementation is in
   scope.
 - **Actors**: a behavior says nothing about who calls it, and every
   behavior is a `public` method, because the scanner sees only public
   methods. The actors of a use case — those that perform a manual process
-  of the design document that invokes it — are each an
-  `@Actor("<actor name>")` on its method, the name verbatim; the scan makes
-  them actors of the model.
+  of the design document that invokes it — are written nowhere in the
+  code: the scan reads no actor from Java yet.
 - **Javadoc**: the behavior's definition; `@param` for each input and
   `@return` for the output, in the words of the definitions of the blocks
   they are typed by.
@@ -292,7 +290,7 @@ A rule is enforced in the element it is attached to:
 | `State change` | a guard at the start of the behavior it gates                                                   |
 
 A rule attached to an application service's behavior is either orchestration
-(an authorization check through an external integration, saving and
+(an authorization check through an outgoing port, saving and
 publishing in one transaction), which the application service does, or a
 domain invariant, which the domain enforces and the application service only
 triggers. A broken rule throws the exception named after it

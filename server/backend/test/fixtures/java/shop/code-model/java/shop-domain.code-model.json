@@ -577,6 +577,124 @@
     },
     {
       "kind": "field",
+      "id": "F:com.acme.shop.orders.OrderSummary.id",
+      "name": "id",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "shop-domain/src/main/java/com/acme/shop/orders/OrderSummary.java",
+          "startLine": 11,
+          "startColumn": 28,
+          "endLine": 11,
+          "endColumn": 38
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {
+        "java.isRecordComponent": true
+      },
+      "fieldKind": "field",
+      "visibility": "private",
+      "modifiers": ["readonly"],
+      "type": {
+        "kind": "named",
+        "type": "T:com.acme.shop.orders.OrderId",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      },
+      "passing": "value",
+      "constantValue": null
+    },
+    {
+      "kind": "field",
+      "id": "F:com.acme.shop.orders.OrderSummary.total",
+      "name": "total",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "shop-domain/src/main/java/com/acme/shop/orders/OrderSummary.java",
+          "startLine": 11,
+          "startColumn": 40,
+          "endLine": 11,
+          "endColumn": 71
+        }
+      ],
+      "annotations": [
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:vision.noesis.annotations.IsNotSourceOfTruth",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": []
+        }
+      ],
+      "documentation": null,
+      "languageSpecific": {
+        "java.isRecordComponent": true
+      },
+      "fieldKind": "field",
+      "visibility": "private",
+      "modifiers": ["readonly"],
+      "type": {
+        "kind": "named",
+        "type": "T:com.acme.shop.orders.Money",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      },
+      "passing": "value",
+      "constantValue": null
+    },
+    {
+      "kind": "field",
+      "id": "F:com.acme.shop.orders.OrderSummary.traceId",
+      "name": "traceId",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "shop-domain/src/main/java/com/acme/shop/orders/OrderSummary.java",
+          "startLine": 11,
+          "startColumn": 73,
+          "endLine": 11,
+          "endColumn": 104
+        }
+      ],
+      "annotations": [
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:vision.noesis.annotations.ExcludeFromScan",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": []
+        }
+      ],
+      "documentation": null,
+      "languageSpecific": {
+        "java.isRecordComponent": true
+      },
+      "fieldKind": "field",
+      "visibility": "private",
+      "modifiers": ["readonly"],
+      "type": {
+        "kind": "named",
+        "type": "T:java.lang.String",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      },
+      "passing": "value",
+      "constantValue": null
+    },
+    {
+      "kind": "field",
       "id": "F:com.acme.shop.orders.PlaceOrder.note",
       "name": "note",
       "origin": "declared",
@@ -647,9 +765,9 @@
       "locations": [
         {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 13,
+          "startLine": 12,
           "startColumn": 5,
-          "endLine": 13,
+          "endLine": 12,
           "endColumn": 42
         }
       ],
@@ -677,9 +795,9 @@
       "locations": [
         {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 12,
+          "startLine": 11,
           "startColumn": 5,
-          "endLine": 12,
+          "endLine": 11,
           "endColumn": 47
         }
       ],
@@ -2402,6 +2520,288 @@
     },
     {
       "kind": "method",
+      "id": "M:com.acme.shop.orders.OrderSummary#.ctor(com.acme.shop.orders.OrderId,com.acme.shop.orders.Money,java.lang.String)",
+      "name": ".ctor",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {},
+      "methodKind": "constructor",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [
+          {
+            "name": "id",
+            "type": {
+              "kind": "named",
+              "type": "T:com.acme.shop.orders.OrderId",
+              "typeArguments": [],
+              "unbound": false,
+              "nullable": false
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          },
+          {
+            "name": "total",
+            "type": {
+              "kind": "named",
+              "type": "T:com.acme.shop.orders.Money",
+              "typeArguments": [],
+              "unbound": false,
+              "nullable": false
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          },
+          {
+            "name": "traceId",
+            "type": {
+              "kind": "named",
+              "type": "T:java.lang.String",
+              "typeArguments": [],
+              "unbound": false,
+              "nullable": false
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [
+              {
+                "type": {
+                  "kind": "named",
+                  "type": "T:vision.noesis.annotations.ExcludeFromScan",
+                  "typeArguments": [],
+                  "unbound": false,
+                  "nullable": false
+                },
+                "arguments": []
+              }
+            ],
+            "languageSpecific": {}
+          }
+        ],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false
+    },
+    {
+      "kind": "method",
+      "id": "M:com.acme.shop.orders.OrderSummary#equals(java.lang.Object)",
+      "name": "equals",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {},
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": ["final"],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [
+          {
+            "name": "o",
+            "type": {
+              "kind": "named",
+              "type": "T:java.lang.Object",
+              "typeArguments": [],
+              "unbound": false,
+              "nullable": false
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          }
+        ],
+        "returnType": {
+          "kind": "primitive",
+          "name": "boolean",
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false
+    },
+    {
+      "kind": "method",
+      "id": "M:com.acme.shop.orders.OrderSummary#hashCode()",
+      "name": "hashCode",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {},
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": ["final"],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "primitive",
+          "name": "int",
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false
+    },
+    {
+      "kind": "method",
+      "id": "M:com.acme.shop.orders.OrderSummary#id()",
+      "name": "id",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {
+        "java.isRecordComponent": true
+      },
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": ["virtual"],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "named",
+          "type": "T:com.acme.shop.orders.OrderId",
+          "typeArguments": [],
+          "unbound": false,
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false
+    },
+    {
+      "kind": "method",
+      "id": "M:com.acme.shop.orders.OrderSummary#toString()",
+      "name": "toString",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {},
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": ["final"],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "named",
+          "type": "T:java.lang.String",
+          "typeArguments": [],
+          "unbound": false,
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false
+    },
+    {
+      "kind": "method",
+      "id": "M:com.acme.shop.orders.OrderSummary#total()",
+      "name": "total",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {
+        "java.isRecordComponent": true
+      },
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": ["virtual"],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "named",
+          "type": "T:com.acme.shop.orders.Money",
+          "typeArguments": [],
+          "unbound": false,
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false
+    },
+    {
+      "kind": "method",
+      "id": "M:com.acme.shop.orders.OrderSummary#traceId()",
+      "name": "traceId",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:vision.noesis.annotations.ExcludeFromScan",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": []
+        }
+      ],
+      "documentation": null,
+      "languageSpecific": {
+        "java.isRecordComponent": true
+      },
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": ["virtual"],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "named",
+          "type": "T:java.lang.String",
+          "typeArguments": [],
+          "unbound": false,
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false
+    },
+    {
+      "kind": "method",
       "id": "M:com.acme.shop.orders.PlaceOrder#.ctor(com.acme.shop.orders.OrderId,java.lang.String)",
       "name": ".ctor",
       "origin": "generated",
@@ -2622,9 +3022,9 @@
       "locations": [
         {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 15,
+          "startLine": 14,
           "startColumn": 5,
-          "endLine": 18,
+          "endLine": 17,
           "endColumn": 6
         }
       ],
@@ -2687,9 +3087,9 @@
       "locations": [
         {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 20,
+          "startLine": 19,
           "startColumn": 5,
-          "endLine": 29,
+          "endLine": 26,
           "endColumn": 6
         }
       ],
@@ -2703,70 +3103,6 @@
             "nullable": false
           },
           "arguments": []
-        },
-        {
-          "type": {
-            "kind": "named",
-            "type": "T:vision.noesis.annotations.Actor+Actors",
-            "typeArguments": [],
-            "unbound": false,
-            "nullable": false
-          },
-          "arguments": [
-            {
-              "name": "value",
-              "positional": false,
-              "value": {
-                "kind": "array",
-                "items": [
-                  {
-                    "kind": "annotation",
-                    "annotation": {
-                      "type": {
-                        "kind": "named",
-                        "type": "T:vision.noesis.annotations.Actor",
-                        "typeArguments": [],
-                        "unbound": false,
-                        "nullable": false
-                      },
-                      "arguments": [
-                        {
-                          "name": "value",
-                          "positional": true,
-                          "value": {
-                            "kind": "literal",
-                            "text": "\"Customer\""
-                          }
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    "kind": "annotation",
-                    "annotation": {
-                      "type": {
-                        "kind": "named",
-                        "type": "T:vision.noesis.annotations.Actor",
-                        "typeArguments": [],
-                        "unbound": false,
-                        "nullable": false
-                      },
-                      "arguments": [
-                        {
-                          "name": "value",
-                          "positional": true,
-                          "value": {
-                            "kind": "literal",
-                            "text": "\"Sales rep\""
-                          }
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            }
-          ]
         }
       ],
       "documentation": null,
@@ -2811,9 +3147,9 @@
       "locations": [
         {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 31,
+          "startLine": 28,
           "startColumn": 5,
-          "endLine": 33,
+          "endLine": 30,
           "endColumn": 6
         }
       ],
@@ -3456,6 +3792,13 @@
           "endColumn": 12
         },
         {
+          "file": "shop-domain/src/main/java/com/acme/shop/orders/OrderSummary.java",
+          "startLine": 1,
+          "startColumn": 9,
+          "endLine": 1,
+          "endColumn": 12
+        },
+        {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrder.java",
           "startLine": 1,
           "startColumn": 9,
@@ -3551,6 +3894,13 @@
           "endColumn": 17
         },
         {
+          "file": "shop-domain/src/main/java/com/acme/shop/orders/OrderSummary.java",
+          "startLine": 1,
+          "startColumn": 9,
+          "endLine": 1,
+          "endColumn": 17
+        },
+        {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrder.java",
           "startLine": 1,
           "startColumn": 9,
@@ -3640,6 +3990,13 @@
         },
         {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/OrderStatus.java",
+          "startLine": 1,
+          "startColumn": 9,
+          "endLine": 1,
+          "endColumn": 22
+        },
+        {
+          "file": "shop-domain/src/main/java/com/acme/shop/orders/OrderSummary.java",
           "startLine": 1,
           "startColumn": 9,
           "endLine": 1,
@@ -3746,6 +4103,13 @@
         },
         {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/OrderStatus.java",
+          "startLine": 1,
+          "startColumn": 9,
+          "endLine": 1,
+          "endColumn": 29
+        },
+        {
+          "file": "shop-domain/src/main/java/com/acme/shop/orders/OrderSummary.java",
           "startLine": 1,
           "startColumn": 9,
           "endLine": 1,
@@ -4103,6 +4467,61 @@
     },
     {
       "kind": "type",
+      "id": "T:com.acme.shop.orders.OrderSummary",
+      "name": "OrderSummary",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "shop-domain/src/main/java/com/acme/shop/orders/OrderSummary.java",
+          "startLine": 9,
+          "startColumn": 1,
+          "endLine": 11,
+          "endColumn": 108
+        }
+      ],
+      "annotations": [
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:vision.noesis.annotations.Dto",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": []
+        },
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:vision.noesis.annotations.Layer",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "\"Application\""
+              }
+            }
+          ]
+        }
+      ],
+      "documentation": "What a customer sees of an order: a copy of the order's data.",
+      "languageSpecific": {},
+      "typeKind": "class",
+      "visibility": "public",
+      "modifiers": ["final", "record"],
+      "typeParameters": [],
+      "underlyingType": null,
+      "delegateSignature": null,
+      "aliasOf": null
+    },
+    {
+      "kind": "type",
       "id": "T:com.acme.shop.orders.PlaceOrder",
       "name": "PlaceOrder",
       "origin": "declared",
@@ -4145,9 +4564,9 @@
       "locations": [
         {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 9,
+          "startLine": 8,
           "startColumn": 1,
-          "endLine": 34,
+          "endLine": 31,
           "endColumn": 2
         }
       ],
@@ -4741,9 +5160,9 @@
       "site": {
         "location": {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 17,
+          "startLine": 16,
           "startColumn": 9,
-          "endLine": 17,
+          "endLine": 16,
           "endColumn": 21
         },
         "viaClosure": false,
@@ -4759,9 +5178,9 @@
       "site": {
         "location": {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 16,
+          "startLine": 15,
           "startColumn": 9,
-          "endLine": 16,
+          "endLine": 15,
           "endColumn": 24
         },
         "viaClosure": false,
@@ -4777,9 +5196,9 @@
       "site": {
         "location": {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 27,
+          "startLine": 24,
           "startColumn": 9,
-          "endLine": 27,
+          "endLine": 24,
           "endColumn": 16
         },
         "viaClosure": false,
@@ -4795,9 +5214,9 @@
       "site": {
         "location": {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 24,
+          "startLine": 21,
           "startColumn": 23,
-          "endLine": 24,
+          "endLine": 21,
           "endColumn": 33
         },
         "viaClosure": false,
@@ -4813,9 +5232,9 @@
       "site": {
         "location": {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 28,
+          "startLine": 25,
           "startColumn": 9,
-          "endLine": 28,
+          "endLine": 25,
           "endColumn": 19
         },
         "viaClosure": false,
@@ -4831,9 +5250,9 @@
       "site": {
         "location": {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 32,
+          "startLine": 29,
           "startColumn": 9,
-          "endLine": 32,
+          "endLine": 29,
           "endColumn": 19
         },
         "viaClosure": false,
@@ -4951,6 +5370,11 @@
       "kind": "CONTAINS",
       "from": "N:com.acme.shop.orders",
       "to": "T:com.acme.shop.orders.OrderStatus"
+    },
+    {
+      "kind": "CONTAINS",
+      "from": "N:com.acme.shop.orders",
+      "to": "T:com.acme.shop.orders.OrderSummary"
     },
     {
       "kind": "CONTAINS",
@@ -5274,6 +5698,56 @@
     },
     {
       "kind": "CONTAINS",
+      "from": "T:com.acme.shop.orders.OrderSummary",
+      "to": "F:com.acme.shop.orders.OrderSummary.id"
+    },
+    {
+      "kind": "CONTAINS",
+      "from": "T:com.acme.shop.orders.OrderSummary",
+      "to": "F:com.acme.shop.orders.OrderSummary.total"
+    },
+    {
+      "kind": "CONTAINS",
+      "from": "T:com.acme.shop.orders.OrderSummary",
+      "to": "F:com.acme.shop.orders.OrderSummary.traceId"
+    },
+    {
+      "kind": "CONTAINS",
+      "from": "T:com.acme.shop.orders.OrderSummary",
+      "to": "M:com.acme.shop.orders.OrderSummary#.ctor(com.acme.shop.orders.OrderId,com.acme.shop.orders.Money,java.lang.String)"
+    },
+    {
+      "kind": "CONTAINS",
+      "from": "T:com.acme.shop.orders.OrderSummary",
+      "to": "M:com.acme.shop.orders.OrderSummary#equals(java.lang.Object)"
+    },
+    {
+      "kind": "CONTAINS",
+      "from": "T:com.acme.shop.orders.OrderSummary",
+      "to": "M:com.acme.shop.orders.OrderSummary#hashCode()"
+    },
+    {
+      "kind": "CONTAINS",
+      "from": "T:com.acme.shop.orders.OrderSummary",
+      "to": "M:com.acme.shop.orders.OrderSummary#id()"
+    },
+    {
+      "kind": "CONTAINS",
+      "from": "T:com.acme.shop.orders.OrderSummary",
+      "to": "M:com.acme.shop.orders.OrderSummary#toString()"
+    },
+    {
+      "kind": "CONTAINS",
+      "from": "T:com.acme.shop.orders.OrderSummary",
+      "to": "M:com.acme.shop.orders.OrderSummary#total()"
+    },
+    {
+      "kind": "CONTAINS",
+      "from": "T:com.acme.shop.orders.OrderSummary",
+      "to": "M:com.acme.shop.orders.OrderSummary#traceId()"
+    },
+    {
+      "kind": "CONTAINS",
       "from": "T:com.acme.shop.orders.PlaceOrder",
       "to": "F:com.acme.shop.orders.PlaceOrder.note"
     },
@@ -5466,6 +5940,17 @@
             "nullable": false
           }
         ],
+        "unbound": false,
+        "nullable": false
+      }
+    },
+    {
+      "kind": "EXTENDS",
+      "from": "T:com.acme.shop.orders.OrderSummary",
+      "to": {
+        "kind": "named",
+        "type": "T:java.lang.Record",
+        "typeArguments": [],
         "unbound": false,
         "nullable": false
       }
@@ -6855,6 +7340,27 @@
     },
     {
       "kind": "INVOKES",
+      "from": "M:com.acme.shop.orders.OrderSummary#.ctor(com.acme.shop.orders.OrderId,com.acme.shop.orders.Money,java.lang.String)",
+      "to": "M:java.lang.Record#.ctor()",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "shop-domain/src/main/java/com/acme/shop/orders/OrderSummary.java",
+          "startLine": 11,
+          "startColumn": 8,
+          "endLine": 11,
+          "endColumn": 8
+        },
+        "viaClosure": false,
+        "languageSpecific": {
+          "java.implicitSuperCall": true
+        }
+      },
+      "invocationKind": "call",
+      "receiver": "base"
+    },
+    {
+      "kind": "INVOKES",
       "from": "M:com.acme.shop.orders.PlaceOrder#.ctor(com.acme.shop.orders.OrderId,java.lang.String)",
       "to": "M:java.lang.Record#.ctor()",
       "typeArguments": [],
@@ -6882,9 +7388,9 @@
       "site": {
         "location": {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 15,
+          "startLine": 14,
           "startColumn": 5,
-          "endLine": 15,
+          "endLine": 14,
           "endColumn": 5
         },
         "viaClosure": false,
@@ -6903,9 +7409,9 @@
       "site": {
         "location": {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 25,
+          "startLine": 22,
           "startColumn": 9,
-          "endLine": 25,
+          "endLine": 22,
           "endColumn": 27
         },
         "viaClosure": false,
@@ -6922,9 +7428,9 @@
       "site": {
         "location": {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 24,
+          "startLine": 21,
           "startColumn": 23,
-          "endLine": 24,
+          "endLine": 21,
           "endColumn": 58
         },
         "viaClosure": false,
@@ -6941,9 +7447,9 @@
       "site": {
         "location": {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 28,
+          "startLine": 25,
           "startColumn": 9,
-          "endLine": 28,
+          "endLine": 25,
           "endColumn": 31
         },
         "viaClosure": false,
@@ -6960,9 +7466,9 @@
       "site": {
         "location": {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 24,
+          "startLine": 21,
           "startColumn": 40,
-          "endLine": 24,
+          "endLine": 21,
           "endColumn": 57
         },
         "viaClosure": false,
@@ -6979,9 +7485,9 @@
       "site": {
         "location": {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 26,
+          "startLine": 23,
           "startColumn": 9,
-          "endLine": 26,
+          "endLine": 23,
           "endColumn": 24
         },
         "viaClosure": false,
@@ -6998,9 +7504,9 @@
       "site": {
         "location": {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 27,
+          "startLine": 24,
           "startColumn": 9,
-          "endLine": 27,
+          "endLine": 24,
           "endColumn": 32
         },
         "viaClosure": false,
@@ -7017,9 +7523,9 @@
       "site": {
         "location": {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 32,
+          "startLine": 29,
           "startColumn": 28,
-          "endLine": 32,
+          "endLine": 29,
           "endColumn": 41
         },
         "viaClosure": false,
@@ -7036,9 +7542,9 @@
       "site": {
         "location": {
           "file": "shop-domain/src/main/java/com/acme/shop/orders/PlaceOrderHandler.java",
-          "startLine": 32,
+          "startLine": 29,
           "startColumn": 9,
-          "endLine": 32,
+          "endLine": 29,
           "endColumn": 42
         },
         "viaClosure": false,
@@ -7328,6 +7834,21 @@
     {
       "kind": "OVERRIDES",
       "from": "M:com.acme.shop.orders.OrderLineAdded#toString()",
+      "to": "M:java.lang.Record#toString()"
+    },
+    {
+      "kind": "OVERRIDES",
+      "from": "M:com.acme.shop.orders.OrderSummary#equals(java.lang.Object)",
+      "to": "M:java.lang.Record#equals(java.lang.Object)"
+    },
+    {
+      "kind": "OVERRIDES",
+      "from": "M:com.acme.shop.orders.OrderSummary#hashCode()",
+      "to": "M:java.lang.Record#hashCode()"
+    },
+    {
+      "kind": "OVERRIDES",
+      "from": "M:com.acme.shop.orders.OrderSummary#toString()",
       "to": "M:java.lang.Record#toString()"
     },
     {
@@ -7895,20 +8416,6 @@
       "artifact": "A:java.base@17"
     },
     {
-      "id": "T:vision.noesis.annotations.Actor",
-      "kind": "type",
-      "name": "Actor",
-      "typeKind": "interface",
-      "artifact": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT"
-    },
-    {
-      "id": "T:vision.noesis.annotations.Actor+Actors",
-      "kind": "type",
-      "name": "Actors",
-      "typeKind": "interface",
-      "artifact": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT"
-    },
-    {
       "id": "T:vision.noesis.annotations.AggregateRoot",
       "kind": "type",
       "name": "AggregateRoot",
@@ -7951,6 +8458,13 @@
       "artifact": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT"
     },
     {
+      "id": "T:vision.noesis.annotations.Dto",
+      "kind": "type",
+      "name": "Dto",
+      "typeKind": "interface",
+      "artifact": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT"
+    },
+    {
       "id": "T:vision.noesis.annotations.Event",
       "kind": "type",
       "name": "Event",
@@ -7958,9 +8472,30 @@
       "artifact": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT"
     },
     {
+      "id": "T:vision.noesis.annotations.ExcludeFromScan",
+      "kind": "type",
+      "name": "ExcludeFromScan",
+      "typeKind": "interface",
+      "artifact": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT"
+    },
+    {
       "id": "T:vision.noesis.annotations.Identifier",
       "kind": "type",
       "name": "Identifier",
+      "typeKind": "interface",
+      "artifact": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT"
+    },
+    {
+      "id": "T:vision.noesis.annotations.IsNotSourceOfTruth",
+      "kind": "type",
+      "name": "IsNotSourceOfTruth",
+      "typeKind": "interface",
+      "artifact": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT"
+    },
+    {
+      "id": "T:vision.noesis.annotations.Layer",
+      "kind": "type",
+      "name": "Layer",
       "typeKind": "interface",
       "artifact": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT"
     },

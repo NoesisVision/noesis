@@ -17,14 +17,6 @@
         "id": "A:java.base@17",
         "kind": "platform",
         "package": null
-      },
-      {
-        "id": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT",
-        "kind": "library",
-        "package": {
-          "id": "vision.noesis:noesis-annotations",
-          "version": "0.1.0-SNAPSHOT"
-        }
       }
     ],
     "annotations": [],
@@ -1933,7 +1925,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:vision.noesis.annotations.Module",
+            "type": "T:vision.noesis.fixture.other.OtherAnnotation",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -2110,6 +2102,17 @@
                       "nullable": false
                     },
                     "member": "TYPE_PARAMETER"
+                  },
+                  {
+                    "kind": "enum",
+                    "type": {
+                      "kind": "named",
+                      "type": "T:java.lang.annotation.ElementType",
+                      "typeArguments": [],
+                      "unbound": false,
+                      "nullable": false
+                    },
+                    "member": "PACKAGE"
                   }
                 ]
               }
@@ -4014,13 +4017,6 @@
       "artifact": "A:java.base@17"
     },
     {
-      "id": "N:vision.noesis.annotations",
-      "kind": "namespace",
-      "name": "annotations",
-      "typeKind": null,
-      "artifact": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT"
-    },
-    {
       "id": "T:java.io.Serializable",
       "kind": "type",
       "name": "Serializable",
@@ -4187,13 +4183,6 @@
       "name": "Type",
       "typeKind": "interface",
       "artifact": "A:java.base@17"
-    },
-    {
-      "id": "T:vision.noesis.annotations.Module",
-      "kind": "type",
-      "name": "Module",
-      "typeKind": "interface",
-      "artifact": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT"
     }
   ],
   "diagnostics": []

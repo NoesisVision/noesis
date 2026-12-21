@@ -1,10 +1,9 @@
 # Examples
 
-Three sample repositories. `discounts-java` and `ecommerce-dotnet` have
-their code annotated for the Noesis parsers; `qdoc-java` has no code yet,
-only the requirements its design starts from. `discounts-java` and
-`qdoc-java` carry a knowledge graph under `.noesis/`; `ecommerce-dotnet` has
-its parser config there and two scanned system models, and no change yet.
+Three sample repositories, each with its code annotated for the Noesis
+parsers. `discounts-java` and `qdoc-java` carry a knowledge graph under
+`.noesis/`; `ecommerce-dotnet` has its parser config there and two scanned
+system models, and no change yet.
 They are plain copies, not git submodules; nothing in them builds as part of
 this monorepo.
 
@@ -12,11 +11,11 @@ this monorepo.
 driver for the BDD toolkit, run on `ecommerce-dotnet` and kept beside it so
 that a scan of the example does not see it.
 
-| Directory           | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Knowledge graph                                                                                                                                                                                                              |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `discounts-java/`   | Gradle, Java 25. Domain types carry `vision.noesis.annotations` stereotypes (`@ValueObject`, `@DomainService`, `@Repository`, `@Adapter`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `discounts-as-built`, the code as it stands in a sealed design document, then `weather-based-discount`, the next increment: its design document, the spec and the handover notes of the loop test. One scanned system model. |
-| `ecommerce-dotnet/` | .NET 11, one solution of three projects. The `Sales` module of an e-commerce system is one project, `Sales`, whose namespaces name business concepts (orders, pricing, discounts, offers, products, clients, wholesale and online ordering, with C# 15 unions), annotated with `NoesisVision.Annotations` 0.2.3 attributes. Each type names its layer with `[Layer]` (`Domain`, `Application` or `Adapters`): the application services are `[ApplicationService]` blocks, and the `[OutAdapter]` classes implement the ports and are not implemented yet (every member throws). `Sales.Specs` holds its specs, written with `NoesisVision.BddToolkit`. `Startup` is the web host that registers the adapters, marked `[assembly: DeployableUnit("Main Monolith")]`; its technical building pieces (`DomainError`, `ValueObject<T>`, the message kinds, the use cases) come from `NoesisVision.TechToolkit`. | Two scanned system models: one from before the scanner read layers, deployable units and collaborators, and a current one.                                                                                                   |
-| `qdoc-java/`        | No code yet: the business requirements for drafting quality documents (QDocs), from a domain discovery session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | No changes yet, only a system model: the requirements are plain Markdown files beside it, to be added to a change through the plugin.                                                                                        |
+| Directory           | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Knowledge graph                                                                                                                                                                                                                 |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `discounts-java/`   | Gradle, Java 25. Domain types carry `vision.noesis.annotations` stereotypes (`@ValueObject`, `@Identifier`, `@DomainService`, `@ApplicationService`, `@Factory`, `@Repository`, `@OutAdapter`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `discounts-as-built`, the code as it stands in a sealed design document, then `weather-based-discount`, the next increment: its design document, the spec and the handover notes of the loop test. Three scanned system models. |
+| `ecommerce-dotnet/` | .NET 11, one solution of three projects. The `Sales` module of an e-commerce system is one project, `Sales`, whose namespaces name business concepts (orders, pricing, discounts, offers, products, clients, wholesale and online ordering, with C# 15 unions), annotated with `NoesisVision.Annotations` 0.2.3 attributes. Each type names its layer with `[Layer]` (`Domain`, `Application` or `Adapters`): the application services are `[ApplicationService]` blocks, and the `[OutAdapter]` classes implement the ports and are not implemented yet (every member throws). `Sales.Specs` holds its specs, written with `NoesisVision.BddToolkit`. `Startup` is the web host that registers the adapters, marked `[assembly: DeployableUnit("Main Monolith")]`; its technical building pieces (`DomainError`, `ValueObject<T>`, the message kinds, the use cases) come from `NoesisVision.TechToolkit`. | Two scanned system models: one from before the scanner read layers, deployable units and collaborators, and a current one.                                                                                                      |
+| `qdoc-java/`        | Maven, Spring Boot 4.1, Java 25. The QDoc System, for preparing quality documents (QDocs): two bounded contexts, `preparation` and `notifications`, each a package under `com.example.qdocmanagement`, whose types carry `vision.noesis.annotations` stereotypes (`@AggregateRoot`, `@DomainEntity`, `@ValueObject`, `@Identifier`, `@ApplicationService`, `@DomainService`, `@Command`, `@Event`, `@Repository`, `@Gateway`, `@Provider`, `@Publisher`). Only the first use case, creating a QDoc, is implemented, with its tests. The business requirements, from a domain discovery session, are Markdown files under `src/test/resources/`.                                                                                                                                                                                                                                                             | `create-a-qdoc`, the first use case: its design document and the use case document `UC-1`. Six scanned system models: four empty ones from before there was code, then two of the code.                                         |
 
 ## Trying the app on an example
 
@@ -54,13 +53,24 @@ dotnet tool install -g Noesis.Parser --add-source src/Noesis.Parser.Cli/bin/Rele
 
 Without it a scan fails with `Cannot run noesis-parse-csharp`. The first scan
 restores the example's packages and loads MSBuild, so it takes a while; later
-ones take a few seconds. Scanning `discounts-java` runs `./gradlew noesisParse`
-in the example, which needs the `vision.noesis.parser` Gradle plugin in the
-local Maven repository (see below) and a JDK.
+ones take a few seconds.
 
-Both commands need a terminal on stdin. Without one (a background job, a CI
-step, an agent's shell) the service takes stdin for MCP and quits when it
-closes; give it a pseudo-terminal that stays open:
+Scanning a Java example runs its build: `./gradlew noesisParse` in
+`discounts-java`, `./mvnw … process-classes noesis:parse` in `qdoc-java`.
+Both need a JDK and this checkout's parser and annotations in the local Maven
+repository; install them once, and again after a change to either. The last
+command publishes the Gradle plugin, which only `discounts-java` needs:
+
+```sh
+cd code-parsers/java
+mvn -q install -DskipTests
+cd gradle-plugin
+./gradlew publishToMavenLocal
+```
+
+Both ways of starting the service need a terminal on stdin. Without one (a
+background job, a CI step, an agent's shell) the service takes stdin for MCP
+and quits when it closes; give it a pseudo-terminal that stays open:
 
 ```sh
 tail -f /dev/null | NOESIS_ROOT=$PWD/examples/discounts-java script -q /dev/null bun run dev
@@ -84,33 +94,38 @@ Each example names its parser in `.noesis/settings.json`, which a
 scan reads every time: `ecommerce-dotnet` says `{ "language": "csharp" }`;
 `discounts-java` and `qdoc-java` say `{ "language": "java" }`, with the
 `command` that runs the Noesis plugin their build declares: `./gradlew
-noesisParse` for one, `./mvnw … process-classes noesis:parse` for the other. `qdoc-java` has no domain code yet, so its scan finds an empty
-model. Nothing but that file picks the parser; no environment variable does.
+noesisParse` for one, `./mvnw … process-classes noesis:parse` for the other.
+Nothing but that file picks the parser; no environment variable does.
 
 `bun run test:e2e` covers `discounts-java`: every change,
 design document and document in them must be served.
 
 ## Building the examples themselves
 
-Only `discounts-java` and `ecommerce-dotnet` have code to build, and neither build is
-needed for the app, only for working on the sample code. Each is its sources,
+All three have code to build, and no build is needed for the app, only for
+working on the sample code. Each is its sources,
 its build files, its parser config (`.noesis/settings.json`) and the
 `.claude/settings.json` that points the plugin at this checkout's service,
 nothing else: no CI, build scripts, IDE settings or notes from the runs.
 
-- `discounts-java` depends on `vision.noesis:noesis-annotations:0.1.0` and
-  applies the `vision.noesis.parser` Gradle plugin `0.1.0`, both from Maven
-  Central (the plugin through `mavenCentral()` in the settings file's
-  `pluginManagement`); `./gradlew build` builds it. `./gradlew noesisParse` there scans the
-  example into the code model under `.noesis/tmp/parser/code-model/java/`
-  with the hybrid engine (its sources use Lombok); a scan from the service
-  runs the same command through its `.noesis/settings.json`.
+- `discounts-java` depends on
+  `vision.noesis:noesis-annotations:0.1.0-SNAPSHOT` and applies the
+  `vision.noesis.parser` Gradle plugin `0.1.0-SNAPSHOT`, both from the local
+  Maven repository (the plugin through `mavenLocal()` in the settings file's
+  `pluginManagement`), because its code uses annotations newer than the
+  released `0.1.0`; `./gradlew build` builds it. `./gradlew noesisParse`
+  there scans the example into the code model under
+  `.noesis/tmp/parser/code-model/java/` with the hybrid engine (its sources
+  use Lombok); a scan from the service runs the same command through its
+  `.noesis/settings.json`.
 - `qdoc-java` is a Spring Boot Maven project that depends on
-  `vision.noesis:noesis-annotations:0.1.0` and declares the
-  `noesis-parser-maven-plugin` `0.1.0`, both from Maven Central;
-  `./mvnw process-classes noesis:parse` in the example writes the code model under
-  `.noesis/tmp/parser/code-model/java/`; a scan from the service runs the
-  plugin the same way through its `.noesis/settings.json`.
+  `vision.noesis:noesis-annotations:0.1.0-SNAPSHOT` and declares the
+  `noesis-parser-maven-plugin` `0.1.0-SNAPSHOT`, both from the local Maven
+  repository, for the same reason; `./mvnw verify` builds it and runs its
+  tests (Java 25). `./mvnw process-classes noesis:parse` in the example
+  writes the code model under `.noesis/tmp/parser/code-model/java/` with the
+  source engine; a scan from the service runs the plugin the same way through
+  its `.noesis/settings.json`.
 - `ecommerce-dotnet` takes `NoesisVision.Annotations` 0.2.3,
   `NoesisVision.TechToolkit` 0.2.0 and `NoesisVision.BddToolkit` 0.2.0 from
   nuget.org, the only feed in its `nuget.config`; `dotnet build

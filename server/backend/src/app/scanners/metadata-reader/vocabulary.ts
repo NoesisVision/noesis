@@ -12,7 +12,7 @@ interface AnnotatedText {
 
 interface NamespaceApplicable {
   readonly type: NodeId;
-  readonly applyOnNamespace: string;
+  readonly applyOnNamespace: string | null;
 }
 
 export interface Vocabulary {

@@ -86,7 +86,7 @@ class NamespaceFactsTest {
     void packageAnnotationsLandOnTheNamespaceUnlikeInCSharp(EngineKind engine) {
         NamespaceNode syntax = Models.namespace(Models.syntax(engine), FIXTURE + ".syntax");
         Annotation module = Models.one(syntax.annotations(), annotation -> true, "package annotation");
-        assertEquals("vision.noesis.annotations.Module", module.type().canonical());
+        assertEquals("vision.noesis.fixture.other.OtherAnnotation", module.type().canonical());
         assertEquals("value", module.arguments().get(0).name());
         assertEquals("\"syntax\"", ((AnnotationValue.Literal) module.arguments().get(0).value()).text());
         assertTrue(syntax.languageSpecific().isEmpty());
@@ -94,7 +94,7 @@ class NamespaceFactsTest {
         assertTrue(Models.namespace(Models.syntax(engine), FIXTURE).annotations().isEmpty());
         NamespaceNode other = Models.namespace(Models.other(engine), FIXTURE + ".other");
         Annotation otherModule = Models.one(other.annotations(), annotation -> true, "package annotation of the other module");
-        assertEquals("vision.noesis.annotations.Module", otherModule.type().canonical());
+        assertEquals("vision.noesis.fixture.other.OtherAnnotation", otherModule.type().canonical());
         assertEquals("\"other\"", Models.literal(otherModule, "value"));
     }
 

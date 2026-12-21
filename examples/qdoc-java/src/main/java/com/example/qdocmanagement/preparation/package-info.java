@@ -4,7 +4,4 @@
  * shares versions for review, records review marks, creates new versions and
  * archives QDocs.
  */
-@Module("preparation")
 package com.example.qdocmanagement.preparation;
-
-import vision.noesis.annotations.Module;

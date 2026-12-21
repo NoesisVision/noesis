@@ -316,34 +316,54 @@ On Windows the wrappers are `mvnw.cmd` and `gradlew.bat`.
 
 All in `vision.noesis.annotations`. On a type:
 
-| Annotation             | Building block              |
-| ---------------------- | --------------------------- |
-| `@AggregateRoot`       | aggregate                   |
-| `@DomainEntity`        | entity                      |
-| `@ValueObject`         | value object                |
-| `@Identifier`          | value object (an id)        |
-| `@DomainService`       | domain service              |
-| `@ApplicationService`  | application service         |
-| `@Repository`          | repository                  |
-| `@Factory`             | factory                     |
-| `@ExternalIntegration` | gateway                     |
-| `@Adapter`             | none yet: no building block |
-| `@Command`             | command                     |
-| `@Query`               | query                       |
-| `@Event`               | event                       |
+| Annotation            | Building block       |
+| --------------------- | -------------------- |
+| `@AggregateRoot`      | aggregate            |
+| `@DomainEntity`       | entity               |
+| `@ValueObject`        | value object         |
+| `@Identifier`         | value object (an id) |
+| `@DomainService`      | domain service       |
+| `@ApplicationService` | application service  |
+| `@Repository`         | repository           |
+| `@Factory`            | factory              |
+| `@Gateway`            | gateway              |
+| `@Provider`           | provider             |
+| `@Publisher`          | publisher            |
+| `@InAdapter`          | in adapter           |
+| `@OutAdapter`         | out adapter          |
+| `@TechnicalService`   | technical service    |
+| `@Command`            | command              |
+| `@Query`              | query                |
+| `@Event`              | event                |
+| `@Dto`                | dto                  |
+
+Each takes an optional `name = "…"`, the block's name in the model, except
+`@Command`, `@Query`, `@Event` and `@Dto`.
 
 On a method of an application service: `@CommandHandler`, `@QueryHandler`,
 `@EventHandler`, which mark it as a behavior; a behavior has no type, so
-what it does is read from the messages it takes.
+what it does is read from the messages it takes. `@Behavior` marks a method
+of any block as a behavior, with an optional `name = "…"`; a public method
+of a block is a behavior without it.
 
-`@Actor("<name>")` on a method, or on a type for all its behaviors, names
-who calls it, e.g. `@Actor("Quality manager")`; repeat it for several. Each
-name becomes an actor of the model who invokes the behavior
-(`actor_invokes_behavior`); which behaviors a manual process invokes, a
-design document says. `@Actor`
-is in the annotations after 0.1.0.
+`@Layer("…")` on a type puts its block in a layer. `@IsNotSourceOfTruth` on
+a type, a field or a record component marks state as a copy.
+`@ExcludeFromScan` leaves out the type, method, field, record component or
+parameter it is on. Libraries and deployable units have no annotation in
+Java yet.
 
-Modules come from the package structure; the scanner does not read
-`@Module` on `package-info.java` yet.
+`@Gateway`, `@Provider`, `@Publisher`, `@InAdapter`, `@OutAdapter`,
+`@TechnicalService`, `@Dto`, `@Behavior`, `@Layer`, `@IsNotSourceOfTruth`,
+`@ExcludeFromScan` and the `name` of a block are in the annotations from
+0.2.0. The scan no longer reads `@ExternalIntegration` and `@Adapter` of
+0.1.0: a build that carries them moves to `@Gateway`, and to `@InAdapter`
+or `@OutAdapter`.
+
+Actors, manual processes, rules and scenarios have no annotation: the scan
+reads none of them from Java yet.
+
+Modules come from the package structure: a package that holds a building
+block is a module, and so is every package above it, unless the settings
+skip or exclude it. No annotation marks a module.
 `${CLAUDE_PLUGIN_ROOT}/skills/implement-java-spring/references/mapping.md`
 has the full rules for how code becomes the model.

@@ -1,9 +1,8 @@
 package com.itlibrium.discounts.users;
 
-import vision.noesis.annotations.Adapter;
-import vision.noesis.annotations.Direction;
+import vision.noesis.annotations.OutAdapter;
 
-@Adapter(Direction.SECONDARY)
+@OutAdapter
 public class UserStatusProvider {
 
     public UserStatus getFor(UserId userId) {

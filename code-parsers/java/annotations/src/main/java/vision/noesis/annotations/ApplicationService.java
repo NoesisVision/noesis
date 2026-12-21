@@ -14,4 +14,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
 public @interface ApplicationService {
+
+    /** The building block's name in the Noesis graph; the type's own name when left out. */
+    String name() default "";
 }

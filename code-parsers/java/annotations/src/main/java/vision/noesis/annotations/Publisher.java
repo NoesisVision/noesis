@@ -6,11 +6,12 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/** Marks a class as a hexagonal adapter — an implementation binding a {@link ExternalIntegration} to technology. */
+/** Marks an interface as a publisher — an outgoing port that publishes events to other parts of the system or to external consumers. */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
-public @interface Adapter {
+public @interface Publisher {
 
-    Direction value();
+    /** The building block's name in the Noesis graph; the type's own name when left out. */
+    String name() default "";
 }

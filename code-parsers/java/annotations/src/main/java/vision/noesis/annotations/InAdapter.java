@@ -6,11 +6,12 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/** Marks an interface as a hexagonal port — a boundary the domain exposes or requires. */
+/** Marks a class as an incoming adapter — the outside world drives the system through it (e.g. a REST controller, a message listener). */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
-public @interface ExternalIntegration {
+public @interface InAdapter {
 
-    Direction value();
+    /** The building block's name in the Noesis graph; the type's own name when left out. */
+    String name() default "";
 }

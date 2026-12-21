@@ -29,7 +29,7 @@ object graph behind it real: the aggregates, entities, value objects, domain
 services, factories and policies are the production classes, built with
 `new` in the test. Only what lies outside the domain is replaced:
 
-- each **external integration** by a stub or a recording fake;
+- each **outgoing port** by a stub or a recording fake;
 - each **repository** by an in-memory implementation, so the test can load
   what the use case saved;
 - the **clock** by `Clock.fixed(...)`.
@@ -39,7 +39,7 @@ even when that would make the test shorter. The test asserts what the
 scenario's _then_ says, through what the outside world sees: the
 behavior's result, the aggregate the in-memory repository holds, the
 events the recording publisher received, the calls the recording fake of an
-external integration took.
+outgoing port took.
 
 ### Unit tests
 
@@ -47,7 +47,7 @@ Any other building block is tested alone, through its own behaviors and
 constructor: a value object by constructing it, an aggregate by calling its
 behaviors, a domain service with its collaborators passed in. No mocks:
 build the real value objects and aggregates it takes. A domain service's
-external integration collaborator, when it has one, gets the same test
+outgoing port collaborator, when it has one, gets the same test
 double a full-graph test would use.
 
 A scenario is often written from the use case's point of view, even when it
@@ -99,12 +99,12 @@ Hand-written, in `src/test/java` under the package of the interface they
 implement, package-private, unannotated. No Mockito: every double is a small
 class whose state an AssertJ assertion reads.
 
-| Double                   | For                                          | Shape                                                                                                |
-| ------------------------ | -------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `InMemory<Repository>`   | a repository                                 | a `Map` by identifier; implements the interface, plus package-private helpers to read what was saved |
-| `Stub<Integration>`      | an external integration the use case asks    | answers what the test set up (`qualityManager()` registers and returns a user who is one)            |
-| `Recording<Integration>` | an external integration the use case tells   | keeps every call's arguments in a list the test reads (`published`)                                  |
-| `Fake<Integration>`      | an integration that both answers and is told | both of the above                                                                                    |
+| Double                 | For                                  | Shape                                                                                                |
+| ---------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `InMemory<Repository>` | a repository                         | a `Map` by identifier; implements the interface, plus package-private helpers to read what was saved |
+| `Stub<Port>`           | an outgoing port the use case asks   | answers what the test set up (`qualityManager()` registers and returns a user who is one)            |
+| `Recording<Port>`      | an outgoing port the use case tells  | keeps every call's arguments in a list the test reads (`published`)                                  |
+| `Fake<Port>`           | a port that both answers and is told | both of the above                                                                                    |
 
 ```java
 class RecordingPreparationEventPublisher implements PreparationEventPublisher {

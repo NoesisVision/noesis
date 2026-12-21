@@ -2,15 +2,14 @@ package com.example.qdocmanagement.preparation;
 
 import java.util.List;
 
-import vision.noesis.annotations.Direction;
-import vision.noesis.annotations.ExternalIntegration;
+import vision.noesis.annotations.Provider;
 
 /**
  * Port to the Identity subsystem, or to a directory the organisation runs:
  * answers which roles a user holds and which users hold the quality manager
  * role.
  */
-@ExternalIntegration(Direction.SECONDARY)
+@Provider
 public interface IdentityProvider {
 
 	/**

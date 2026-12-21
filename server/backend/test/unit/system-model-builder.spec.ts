@@ -150,9 +150,16 @@ const library = (name: string | null = null) =>
 const deployableUnit = (name: string | null = null) =>
   attr('Infrastructure.DeployableUnitAttribute', { name });
 
-const javaAnnotation = (short: string): Annotation => ({
+const javaAnnotation = (
+  short: string,
+  args: Record<string, ArgumentInput> = {},
+): Annotation => ({
   type: named(`T:vision.noesis.annotations.${short}`),
-  arguments: [],
+  arguments: Object.entries(args).map(([name, value]) => ({
+    name,
+    positional: name === 'value',
+    value: argumentValue(value),
+  })),
 });
 
 interface TypeOptions {
@@ -595,6 +602,41 @@ function sales(): ArtifactBuilder {
   });
 }
 const ORDER = 'building_block|Sales.Orders.Order';
+
+/**
+ * Puts each Noesis stereotype `kinds` names on a type of the same name, as a
+ * C# attribute in one model and as a Java annotation in another, and expects
+ * each model to give every such type the kind `kinds` maps it to.
+ */
+function expectBothLanguagesToType(kinds: Record<string, string>): void {
+  const shorts = Object.keys(kinds);
+  const csharp = buildFrom([
+    shorts.reduce(
+      (built, short) =>
+        built.type(`T:Sales.${short}`, {
+          annotations: [attr(`Logical.${short}Attribute`)],
+        }),
+      artifact('Sales'),
+    ),
+  ]).model;
+  const java = buildFrom(
+    [
+      shorts.reduce(
+        (built, short) =>
+          built.type(`T:com.acme.${short}`, {
+            annotations: [javaAnnotation(short)],
+          }),
+        artifact('shop'),
+      ),
+    ],
+    {},
+    'java',
+  ).model;
+  for (const model of [csharp, java])
+    expect<unknown>(
+      Object.fromEntries(model.buildingBlocks.map((b) => [b.name, b.type])),
+    ).toEqual(kinds);
+}
 
 describe('2. the annotation vocabulary', () => {
   it('reads a C# literal as the compiler spells it: quoted, verbatim, raw, or null', () => {
@@ -1324,16 +1366,36 @@ describe('2. the annotation vocabulary', () => {
     expect<unknown>(readMetadata(byParser)).toBe(byParser);
   });
 
-  it('the Java vocabulary knows no exclusion, layer, source of truth, library nor deployable unit', () => {
+  it('the Java vocabulary reads exclusion, layer and source of truth by its own annotations, never for a namespace, and knows no library nor deployable unit', () => {
     const file = artifact('shop', {
       annotations: [library(), deployableUnit('Shop'), layer('Domain')],
     })
       .type('T:shop.Order', {
         annotations: [
           javaAnnotation('AggregateRoot'),
-          javaAnnotation('ExcludeFromScan'),
-          javaAnnotation('Layer'),
+          javaAnnotation('ExcludeFromScan', { ApplyOnNamespace: true }),
+          javaAnnotation('Layer', { value: 'Domain', ApplyOnNamespace: true }),
           javaAnnotation('IsNotSourceOfTruth'),
+        ],
+      })
+      .method('M:shop.Order#place(shop.Clock)', {
+        parameters: [
+          {
+            name: 'clock',
+            type: named('T:shop.Clock'),
+            annotations: [javaAnnotation('ExcludeFromScan')],
+          },
+        ],
+      })
+      .field('F:shop.Order.total', prim('decimal'), {
+        annotations: [
+          javaAnnotation('ExcludeFromScan'),
+          javaAnnotation('IsNotSourceOfTruth'),
+        ],
+      })
+      .type('T:shop.Legacy', {
+        annotations: [
+          javaAnnotation('AggregateRoot'),
           excludeFromScan(),
           layer('Domain'),
           notSourceOfTruth(),
@@ -1346,6 +1408,27 @@ describe('2. the annotation vocabulary', () => {
     ).toEqual([
       {
         node: 'T:shop.Order',
+        roles: [{ kind: 'buildingBlock', blockKind: 'aggregate', name: null }],
+        definition: null,
+        excluded: 'self',
+        layer: { name: 'Domain', scope: 'self' },
+        sourceOfTruth: false,
+      },
+      {
+        node: 'M:shop.Order#place(shop.Clock)',
+        roles: [],
+        definition: null,
+        excludedParameters: ['clock'],
+      },
+      {
+        node: 'F:shop.Order.total',
+        roles: [],
+        definition: null,
+        excluded: 'self',
+        sourceOfTruth: false,
+      },
+      {
+        node: 'T:shop.Legacy',
         roles: [{ kind: 'buildingBlock', blockKind: 'aggregate', name: null }],
         definition: null,
       },
@@ -2251,43 +2334,11 @@ describe('4. building blocks', () => {
   });
 
   it('R4.1 gives each outgoing port annotation its own port kind', () => {
-    const csharp = buildFrom([
-      sales()
-        .type('T:Sales.Payments', {
-          annotations: [attr('Logical.GatewayAttribute')],
-        })
-        .type('T:Sales.Clock', {
-          annotations: [attr('Logical.ProviderAttribute')],
-        })
-        .type('T:Sales.OrderEvents', {
-          annotations: [attr('Logical.PublisherAttribute')],
-        }),
-    ]).model;
-    const java = buildFrom(
-      [
-        artifact('shop')
-          .type('T:com.acme.Payments', {
-            annotations: [javaAnnotation('ExternalIntegration')],
-          })
-          .type('T:com.acme.HttpPayments', {
-            annotations: [javaAnnotation('Adapter')],
-          }),
-      ],
-      {},
-      'java',
-    ).model;
-    expect<unknown>(
-      [...csharp.buildingBlocks, ...java.buildingBlocks].map((b) => [
-        b.name,
-        b.type,
-      ]),
-    ).toEqual([
-      ['Clock', 'provider'],
-      ['OrderEvents', 'publisher'],
-      ['Order', 'aggregate'],
-      ['Payments', 'gateway'],
-      ['Payments', 'gateway'],
-    ]);
+    expectBothLanguagesToType({
+      Gateway: 'gateway',
+      Provider: 'provider',
+      Publisher: 'publisher',
+    });
   });
 
   it('R4.1 makes a type with the Dto annotation a dto block: a class, a struct or an interface, with its state', () => {
@@ -2329,17 +2380,41 @@ describe('4. building blocks', () => {
     ]);
   });
 
-  it('R4.1 knows no dto in Java: the annotation library has none', () => {
-    const { model } = buildFrom(
-      [
-        artifact('shop').type('T:com.acme.Quote', {
-          annotations: [javaAnnotation('Dto')],
-        }),
-      ],
-      {},
-      'java',
+  it('R4.1 gives every kind of block an annotation in Java, an identifier being a value object', () => {
+    const kinds = {
+      AggregateRoot: 'aggregate',
+      DomainEntity: 'entity',
+      ValueObject: 'value_object',
+      Identifier: 'value_object',
+      DomainService: 'domain_service',
+      ApplicationService: 'application_service',
+      Repository: 'repository',
+      Factory: 'factory',
+      Gateway: 'gateway',
+      Provider: 'provider',
+      Publisher: 'publisher',
+      InAdapter: 'in_adapter',
+      OutAdapter: 'out_adapter',
+      TechnicalService: 'technical_service',
+      Command: 'command',
+      Query: 'query',
+      Event: 'event',
+      Dto: 'dto',
+    };
+    const shop = artifact('shop');
+    for (const annotation of Object.keys(kinds)) {
+      shop.type(`T:shop.${annotation}`, {
+        annotations: [javaAnnotation(annotation)],
+      });
+    }
+    const { model } = buildFrom([shop], {}, 'java');
+
+    expect<unknown>(
+      Object.fromEntries(model.buildingBlocks.map((b) => [b.name, b.type])),
+    ).toEqual(kinds);
+    expect<unknown>([...new Set(Object.values(kinds))].sort()).toEqual(
+      Object.keys(BUILDING_BLOCK_PURPOSES).sort(),
     );
-    expect<unknown>(model.buildingBlocks).toEqual([]);
   });
 
   it('R4.1 takes IsNotSourceOfTruth for no building block', () => {
@@ -2354,48 +2429,11 @@ describe('4. building blocks', () => {
   });
 
   it('R4.1 gives the message annotations of each language their message types', () => {
-    const csharp = buildFrom([
-      sales()
-        .type('T:Sales.Orders.PlaceOrder', {
-          annotations: [attr('Logical.CommandAttribute')],
-        })
-        .type('T:Sales.Orders.OrderTotal', {
-          annotations: [attr('Logical.QueryAttribute')],
-        })
-        .type('T:Sales.Orders.OrderShipped', {
-          annotations: [attr('Logical.EventAttribute')],
-        }),
-    ]).model;
-    const java = buildFrom(
-      [
-        artifact('shop')
-          .type('T:com.acme.PlaceOrder', {
-            annotations: [javaAnnotation('Command')],
-          })
-          .type('T:com.acme.OrderTotal', {
-            annotations: [javaAnnotation('Query')],
-          })
-          .type('T:com.acme.OrderPlaced', {
-            annotations: [javaAnnotation('Event')],
-          }),
-      ],
-      {},
-      'java',
-    ).model;
-    expect<unknown>(
-      [...csharp.buildingBlocks, ...java.buildingBlocks].map((b) => [
-        b.name,
-        b.type,
-      ]),
-    ).toEqual([
-      ['Order', 'aggregate'],
-      ['OrderShipped', 'event'],
-      ['OrderTotal', 'query'],
-      ['PlaceOrder', 'command'],
-      ['OrderPlaced', 'event'],
-      ['OrderTotal', 'query'],
-      ['PlaceOrder', 'command'],
-    ]);
+    expectBothLanguagesToType({
+      Command: 'command',
+      Query: 'query',
+      Event: 'event',
+    });
   });
 
   it('R4.2 names a block by its annotation, else by the code, enclosing types first', () => {
@@ -2420,6 +2458,35 @@ describe('4. building blocks', () => {
     ]);
     expect<unknown>(messages(built, 'info')).toEqual([
       expect.stringContaining('"Sales.Bad|x" is no element name'),
+    ]);
+  });
+
+  it('R4.2 names a Java block by the name its annotation gives', () => {
+    const { model } = buildFrom(
+      [
+        artifact('shop')
+          .type('T:shop.Order', {
+            annotations: [
+              javaAnnotation('AggregateRoot', { name: 'Customer order' }),
+            ],
+          })
+          .type('T:shop.Payments', {
+            kind: 'interface',
+            annotations: [
+              javaAnnotation('Gateway', { name: 'Payment provider' }),
+            ],
+          })
+          .type('T:shop.Money', {
+            annotations: [javaAnnotation('ValueObject')],
+          }),
+      ],
+      {},
+      'java',
+    );
+    expect<unknown>(ids(model.buildingBlocks)).toEqual([
+      'building_block|shop.Customer order',
+      'building_block|shop.Money',
+      'building_block|shop.Payment provider',
     ]);
   });
 
@@ -4694,6 +4761,34 @@ describe('9. behaviors', () => {
     ]);
   });
 
+  it('R9.1 takes a Java method with the Behavior annotation whatever its visibility, named by it even beside a handler annotation', () => {
+    const { model } = buildFrom(
+      [
+        artifact('shop')
+          .type('T:shop.Orders', {
+            annotations: [javaAnnotation('ApplicationService')],
+          })
+          .method('M:shop.Orders#audit()', {
+            visibility: 'private',
+            annotations: [javaAnnotation('Behavior')],
+          })
+          .method('M:shop.Orders#handle()', {
+            annotations: [
+              javaAnnotation('CommandHandler'),
+              javaAnnotation('Behavior', { name: 'Place order' }),
+            ],
+          })
+          .method('M:shop.Orders#helper()', { visibility: 'private' }),
+      ],
+      {},
+      'java',
+    );
+    expect<unknown>(model.behaviors.map((b) => b.name)).toEqual([
+      'Place order',
+      'audit',
+    ]);
+  });
+
   it('R9.2 names a behavior by the annotation on the method, else on the member it implements or overrides, else the code', () => {
     const built = buildFrom([
       sales()
@@ -6633,27 +6728,32 @@ describe('13. layers', () => {
     ]);
   });
 
-  it('builds no layer of a Java build, whose vocabulary has no layer annotation', () => {
+  it('puts a Java block in the layer its own type names, and no other block of its package: the Java annotation speaks for no namespace', () => {
     const { model } = buildFrom(
       [
-        artifact('shop', { annotations: [javaAnnotation('Layer')] }).type(
-          'T:shop.Order',
-          {
+        artifact('shop')
+          .type('T:shop.Order', {
             annotations: [
               javaAnnotation('AggregateRoot'),
-              javaAnnotation('Layer'),
+              javaAnnotation('Layer', {
+                value: 'Domain',
+                ApplyOnNamespace: true,
+              }),
             ],
-          },
-        ),
+          })
+          .type('T:shop.Money', {
+            annotations: [javaAnnotation('ValueObject')],
+          }),
       ],
       {},
       'java',
     );
 
-    expect<unknown>(ids(model.buildingBlocks)).toEqual([
-      'building_block|shop.Order',
+    expect<unknown>(ids(model.layers)).toEqual(['layer|Domain']);
+    expect<unknown>(layersHolding(model, block('shop.Order'))).toEqual([
+      'layer|Domain',
     ]);
-    expect<unknown>(model.layers).toEqual([]);
+    expect<unknown>(layersHolding(model, block('shop.Money'))).toEqual([]);
   });
 
   it('gives one output for one input, the layers sorted by id', () => {
