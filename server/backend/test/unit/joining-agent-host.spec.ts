@@ -156,10 +156,16 @@ describe('the page joining the Claude Code session that started Noesis', () => {
     expect(transcript.view().joinCommand).toBe(JOIN_COMMAND);
     expect(own.sent.map(({ text }) => text)).toEqual(['Scan the code again']);
 
+    transcript.setStatus('working');
     await reply('ready');
     expect(transcript.view().mode).toBe('joined');
     expect(transcript.view().joinCommand).toBeNull();
     expect(own.stopped).toBe(1);
+    expect(transcript.view().status).toBe('idle');
+    expect(transcript.view().entries.at(-1)).toMatchObject({
+      kind: 'note',
+      text: expect.stringContaining('Send again what it had not finished'),
+    });
   });
 
   it('works on its own at once when no session is connected', async () => {

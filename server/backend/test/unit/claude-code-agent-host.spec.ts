@@ -1,4 +1,4 @@
-import { describe, expect, it, mock } from 'bun:test';
+import { afterEach, describe, expect, it, mock } from 'bun:test';
 import type {
   CanUseTool,
   HookCallback,
@@ -9,17 +9,29 @@ import { AgentTranscript } from '#backend/app/agent/agent-transcript';
 import { fixedClock } from '../support/fixed-clock';
 
 let opened: Options | null = null;
+let streamed: unknown[] = [];
+let throwsWhenClosed = false;
+
+const real = await import('@anthropic-ai/claude-agent-sdk');
 
 void mock.module('@anthropic-ai/claude-agent-sdk', () => ({
+  ...real,
   query: ({ options }: { options: Options }) => {
     opened = options;
+    const waiting = [...streamed];
     let end = (): void => undefined;
     const ended = new Promise<void>((resolve) => {
       end = resolve;
     });
     return {
       [Symbol.asyncIterator]: () => ({
-        next: () => ended.then(() => ({ done: true, value: undefined })),
+        next: async () => {
+          const value = waiting.shift();
+          if (value !== undefined) return { done: false, value };
+          await ended;
+          if (throwsWhenClosed) throw new Error('aborted');
+          return { done: true, value: undefined };
+        },
       }),
       interrupt: () => Promise.resolve(),
       close: () => end(),
@@ -93,7 +105,41 @@ async function started() {
 const entry = (transcript: AgentTranscript, id: string) =>
   transcript.view().entries.find((e) => 'toolUseId' in e && e.toolUseId === id);
 
+afterEach(() => {
+  streamed = [];
+  throwsWhenClosed = false;
+});
+
+const replying = (text: string) => ({
+  type: 'stream_event',
+  event: {
+    type: 'content_block_delta',
+    index: 0,
+    delta: { type: 'text_delta', text },
+  },
+  parent_tool_use_id: null,
+});
+
 describe('the page’s own Claude Code session', () => {
+  it('finishes a reply that was arriving when it is stopped, and does not say it ended', async () => {
+    for (const throws of [false, true]) {
+      streamed = [replying('Reading the build')];
+      throwsWhenClosed = throws;
+      const { host, transcript } = await started();
+      await Bun.sleep(5);
+      await host.stop();
+      await Bun.sleep(5);
+      const reply = transcript
+        .view()
+        .entries.find((e) => e.kind === 'assistant');
+      expect(reply).toMatchObject({
+        text: 'Reading the build',
+        streaming: false,
+      });
+      expect(transcript.view().status).toBe('working');
+    }
+  });
+
   it('lets the policy allow, ask about or refuse each tool call, and shows a refusal', async () => {
     const { host, transcript, hook } = await started();
     expect(await hook('mcp__plugin_noesis_noesis__list_changes', {})).toEqual(

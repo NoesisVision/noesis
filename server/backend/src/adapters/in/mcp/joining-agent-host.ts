@@ -14,6 +14,9 @@ export const JOIN_COMMAND =
 
 const READY = 'ready';
 
+const LEFT_OWN_NOTE =
+  'The Claude Code session in your terminal answered, so the session this page had started is stopped. Send again what it had not finished.';
+
 const JOIN_PROMPT = `The Noesis page has just opened in the browser. To show it that you can hear it, call ${REPLY_TO_NOESIS_PAGE} with the text "${READY}" and nothing else. Do not answer this message in the terminal.`;
 
 export interface JoiningOptions {
@@ -102,8 +105,11 @@ export class JoiningAgentHost implements AgentHost, PageReplies {
 
   private leaveOwn(): void {
     if (this.own === null) return;
+    const { status } = this.transcript.view();
     void this.own.stop();
     this.own = null;
+    if (status === 'working' || status === 'waiting')
+      this.transcript.note(LEFT_OWN_NOTE);
     this.transcript.setStatus('idle');
   }
 
