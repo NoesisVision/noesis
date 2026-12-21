@@ -43,6 +43,126 @@
   "nodes": [
     {
       "kind": "method",
+      "id": "M:com.acme.shop.infrastructure.SmtpNotifier#.ctor()",
+      "name": ".ctor",
+      "origin": "generated",
+      "locations": [],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {},
+      "methodKind": "constructor",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false
+    },
+    {
+      "kind": "method",
+      "id": "M:com.acme.shop.infrastructure.SmtpNotifier#send(com.acme.shop.orders.OrderId,java.lang.String)",
+      "name": "send",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "shop-infrastructure/src/main/java/com/acme/shop/infrastructure/SmtpNotifier.java",
+          "startLine": 14,
+          "startColumn": 5,
+          "endLine": 17,
+          "endColumn": 6
+        }
+      ],
+      "annotations": [
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:vision.noesis.annotations.Behavior",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "positional": false,
+              "value": {
+                "kind": "literal",
+                "text": "\"Notify customer\""
+              }
+            }
+          ]
+        }
+      ],
+      "documentation": null,
+      "languageSpecific": {},
+      "methodKind": "method",
+      "visibility": "namespace",
+      "modifiers": ["virtual"],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [
+          {
+            "name": "id",
+            "type": {
+              "kind": "named",
+              "type": "T:com.acme.shop.orders.OrderId",
+              "typeArguments": [],
+              "unbound": false,
+              "nullable": false
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          },
+          {
+            "name": "template",
+            "type": {
+              "kind": "named",
+              "type": "T:java.lang.String",
+              "typeArguments": [],
+              "unbound": false,
+              "nullable": false
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [
+              {
+                "type": {
+                  "kind": "named",
+                  "type": "T:vision.noesis.annotations.ExcludeFromScan",
+                  "typeArguments": [],
+                  "unbound": false,
+                  "nullable": false
+                },
+                "arguments": []
+              }
+            ],
+            "languageSpecific": {}
+          }
+        ],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false
+    },
+    {
+      "kind": "method",
       "id": "M:com.acme.shop.infrastructure.SqlOrderRepository#.ctor()",
       "name": ".ctor",
       "origin": "generated",
@@ -206,6 +326,13 @@
       "origin": "declared",
       "locations": [
         {
+          "file": "shop-infrastructure/src/main/java/com/acme/shop/infrastructure/SmtpNotifier.java",
+          "startLine": 1,
+          "startColumn": 9,
+          "endLine": 1,
+          "endColumn": 12
+        },
+        {
           "file": "shop-infrastructure/src/main/java/com/acme/shop/infrastructure/SqlOrderRepository.java",
           "startLine": 1,
           "startColumn": 9,
@@ -223,6 +350,13 @@
       "name": "acme",
       "origin": "declared",
       "locations": [
+        {
+          "file": "shop-infrastructure/src/main/java/com/acme/shop/infrastructure/SmtpNotifier.java",
+          "startLine": 1,
+          "startColumn": 9,
+          "endLine": 1,
+          "endColumn": 17
+        },
         {
           "file": "shop-infrastructure/src/main/java/com/acme/shop/infrastructure/SqlOrderRepository.java",
           "startLine": 1,
@@ -242,6 +376,13 @@
       "origin": "declared",
       "locations": [
         {
+          "file": "shop-infrastructure/src/main/java/com/acme/shop/infrastructure/SmtpNotifier.java",
+          "startLine": 1,
+          "startColumn": 9,
+          "endLine": 1,
+          "endColumn": 22
+        },
+        {
           "file": "shop-infrastructure/src/main/java/com/acme/shop/infrastructure/SqlOrderRepository.java",
           "startLine": 1,
           "startColumn": 9,
@@ -260,6 +401,13 @@
       "origin": "declared",
       "locations": [
         {
+          "file": "shop-infrastructure/src/main/java/com/acme/shop/infrastructure/SmtpNotifier.java",
+          "startLine": 1,
+          "startColumn": 9,
+          "endLine": 1,
+          "endColumn": 37
+        },
+        {
           "file": "shop-infrastructure/src/main/java/com/acme/shop/infrastructure/SqlOrderRepository.java",
           "startLine": 1,
           "startColumn": 9,
@@ -270,6 +418,70 @@
       "annotations": [],
       "documentation": null,
       "languageSpecific": {}
+    },
+    {
+      "kind": "type",
+      "id": "T:com.acme.shop.infrastructure.SmtpNotifier",
+      "name": "SmtpNotifier",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "shop-infrastructure/src/main/java/com/acme/shop/infrastructure/SmtpNotifier.java",
+          "startLine": 10,
+          "startColumn": 1,
+          "endLine": 18,
+          "endColumn": 2
+        }
+      ],
+      "annotations": [
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:vision.noesis.annotations.OutAdapter",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "name",
+              "positional": false,
+              "value": {
+                "kind": "literal",
+                "text": "\"Mail notifier\""
+              }
+            }
+          ]
+        },
+        {
+          "type": {
+            "kind": "named",
+            "type": "T:vision.noesis.annotations.Layer",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          },
+          "arguments": [
+            {
+              "name": "value",
+              "positional": true,
+              "value": {
+                "kind": "literal",
+                "text": "\"Infrastructure\""
+              }
+            }
+          ]
+        }
+      ],
+      "documentation": "Sends order confirmations by mail.",
+      "languageSpecific": {},
+      "typeKind": "class",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "underlyingType": null,
+      "delegateSignature": null,
+      "aliasOf": null
     },
     {
       "kind": "type",
@@ -298,6 +510,24 @@
     }
   ],
   "edges": [
+    {
+      "kind": "ACCESSES",
+      "from": "M:com.acme.shop.infrastructure.SmtpNotifier#send(com.acme.shop.orders.OrderId,java.lang.String)",
+      "to": "F:java.lang.System.out",
+      "access": "read",
+      "site": {
+        "location": {
+          "file": "shop-infrastructure/src/main/java/com/acme/shop/infrastructure/SmtpNotifier.java",
+          "startLine": 16,
+          "startColumn": 9,
+          "endLine": 16,
+          "endColumn": 19
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "receiver": "type"
+    },
     {
       "kind": "ACCESSES",
       "from": "M:com.acme.shop.infrastructure.SqlOrderRepository#save(com.acme.shop.orders.Order)",
@@ -344,7 +574,22 @@
     {
       "kind": "CONTAINS",
       "from": "N:com.acme.shop.infrastructure",
+      "to": "T:com.acme.shop.infrastructure.SmtpNotifier"
+    },
+    {
+      "kind": "CONTAINS",
+      "from": "N:com.acme.shop.infrastructure",
       "to": "T:com.acme.shop.infrastructure.SqlOrderRepository"
+    },
+    {
+      "kind": "CONTAINS",
+      "from": "T:com.acme.shop.infrastructure.SmtpNotifier",
+      "to": "M:com.acme.shop.infrastructure.SmtpNotifier#.ctor()"
+    },
+    {
+      "kind": "CONTAINS",
+      "from": "T:com.acme.shop.infrastructure.SmtpNotifier",
+      "to": "M:com.acme.shop.infrastructure.SmtpNotifier#send(com.acme.shop.orders.OrderId,java.lang.String)"
     },
     {
       "kind": "CONTAINS",
@@ -450,6 +695,69 @@
       }
     },
     {
+      "kind": "IMPLEMENTS",
+      "from": "T:java.lang.String",
+      "to": {
+        "kind": "named",
+        "type": "T:java.io.Serializable",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      }
+    },
+    {
+      "kind": "IMPLEMENTS",
+      "from": "T:java.lang.String",
+      "to": {
+        "kind": "named",
+        "type": "T:java.lang.CharSequence",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      }
+    },
+    {
+      "kind": "IMPLEMENTS",
+      "from": "T:java.lang.String",
+      "to": {
+        "kind": "named",
+        "type": "T:java.lang.Comparable`1",
+        "typeArguments": [
+          {
+            "kind": "named",
+            "type": "T:java.lang.String",
+            "typeArguments": [],
+            "unbound": false,
+            "nullable": false
+          }
+        ],
+        "unbound": false,
+        "nullable": false
+      }
+    },
+    {
+      "kind": "IMPLEMENTS",
+      "from": "T:java.lang.String",
+      "to": {
+        "kind": "named",
+        "type": "T:java.lang.constant.Constable",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      }
+    },
+    {
+      "kind": "IMPLEMENTS",
+      "from": "T:java.lang.String",
+      "to": {
+        "kind": "named",
+        "type": "T:java.lang.constant.ConstantDesc",
+        "typeArguments": [],
+        "unbound": false,
+        "nullable": false
+      }
+    },
+    {
       "kind": "IMPLEMENTS_MEMBER",
       "from": "M:com.acme.shop.infrastructure.SqlOrderRepository#getBy(com.acme.shop.orders.OrderId)",
       "to": "M:com.acme.shop.orders.Order+Repository#getBy(com.acme.shop.orders.OrderId)",
@@ -474,6 +782,46 @@
         "nullable": false
       },
       "declaredOn": "T:com.acme.shop.infrastructure.SqlOrderRepository"
+    },
+    {
+      "kind": "INVOKES",
+      "from": "M:com.acme.shop.infrastructure.SmtpNotifier#.ctor()",
+      "to": "M:java.lang.Object#.ctor()",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "shop-infrastructure/src/main/java/com/acme/shop/infrastructure/SmtpNotifier.java",
+          "startLine": 12,
+          "startColumn": 8,
+          "endLine": 12,
+          "endColumn": 8
+        },
+        "viaClosure": false,
+        "languageSpecific": {
+          "java.implicitSuperCall": true
+        }
+      },
+      "invocationKind": "call",
+      "receiver": "base"
+    },
+    {
+      "kind": "INVOKES",
+      "from": "M:com.acme.shop.infrastructure.SmtpNotifier#send(com.acme.shop.orders.OrderId,java.lang.String)",
+      "to": "M:java.io.PrintStream#println(java.lang.String)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "shop-infrastructure/src/main/java/com/acme/shop/infrastructure/SmtpNotifier.java",
+          "startLine": 16,
+          "startColumn": 9,
+          "endLine": 16,
+          "endColumn": 42
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "field"
     },
     {
       "kind": "INVOKES",
@@ -570,6 +918,13 @@
       "artifact": "A:java.base@17"
     },
     {
+      "id": "M:java.io.PrintStream#println(java.lang.String)",
+      "kind": "method",
+      "name": "println",
+      "typeKind": null,
+      "artifact": "A:java.base@17"
+    },
+    {
       "id": "M:java.lang.Object#.ctor()",
       "kind": "method",
       "name": ".ctor",
@@ -596,6 +951,34 @@
       "name": "lang",
       "typeKind": null,
       "artifact": "A:java.base@17"
+    },
+    {
+      "id": "N:java.lang.constant",
+      "kind": "namespace",
+      "name": "constant",
+      "typeKind": null,
+      "artifact": "A:java.base@17"
+    },
+    {
+      "id": "N:vision",
+      "kind": "namespace",
+      "name": "vision",
+      "typeKind": null,
+      "artifact": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT"
+    },
+    {
+      "id": "N:vision.noesis",
+      "kind": "namespace",
+      "name": "noesis",
+      "typeKind": null,
+      "artifact": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT"
+    },
+    {
+      "id": "N:vision.noesis.annotations",
+      "kind": "namespace",
+      "name": "annotations",
+      "typeKind": null,
+      "artifact": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT"
     },
     {
       "id": "T:java.io.Closeable",
@@ -633,6 +1016,13 @@
       "artifact": "A:java.base@17"
     },
     {
+      "id": "T:java.io.Serializable",
+      "kind": "type",
+      "name": "Serializable",
+      "typeKind": "interface",
+      "artifact": "A:java.base@17"
+    },
+    {
       "id": "T:java.lang.Appendable",
       "kind": "type",
       "name": "Appendable",
@@ -643,6 +1033,20 @@
       "id": "T:java.lang.AutoCloseable",
       "kind": "type",
       "name": "AutoCloseable",
+      "typeKind": "interface",
+      "artifact": "A:java.base@17"
+    },
+    {
+      "id": "T:java.lang.CharSequence",
+      "kind": "type",
+      "name": "CharSequence",
+      "typeKind": "interface",
+      "artifact": "A:java.base@17"
+    },
+    {
+      "id": "T:java.lang.Comparable`1",
+      "kind": "type",
+      "name": "Comparable",
       "typeKind": "interface",
       "artifact": "A:java.base@17"
     },
@@ -661,11 +1065,60 @@
       "artifact": "A:java.base@17"
     },
     {
+      "id": "T:java.lang.String",
+      "kind": "type",
+      "name": "String",
+      "typeKind": "class",
+      "artifact": "A:java.base@17"
+    },
+    {
       "id": "T:java.lang.System",
       "kind": "type",
       "name": "System",
       "typeKind": "class",
       "artifact": "A:java.base@17"
+    },
+    {
+      "id": "T:java.lang.constant.Constable",
+      "kind": "type",
+      "name": "Constable",
+      "typeKind": "interface",
+      "artifact": "A:java.base@17"
+    },
+    {
+      "id": "T:java.lang.constant.ConstantDesc",
+      "kind": "type",
+      "name": "ConstantDesc",
+      "typeKind": "interface",
+      "artifact": "A:java.base@17"
+    },
+    {
+      "id": "T:vision.noesis.annotations.Behavior",
+      "kind": "type",
+      "name": "Behavior",
+      "typeKind": "interface",
+      "artifact": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT"
+    },
+    {
+      "id": "T:vision.noesis.annotations.ExcludeFromScan",
+      "kind": "type",
+      "name": "ExcludeFromScan",
+      "typeKind": "interface",
+      "artifact": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT"
+    },
+    {
+      "id": "T:vision.noesis.annotations.Layer",
+      "kind": "type",
+      "name": "Layer",
+      "typeKind": "interface",
+      "artifact": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT"
+    },
+    {
+      "id": "T:vision.noesis.annotations.OutAdapter",
+      "kind": "type",
+      "name": "OutAdapter",
+      "typeKind": "interface",
+      "artifact": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT"
     }
   ],
   "diagnostics": []

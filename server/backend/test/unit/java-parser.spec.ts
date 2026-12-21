@@ -16,6 +16,9 @@ import { settingsScanner } from '../support/test-scanner';
 import { NOW, type TestNoesis, testNoesis } from './test-noesis';
 
 const FIXTURE = join(import.meta.dir, '..', 'fixtures', 'java', 'shop');
+const DOMAIN = 'shop-domain/src/main/java/com/acme/shop';
+const INFRASTRUCTURE =
+  'shop-infrastructure/src/main/java/com/acme/shop/infrastructure';
 const FAKE_TOOL = join(
   import.meta.dir,
   '..',
@@ -64,19 +67,23 @@ describe('A Java repository scanned through its Maven plugin', () => {
     expect<unknown>(model.name).toBe(basename(t.root));
     expect<unknown>(model.scanned_at).toBe(NOW);
 
-    const domain = 'shop-domain/src/main/java/com/acme/shop';
     const firstLine = (path: string) => ({ path, startLine: 1, endLine: 1 });
     expect<unknown>(model.modules.map((m) => [m.id, m.source])).toEqual([
-      ['module|shop', firstLine(`${domain}/internal/Hidden.java`)],
-      ['module|shop.orders', firstLine(`${domain}/orders/Money.java`)],
+      ['module|shop', firstLine(`${DOMAIN}/internal/Hidden.java`)],
+      [
+        'module|shop.infrastructure',
+        firstLine(`${INFRASTRUCTURE}/SmtpNotifier.java`),
+      ],
+      ['module|shop.orders', firstLine(`${DOMAIN}/orders/Money.java`)],
       [
         'module|shop.pricing',
-        firstLine(`${domain}/pricing/PriceRepository.java`),
+        firstLine(`${DOMAIN}/pricing/PriceRepository.java`),
       ],
-      ['module|shop.products', firstLine(`${domain}/products/ProductId.java`)],
+      ['module|shop.products', firstLine(`${DOMAIN}/products/ProductId.java`)],
     ]);
 
     expect<unknown>(model.buildingBlocks.map((b) => [b.id, b.type])).toEqual([
+      ['building_block|shop.infrastructure.Mail notifier', 'out_adapter'],
       ['building_block|shop.orders.Money', 'value_object'],
       ['building_block|shop.orders.Order', 'aggregate'],
       ['building_block|shop.orders.Order Repository', 'repository'],
@@ -84,6 +91,7 @@ describe('A Java repository scanned through its Maven plugin', () => {
       ['building_block|shop.orders.OrderLine', 'entity'],
       ['building_block|shop.orders.OrderLineAdded', 'event'],
       ['building_block|shop.orders.OrderStatus', 'value_object'],
+      ['building_block|shop.orders.OrderSummary', 'dto'],
       ['building_block|shop.orders.PlaceOrder', 'command'],
       ['building_block|shop.orders.PlaceOrderHandler', 'application_service'],
       ['building_block|shop.pricing.PriceRepository', 'repository'],
@@ -97,7 +105,7 @@ describe('A Java repository scanned through its Maven plugin', () => {
     expect<unknown>(order).toMatchObject({
       definition: 'An order *placed* by a customer.',
       source: {
-        path: `${domain}/orders/Order.java`,
+        path: `${DOMAIN}/orders/Order.java`,
         startLine: 14,
         endLine: 76,
       },
@@ -148,6 +156,11 @@ describe('A Java repository scanned through its Maven plugin', () => {
         outputOf(model, b.id).map(([to]) => to),
       ]),
     ).toEqual([
+      [
+        'behavior|shop.infrastructure.Mail notifier.Notify customer',
+        ['id'],
+        [],
+      ],
       [
         'behavior|shop.orders.Money.add',
         ['other'],
@@ -226,7 +239,7 @@ describe('A Java repository scanned through its Maven plugin', () => {
     ).toMatchObject({
       definition: 'Places the order.',
       source: {
-        path: `${domain}/orders/Order.java`,
+        path: `${DOMAIN}/orders/Order.java`,
         startLine: 42,
         endLine: 46,
       },
@@ -262,6 +275,37 @@ describe('A Java repository scanned through its Maven plugin', () => {
     );
   });
 
+  it('reads names, layers, copies and exclusions from the annotations the plugin wrote, a record component speaking for its field', async () => {
+    const model = SystemModel.parse(await scanner.scan());
+
+    const notifier = 'building_block|shop.infrastructure.Mail notifier';
+    const summary = 'building_block|shop.orders.OrderSummary';
+    expect<unknown>(
+      model.layers.map((layer) => [layer.id, layer.source.path]),
+    ).toEqual([
+      ['layer|Application', `${DOMAIN}/orders/OrderSummary.java`],
+      ['layer|Infrastructure', `${INFRASTRUCTURE}/SmtpNotifier.java`],
+    ]);
+    expect<unknown>(
+      model.relations
+        .filter((relation) => relation.kind === 'layer_contains_block')
+        .map(({ from, to }) => [from, to]),
+    ).toEqual([
+      ['layer|Application', summary],
+      ['layer|Infrastructure', notifier],
+    ]);
+    expect<unknown>(
+      model.relations.flatMap((relation) =>
+        relation.kind === 'has_state' && relation.from === summary
+          ? [[relation.name, relation.sourceOfTruth]]
+          : [],
+      ),
+    ).toEqual([
+      ['total', false],
+      ['id', true],
+    ]);
+  });
+
   it('maps packages by .noesis/settings.json, every package to itself without namespace settings', async () => {
     await writeFile(
       t.noesis.resolve('settings.json'),
@@ -274,6 +318,7 @@ describe('A Java repository scanned through its Maven plugin', () => {
       'module|com',
       'module|com.acme',
       'module|com.acme.shop',
+      'module|com.acme.shop.infrastructure',
       'module|com.acme.shop.internal',
       'module|com.acme.shop.orders',
       'module|com.acme.shop.pricing',

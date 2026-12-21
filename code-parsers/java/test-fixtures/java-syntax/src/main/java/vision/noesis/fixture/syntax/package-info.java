@@ -1,5 +1,5 @@
 /** The syntax fixture: one file per topic the parser maps. */
-@Module("syntax")
+@OtherAnnotation("syntax")
 package vision.noesis.fixture.syntax;
 
-import vision.noesis.annotations.Module;
+import vision.noesis.fixture.other.OtherAnnotation;

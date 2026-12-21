@@ -20,10 +20,10 @@ message they take.
 Each scenario becomes exactly one test.
 
 The scope is the domain: value objects, entities, aggregates, domain
-services, factories, the repository and external integration interfaces,
+services, factories, the repository and outgoing port interfaces,
 and the application services that orchestrate them. Never controllers,
 persistence adapters, messaging, JPA mappings, `@Configuration` wiring or
-implementations of an external integration. They come later, with the
+implementations of an outgoing port. They come later, with the
 adapters.
 
 ## Contracts
@@ -120,11 +120,11 @@ Read all three at step 5, before planning:
    (without network access, ask the user for it).
 7. **Write the production code** in dependency order, so each type compiles
    against what is already there:
-   1. modules: `package-info.java` with `@Module`;
+   1. modules: a package each, with its `package-info.java`;
    2. identifiers, value objects and messages (commands, queries, events);
    3. entities, then aggregates;
    4. domain services and factories;
-   5. repositories and external integrations, as interfaces;
+   5. repositories and outgoing ports, as interfaces;
    6. application services.
 
    For a `modified` element, edit its code where `source.path` points and
@@ -143,7 +143,7 @@ Read all three at step 5, before planning:
    A test that cannot pass because the design document contradicts itself
    is a question for the user, not a reason to weaken the test.
 10. **Check the result** against the design document, element by element:
-    - every added or modified module has a package with `@Module`, every
+    - every added or modified module has its package, every
       building block a type with its annotation, and every behavior a
       public method of exactly its name;
     - every `has_state` is a field or component of its name, every
@@ -180,7 +180,7 @@ Read all three at step 5, before planning:
   only in the Noesis page, which is the user's.
 - Never commit. The user reviews the code first.
 - Never mock or stub a building block of the domain in a test. Only an
-  external integration has a test double, and a repository an in-memory
+  outgoing port has a test double, and a repository an in-memory
   one.
 - Do not leave a test failing, skipped or disabled. Report what you could
   not make pass instead.

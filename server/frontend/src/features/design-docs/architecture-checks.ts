@@ -40,7 +40,7 @@ function domainDependsOnNoPort({ hexagons }: Placed): ArchitectureCheck {
     return pass(
       'domain-depends-on-no-port',
       title,
-      'No property, input or output of a domain block uses a repository, an external integration or an application service.',
+      'No property, input or output of a domain block uses a repository, an outgoing port or an application service.',
       core.map(({ id }) => id),
     );
   return {

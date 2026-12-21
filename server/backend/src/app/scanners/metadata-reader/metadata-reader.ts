@@ -271,10 +271,12 @@ function canBeBehavior(node: DeclarationNode): boolean {
 
 function scopeOf(
   annotation: Annotation,
-  applyOnNamespace: string,
+  applyOnNamespace: string | null,
   widest: MetadataScope,
 ): MetadataScope {
-  return widest === 'namespace' && isSet(annotation, applyOnNamespace)
+  return widest === 'namespace' &&
+    applyOnNamespace !== null &&
+    isSet(annotation, applyOnNamespace)
     ? 'namespace'
     : 'self';
 }

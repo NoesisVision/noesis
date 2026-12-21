@@ -6,7 +6,6 @@ import java.util.Objects;
 
 import com.example.qdocmanagement.notifications.NotificationService;
 import org.springframework.transaction.annotation.Transactional;
-import vision.noesis.annotations.Actor;
 import vision.noesis.annotations.ApplicationService;
 import vision.noesis.annotations.CommandHandler;
 
@@ -48,7 +47,6 @@ public class QDocCreationService {
 	 * @return the identity of the created QDoc
 	 */
 	@CommandHandler
-	@Actor("Quality manager")
 	@Transactional
 	public QDocId createQDoc(CreateQDoc command) {
 		if (!identities.isQualityManager(command.requestedBy())) {

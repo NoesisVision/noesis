@@ -107,7 +107,7 @@ class ManifestFactsTest {
         assertFalse(artifact.executable());
         assertEquals("code-parsers/java/test-fixtures/java-syntax-other", artifact.rootDirectory());
         assertNull(artifact.languageSpecific().get("java.mainClass"));
-        assertEquals(List.of(PLATFORM, ANNOTATIONS), artifact.dependencies().stream().map(dependency -> dependency.id().value()).toList());
+        assertEquals(List.of(PLATFORM), artifact.dependencies().stream().map(dependency -> dependency.id().value()).toList());
         assertTrue(artifact.dependencies().stream().noneMatch(dependency -> dependency.kind() == ArtifactKind.SOURCE));
     }
 

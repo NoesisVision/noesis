@@ -1,12 +1,11 @@
 package com.example.qdocmanagement.notifications;
 
-import vision.noesis.annotations.Direction;
-import vision.noesis.annotations.ExternalIntegration;
+import vision.noesis.annotations.Gateway;
 
 /**
  * Port that delivers a notification to a user.
  */
-@ExternalIntegration(Direction.SECONDARY)
+@Gateway
 public interface NotificationSender {
 
 	/**

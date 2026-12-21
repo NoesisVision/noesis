@@ -57886,7 +57886,7 @@
         {
           "type": {
             "kind": "named",
-            "type": "T:vision.noesis.annotations.Module",
+            "type": "T:vision.noesis.fixture.other.OtherAnnotation",
             "typeArguments": [],
             "unbound": false,
             "nullable": false
@@ -137096,13 +137096,6 @@
       "id": "T:vision.noesis.annotations.CommandHandler",
       "kind": "type",
       "name": "CommandHandler",
-      "typeKind": "interface",
-      "artifact": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT"
-    },
-    {
-      "id": "T:vision.noesis.annotations.Module",
-      "kind": "type",
-      "name": "Module",
       "typeKind": "interface",
       "artifact": "A:vision.noesis:noesis-annotations@0.1.0-SNAPSHOT"
     },

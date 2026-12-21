@@ -9,8 +9,12 @@ behind its fluent getter (R5.8), the `Map` field no word in the
 model has, the overloaded `addLine`, `@QueryHandler` fixing a type (R9.4),
 the chain `handle → logTotal → total`, the `internal` package
 `.noesis/settings.json` drops, the unannotated `SqlOrderRepository` whose calls
-count for the interface's behaviors. `PlaceOrderHandler.handle` carries
-`@Actor` twice, which Java writes as one `@Actor.Actors` container (R9.5).
+count for the interface's behaviors.
+`OrderSummary` is a `@Dto` record in a `@Layer`, one component a copy
+(`@IsNotSourceOfTruth`) and one left out (`@ExcludeFromScan`), each mark
+reaching the component's field; `SmtpNotifier` is an `@OutAdapter` named by
+its annotation, whose package-private `send` is a behavior by `@Behavior`,
+named by it, without its excluded parameter.
 
 `code-model/` is the Java parser's output over these sources and is
 committed, so the server's tests need no JDK. Regenerate it after changing

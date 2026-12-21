@@ -25,14 +25,6 @@
     <maven.deploy.skip>true</maven.deploy.skip>
   </properties>
 
-  <dependencies>
-    <dependency>
-      <groupId>vision.noesis</groupId>
-      <artifactId>noesis-annotations</artifactId>
-      <version>${project.version}</version>
-    </dependency>
-  </dependencies>
-
   <build>
     <plugins>
       <plugin>

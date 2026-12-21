@@ -9,7 +9,4 @@
  * it only by calling {@link com.example.qdocmanagement.notifications.NotificationService},
  * in the types this subsystem defines ({@code NotifyUsers}, {@code Recipient}).
  */
-@Module("notifications")
 package com.example.qdocmanagement.notifications;
-
-import vision.noesis.annotations.Module;
