@@ -12,6 +12,8 @@ import type { Services } from './services';
 
 const log = serverLogger('mcp');
 
+const CHANNEL_HOSTS = /^claude[-_ ]?code$/i;
+
 export interface McpOptions {
   version: string;
   noesis: NoesisDir;
@@ -42,7 +44,12 @@ export function serveMcp(options: McpOptions): McpHandle {
       return server;
     },
     {
-      transport: new ServingTransport(options.onServing),
+      transport: new ServingTransport({
+        onServing: options.onServing,
+        onDiscover: (client) =>
+          log.info('{client} opened on the newest MCP revision', { client }),
+        oldRevisionFor: channel === null ? null : CHANNEL_HOSTS,
+      }),
       onerror: (error) => {
         log.error('the MCP transport reported {error}', {
           error: String(error),
