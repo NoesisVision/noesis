@@ -1,16 +1,8 @@
-/*
- * Two places for the agent over the page's sheet. Both are fixed where the
- * bar and the rail leave the page, so they stay put as the page scrolls, and
- * they are drawn over it, never beside it: the page keeps its width.
- */
-
-/* --- The foot: a bar along the bottom, and the sheet that rises over it. */
 .foot {
   position: fixed;
   left: var(--app-shell-navbar-offset, 0rem);
   right: 0;
   bottom: 0;
-  /* Over a canvas's own floating pieces, under the shell's header and every overlay. */
   z-index: 90;
   display: flex;
   flex-direction: column;
@@ -32,7 +24,6 @@
   border-top: 1px solid var(--noesis-rail-border);
 }
 
-/* The sheet: the page's width less a margin, half the window tall, lifted. */
 .sheet {
   align-self: center;
   width: min(880px, calc(100% - 2 * var(--app-shell-padding, 16px)));
@@ -56,7 +47,6 @@
   transform: rotate(180deg);
 }
 
-/* --- The card: over the page's bottom right corner, resized from its own. */
 .card {
   position: fixed;
   right: 24px;
@@ -79,7 +69,6 @@
   overflow: hidden;
 }
 
-/* The pill the card folds to: with the status, where the card was. */
 .pill.pill {
   position: fixed;
   right: 24px;
@@ -109,7 +98,6 @@
   }
 }
 
-/* --- Shared: the head and the transcript of the conversation. */
 .header {
   flex: none;
   padding: 10px 10px 10px 16px;
@@ -158,4 +146,12 @@
   .chevron {
     transition: none;
   }
+}
+
+.command {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--mantine-font-size-xs);
 }

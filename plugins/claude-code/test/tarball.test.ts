@@ -190,7 +190,6 @@ test('the shipped service boots from the tarball, lists tools and serves the pag
       'get_document_in_change',
       'get_newest_dependencies',
       'get_newest_system_model',
-      'get_system_model_graph',
       'list_changes',
       'list_design_docs_in_change',
       'list_documents_in_change',

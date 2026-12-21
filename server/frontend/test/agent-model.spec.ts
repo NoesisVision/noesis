@@ -14,23 +14,20 @@ const revision = {
   change: '2026-09-17-x',
   designDoc: '2026-11-05-y',
 } as AgentTask;
-const diagram: AgentTask = {
-  kind: 'diagram',
-  diagram: { drawn: [], relations: [] },
-};
+const setup: AgentTask = { kind: 'setup', stack: 'dotnet' };
 
 describe('agent model', () => {
   it('names what a task does', () => {
     expect(taskVerb(design)).toBe('New design document');
     expect(taskVerb(revision)).toBe('Revising the design document');
-    expect(taskVerb(diagram)).toBe('Composing the diagram');
+    expect(taskVerb(setup)).toBe('Setting up .NET scanning');
   });
 
   it('asks for what the message will do', () => {
     expect(taskPlaceholder(undefined)).toBe('Ask the agent…');
     expect(taskPlaceholder(design)).toBe('What should the design cover?');
     expect(taskPlaceholder(revision)).toBe('What should change in the design?');
-    expect(taskPlaceholder(diagram)).toBe('What should the diagram show?');
+    expect(taskPlaceholder(setup)).toBe('Anything the setup should know?');
   });
 
   it('reads a file as text by its type, else by its name', () => {

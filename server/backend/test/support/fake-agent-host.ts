@@ -12,20 +12,24 @@ export interface FakeAgent {
   answered: { toolUseId: string; answers: Record<string, string> }[];
   decided: { toolUseId: string; decision: PermissionDecision }[];
   interrupted: number;
+  joined: number;
   saved: { name: string; bytes: Uint8Array }[];
 }
 
-/** An agent that records what the page sends, with a transcript to read back. */
 export function fakeAgent(clock: Clock): FakeAgent {
-  const transcript = new AgentTranscript('embedded', 'idle', clock);
+  const transcript = new AgentTranscript('own', 'idle', clock);
   const fake: FakeAgent = {
     sent: [],
     answered: [],
     decided: [],
     interrupted: 0,
     saved: [],
+    joined: 0,
     host: {
       transcript,
+      join: () => {
+        fake.joined += 1;
+      },
       send: (message) => {
         fake.sent.push(message);
         transcript.append({

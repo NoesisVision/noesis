@@ -18,11 +18,10 @@ import {
 } from '#backend/app/agent/agent-session';
 import { promptOf, startsTask } from '#backend/app/agent/agent-task';
 import type { AgentTranscript } from '#backend/app/agent/agent-transcript';
-import { splitDiagramPlans } from '#backend/app/agent/diagram-plan-fence';
 import type { SendAgentMessage } from '#backend/app/agent/send-agent-message';
 import { serverLogger } from '#backend/platform/logging/logging';
 import { AsyncQueue } from './async-queue';
-import { judgeToolUse } from './tool-policy';
+import { judgeToolUse, type ToolPolicyScope } from './tool-policy';
 import { describeToolInput, summarizeToolInput } from './tool-summary';
 
 const log = serverLogger('agent');
@@ -31,19 +30,14 @@ const ASK_USER_QUESTION = 'AskUserQuestion';
 
 export interface ClaudeCodeAgentHostOptions {
   transcript: AgentTranscript;
-  /** The repository the session works in. */
   cwd: string;
-  /** The person's own Claude Code binary, logged in on this machine. */
   claudeExecutable: string;
-  /** The Noesis plugin, for its MCP server and skills. */
   pluginRoot: string;
-  /** What the session's processes see beyond this process's environment. */
+  asksFirst: readonly string[];
   env: Record<string, string>;
-  /** Tools and rules the session runs without asking the page. */
   allowedTools: string[];
 }
 
-/** A question or permission held open until the page answers it. */
 interface Held {
   kind: 'question' | 'permission';
   input: Record<string, unknown>;
@@ -51,16 +45,6 @@ interface Held {
   resolve: (result: PermissionResult) => void;
 }
 
-/**
- * A Claude Code session of the service's own, driven through the Agent SDK:
- * the person's messages go in as a stream, the session's messages come back
- * and land in the transcript, and every question or permission the session
- * raises waits for the page.
- *
- * The SDK runs the unmodified `claude` binary installed on this machine, so
- * the session is the person's own: their login, their settings, their
- * plugins. The service passes nothing about credentials.
- */
 export class ClaudeCodeAgentHost implements AgentHost {
   readonly transcript: AgentTranscript;
   private readonly options: ClaudeCodeAgentHostOptions;
@@ -68,7 +52,6 @@ export class ClaudeCodeAgentHost implements AgentHost {
   private readonly held = new Map<string, Held>();
   private readonly abort = new AbortController();
   private session: Query | undefined;
-  /** The reply being streamed, until the whole message arrives. */
   private streaming: { id: string; text: string } | null = null;
 
   constructor(options: ClaudeCodeAgentHostOptions) {
@@ -76,15 +59,7 @@ export class ClaudeCodeAgentHost implements AgentHost {
     this.transcript = options.transcript;
   }
 
-  /**
-   * Starts the session; it idles until the first message, and says who it
-   * is — the Claude Code version, the model — only with its first turn.
-   */
-  start(): void {
-    this.session = this.open();
-    void this.follow(this.session);
-    this.transcript.setStatus('idle');
-  }
+  join(): void {}
 
   async send(message: SendAgentMessage): Promise<void> {
     const starts = startsTask(message.task, this.transcript.lastTask());
@@ -102,6 +77,7 @@ export class ClaudeCodeAgentHost implements AgentHost {
       );
       return;
     }
+    this.ensureStarted();
     this.transcript.setStatus('working');
     this.inbox.push(userMessage(message, starts));
     await Promise.resolve();
@@ -144,6 +120,12 @@ export class ClaudeCodeAgentHost implements AgentHost {
     await Promise.resolve();
   }
 
+  private ensureStarted(): void {
+    if (this.session !== undefined) return;
+    this.session = this.open();
+    void this.follow(this.session);
+  }
+
   private alive(): boolean {
     const { status } = this.transcript.view();
     return status !== 'stopped' && status !== 'failed';
@@ -158,14 +140,9 @@ export class ClaudeCodeAgentHost implements AgentHost {
         cwd,
         pathToClaudeCodeExecutable: claudeExecutable,
         plugins: [{ type: 'local', path: pluginRoot }],
-        // The session's environment is the person's, as a terminal's would
-        // be; the service adds only what names its own process.
         env: { ...process.env, ...env },
         permissionMode: 'default',
         allowedTools,
-        // The policy runs before any permission does, so an allow rule or
-        // the person's own auto mode cannot wave through what the page's
-        // task does not call for.
         hooks: { PreToolUse: [{ hooks: [this.judge] }] },
         includePartialMessages: true,
         abortController: this.abort,
@@ -189,12 +166,10 @@ export class ClaudeCodeAgentHost implements AgentHost {
   }
 
   private receive(message: SDKMessage): void {
-    // A subagent's messages belong to its tool call, not to the transcript.
     if ('parent_tool_use_id' in message && message.parent_tool_use_id !== null)
       return;
     switch (message.type) {
       case 'system':
-        // Opens every turn, so it says nothing about the status.
         if (
           message.subtype === 'init' &&
           this.transcript.view().sessionId === null
@@ -249,11 +224,6 @@ export class ClaudeCodeAgentHost implements AgentHost {
     return this.streaming;
   }
 
-  /**
-   * Whatever was streamed stands as the reply; nothing more is coming for
-   * it. A diagram plan the reply carries becomes an entry of its own, after
-   * the prose.
-   */
   private closeReply(text?: string): void {
     if (this.streaming === null) return;
     const { id } = this.streaming;
@@ -263,18 +233,14 @@ export class ClaudeCodeAgentHost implements AgentHost {
     this.replied(id, whole);
   }
 
-  private replied(id: string, whole: string): void {
-    const { text, plans, problems } = splitDiagramPlans(whole);
+  private replied(id: string, text: string): void {
     this.transcript.update(id, (entry) => ({
       ...entry,
       text,
       streaming: false,
     }));
-    for (const plan of plans) this.transcript.append({ kind: 'diagram', plan });
-    for (const problem of problems) this.transcript.note(problem, 'error');
   }
 
-  /** The whole message: its text replaces what was streamed, its tool calls open tool entries. */
   private spoken(message: SDKAssistantMessage): void {
     for (const block of message.message.content) {
       if (block.type === 'text') {
@@ -295,6 +261,7 @@ export class ClaudeCodeAgentHost implements AgentHost {
         this.transcript.append({
           kind: 'tool',
           toolUseId: block.id,
+          where: 'here',
           tool: block.name,
           summary: summarizeToolInput(block.input as Record<string, unknown>),
           state: 'running',
@@ -318,7 +285,6 @@ export class ClaudeCodeAgentHost implements AgentHost {
     }
   }
 
-  /** Every tool call, judged by what the page is about before Claude Code asks anyone. */
   private readonly judge: HookCallback = (input) => {
     if (input.hook_event_name !== 'PreToolUse') return Promise.resolve({});
     const verdict = judgeToolUse(
@@ -327,27 +293,35 @@ export class ClaudeCodeAgentHost implements AgentHost {
         tool: input.tool_name,
         input: (input.tool_input ?? {}) as Record<string, unknown>,
       },
-      {
-        pluginRoot: this.options.pluginRoot,
-        repositoryRoot: this.options.cwd,
-      },
+      this.policyScope(),
     );
-    if (verdict.allowed) return Promise.resolve({});
-    this.transcript.append({
-      kind: 'tool',
-      toolUseId: input.tool_use_id,
-      tool: input.tool_name,
-      summary: `refused: ${verdict.reason}`,
-      state: 'failed',
-    });
+    if (verdict.verdict === 'allow') return Promise.resolve({});
+    if (verdict.verdict === 'refuse') {
+      this.transcript.append({
+        kind: 'tool',
+        toolUseId: input.tool_use_id,
+        where: 'here',
+        tool: input.tool_name,
+        summary: `refused: ${verdict.reason}`,
+        state: 'failed',
+      });
+    }
     return Promise.resolve({
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
-        permissionDecision: 'deny',
+        permissionDecision: verdict.verdict === 'ask' ? 'ask' : 'deny',
         permissionDecisionReason: verdict.reason,
       },
     });
   };
+
+  private policyScope(): ToolPolicyScope {
+    return {
+      pluginRoot: this.options.pluginRoot,
+      repositoryRoot: this.options.cwd,
+      asksFirst: this.options.asksFirst,
+    };
+  }
 
   private readonly canUseTool: CanUseTool = (toolName, input, options) => {
     const { toolUseID, signal, suggestions = [] } = options;
@@ -388,7 +362,6 @@ export class ClaudeCodeAgentHost implements AgentHost {
     });
   }
 
-  /** The held prompt of that kind, taken out of the map; nothing for another kind or none. */
   private take(toolUseId: string, kind: Held['kind']): Held | undefined {
     const held = this.held.get(toolUseId);
     if (held === undefined || held.kind !== kind) return undefined;
@@ -422,7 +395,6 @@ export class ClaudeCodeAgentHost implements AgentHost {
     }
   }
 
-  /** Refuses a held prompt, and says so where the page shows it. */
   private refuse(toolUseId: string): void {
     const held = this.held.get(toolUseId);
     if (held === undefined) return;
@@ -442,11 +414,6 @@ const DENIED: PermissionResult = {
   message: 'The person refused this in the Noesis page.',
 };
 
-/**
- * "Allow for this session" is exactly that: the rules the SDK suggests, kept
- * with the session rather than written where Claude Code would put them, a
- * settings file in the repository or the home directory.
- */
 function decided(held: Held, decision: PermissionDecision): PermissionResult {
   if (decision === 'deny') return DENIED;
   const sessionRules: PermissionUpdate[] =
@@ -477,7 +444,6 @@ function userMessage(
   };
 }
 
-/** The questions as the tool shapes them; an input that is not that asks nothing. */
 function questionsOf(input: Record<string, unknown>): AgentQuestion[] {
   const parsed = z.array(AgentQuestion).safeParse(input.questions);
   return parsed.success ? parsed.data : [];

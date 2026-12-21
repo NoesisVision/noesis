@@ -15,6 +15,7 @@ import { DocumentSchema } from '#backend/app/information-sources/document';
 import { createServices, type Services } from '#backend/boot/services';
 import { NoesisDir } from '#backend/platform/files/noesis-dir';
 import { type FakeAgent, fakeAgent } from '../support/fake-agent-host';
+import { type FakeLauncher, fakeLauncher } from '../support/fake-launcher';
 import { fixedClock } from '../support/fixed-clock';
 
 export const NOW = '2026-09-24T10:00:00.000Z';
@@ -25,9 +26,8 @@ export interface TestNoesis extends Services {
   changesRepository: ChangesFileRepository;
   designDocsRepository: DesignDocsFileRepository;
   documentsRepository: DocumentsFileRepository;
-  /** The agent the page speaks to, recording what it is sent. */
   agent: FakeAgent;
-  /** `graph/changes/`, where each change's file and folder sit. */
+  launcher: FakeLauncher;
   changesDir: string;
   writeChange(
     id: string | ChangeId,
@@ -53,9 +53,11 @@ export async function testNoesis(): Promise<TestNoesis> {
   const documentsRepository = new DocumentsFileRepository(noesis);
   const clock = fixedClock(NOW);
   const agent = fakeAgent(clock);
+  const launcher = fakeLauncher();
   return {
-    ...createServices(noesis, agent, clock),
+    ...createServices(noesis, agent, launcher, clock),
     agent,
+    launcher,
     root,
     noesis,
     changesRepository,

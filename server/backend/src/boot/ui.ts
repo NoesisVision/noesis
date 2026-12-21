@@ -14,6 +14,7 @@ type UiServer = ReturnType<typeof Bun.serve>;
 export interface UiHostOptions {
   config: ServerConfig;
   services: Services;
+  onListening: (port: number) => void;
 }
 
 export class UiHost {
@@ -54,9 +55,6 @@ export class UiHost {
     const server = Bun.serve({
       port: config.port,
       hostname: '127.0.0.1',
-      // The agent's event stream stays open for as long as the page does;
-      // Bun's default drops a request quiet for 10 seconds. The stream beats
-      // every 20, so this only has to outlast a beat.
       idleTimeout: 60,
       routes: {
         '/ui/*': app.fetch,
@@ -65,7 +63,9 @@ export class UiHost {
       },
       fetch: app.fetch,
     });
-    const url = `http://localhost:${server.port}/`;
+    const port = server.port ?? config.port;
+    this.options.onListening(port);
+    const url = `http://localhost:${port}/`;
     log.info('listening on {url}', { url });
     if (config.openBrowser) openBrowser(url);
     return server;

@@ -1,9 +1,11 @@
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import type { ChannelLink } from '#backend/adapters/in/mcp/channel-link';
-import { createMcpServer } from '#backend/adapters/in/mcp/mcp-server';
+import {
+  type AttachedPage,
+  createMcpServer,
+} from '#backend/adapters/in/mcp/mcp-server';
 import { ServingTransport } from '#backend/adapters/in/mcp/serving-transport';
 import type { SessionFiles } from '#backend/adapters/in/mcp/session-files';
-import type { PageReplies } from '#backend/adapters/in/mcp/tools/reply-to-noesis-page.tool';
 import type { NoesisDir } from '#backend/platform/files/noesis-dir';
 import { serverLogger } from '#backend/platform/logging/logging';
 import type { Services } from './services';
@@ -15,9 +17,8 @@ export interface McpOptions {
   noesis: NoesisDir;
   sessionFiles: SessionFiles;
   services: Services;
-  /** The page's way into the session that started this process, when one did. */
   channel: ChannelLink | null;
-  replies: PageReplies | null;
+  page: AttachedPage | null;
   onServing: () => void;
   onStdinEnd: () => void;
 }
@@ -27,7 +28,7 @@ export interface McpHandle {
 }
 
 export function serveMcp(options: McpOptions): McpHandle {
-  const { version, noesis, sessionFiles, services, channel, replies } = options;
+  const { version, noesis, sessionFiles, services, channel, page } = options;
   const handle = serveStdio(
     () => {
       const server = createMcpServer({
@@ -35,7 +36,7 @@ export function serveMcp(options: McpOptions): McpHandle {
         version,
         noesis,
         sessionFiles,
-        replies,
+        page,
       });
       channel?.attach(server);
       return server;

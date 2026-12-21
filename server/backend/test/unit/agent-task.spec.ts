@@ -15,10 +15,8 @@ const revision = {
   change: '2026-09-17-weather',
   designDoc: '2026-11-05-sketch',
 } as AgentTask;
-const diagram: AgentTask = {
-  kind: 'diagram',
-  diagram: { drawn: ['module|sales'], relations: ['contains'] },
-};
+const javaSetup: AgentTask = { kind: 'setup', stack: 'java' };
+const dotnetSetup: AgentTask = { kind: 'setup', stack: 'dotnet' };
 
 describe('agent task', () => {
   it('invokes the plugin skill the page is about', () => {
@@ -28,20 +26,18 @@ describe('agent task', () => {
     expect(invocationOf(revision)).toBe(
       '/noesis:update-design-doc 2026-09-17-weather 2026-11-05-sketch',
     );
-    expect(invocationOf(diagram)).toBe('/noesis:explore-system-model');
+    expect(invocationOf(javaSetup)).toBe('/noesis:setup-java-scanner');
+    expect(invocationOf(dotnetSetup)).toBe('/noesis:setup-dotnet-scanner');
   });
 
   it('starts the skill on a new place, and not on a follow-up in the same one', () => {
     expect(startsTask(design, null)).toBe(true);
     expect(startsTask(design, design)).toBe(false);
     expect(startsTask(revision, design)).toBe(true);
-    expect(startsTask(diagram, design)).toBe(true);
-    expect(
-      startsTask(diagram, {
-        kind: 'diagram',
-        diagram: { drawn: [], relations: [] },
-      }),
-    ).toBe(false);
+    expect(startsTask(javaSetup, design)).toBe(true);
+    expect(startsTask(javaSetup, javaSetup)).toBe(false);
+    expect(startsTask(dotnetSetup, javaSetup)).toBe(true);
+    expect(startsTask(design, javaSetup)).toBe(true);
     expect(startsTask(undefined, design)).toBe(false);
   });
 
@@ -57,15 +53,5 @@ describe('agent task', () => {
       '/noesis:create-design-doc 2026-09-17-weather 1\nKeep it small.\n\nAttached files (read them by path):\n- a.md: /s/a.md',
     );
     expect(promptOf('And then?', [], design, false)).toBe('And then?');
-  });
-
-  it('tells the agent how the diagram stands with every message about it', () => {
-    const prompt = promptOf('Add what uses Order.', [], diagram, false);
-    expect(prompt.startsWith('Add what uses Order.\n\nThe diagram now')).toBe(
-      true,
-    );
-    expect(prompt).toContain(
-      '{"drawn":["module|sales"],"relations":["contains"]}',
-    );
   });
 });

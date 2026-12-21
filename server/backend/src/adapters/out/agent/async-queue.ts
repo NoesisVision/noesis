@@ -1,7 +1,3 @@
-/**
- * Values pushed from one side and read from the other as an async iterable:
- * the stream of a person's messages, read by a session as they arrive.
- */
 export class AsyncQueue<T> implements AsyncIterable<T> {
   private readonly values: T[] = [];
   private waiting: ((result: IteratorResult<T>) => void) | undefined;

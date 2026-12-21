@@ -5,7 +5,7 @@ import { fixedClock } from '../support/fixed-clock';
 import { NOW } from './test-noesis';
 
 const transcript = () =>
-  new AgentTranscript('embedded', 'starting', fixedClock(NOW));
+  new AgentTranscript('own', 'starting', fixedClock(NOW));
 
 describe('AgentTranscript', () => {
   it('stamps every entry with an id and the clock', () => {

@@ -19,17 +19,11 @@ type QuestionEntry = Extract<AgentEntry, { kind: 'question' }>;
 
 const OTHER = '__other__';
 
-/** One option of a question on the page: a label, or the person's own words. */
 interface Choice {
   picked: string[];
   other: string;
 }
 
-/**
- * What the agent asks before it goes on, answered here rather than in a
- * terminal: each question with its options, one more for the person's own
- * answer, and one button for all of them. Answered, it keeps what was said.
- */
 export function AgentQuestionCard({ entry }: { entry: QuestionEntry }) {
   const answer = useAnswerAgentQuestion();
   const [choices, setChoices] = useState<Record<string, Choice>>({});

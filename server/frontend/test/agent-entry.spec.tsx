@@ -49,6 +49,7 @@ describe('AgentEntryView', () => {
       at,
       kind: 'tool',
       toolUseId: 'toolu_1',
+      where: 'here',
       tool: 'mcp__plugin_noesis_noesis__list_changes',
       summary: '',
       state: 'failed',
@@ -56,6 +57,7 @@ describe('AgentEntryView', () => {
     expect(html).toContain('list_changes');
     expect(html).not.toContain('mcp__plugin');
     expect(html).toContain('>Failed<');
+    expect(html).not.toContain('In the terminal');
   });
 
   it('asks the agent’s question with its options and one for the person’s own answer', () => {
@@ -122,24 +124,20 @@ describe('AgentEntryView', () => {
     expect(render({ ...open, decision: 'allow' })).not.toContain('Allow once');
   });
 
-  it('lists the steps of a diagram plan, with a way to apply them', () => {
+  it('marks a tool the terminal’s session ran through Noesis', () => {
     const html = render({
       id: '9',
       at,
-      kind: 'diagram',
-      plan: {
-        summary: 'The sales module whole.',
-        steps: [
-          { op: 'clear' },
-          { op: 'addInside', element: 'module|sales' as never },
-        ],
-      },
+      kind: 'tool',
+      toolUseId: 'toolu_9',
+      where: 'terminal',
+      tool: 'create_change',
+      summary: '',
+      state: 'done',
     });
-    expect(html).toContain('The sales module whole.');
-    expect(html).toContain('Clear the diagram');
-    expect(html).toContain('Add sales with everything inside it');
-    expect(html).toContain('Apply to the diagram');
-    expect(html).toContain('Open the system model to apply it.');
+    expect(html).toContain('In the terminal:');
+    expect(html).toContain('create_change');
+    expect(html).toContain('>Done<');
   });
 
   it('announces a note that reports an error', () => {

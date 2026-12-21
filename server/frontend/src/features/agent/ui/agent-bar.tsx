@@ -13,11 +13,6 @@ import {
 } from './agent-conversation.tsx';
 import classes from './agent-surface.module.css';
 
-/**
- * The agent as a line at the foot of the page: the task, the field, the
- * status. The conversation rises over the page as a sheet while there is
- * something to read or decide, and goes down again at a click.
- */
 export function AgentBar({ session }: { session: AgentSession | undefined }) {
   const { opened, toggle } = useAgentPanel();
   const sheetId = useId();

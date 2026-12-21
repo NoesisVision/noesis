@@ -5,6 +5,7 @@ import { ServerScanLog } from '#backend/adapters/out/scanners/server-scan-log';
 import { ChangesFileRepository } from '#backend/adapters/out/store/changes.repository';
 import { DesignDocsFileRepository } from '#backend/adapters/out/store/design-docs.repository';
 import { DocumentsFileRepository } from '#backend/adapters/out/store/documents.repository';
+import { GraphWatcher } from '#backend/adapters/out/store/graph-watcher';
 import { ScannerSettingsFileRepository } from '#backend/adapters/out/store/scanner-settings.repository';
 import { SystemModelsFileRepository } from '#backend/adapters/out/store/system-models.repository';
 import { ViewsFileRepository } from '#backend/adapters/out/store/views.repository';
@@ -15,6 +16,7 @@ import { answerAgentQuestionHandler } from '#backend/app/agent/answer-agent-ques
 import { decideAgentPermissionHandler } from '#backend/app/agent/decide-agent-permission';
 import { findAgentSessionHandler } from '#backend/app/agent/find-agent-session';
 import { interruptAgentHandler } from '#backend/app/agent/interrupt-agent';
+import { joinAgentSessionHandler } from '#backend/app/agent/join-agent-session';
 import { sendAgentMessageHandler } from '#backend/app/agent/send-agent-message';
 import { uploadAgentFileHandler } from '#backend/app/agent/upload-agent-file';
 import { createChangeHandler } from '#backend/app/changes/create-change';
@@ -30,17 +32,26 @@ import { findDesignDocDependenciesHandler } from '#backend/app/design-docs/find-
 import { findDesignDocOverlayHandler } from '#backend/app/design-docs/find-design-doc-overlay';
 import { listDesignDocsInChangeHandler } from '#backend/app/design-docs/list-design-docs-in-change';
 import { updateDesignDocInChangeHandler } from '#backend/app/design-docs/update-design-doc-in-change';
+import type { GraphChangeListener } from '#backend/app/graph-changes';
 import { createDocumentInChangeHandler } from '#backend/app/information-sources/create-document-in-change';
 import { deleteDocumentFromChangeHandler } from '#backend/app/information-sources/delete-document-from-change';
 import { findDocumentHandler } from '#backend/app/information-sources/find-document';
 import { listDocumentsInChangeHandler } from '#backend/app/information-sources/list-documents-in-change';
 import { updateDocumentInChangeHandler } from '#backend/app/information-sources/update-document-in-change';
+import { checkProjectHandler } from '#backend/app/projects/check-project';
+import { listFoldersHandler } from '#backend/app/projects/list-folders';
+import { listProjectsHandler } from '#backend/app/projects/list-projects';
+import { openProjectHandler } from '#backend/app/projects/open-project';
+import type {
+  ProjectFolders,
+  ProjectServers,
+  RecentProjects,
+} from '#backend/app/projects/projects';
 import { scanSystemModelHandler } from '#backend/app/scanners/scan-system-model';
 import { ScannerFactory } from '#backend/app/scanners/scanner-factory';
 import { searchHandler } from '#backend/app/search/search';
 import { findNewestDependenciesHandler } from '#backend/app/system-model/find-newest-dependencies';
 import { findNewestSystemModelHandler } from '#backend/app/system-model/find-newest-system-model';
-import { findSystemModelGraphHandler } from '#backend/app/system-model/find-system-model-graph';
 import { askViewAgentHandler } from '#backend/app/views/ask-view-agent';
 import { findViewsHandler } from '#backend/app/views/find-views';
 import { saveViewsHandler } from '#backend/app/views/save-views';
@@ -52,11 +63,20 @@ export interface AgentServices {
   files: AgentFiles;
 }
 
+export interface LauncherServices {
+  folders: ProjectFolders;
+  servers: ProjectServers;
+  recent: RecentProjects;
+  tabOpened: () => () => void;
+}
+
 export function createServices(
   noesis: NoesisDir,
   agent: AgentServices,
+  launcher: LauncherServices,
   clock: Clock = systemClock,
 ) {
+  const graph = new GraphWatcher(noesis);
   const changes = new ChangesFileRepository(noesis);
   const designDocs = new DesignDocsFileRepository(noesis);
   const documents = new DocumentsFileRepository(noesis);
@@ -129,7 +149,6 @@ export function createServices(
       systemModels,
       new ClaudeCodeViewAgent(noesis),
     ),
-    findSystemModelGraph: findSystemModelGraphHandler(systemModels),
     findAgentSession: findAgentSessionHandler(agent.host),
     followAgentSession: (listener: AgentSessionListener) =>
       agent.host.transcript.subscribe(listener),
@@ -137,7 +156,24 @@ export function createServices(
     answerAgentQuestion: answerAgentQuestionHandler(agent.host),
     decideAgentPermission: decideAgentPermissionHandler(agent.host),
     interruptAgent: interruptAgentHandler(agent.host),
+    joinAgentSession: joinAgentSessionHandler(agent.host),
     uploadAgentFile: uploadAgentFileHandler(agent.files),
+    followGraphChanges: (listener: GraphChangeListener) =>
+      graph.follow(listener),
+    tabOpened: launcher.tabOpened,
+    listProjects: listProjectsHandler(
+      noesis.root,
+      launcher.recent,
+      launcher.servers,
+    ),
+    checkProject: checkProjectHandler(launcher.folders),
+    listFolders: listFoldersHandler(launcher.folders),
+    openProject: openProjectHandler(
+      noesis.root,
+      launcher.folders,
+      launcher.servers,
+      launcher.recent,
+    ),
   };
 }
 

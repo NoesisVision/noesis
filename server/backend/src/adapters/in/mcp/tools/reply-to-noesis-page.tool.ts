@@ -3,7 +3,6 @@ import { CREATE, defineTool, type ToolRegistration } from '../tool';
 import { REPLY_TO_NOESIS_PAGE } from '../tool-names';
 import { success } from '../tool-result';
 
-/** Where a reply lands: the page's transcript. */
 export interface PageReplies {
   reply(text: string): void;
 }

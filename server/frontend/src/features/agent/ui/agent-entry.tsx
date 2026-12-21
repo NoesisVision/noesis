@@ -1,4 +1,10 @@
-import { IconCheck, IconPaperclip, IconTool, IconX } from '@tabler/icons-react';
+import {
+  IconCheck,
+  IconPaperclip,
+  IconTerminal2,
+  IconTool,
+  IconX,
+} from '@tabler/icons-react';
 import { Box } from '#/shared/design-system/box.tsx';
 import { Group } from '#/shared/design-system/group.tsx';
 import { Loader } from '#/shared/design-system/loader.tsx';
@@ -7,12 +13,10 @@ import { VisuallyHidden } from '#/shared/design-system/visually-hidden.tsx';
 import { MarkdownEditor } from '#/shared/ui/markdown-editor.tsx';
 import type { AgentEntry } from '#backend/app/agent/agent-session.ts';
 import { taskVerb, toolLabel } from '../agent.model.ts';
-import { AgentDiagramCard } from './agent-diagram-card.tsx';
 import { AgentPermissionCard } from './agent-permission-card.tsx';
 import { AgentQuestionCard } from './agent-question-card.tsx';
 import classes from './agent-entry.module.css';
 
-/** One entry of the transcript, drawn as its kind is. */
 export function AgentEntryView({ entry }: { entry: AgentEntry }) {
   switch (entry.kind) {
     case 'user':
@@ -39,11 +43,9 @@ export function AgentEntryView({ entry }: { entry: AgentEntry }) {
         </Box>
       );
     case 'assistant':
-      // A plan still arriving is not for reading as text: it shows as its
-      // card once whole.
       return entry.streaming ? (
         <Text className={`${classes.assistant} ${classes.streaming}`}>
-          {entry.text.split('```noesis-diagram')[0]}
+          {entry.text}
         </Text>
       ) : (
         <Box className={classes.assistant}>
@@ -63,8 +65,6 @@ export function AgentEntryView({ entry }: { entry: AgentEntry }) {
       return <AgentQuestionCard entry={entry} />;
     case 'permission':
       return <AgentPermissionCard entry={entry} />;
-    case 'diagram':
-      return <AgentDiagramCard entry={entry} />;
     case 'note':
       return (
         <Text
@@ -79,7 +79,6 @@ export function AgentEntryView({ entry }: { entry: AgentEntry }) {
 }
 
 function ToolLine({ entry }: { entry: Extract<AgentEntry, { kind: 'tool' }> }) {
-  // The icon is for the eye; the word beside it, hidden, is what is read.
   const state =
     entry.state === 'running' ? (
       <Loader size={12} aria-hidden />
@@ -91,9 +90,13 @@ function ToolLine({ entry }: { entry: Extract<AgentEntry, { kind: 'tool' }> }) {
   const said = { running: 'Running', done: 'Done', failed: 'Failed' }[
     entry.state
   ];
+  const Icon = entry.where === 'terminal' ? IconTerminal2 : IconTool;
   return (
     <Box className={classes.tool} title={entry.summary}>
-      <IconTool size={13} aria-hidden />
+      <Icon size={13} aria-hidden />
+      {entry.where === 'terminal' && (
+        <VisuallyHidden>In the terminal:</VisuallyHidden>
+      )}
       <Box component="span" className={classes.toolName}>
         {toolLabel(entry.tool)}
       </Box>

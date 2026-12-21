@@ -11,19 +11,13 @@ import type { AgentTask } from './agent-task';
 export type AgentSessionListener = (session: AgentSession) => void;
 
 type WithoutStamp<E> = E extends AgentEntry ? Omit<E, 'id' | 'at'> : never;
-/** A new entry without what the transcript stamps on it. */
 export type NewEntry = WithoutStamp<AgentEntry>;
 
-/**
- * The one record of a session that both the page and the host read and
- * write: the hosts append to it as the session speaks, the routes read it
- * back and follow it. Listeners get the whole session on every change,
- * coalesced, since a streaming reply changes it many times a second.
- */
 export class AgentTranscript {
   private readonly listeners = new Set<AgentSessionListener>();
   private readonly clock: Clock;
-  private readonly mode: AgentMode;
+  private mode: AgentMode;
+  private joinCommand: string | null = null;
   private status: AgentStatus;
   private sessionId: string | null = null;
   private hint: string | null = null;
@@ -42,6 +36,7 @@ export class AgentTranscript {
       status: this.status,
       sessionId: this.sessionId,
       hint: this.hint,
+      joinCommand: this.joinCommand,
       entries: this.entries,
     };
   }
@@ -64,7 +59,6 @@ export class AgentTranscript {
     return stamped;
   }
 
-  /** Replaces one entry by its id, through `patch`; nothing when the id is not here. */
   update(id: string, patch: (entry: AgentEntry) => AgentEntry): void {
     const index = this.entries.findIndex((entry) => entry.id === id);
     if (index === -1) return;
@@ -83,7 +77,6 @@ export class AgentTranscript {
     );
   }
 
-  /** What the last message sent was about; null before one, or off a change. */
   lastTask(): AgentTask | null {
     const last = this.entries.findLast((entry) => entry.kind === 'user');
     return last?.kind === 'user' ? last.task : null;
@@ -92,6 +85,12 @@ export class AgentTranscript {
   setStatus(status: AgentStatus, hint: string | null = null): void {
     this.status = status;
     this.hint = hint;
+    this.changed();
+  }
+
+  setMode(mode: AgentMode, joinCommand: string | null = null): void {
+    this.mode = mode;
+    this.joinCommand = joinCommand;
     this.changed();
   }
 
@@ -104,7 +103,6 @@ export class AgentTranscript {
     this.append({ kind: 'note', text, severity });
   }
 
-  /** One notification per tick, however many changes land in it. */
   private changed(): void {
     if (this.scheduled !== undefined) return;
     this.scheduled = setTimeout(() => {

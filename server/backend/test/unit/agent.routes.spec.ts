@@ -24,10 +24,11 @@ describe('ui agent routes', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       session: {
-        mode: 'embedded',
+        mode: 'own',
         status: 'idle',
         sessionId: null,
         hint: null,
+        joinCommand: null,
         entries: [],
       },
     });

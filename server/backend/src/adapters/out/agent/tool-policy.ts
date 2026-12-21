@@ -1,13 +1,13 @@
 import type { AgentTask } from '#backend/app/agent/agent-task';
 
-/** How the session names a tool of the plugin's `noesis` server. */
 export const NOESIS_TOOL_PREFIX = 'mcp__plugin_noesis_noesis__';
 
 const SESSIONS_DIR = '.noesis/sessions/';
 
 export type ToolVerdict =
-  | { allowed: true }
-  | { allowed: false; reason: string };
+  | { verdict: 'allow' }
+  | { verdict: 'ask'; reason: string }
+  | { verdict: 'refuse'; reason: string };
 
 export interface ToolUse {
   tool: string;
@@ -15,80 +15,105 @@ export interface ToolUse {
 }
 
 export interface ToolPolicyScope {
-  /** The plugin's own files: its skills, contracts and scripts. */
   pluginRoot: string;
-  /** The repository the session works in. */
   repositoryRoot: string;
+  asksFirst: readonly string[];
 }
 
-const ALLOWED = { allowed: true } as const;
+const ALLOW = { verdict: 'allow' } as const;
 
-const DIAGRAM_REASON =
-  'On the diagram the agent works from the system model alone: call get_system_model_graph, ask the person what is unclear, and answer with a diagram plan. No files, scripts, searches or other skills.';
-
-const DESIGN_REASON =
+const WORK_REASON =
   "The agent works through Noesis: its tools, the plugin's own skills, contracts and scripts, and the working files under .noesis/sessions/. Nothing else is read or run.";
 
-/**
- * What the session may do, by what the page is about. The agent reaches
- * the knowledge graph only through Noesis's tools; on a diagram it needs
- * nothing else, and on a design document only the plugin's own files, its
- * scripts, the working files and a look at the repository's history. The
- * verdict is a rule, not a prompt: a call outside it is refused with the
- * reason, whatever the permission mode would have said.
- */
+const SETUP_REASON =
+  'Setting up scanning changes the build or this machine: the person decides on each step.';
+
+const DESTRUCTIVE_REASON = 'This removes what cannot be brought back.';
+
+const PACKAGE_REGISTRIES =
+  /^https:\/\/(?:repo1\.maven\.org|repo\.maven\.apache\.org|search\.maven\.org|api\.nuget\.org|www\.nuget\.org)\//;
+
 export function judgeToolUse(
   task: AgentTask | null,
   use: ToolUse,
   scope: ToolPolicyScope,
 ): ToolVerdict {
-  if (use.tool.startsWith(NOESIS_TOOL_PREFIX)) return ALLOWED;
-  if (use.tool === 'AskUserQuestion' || use.tool === 'ToolSearch')
-    return ALLOWED;
+  if (
+    scope.asksFirst.some((tool) => use.tool === `${NOESIS_TOOL_PREFIX}${tool}`)
+  )
+    return ask(DESTRUCTIVE_REASON);
+  if (use.tool.startsWith(NOESIS_TOOL_PREFIX)) return ALLOW;
+  if (use.tool === 'AskUserQuestion' || use.tool === 'ToolSearch') return ALLOW;
   if (use.tool === 'Skill') return judgeSkill(use.input);
-  if (task?.kind === 'diagram') return refused(DIAGRAM_REASON);
-  return judgeDesignUse(use, scope);
+  const verdict = judgeWorkUse(use, scope);
+  if (verdict.verdict !== 'refuse' || task?.kind !== 'setup') return verdict;
+  return judgeSetupUse(use, scope);
 }
 
 function judgeSkill(input: Record<string, unknown>): ToolVerdict {
   const { skill } = input;
   return typeof skill === 'string' && skill.startsWith('noesis:')
-    ? ALLOWED
-    : refused("Only Noesis's own skills are used here.");
+    ? ALLOW
+    : refuse("Only Noesis's own skills are used here.");
 }
 
-function judgeDesignUse(use: ToolUse, scope: ToolPolicyScope): ToolVerdict {
+function judgeWorkUse(use: ToolUse, scope: ToolPolicyScope): ToolVerdict {
   switch (use.tool) {
     case 'Agent':
     case 'TodoWrite':
-      return ALLOWED;
+      return ALLOW;
     case 'Read':
     case 'Glob':
-    case 'Grep':
-      return pathOf(use.input) === null ||
-        isPluginFile(pathOf(use.input), scope) ||
-        isWorkingFile(pathOf(use.input), scope)
-        ? ALLOWED
-        : refused(DESIGN_REASON);
+    case 'Grep': {
+      const path = pathOf(use.input);
+      return path === null ||
+        isPluginFile(path, scope) ||
+        isWorkingFile(path, scope)
+        ? ALLOW
+        : refuse(WORK_REASON);
+    }
     case 'Write':
     case 'Edit':
       return isWorkingFile(pathOf(use.input), scope)
-        ? ALLOWED
-        : refused(DESIGN_REASON);
+        ? ALLOW
+        : refuse(WORK_REASON);
     case 'Bash':
-      return isAllowedCommand(use.input, scope)
-        ? ALLOWED
-        : refused(DESIGN_REASON);
+      return isAllowedCommand(use.input, scope) ? ALLOW : refuse(WORK_REASON);
     default:
-      return refused(DESIGN_REASON);
+      return refuse(WORK_REASON);
   }
 }
 
-function refused(reason: string): ToolVerdict {
-  return { allowed: false, reason };
+function judgeSetupUse(use: ToolUse, scope: ToolPolicyScope): ToolVerdict {
+  switch (use.tool) {
+    case 'Read':
+    case 'Glob':
+    case 'Grep':
+      return isRepositoryFile(pathOf(use.input), scope)
+        ? ALLOW
+        : refuse(WORK_REASON);
+    case 'WebFetch':
+      return typeof use.input.url === 'string' &&
+        PACKAGE_REGISTRIES.test(use.input.url)
+        ? ALLOW
+        : refuse(WORK_REASON);
+    case 'Write':
+    case 'Edit':
+    case 'Bash':
+      return ask(SETUP_REASON);
+    default:
+      return refuse(WORK_REASON);
+  }
 }
 
-/** The path a file tool names, whichever field it uses; null when it names none (Grep over the project). */
+function ask(reason: string): ToolVerdict {
+  return { verdict: 'ask', reason };
+}
+
+function refuse(reason: string): ToolVerdict {
+  return { verdict: 'refuse', reason };
+}
+
 function pathOf(input: Record<string, unknown>): string | null {
   for (const key of ['file_path', 'path']) {
     const value = input[key];
@@ -97,8 +122,8 @@ function pathOf(input: Record<string, unknown>): string | null {
   return null;
 }
 
-function isPluginFile(path: string | null, scope: ToolPolicyScope): boolean {
-  return path !== null && path.startsWith(`${scope.pluginRoot}/`);
+function isPluginFile(path: string, scope: ToolPolicyScope): boolean {
+  return path.startsWith(`${scope.pluginRoot}/`);
 }
 
 function isWorkingFile(path: string | null, scope: ToolPolicyScope): boolean {
@@ -107,12 +132,17 @@ function isWorkingFile(path: string | null, scope: ToolPolicyScope): boolean {
   return path.startsWith(absolute) || path.startsWith(SESSIONS_DIR);
 }
 
+function isRepositoryFile(
+  path: string | null,
+  scope: ToolPolicyScope,
+): boolean {
+  if (path === null) return true;
+  if (path.split('/').includes('..')) return false;
+  return !path.startsWith('/') || path.startsWith(`${scope.repositoryRoot}/`);
+}
+
 const GIT_READ = /^(?:rtk )?git (?:log|status|diff)\b/;
 
-/**
- * A command the skills themselves ask for: one of the plugin's scripts, or
- * a read of the repository's history to decide whether to scan again.
- */
 function isAllowedCommand(
   input: Record<string, unknown>,
   scope: ToolPolicyScope,

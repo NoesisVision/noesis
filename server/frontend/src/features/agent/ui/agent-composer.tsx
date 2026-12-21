@@ -27,33 +27,18 @@ import { AgentIcon, taskPlaceholder, taskVerb } from '../agent.model.ts';
 import classes from './agent-composer.module.css';
 
 interface AgentComposerProps {
-  /**
-   * `bar`: one line across the foot of the page, the task before the field
-   * and `trailing` after it. `card`: the task over the field, the buttons
-   * under it, as a chat's composer is.
-   */
   layout: 'bar' | 'card';
-  /** The agent is in the middle of a turn: Stop is offered beside Send. */
   busy: boolean;
-  /** Nothing listens: the field says so and sends nothing. */
   disabled: boolean;
-  /** What the bar carries after the field: the status, the sheet's toggle. */
   trailing?: ReactNode;
 }
 
-/**
- * Where the person writes to the agent: what the message is about, the
- * field, the files attached to it as chips, and Send — or Stop, while the
- * agent is working. Enter sends; Shift+Enter breaks the line. The skill the
- * message starts is never typed: the service adds it from where the page is.
- */
 export function AgentComposer({
   layout,
   busy,
   disabled,
   trailing,
 }: AgentComposerProps) {
-  // The task is read as the message goes, so a diagram is told as it stands then.
   const { task: taskNow } = useAgentPlace();
   const task = taskNow();
   const [text, setText] = useState('');
@@ -73,7 +58,6 @@ export function AgentComposer({
     send.mutate(
       { text: sent, attachments, task: taskNow() },
       {
-        // Words typed while the send was on its way stay in the field.
         onSuccess: () => {
           setText((current) => (current.trim() === sent ? '' : current));
           setAttachments([]);
@@ -95,8 +79,6 @@ export function AgentComposer({
     }
   };
 
-  // One upload at a time, each reported: a `mutate` callback only fires for
-  // the last call, so several files at once would lose all but one.
   const attach = async (files: File[]) => {
     const failed: string[] = [];
     for (const file of files) {
@@ -252,17 +234,12 @@ export function AgentComposer({
   );
 }
 
-/**
- * What the next message is about, named beside the field: the change a
- * design document is made for, or the design document being revised. Off a
- * change, that there is nothing to design into.
- */
 function TaskChip({ task }: { task: AgentTask | undefined }) {
   const { changes } = useChangesWithEntries();
   if (task === undefined) {
     return (
       <Text className={classes.task} c="dimmed">
-        Open a change or the system model to work with the agent.
+        Open a change to design in it, or ask about the project.
       </Text>
     );
   }
@@ -276,17 +253,11 @@ function TaskChip({ task }: { task: AgentTask | undefined }) {
   );
 }
 
-/** What the chip names: the change, the design document, or the diagram by what is on it. */
 function subjectOf(
   task: AgentTask,
   changes: ReturnType<typeof useChangesWithEntries>['changes'],
 ): string {
-  if (task.kind === 'diagram') {
-    const count = task.diagram.drawn.length;
-    return count === 0
-      ? 'an empty canvas'
-      : `${count} element${count === 1 ? '' : 's'} on the canvas`;
-  }
+  if (task.kind === 'setup') return 'this project';
   const change = changes.find((c) => c.id === task.change);
   return task.designDoc === undefined
     ? (change?.name ?? task.change)

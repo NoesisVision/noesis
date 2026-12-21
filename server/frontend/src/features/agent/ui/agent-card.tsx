@@ -11,11 +11,6 @@ import {
 } from './agent-conversation.tsx';
 import classes from './agent-surface.module.css';
 
-/**
- * The agent as a card floating over the page's bottom right corner, resized
- * from its corner; folded, a pill there with the status, which opens it
- * again. Nothing on the page moves for it.
- */
 export function AgentCard({ session }: { session: AgentSession | undefined }) {
   const { opened, open } = useAgentPanel();
   const status = session?.status ?? 'starting';

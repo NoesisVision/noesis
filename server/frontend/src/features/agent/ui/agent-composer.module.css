@@ -1,4 +1,3 @@
-/* --- The card's composer: pinned under the transcript, on a faint ground. */
 .composer {
   flex: none;
   padding: 10px 12px 12px;
@@ -9,7 +8,6 @@
   );
 }
 
-/* --- The bar's composer: one line, centred at the page's measure. */
 .line {
   width: min(880px, 100%);
   margin-inline: auto;
@@ -27,7 +25,6 @@
   padding-bottom: 2px;
 }
 
-/* The field and its buttons as one rounded box. */
 .box {
   display: flex;
   flex-direction: column;
@@ -49,7 +46,6 @@
   border-radius: 999px;
 }
 
-/* The textarea keeps nothing of its own: the box is its frame. */
 .field.field {
   border: 0;
   padding: 2px 0;
@@ -62,7 +58,6 @@
   }
 }
 
-/* What the next message is about: a verb, then the name, cut short. */
 .task.task {
   display: flex;
   align-items: center;
@@ -77,7 +72,6 @@
   }
 }
 
-/* On the bar the task stands before the field, level with it, narrow. */
 .line .task.task {
   flex: 0 1 240px;
   padding: 0 0 10px 4px;
@@ -108,7 +102,6 @@
   color: var(--mantine-color-red-6);
 }
 
-/* On a phone the task goes over the field, as the card has it. */
 @media (max-width: 47.99em) {
   .line > :last-child {
     flex-wrap: wrap;

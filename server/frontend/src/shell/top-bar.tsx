@@ -14,6 +14,7 @@ import { useAgentPanel } from '#/features/agent/agent-panel-context.tsx';
 import { useAgentPlace } from '#/features/agent/agent-place.ts';
 import { AgentIcon } from '#/features/agent/agent.model.ts';
 import { currentProject } from '#/features/project/project.api.ts';
+import { ProjectsMenu } from '#/features/project/ui/projects-menu.tsx';
 import { ActionIcon } from '#/shared/design-system/action-icon';
 import { Box } from '#/shared/design-system/box';
 import { Burger } from '#/shared/design-system/burger';
@@ -92,9 +93,7 @@ function Brand() {
           <Text component="span" className={classes.slash} aria-hidden>
             /
           </Text>
-          <Text fw={300} truncate className={classes.project}>
-            {project.name}
-          </Text>
+          <ProjectsMenu name={project.name} />
         </>
       )}
     </Group>
@@ -132,11 +131,6 @@ function SearchTool() {
   );
 }
 
-/**
- * The agent's conversation, brought into view and folded from the bar, and
- * with ⌘. (Ctrl . off a Mac). Only where the agent has work: a change's
- * pages and the system model's diagram.
- */
 function AgentTool() {
   const { opened, toggle } = useAgentPanel();
   const { shown } = useAgentPlace();

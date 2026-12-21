@@ -5,114 +5,141 @@ import type { AgentTask } from '#backend/app/agent/agent-task';
 const scope = {
   pluginRoot: '/plugins/claude-code',
   repositoryRoot: '/repo',
+  asksFirst: ['delete_change'],
 };
 const design = { kind: 'design', change: '2026-09-17-x' } as AgentTask;
-const diagram: AgentTask = {
-  kind: 'diagram',
-  diagram: { drawn: [], relations: [] },
-};
+const setup: AgentTask = { kind: 'setup', stack: 'java' };
 
-const allowed = (task: AgentTask | null, tool: string, input = {}) =>
-  judgeToolUse(task, { tool, input }, scope).allowed;
+const verdictOf = (task: AgentTask | null, tool: string, input = {}) =>
+  judgeToolUse(task, { tool, input }, scope).verdict;
 
 describe('judgeToolUse', () => {
   it('lets Noesis tools, questions and the tool search through wherever the page is', () => {
-    for (const task of [design, diagram, null]) {
+    for (const task of [design, setup, null]) {
       expect(
-        allowed(task, 'mcp__plugin_noesis_noesis__get_newest_system_model'),
-      ).toBe(true);
-      expect(allowed(task, 'AskUserQuestion', { questions: [] })).toBe(true);
-      expect(allowed(task, 'ToolSearch', { query: 'x' })).toBe(true);
+        verdictOf(task, 'mcp__plugin_noesis_noesis__get_newest_system_model'),
+      ).toBe('allow');
+      expect(verdictOf(task, 'AskUserQuestion', { questions: [] })).toBe(
+        'allow',
+      );
+      expect(verdictOf(task, 'ToolSearch', { query: 'x' })).toBe('allow');
+    }
+  });
+
+  it('asks the person before a change is deleted, whatever the task', () => {
+    for (const task of [design, setup, null]) {
+      expect(
+        verdictOf(task, 'mcp__plugin_noesis_noesis__delete_change', {
+          change: '2026-09-17-x',
+        }),
+      ).toBe('ask');
     }
   });
 
   it('lets only the plugin’s own skills run', () => {
     expect(
-      allowed(design, 'Skill', { skill: 'noesis:create-design-doc' }),
-    ).toBe(true);
-    expect(allowed(diagram, 'Skill', { skill: 'archify' })).toBe(false);
-    expect(allowed(design, 'Skill', { skill: 'archify' })).toBe(false);
-  });
-
-  it('on the diagram refuses every file, script and search', () => {
-    expect(allowed(diagram, 'Read', { file_path: '/repo/a.ts' })).toBe(false);
-    expect(allowed(diagram, 'Bash', { command: 'ls' })).toBe(false);
-    expect(allowed(diagram, 'WebSearch', { query: 'x' })).toBe(false);
-    expect(
-      allowed(diagram, 'Write', {
-        file_path: '/repo/.noesis/sessions/s/x.json',
-      }),
-    ).toBe(false);
-    const verdict = judgeToolUse(
-      diagram,
-      { tool: 'Read', input: { file_path: '/repo/a.ts' } },
-      scope,
-    );
-    expect(verdict.allowed === false && verdict.reason).toContain(
-      'get_system_model_graph',
-    );
+      verdictOf(design, 'Skill', { skill: 'noesis:create-design-doc' }),
+    ).toBe('allow');
+    expect(verdictOf(design, 'Skill', { skill: 'archify' })).toBe('refuse');
   });
 
   it('on a design lets the plugin’s files and the working files be read, and nothing else', () => {
     expect(
-      allowed(design, 'Read', {
+      verdictOf(design, 'Read', {
         file_path: '/plugins/claude-code/contracts/design-document.schema.json',
       }),
-    ).toBe(true);
+    ).toBe('allow');
     expect(
-      allowed(design, 'Read', {
+      verdictOf(design, 'Read', {
         file_path: '/repo/.noesis/sessions/s/design-doc.json',
       }),
-    ).toBe(true);
-    expect(allowed(design, 'Read', { file_path: '/repo/src/Order.java' })).toBe(
-      false,
-    );
-    expect(allowed(design, 'Grep', { pattern: 'x' })).toBe(true);
-    expect(allowed(design, 'Grep', { pattern: 'x', path: '/repo/src' })).toBe(
-      false,
+    ).toBe('allow');
+    expect(
+      verdictOf(design, 'Read', { file_path: '/repo/src/Order.java' }),
+    ).toBe('refuse');
+    expect(verdictOf(design, 'Grep', { pattern: 'x' })).toBe('allow');
+    expect(verdictOf(design, 'Grep', { pattern: 'x', path: '/repo/src' })).toBe(
+      'refuse',
     );
   });
 
   it('on a design lets only the working files be written', () => {
     expect(
-      allowed(design, 'Write', {
+      verdictOf(design, 'Write', {
         file_path: '/repo/.noesis/sessions/s/x.json',
       }),
-    ).toBe(true);
-    expect(
-      allowed(design, 'Edit', { file_path: '.noesis/sessions/s/x.json' }),
-    ).toBe(true);
-    expect(allowed(design, 'Write', { file_path: '/repo/README.md' })).toBe(
-      false,
+    ).toBe('allow');
+    expect(verdictOf(design, 'Write', { file_path: '/repo/pom.xml' })).toBe(
+      'refuse',
     );
   });
 
   it('on a design runs the plugin’s scripts and reads the repository’s history, nothing else', () => {
     expect(
-      allowed(design, 'Bash', {
+      verdictOf(design, 'Bash', {
         command:
           'bun "/plugins/claude-code/skills/update-design-doc/scripts/human-fields.ts" "/repo/.noesis/sessions/s/design-doc.json"',
       }),
-    ).toBe(true);
+    ).toBe('allow');
     expect(
-      allowed(design, 'Bash', {
+      verdictOf(design, 'Bash', {
         command: 'git log -1 --format=%cI 2>&1; git status --porcelain',
       }),
-    ).toBe(true);
+    ).toBe('allow');
+    expect(verdictOf(design, 'Bash', { command: 'git log -1; rm -rf /' })).toBe(
+      'refuse',
+    );
+    expect(verdictOf(design, 'Bash', { command: 'mvn -q verify' })).toBe(
+      'refuse',
+    );
+  });
+
+  it('while setting up scanning reads the repository and asks before each change to it or the machine', () => {
+    expect(verdictOf(setup, 'Read', { file_path: '/repo/pom.xml' })).toBe(
+      'allow',
+    );
+    expect(verdictOf(setup, 'Glob', { pattern: '**/*.csproj' })).toBe('allow');
+    expect(verdictOf(setup, 'Read', { file_path: '/etc/passwd' })).toBe(
+      'refuse',
+    );
+    expect(verdictOf(setup, 'Read', { file_path: '/repo/../secrets' })).toBe(
+      'refuse',
+    );
+    expect(verdictOf(setup, 'Edit', { file_path: '/repo/pom.xml' })).toBe(
+      'ask',
+    );
     expect(
-      allowed(design, 'Bash', { command: 'rtk git status --porcelain' }),
-    ).toBe(true);
-    expect(allowed(design, 'Bash', { command: "python3 -I - <<'EOF'" })).toBe(
-      false,
+      verdictOf(setup, 'Write', { file_path: '/repo/.noesis/settings.json' }),
+    ).toBe('ask');
+    expect(verdictOf(setup, 'Bash', { command: './mvnw -q verify' })).toBe(
+      'ask',
     );
-    expect(allowed(design, 'Bash', { command: 'git log -1; rm -rf /' })).toBe(
-      false,
+    expect(
+      verdictOf(setup, 'Bash', { command: 'git status --porcelain' }),
+    ).toBe('allow');
+  });
+
+  it('while setting up scanning looks a release up in the package registries only', () => {
+    expect(
+      verdictOf(setup, 'WebFetch', {
+        url: 'https://repo1.maven.org/maven2/vision/noesis/noesis-annotations/maven-metadata.xml',
+      }),
+    ).toBe('allow');
+    expect(verdictOf(setup, 'WebFetch', { url: 'https://example.com/x' })).toBe(
+      'refuse',
     );
-    expect(allowed(design, 'Bash', { command: 'find . -newer x' })).toBe(false);
+    expect(
+      verdictOf(design, 'WebFetch', {
+        url: 'https://repo1.maven.org/maven2/x',
+      }),
+    ).toBe('refuse');
   });
 
   it('refuses what no task asked for', () => {
-    expect(allowed(null, 'WebFetch', { url: 'https://x' })).toBe(false);
-    expect(allowed(design, 'TodoWrite', { todos: [] })).toBe(true);
+    expect(verdictOf(null, 'WebFetch', { url: 'https://x' })).toBe('refuse');
+    expect(verdictOf(null, 'Edit', { file_path: '/repo/pom.xml' })).toBe(
+      'refuse',
+    );
+    expect(verdictOf(design, 'TodoWrite', { todos: [] })).toBe('allow');
   });
 });

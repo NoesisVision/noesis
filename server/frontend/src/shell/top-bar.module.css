@@ -24,11 +24,6 @@
   color: light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-3));
 }
 
-.project.project {
-  min-width: 0;
-  color: var(--noesis-secondary-text);
-}
-
 .searchSlot {
   flex: 1;
   min-width: 0;

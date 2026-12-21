@@ -67,7 +67,11 @@ The service exposes sixteen MCP tools: `create_change`, `update_change`,
 `create_design_doc_in_change`, `update_design_doc_in_change`,
 `list_design_docs_in_change`, `get_design_doc_in_change`,
 `get_design_doc_dependencies_in_change`, `scan_system_model`,
-`get_newest_system_model` and `get_newest_dependencies`. The two dependency
+`get_newest_system_model` and `get_newest_dependencies`. Started by Claude
+Code, it also offers `reply_to_noesis_page`, through which the session
+answers what the person writes in the Noesis page once the page has joined it
+(a Claude Code channel: start Claude Code with
+`--dangerously-load-development-channels plugin:noesis@noesis`). The two dependency
 tools answer with what depends on what — building blocks and modules — as
 the service works it out from the newest scan, or from that scan with a
 design document applied, each time they are asked. Tools never
@@ -118,7 +122,7 @@ nothing.
   adds the Noesis parser plugin and the `noesis-annotations` dependency, both
   from Maven Central, to a Maven or Gradle build and writes the `parser` of `.noesis/settings.json`
   that runs it, and moves the parser to a release the plugin reads when a
-  scan refuses its code model schema; `explore-system-model` turns what a person wants to see of the scanned model into a diagram plan, the steps the Noesis page applies to its exploration diagram, each naming elements by the scan's ids as `contracts/diagram-plan.schema.json` shapes them, asking before it guesses which elements, how far, or whether to start over; `setup-dotnet-scanner` installs the `noesis-parse-csharp`
+  scan refuses its code model schema; `setup-dotnet-scanner` installs the `noesis-parse-csharp`
   tool, adds the `NoesisVision.Annotations` package to the domain projects
   and writes `{ "language": "csharp" }` there. Both prove the setup with
   `scan_system_model`. `write-dotnet-specs` writes BDD specs with the Noesis

@@ -1,4 +1,3 @@
-/* What a message starts, in small capitals over the words. */
 .caption {
   margin-bottom: 2px;
   font-size: 10px;
@@ -8,7 +7,6 @@
   color: var(--noesis-tone-light-color);
 }
 
-/* What the person said: a tinted bubble on the right, as a chat has it. */
 .user {
   align-self: flex-end;
   max-width: 88%;
@@ -22,22 +20,16 @@
   overflow-wrap: anywhere;
 }
 
-/* What the agent said: plain prose, the full width, in the page's type. */
 .assistant.assistant {
   font-size: var(--mantine-font-size-sm);
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
 
-/* Still arriving: shown as typed, since the markdown is not whole yet. */
 .streaming.streaming {
   white-space: pre-wrap;
 }
 
-/*
- * The editor sets its own type; read in the panel the markdown takes the
- * panel's. Named twice, and with the editable root, to win over the editor.
- */
 .assistant.assistant [contenteditable] {
   font-size: inherit;
   line-height: inherit;
@@ -76,7 +68,6 @@
   }
 }
 
-/* A tool the agent ran: one quiet line, its state at the end. */
 .tool {
   display: flex;
   align-items: center;
@@ -106,7 +97,6 @@
   font-size: 11px;
 }
 
-/* The agent waits on the person: a card the eye lands on. */
 .ask {
   padding: 12px 14px;
   border-radius: 14px;
@@ -125,7 +115,6 @@
   color: var(--noesis-secondary-text);
 }
 
-/* A note from the service about the session: small, dimmed, centred. */
 .note.note {
   align-self: center;
   text-align: center;
@@ -143,7 +132,6 @@
   background-color: light-dark(rgba(255, 255, 255, 0.6), rgba(0, 0, 0, 0.25));
 }
 
-/* All of what a call would do, however long: read in place, scrolled. */
 .detail.detail {
   max-height: 240px;
   overflow: auto;

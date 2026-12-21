@@ -1,5 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import type { SessionFiles } from '#backend/adapters/in/mcp/session-files';
+import type { AgentTranscript } from '#backend/app/agent/agent-transcript';
 import type { CreateChangeHandler } from '#backend/app/changes/create-change';
 import type { DeleteChangeHandler } from '#backend/app/changes/delete-change';
 import type { ListChangesHandler } from '#backend/app/changes/list-changes';
@@ -16,9 +17,10 @@ import type { UpdateDocumentInChangeHandler } from '#backend/app/information-sou
 import type { ScanSystemModelHandler } from '#backend/app/scanners/scan-system-model.port';
 import type { FindNewestDependenciesHandler } from '#backend/app/system-model/find-newest-dependencies';
 import type { FindNewestSystemModelHandler } from '#backend/app/system-model/find-newest-system-model';
-import type { FindSystemModelGraphHandler } from '#backend/app/system-model/find-system-model-graph';
 import type { NoesisDir } from '#backend/platform/files/noesis-dir';
 import type { ToolRegistration } from './tool';
+import { REPLY_TO_NOESIS_PAGE } from './tool-names';
+import { watchedBy } from './tool-watch';
 import { createChangeTool } from './tools/create-change.tool';
 import { createDesignDocInChangeTool } from './tools/create-design-doc-in-change.tool';
 import { createDocumentInChangeTool } from './tools/create-document-in-change.tool';
@@ -28,7 +30,6 @@ import { getDesignDocInChangeTool } from './tools/get-design-doc-in-change.tool'
 import { getDocumentInChangeTool } from './tools/get-document-in-change.tool';
 import { getNewestDependenciesTool } from './tools/get-newest-dependencies.tool';
 import { getNewestSystemModelTool } from './tools/get-newest-system-model.tool';
-import { getSystemModelGraphTool } from './tools/get-system-model-graph.tool';
 import { listChangesTool } from './tools/list-changes.tool';
 import { listDesignDocsInChangeTool } from './tools/list-design-docs-in-change.tool';
 import { listDocumentsInChangeTool } from './tools/list-documents-in-change.tool';
@@ -61,8 +62,12 @@ export interface McpServerDeps {
   scanSystemModel: ScanSystemModelHandler;
   findNewestSystemModel: FindNewestSystemModelHandler;
   findNewestDependencies: FindNewestDependenciesHandler;
-  findSystemModelGraph: FindSystemModelGraphHandler;
-  replies?: PageReplies | null;
+  page?: AttachedPage | null;
+}
+
+export interface AttachedPage {
+  replies: PageReplies;
+  transcript: AgentTranscript;
 }
 
 export function createMcpServer(deps: McpServerDeps): McpServer {
@@ -71,12 +76,15 @@ export function createMcpServer(deps: McpServerDeps): McpServer {
     {
       capabilities: {
         tools: { listChanged: false },
-        ...(deps.replies ? { experimental: { 'claude/channel': {} } } : {}),
+        ...(deps.page ? { experimental: { 'claude/channel': {} } } : {}),
       },
       instructions: instructions(deps),
     },
   );
-  for (const register of tools(deps)) register(server);
+  const watched = deps.page
+    ? watchedBy(deps.page.transcript, new Set([REPLY_TO_NOESIS_PAGE]))
+    : (registration: ToolRegistration) => registration;
+  for (const register of tools(deps)) watched(register)(server);
   return server;
 }
 
@@ -104,8 +112,7 @@ function tools(deps: McpServerDeps): ToolRegistration[] {
     scanSystemModelTool(deps.scanSystemModel),
     getNewestSystemModelTool(deps.findNewestSystemModel),
     getNewestDependenciesTool(deps.findNewestDependencies),
-    getSystemModelGraphTool(deps.findSystemModelGraph),
-    ...(deps.replies ? [replyToNoesisPageTool(deps.replies)] : []),
+    ...(deps.page ? [replyToNoesisPageTool(deps.page.replies)] : []),
   ];
 }
 

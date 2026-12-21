@@ -98,7 +98,6 @@ describe('the MCP surface', () => {
           'get_newest_system_model',
           'get_newest_dependencies',
           'get_design_doc_dependencies_in_change',
-          'get_system_model_graph',
         ].includes(tool.name),
     );
     expect(writers).toHaveLength(6);
@@ -138,7 +137,6 @@ describe('the MCP surface', () => {
       'get_document_in_change',
       'get_newest_dependencies',
       'get_newest_system_model',
-      'get_system_model_graph',
       'list_changes',
       'list_design_docs_in_change',
       'list_documents_in_change',

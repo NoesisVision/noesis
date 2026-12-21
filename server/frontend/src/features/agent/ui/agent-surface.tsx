@@ -1,11 +1,10 @@
 import { useEffect, useRef } from 'react';
 import type { AgentEntry } from '#backend/app/agent/agent-session.ts';
 import { useAgentPanel } from '../agent-panel-context.tsx';
-import { useAgentSession } from '../agent.api.ts';
+import { useAgentSession, useJoinAgentSession } from '../agent.api.ts';
 import { AgentBar } from './agent-bar.tsx';
 import { AgentCard } from './agent-card.tsx';
 
-/** What brings the conversation into view on its own: something to read or to decide. */
 function callsForAttention(entry: AgentEntry | undefined): boolean {
   if (entry === undefined) return false;
   return (
@@ -16,16 +15,17 @@ function callsForAttention(entry: AgentEntry | undefined): boolean {
   );
 }
 
-/**
- * The agent on a change's pages, where the reader put it: a bar at the foot
- * of the page whose conversation rises as a sheet, or a card over the page
- * that folds to a pill. Either way the conversation comes into view by
- * itself when the agent says something or waits on the person, and stays
- * folded otherwise until asked.
- */
 export function AgentSurface() {
-  const { placement, open } = useAgentPanel();
+  const { placement, open, opened } = useAgentPanel();
   const { data: session } = useAgentSession();
+  const { mutate: join } = useJoinAgentSession();
+  const asked = useRef(false);
+  const joining = session?.mode === 'joining';
+  useEffect(() => {
+    if (!opened || !joining || asked.current) return;
+    asked.current = true;
+    join();
+  }, [opened, joining, join]);
   const last = session?.entries.at(-1);
   const lastId = last?.id;
   const seen = useRef<string | undefined>(undefined);
@@ -33,7 +33,6 @@ export function AgentSurface() {
     if (lastId === undefined || seen.current === lastId) return;
     const first = seen.current === undefined;
     seen.current = lastId;
-    // What was already there when the page opened is history, not news.
     if (!first && callsForAttention(last)) open();
   }, [lastId, last, open]);
 

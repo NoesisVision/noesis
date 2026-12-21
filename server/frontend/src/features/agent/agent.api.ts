@@ -22,7 +22,6 @@ import {
 const log = uiLogger('agent');
 
 const AGENT_KEY = ['agent'] as const;
-/** The stream's address, spelled out: an `EventSource` takes a path, not the typed client. */
 const AGENT_EVENTS_URL = '/ui/agent/events';
 
 const agentSession = queryOptions({
@@ -31,33 +30,19 @@ const agentSession = queryOptions({
     const data = await api.agent.$get({}, { init: { signal } });
     return data.session;
   },
-  // The stream below keeps it fresh; a refetch would only race it.
   staleTime: 'static',
 });
 
-/**
- * The session as it stands, kept current by the service's event stream: every
- * change lands in the query's cache, so whoever reads the query follows the
- * session without asking again. The stream also says when the agent has
- * written to the graph — a tool call ended — so the page re-reads what it
- * shows.
- */
 export function useAgentSession() {
   const queryClient = useQueryClient();
   const query = useQuery(agentSession);
   useEffect(() => {
     const source = new EventSource(AGENT_EVENTS_URL);
-    let toolsSeen = 0;
     source.addEventListener('session', (event: MessageEvent<string>) => {
-      const session = JSON.parse(event.data) as AgentSession;
-      queryClient.setQueryData(AGENT_KEY, session);
-      const settled = session.entries.filter(
-        (entry) => entry.kind === 'tool' && entry.state !== 'running',
-      ).length;
-      if (settled !== toolsSeen) {
-        toolsSeen = settled;
-        void queryClient.invalidateQueries({ queryKey: ['changes'] });
-      }
+      queryClient.setQueryData(
+        AGENT_KEY,
+        JSON.parse(event.data) as AgentSession,
+      );
     });
     source.onerror = () => {
       log.warn('the agent event stream dropped; the browser reconnects it');
@@ -112,6 +97,17 @@ export function useDecideAgentPermission() {
   });
 }
 
+export function useJoinAgentSession() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const data = await api.agent.join.$post({ json: {} });
+      return data.session;
+    },
+    onSuccess: (session) => queryClient.setQueryData(AGENT_KEY, session),
+  });
+}
+
 export function useInterruptAgent() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -130,11 +126,6 @@ class AttachmentTooLargeError extends Error {
   }
 }
 
-/**
- * Hands one of the person's files to the service, which keeps it in the
- * session's scratch directory and answers with the path the agent reads it
- * by. Text goes as it is, anything else as base64.
- */
 export function useUploadAgentFile() {
   return useMutation({
     mutationFn: async (file: File): Promise<AgentAttachment> => {
@@ -154,7 +145,6 @@ export function useUploadAgentFile() {
   });
 }
 
-/** Base64 of the file's bytes, through `btoa` a slice at a time: one call cannot take a whole file. */
 async function base64Of(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const slice = 0x8000;

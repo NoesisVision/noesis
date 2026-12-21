@@ -15,10 +15,6 @@ import classes from './agent-entry.module.css';
 
 type PermissionEntry = Extract<AgentEntry, { kind: 'permission' }>;
 
-/**
- * A tool the agent may not run without the person: what it is and what it
- * is about, and the three answers Claude Code itself offers.
- */
 export function AgentPermissionCard({ entry }: { entry: PermissionEntry }) {
   const decide = useDecideAgentPermission();
   const choose = (decision: PermissionDecision) =>
@@ -37,8 +33,6 @@ export function AgentPermissionCard({ entry }: { entry: PermissionEntry }) {
     </Box>
   );
 
-  // Decided, it says nothing more: the tool's own line above it shows what
-  // ran, or failed to.
   if (entry.decision !== null) return null;
 
   return (

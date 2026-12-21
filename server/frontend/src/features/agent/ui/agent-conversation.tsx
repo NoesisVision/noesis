@@ -1,5 +1,7 @@
 import {
+  IconCheck,
   IconChevronDown,
+  IconCopy,
   IconLayoutBottombar,
   IconPictureInPicture,
 } from '@tabler/icons-react';
@@ -8,7 +10,9 @@ import { ActionIcon } from '#/shared/design-system/action-icon.tsx';
 import { Alert } from '#/shared/design-system/alert.tsx';
 import { Badge } from '#/shared/design-system/badge.tsx';
 import { Box } from '#/shared/design-system/box.tsx';
+import { Code } from '#/shared/design-system/code.tsx';
 import { Group } from '#/shared/design-system/group.tsx';
+import { useClipboard } from '#/shared/design-system/hooks.ts';
 import { Loader } from '#/shared/design-system/loader.tsx';
 import { ScrollArea } from '#/shared/design-system/scroll-area.tsx';
 import { Text } from '#/shared/design-system/text.tsx';
@@ -34,7 +38,6 @@ const PLACEMENTS: {
   { value: 'card', label: 'Float as a card', icon: IconPictureInPicture },
 ];
 
-/** The session's status, as a word in its colour; moving while the agent works. */
 export function AgentStatusBadge({
   status,
 }: {
@@ -56,16 +59,11 @@ export function AgentStatusBadge({
   );
 }
 
-/**
- * The head of the conversation wherever it is shown: what it is, how the
- * session stands, where to put it, and the way to fold it away.
- */
 export function AgentConversationHeader({
   status,
   foldLabel,
 }: {
   status: AgentSession['status'];
-  /** What folding does here: the sheet goes down, the card becomes a pill. */
   foldLabel: string;
 }) {
   const { placement, setPlacement, close } = useAgentPanel();
@@ -111,7 +109,60 @@ export function AgentConversationHeader({
   );
 }
 
-/** The conversation so far, following its end as it grows. */
+function ModeNote({ session }: { session: AgentSession }) {
+  if (session.mode === 'joining') {
+    return (
+      <Group gap="xs" wrap="nowrap">
+        <Loader size={12} aria-hidden />
+        <Text component="output" size="xs" c="dimmed">
+          Looking for the Claude Code session in your terminal…
+        </Text>
+      </Group>
+    );
+  }
+  if (session.mode === 'joined') {
+    return (
+      <Alert variant="light" color="teal" radius="md" p="sm">
+        <Text size="xs">Joined the Claude Code session in your terminal.</Text>
+      </Alert>
+    );
+  }
+  if (session.joinCommand === null) return null;
+  return <JoinCommand command={session.joinCommand} />;
+}
+
+function JoinCommand({ command }: { command: string }) {
+  const clipboard = useClipboard({ timeout: 1500 });
+  const label = clipboard.copied ? 'Copied' : 'Copy the command';
+  return (
+    <Alert variant="light" color="gray" radius="md" p="sm">
+      <Text size="xs" mb={6}>
+        The Claude Code session in your terminal did not answer, so this page
+        works with a session of its own. To work together with the terminal,
+        start Claude Code there with the Noesis channel:
+      </Text>
+      <Group gap={6} wrap="nowrap" align="flex-start">
+        <Code className={classes.command}>{command}</Code>
+        <Tooltip label={label}>
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size="sm"
+            aria-label={label}
+            onClick={() => clipboard.copy(command)}
+          >
+            {clipboard.copied ? (
+              <IconCheck size={14} aria-hidden />
+            ) : (
+              <IconCopy size={14} aria-hidden />
+            )}
+          </ActionIcon>
+        </Tooltip>
+      </Group>
+    </Alert>
+  );
+}
+
 export function AgentTranscript({
   session,
 }: {
@@ -121,15 +172,12 @@ export function AgentTranscript({
   const entries = session?.entries ?? [];
   const last = entries.at(-1);
   const lastText = last?.kind === 'assistant' ? last.text : undefined;
-  // Follows the conversation as it grows, as a chat does; no CSS keeps a
-  // scroll at its end while the content above it changes.
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
   }, [entries.length, lastText]);
 
   return (
     <ScrollArea className={classes.transcript} type="hover">
-      {/* A log: what arrives is read out as it comes, without taking the focus. */}
       <Box className={classes.entries} role="log" aria-live="polite">
         {session?.hint && (
           <Alert
@@ -141,10 +189,11 @@ export function AgentTranscript({
             <Text size="xs">{session.hint}</Text>
           </Alert>
         )}
+        {session !== undefined && <ModeNote session={session} />}
         {entries.length === 0 && session?.status !== 'failed' && (
           <Text size="sm" c="dimmed" py="md">
-            {session?.mode === 'attached'
-              ? 'This is the Claude Code session that started Noesis.'
+            {session?.mode === 'joined'
+              ? 'Your words go to the Claude Code session in your terminal, and what it does through Noesis shows here.'
               : 'Claude Code, running beside this page with the Noesis plugin. On a change, your words design a document into it; on a design document, they revise it.'}
           </Text>
         )}
