@@ -16,6 +16,7 @@ import type { UpdateDocumentInChangeHandler } from '#backend/app/information-sou
 import type { ScanSystemModelHandler } from '#backend/app/scanners/scan-system-model.port';
 import type { FindNewestDependenciesHandler } from '#backend/app/system-model/find-newest-dependencies';
 import type { FindNewestSystemModelHandler } from '#backend/app/system-model/find-newest-system-model';
+import type { FindSystemModelGraphHandler } from '#backend/app/system-model/find-system-model-graph';
 import type { NoesisDir } from '#backend/platform/files/noesis-dir';
 import type { ToolRegistration } from './tool';
 import { createChangeTool } from './tools/create-change.tool';
@@ -27,9 +28,14 @@ import { getDesignDocInChangeTool } from './tools/get-design-doc-in-change.tool'
 import { getDocumentInChangeTool } from './tools/get-document-in-change.tool';
 import { getNewestDependenciesTool } from './tools/get-newest-dependencies.tool';
 import { getNewestSystemModelTool } from './tools/get-newest-system-model.tool';
+import { getSystemModelGraphTool } from './tools/get-system-model-graph.tool';
 import { listChangesTool } from './tools/list-changes.tool';
 import { listDesignDocsInChangeTool } from './tools/list-design-docs-in-change.tool';
 import { listDocumentsInChangeTool } from './tools/list-documents-in-change.tool';
+import {
+  type PageReplies,
+  replyToNoesisPageTool,
+} from './tools/reply-to-noesis-page.tool';
 import { scanSystemModelTool } from './tools/scan-system-model.tool';
 import { updateChangeTool } from './tools/update-change.tool';
 import { updateDesignDocInChangeTool } from './tools/update-design-doc-in-change.tool';
@@ -55,13 +61,18 @@ export interface McpServerDeps {
   scanSystemModel: ScanSystemModelHandler;
   findNewestSystemModel: FindNewestSystemModelHandler;
   findNewestDependencies: FindNewestDependenciesHandler;
+  findSystemModelGraph: FindSystemModelGraphHandler;
+  replies?: PageReplies | null;
 }
 
 export function createMcpServer(deps: McpServerDeps): McpServer {
   const server = new McpServer(
     { name: 'noesis', title: 'Noesis', version: deps.version },
     {
-      capabilities: { tools: { listChanged: false } },
+      capabilities: {
+        tools: { listChanged: false },
+        ...(deps.replies ? { experimental: { 'claude/channel': {} } } : {}),
+      },
       instructions: instructions(deps),
     },
   );
@@ -93,6 +104,8 @@ function tools(deps: McpServerDeps): ToolRegistration[] {
     scanSystemModelTool(deps.scanSystemModel),
     getNewestSystemModelTool(deps.findNewestSystemModel),
     getNewestDependenciesTool(deps.findNewestDependencies),
+    getSystemModelGraphTool(deps.findSystemModelGraph),
+    ...(deps.replies ? [replyToNoesisPageTool(deps.replies)] : []),
   ];
 }
 

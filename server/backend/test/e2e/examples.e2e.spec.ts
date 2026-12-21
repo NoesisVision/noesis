@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import { resolve } from 'node:path';
+import { systemClock } from '#backend/app/clock';
 import { createApp } from '#backend/boot/app';
 import { createServices } from '#backend/boot/services';
 import { NoesisDir } from '#backend/platform/files/noesis-dir';
+import { fakeAgent } from '../support/fake-agent-host';
 
 const EXAMPLES = resolve(__dirname, '../../../../examples');
 
@@ -19,7 +21,9 @@ const EXAMPLE_REPOSITORIES: Record<string, Record<string, ExpectedChange>> = {
 };
 
 function appOver(repositoryRoot: string) {
-  return createApp(createServices(new NoesisDir(repositoryRoot)));
+  return createApp(
+    createServices(new NoesisDir(repositoryRoot), fakeAgent(systemClock)),
+  );
 }
 
 interface NavigationChange {

@@ -8,6 +8,15 @@ import { DocumentsFileRepository } from '#backend/adapters/out/store/documents.r
 import { ScannerSettingsFileRepository } from '#backend/adapters/out/store/scanner-settings.repository';
 import { SystemModelsFileRepository } from '#backend/adapters/out/store/system-models.repository';
 import { ViewsFileRepository } from '#backend/adapters/out/store/views.repository';
+import type { AgentFiles } from '#backend/app/agent/agent-files';
+import type { AgentHost } from '#backend/app/agent/agent-host';
+import type { AgentSessionListener } from '#backend/app/agent/agent-transcript';
+import { answerAgentQuestionHandler } from '#backend/app/agent/answer-agent-question';
+import { decideAgentPermissionHandler } from '#backend/app/agent/decide-agent-permission';
+import { findAgentSessionHandler } from '#backend/app/agent/find-agent-session';
+import { interruptAgentHandler } from '#backend/app/agent/interrupt-agent';
+import { sendAgentMessageHandler } from '#backend/app/agent/send-agent-message';
+import { uploadAgentFileHandler } from '#backend/app/agent/upload-agent-file';
 import { createChangeHandler } from '#backend/app/changes/create-change';
 import { deleteChangeHandler } from '#backend/app/changes/delete-change';
 import { findChangeHandler } from '#backend/app/changes/find-change';
@@ -31,13 +40,23 @@ import { ScannerFactory } from '#backend/app/scanners/scanner-factory';
 import { searchHandler } from '#backend/app/search/search';
 import { findNewestDependenciesHandler } from '#backend/app/system-model/find-newest-dependencies';
 import { findNewestSystemModelHandler } from '#backend/app/system-model/find-newest-system-model';
+import { findSystemModelGraphHandler } from '#backend/app/system-model/find-system-model-graph';
 import { askViewAgentHandler } from '#backend/app/views/ask-view-agent';
 import { findViewsHandler } from '#backend/app/views/find-views';
 import { saveViewsHandler } from '#backend/app/views/save-views';
 import type { NoesisDir } from '#backend/platform/files/noesis-dir';
 import { codeParserFor } from './code-parsers';
 
-export function createServices(noesis: NoesisDir, clock: Clock = systemClock) {
+export interface AgentServices {
+  host: AgentHost;
+  files: AgentFiles;
+}
+
+export function createServices(
+  noesis: NoesisDir,
+  agent: AgentServices,
+  clock: Clock = systemClock,
+) {
   const changes = new ChangesFileRepository(noesis);
   const designDocs = new DesignDocsFileRepository(noesis);
   const documents = new DocumentsFileRepository(noesis);
@@ -110,6 +129,15 @@ export function createServices(noesis: NoesisDir, clock: Clock = systemClock) {
       systemModels,
       new ClaudeCodeViewAgent(noesis),
     ),
+    findSystemModelGraph: findSystemModelGraphHandler(systemModels),
+    findAgentSession: findAgentSessionHandler(agent.host),
+    followAgentSession: (listener: AgentSessionListener) =>
+      agent.host.transcript.subscribe(listener),
+    sendAgentMessage: sendAgentMessageHandler(agent.host),
+    answerAgentQuestion: answerAgentQuestionHandler(agent.host),
+    decideAgentPermission: decideAgentPermissionHandler(agent.host),
+    interruptAgent: interruptAgentHandler(agent.host),
+    uploadAgentFile: uploadAgentFileHandler(agent.files),
   };
 }
 
