@@ -10,13 +10,17 @@ import type {
   PermissionDecision,
 } from '#backend/app/agent/agent-session.ts';
 import { useDecideAgentPermission } from '../agent.api.ts';
-import { toolLabel } from '../agent.model.ts';
+import { DECISION_WORDS, toolLabel } from '../agent.model.ts';
+import { useFocusWhenAnswered } from '../use-focus-when-answered.ts';
 import classes from './agent-entry.module.css';
 
 type PermissionEntry = Extract<AgentEntry, { kind: 'permission' }>;
 
 export function AgentPermissionCard({ entry }: { entry: PermissionEntry }) {
   const decide = useDecideAgentPermission();
+  const decided = useFocusWhenAnswered<HTMLParagraphElement>(
+    entry.decision !== null,
+  );
   const choose = (decision: PermissionDecision) =>
     decide.mutate({ toolUseId: entry.toolUseId, decision });
   const problem = decide.error === null ? null : decide.error.message;
@@ -33,7 +37,12 @@ export function AgentPermissionCard({ entry }: { entry: PermissionEntry }) {
     </Box>
   );
 
-  if (entry.decision !== null) return null;
+  if (entry.decision !== null)
+    return (
+      <Text ref={decided} tabIndex={-1} size="xs" c="dimmed">
+        {toolLabel(entry.tool)}: {DECISION_WORDS[entry.decision]}
+      </Text>
+    );
 
   return (
     <Box className={classes.ask}>

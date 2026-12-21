@@ -8,6 +8,8 @@ import {
   type ProjectFolders,
   type ProjectServers,
   type RecentProjects,
+  type RunningServer,
+  servingOf,
   urlOf,
 } from './projects';
 
@@ -26,14 +28,22 @@ export function openProjectHandler(
   servers: ProjectServers,
   recent: RecentProjects,
 ): OpenProjectHandler {
+  const starting = new Map<string, Promise<RunningServer | null>>();
+  const startOnce = (root: string): Promise<RunningServer | null> => {
+    const started =
+      starting.get(root) ??
+      servers.start(root).finally(() => starting.delete(root));
+    starting.set(root, started);
+    return started;
+  };
   return {
     async handle({ path }) {
       const checked = await checkFolder(folders, path);
       if (!checked.ok) return checked;
       const { root, name } = checked.project;
       await recent.remember({ root, name });
-      const running = (await servers.running()).find((s) => s.root === root);
-      const server = running ?? (await servers.start(root));
+      const running = servingOf(await servers.running(), root);
+      const server = running ?? (await startOnce(root));
       if (server === null) return { ok: false, problem: 'did_not_start' };
       return { ok: true, url: urlOf(server), here: root === here };
     },

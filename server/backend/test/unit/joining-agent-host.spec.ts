@@ -159,6 +159,7 @@ describe('the page joining the Claude Code session that started Noesis', () => {
     await reply('ready');
     expect(transcript.view().mode).toBe('joined');
     expect(transcript.view().joinCommand).toBeNull();
+    expect(own.stopped).toBe(1);
   });
 
   it('works on its own at once when no session is connected', async () => {

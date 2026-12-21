@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { FileProjectFolders } from '#backend/adapters/out/store/project-folders';
@@ -52,6 +52,13 @@ describe('the folders a project can be opened from', () => {
     expect(await folders().inspect(join(plain, 'a.md'))).toBeNull();
   });
 
+  it('names a folder by its resolved path, however it is typed', async () => {
+    const root = await folder('code/payments', ['.git/']);
+    const folders = new FileProjectFolders(home);
+    for (const typed of [`${root}/`, `${root}/../payments`])
+      expect((await folders.inspect(typed))?.root).toBe(root);
+  });
+
   it('says when the scanning settings are there but cannot be read', async () => {
     const broken = await folder('code/broken', [
       '.git/',
@@ -86,6 +93,21 @@ describe('the folders a project can be opened from', () => {
     expect(await folders().list(join(home, 'nowhere'))).toBeNull();
   });
 });
+
+it.skipIf(process.getuid?.() === 0)(
+  'treats a folder it may not read as no folder',
+  async () => {
+    const shut = await folder('shut', ['.git/']);
+    await chmod(shut, 0o000);
+    const folders = new FileProjectFolders(home);
+    try {
+      expect(await folders.inspect(shut)).toBeNull();
+      expect(await folders.list(shut)).toBeNull();
+    } finally {
+      await chmod(shut, 0o755);
+    }
+  },
+);
 
 describe('the projects opened lately', () => {
   it('keeps the newest first, each once', async () => {
@@ -126,4 +148,58 @@ describe('the servers running on this machine', () => {
     await servers.unregister(process.pid);
     expect(await servers.running()).toEqual([]);
   });
+
+  it('starts a server for a project and waits for it to say where it listens', async () => {
+    const machine = new MachineDir(home);
+    const script = join(home, 'server.ts');
+    await writeFile(
+      script,
+      `await Bun.write(${JSON.stringify(machine.resolve('servers'))} + '/' + process.pid + '.json', JSON.stringify({ root: process.env.NOESIS_ROOT, name: 'p', port: 4999, pid: process.pid, startedBy: process.env.NOESIS_MODE === 'ui' ? 'launcher' : 'terminal', startedAt: '2026-12-21T10:00:00.000Z' }));\nsetTimeout(() => {}, 5000);\n`,
+    );
+    const servers = new FileProjectServers(machine, {
+      executable: process.execPath,
+      script,
+    });
+    const started = await servers.start('/code/p');
+    try {
+      expect(started).toMatchObject({
+        root: '/code/p',
+        port: 4999,
+        startedBy: 'launcher',
+      });
+    } finally {
+      if (started !== null) process.kill(started.pid);
+    }
+  });
+
+  it('gives up on a server that exits before it registers', async () => {
+    const script = join(home, 'exits.ts');
+    await writeFile(script, 'process.exit(1);\n');
+    const servers = new FileProjectServers(new MachineDir(home), {
+      executable: process.execPath,
+      script,
+    });
+    const at = Date.now();
+    expect(await servers.start('/code/p')).toBeNull();
+    expect(Date.now() - at).toBeLessThan(5000);
+  });
+
+  it.skipIf(process.getuid?.() === 0)(
+    'forgets one whose process id now belongs to another user',
+    async () => {
+      const servers = new FileProjectServers(new MachineDir(home), {
+        executable: process.execPath,
+        script: 'unused.ts',
+      });
+      servers.register({
+        root: '/code/a',
+        name: 'a',
+        port: 4001,
+        pid: 1,
+        startedBy: 'launcher',
+        startedAt: '2026-12-21T10:00:00.000Z',
+      });
+      expect(await servers.running()).toEqual([]);
+    },
+  );
 });

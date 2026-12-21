@@ -156,6 +156,7 @@ export class ClaudeCodeAgentHost implements AgentHost {
     try {
       for await (const message of session) this.receive(message);
       this.closeReply();
+      if (this.abort.signal.aborted) return;
       this.transcript.setStatus('stopped', 'The session ended.');
     } catch (error) {
       if (this.abort.signal.aborted) return;

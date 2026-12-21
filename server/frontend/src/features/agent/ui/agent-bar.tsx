@@ -38,7 +38,7 @@ export function AgentBar({ session }: { session: AgentSession | undefined }) {
           disabled={session === undefined || unavailable}
           trailing={
             <>
-              <AgentStatusBadge status={status} />
+              <AgentStatusBadge status={status} live={!opened} />
               <Tooltip label={showLabel}>
                 <ActionIcon
                   variant="subtle"

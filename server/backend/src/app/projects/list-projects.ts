@@ -3,6 +3,7 @@ import {
   type ProjectServers,
   type RecentProjects,
   type ServerStartedBy,
+  servingOf,
   urlOf,
 } from './projects';
 
@@ -36,7 +37,9 @@ export function listProjectsHandler(
           server: null,
           lastOpenedAt,
         });
-      for (const server of running) {
+      for (const root of new Set(running.map((server) => server.root))) {
+        const server = servingOf(running, root);
+        if (server === null) continue;
         const known = listed.get(server.root);
         listed.set(server.root, {
           root: server.root,

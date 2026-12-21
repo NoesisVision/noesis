@@ -13,6 +13,7 @@ import type {
   AgentQuestion,
 } from '#backend/app/agent/agent-session.ts';
 import { useAnswerAgentQuestion } from '../agent.api.ts';
+import { useFocusWhenAnswered } from '../use-focus-when-answered.ts';
 import classes from './agent-entry.module.css';
 
 type QuestionEntry = Extract<AgentEntry, { kind: 'question' }>;
@@ -26,6 +27,7 @@ interface Choice {
 
 export function AgentQuestionCard({ entry }: { entry: QuestionEntry }) {
   const answer = useAnswerAgentQuestion();
+  const answered = useFocusWhenAnswered<HTMLDivElement>(entry.answers !== null);
   const [choices, setChoices] = useState<Record<string, Choice>>({});
 
   const choiceOf = (question: AgentQuestion): Choice =>
@@ -54,7 +56,7 @@ export function AgentQuestionCard({ entry }: { entry: QuestionEntry }) {
 
   if (entry.answers !== null) {
     return (
-      <Box className={classes.ask}>
+      <Box ref={answered} tabIndex={-1} className={classes.ask}>
         <Stack gap={6}>
           {entry.questions.map((question) => (
             <Box key={question.question}>

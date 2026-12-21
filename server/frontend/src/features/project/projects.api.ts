@@ -14,6 +14,7 @@ export const listedProjects = queryOptions({
     const data = await api.projects.$get({}, { init: { signal } });
     return data.projects;
   },
+  throwOnError: false,
 });
 
 export function useCheckedProject(path: string) {
@@ -28,6 +29,7 @@ export function useCheckedProject(path: string) {
     },
     enabled: path !== '',
     placeholderData: keepPreviousData,
+    throwOnError: false,
   });
 }
 
@@ -43,6 +45,7 @@ export function useFolderListing(path: string | null, enabled: boolean) {
     },
     enabled,
     placeholderData: keepPreviousData,
+    throwOnError: false,
   });
 }
 

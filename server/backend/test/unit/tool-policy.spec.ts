@@ -60,7 +60,13 @@ describe('judgeToolUse', () => {
     expect(
       verdictOf(design, 'Read', { file_path: '/repo/src/Order.java' }),
     ).toBe('refuse');
-    expect(verdictOf(design, 'Grep', { pattern: 'x' })).toBe('allow');
+    expect(verdictOf(design, 'Grep', { pattern: 'x' })).toBe('refuse');
+    expect(
+      verdictOf(design, 'Grep', {
+        pattern: 'x',
+        path: '/repo/.noesis/sessions/s',
+      }),
+    ).toBe('allow');
     expect(verdictOf(design, 'Grep', { pattern: 'x', path: '/repo/src' })).toBe(
       'refuse',
     );
@@ -87,6 +93,23 @@ describe('judgeToolUse', () => {
     expect(
       verdictOf(design, 'Bash', {
         command: 'git log -1 --format=%cI 2>&1; git status --porcelain',
+      }),
+    ).toBe('allow');
+    for (const command of [
+      'bun "/plugins/claude-code/skills/add-document-to-change/scripts/write-working-file.ts" ~/.ssh/id_rsa "/repo/.noesis/sessions/s/key.json"',
+      'bun "/plugins/claude-code/skills/add-document-to-change/scripts/write-working-file.ts" "/repo/README.md" "/Users/me/.zshrc"',
+      'bun "/plugins/claude-code/skills/update-design-doc/scripts/human-fields.ts" /etc/hosts',
+      'bun "/plugins/claude-code/skills/update-design-doc/scripts/human-fields.ts" /repo/.noesis/sessions/s/*.json',
+      'bun /tmp/evil.ts "/repo/.noesis/sessions/s/design-doc.json"',
+      'bun "/plugins/claude-code/skills/add-document-to-change/scripts/write-working-file.ts" "/repo/.noesis/sessions/s/a.md" "/repo/.noesis/sessions/s/a.json" --title',
+      'bun "/plugins/claude-code/skills/add-document-to-change/scripts/write-working-file.ts" "/repo/.noesis/sessions/s/a.md" --title /etc/hosts "/repo/.noesis/sessions/s/a.json"',
+      'bun "/plugins/claude-code/skills/add-document-to-change/scripts/write-working-file.ts" "/repo/.noesis/sessions/s/a.md" "/repo/.noesis/sessions/s/a.json" "--title=-x"',
+    ])
+      expect(verdictOf(design, 'Bash', { command })).toBe('refuse');
+    expect(
+      verdictOf(design, 'Bash', {
+        command:
+          'bun "/plugins/claude-code/skills/add-document-to-change/scripts/write-working-file.ts" "/repo/.noesis/sessions/s/uploads/notes.md" "/repo/.noesis/sessions/s/notes.json" --title "Payment notes" --date 2026-12-21',
       }),
     ).toBe('allow');
     expect(verdictOf(design, 'Bash', { command: 'git log -1; rm -rf /' })).toBe(

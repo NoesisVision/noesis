@@ -32,6 +32,22 @@ describe('AgentEntryView', () => {
     expect(html).toContain('New design document');
   });
 
+  it('leaves a decided permission as one line saying what was decided', () => {
+    const html = render({
+      id: '9',
+      at,
+      kind: 'permission',
+      toolUseId: 't',
+      tool: 'Bash',
+      summary: 'ls',
+      detail: 'ls',
+      decision: 'allowAlways',
+    });
+    expect(html).toContain('Bash: allowed for this session');
+    expect(html).toContain('tabindex="-1"');
+    expect(html).not.toContain('Allow once');
+  });
+
   it('shows a reply still arriving as plain text', () => {
     const html = render({
       id: '2',

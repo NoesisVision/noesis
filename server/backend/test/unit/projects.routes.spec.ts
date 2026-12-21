@@ -81,6 +81,45 @@ describe('the projects a person can open', () => {
     expect(projects[1]?.server).toBeNull();
   });
 
+  it('links a project to the server its page runs on, not to the one inside its agent session', async () => {
+    t.launcher.known.set('/code/qdoc', folder('/code/qdoc'));
+    const page = {
+      root: '/code/qdoc',
+      name: 'qdoc',
+      port: 4002,
+      pid: 12,
+      startedBy: 'launcher' as const,
+      startedAt: '2026-12-21T09:00:00.000Z',
+    };
+    t.launcher.serving = [
+      page,
+      { ...page, port: 4003, pid: 13, startedBy: 'claude-code' },
+    ];
+    const response = await app.request('/projects');
+    const { projects } = (await response.json()) as {
+      projects: { root: string; server: { url: string } | null }[];
+    };
+    expect(
+      projects.find(({ root }) => root === '/code/qdoc')?.server?.url,
+    ).toBe('http://localhost:4002/');
+    const opened = await app.request(
+      '/projects/open',
+      post({ path: '/code/qdoc' }),
+    );
+    expect(await opened.json()).toEqual({
+      opened: { ok: true, url: 'http://localhost:4002/', here: false },
+    });
+  });
+
+  it('starts one server for a project opened twice at once', async () => {
+    t.launcher.known.set('/code/payments', folder('/code/payments'));
+    const open = () =>
+      app.request('/projects/open', post({ path: '/code/payments' }));
+    const answers = await Promise.all([open(), open()]);
+    expect(answers.map(({ status }) => status)).toEqual([200, 200]);
+    expect(t.launcher.started).toEqual(['/code/payments']);
+  });
+
   it('checks a path as it is typed', async () => {
     t.launcher.known.set('/code/payments', folder('/code/payments'));
     t.launcher.known.set(
@@ -178,6 +217,14 @@ describe('the projects a person can open', () => {
 });
 
 describe('the page following changes', () => {
+  it('does not count a tab that left before its stream opened', async () => {
+    const gone = new AbortController();
+    gone.abort();
+    await app.request('/events', { signal: gone.signal });
+    await until(() => t.launcher.tabs === 0);
+    expect(t.launcher.tabs).toBe(0);
+  });
+
   it('counts a tab while its event stream is open', async () => {
     const server = Bun.serve({ port: 0, fetch: app.fetch });
     const leaving = new AbortController();

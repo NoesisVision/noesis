@@ -96,7 +96,15 @@ export class JoiningAgentHost implements AgentHost, PageReplies {
     this.settle?.();
     if (this.transcript.view().mode === 'joined') return;
     this.current = this.attached;
+    this.leaveOwn();
     this.transcript.setMode('joined');
+  }
+
+  private leaveOwn(): void {
+    if (this.own === null) return;
+    void this.own.stop();
+    this.own = null;
+    this.transcript.setStatus('idle');
   }
 
   private fallBack(): void {

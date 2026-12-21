@@ -1,5 +1,9 @@
 import { IconSparkles } from '@tabler/icons-react';
-import type { AgentStatus } from '#backend/app/agent/agent-session.ts';
+import type {
+  AgentEntry,
+  AgentStatus,
+  PermissionDecision,
+} from '#backend/app/agent/agent-session.ts';
 import type { AgentTask } from '#backend/app/agent/agent-task.ts';
 
 export const AgentIcon = IconSparkles;
@@ -54,4 +58,21 @@ export function safeFileName(name: string): string {
 
 export function toolLabel(tool: string): string {
   return tool.split('__').at(-1) ?? tool;
+}
+
+export const DECISION_WORDS: Record<PermissionDecision, string> = {
+  allow: 'allowed once',
+  allowAlways: 'allowed for this session',
+  deny: 'refused',
+};
+
+export function announcementOf(entries: readonly AgentEntry[]): string | null {
+  const last = entries.at(-1);
+  if (last === undefined) return null;
+  if (last.kind === 'assistant') return last.streaming ? null : last.text;
+  if (last.kind === 'permission' && last.decision === null)
+    return `The agent asks to run ${toolLabel(last.tool)}.`;
+  if (last.kind === 'question' && last.answers === null)
+    return `The agent asks: ${last.questions.map((q) => q.question).join(' ')}`;
+  return null;
 }

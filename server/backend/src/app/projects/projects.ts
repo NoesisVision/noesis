@@ -70,3 +70,15 @@ export const isOpenable = (folder: ProjectFolder): boolean =>
 
 export const urlOf = (server: RunningServer): string =>
   `http://localhost:${server.port}/`;
+
+export function servingOf(
+  running: readonly RunningServer[],
+  root: string,
+): RunningServer | null {
+  const serving = running.filter((server) => server.root === root);
+  return (
+    serving.find((server) => server.startedBy !== 'claude-code') ??
+    serving[0] ??
+    null
+  );
+}

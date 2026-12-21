@@ -1,6 +1,6 @@
-import type { Stats } from 'node:fs';
+import type { Dirent, Stats } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import type {
   FolderEntry,
   FolderKind,
@@ -30,9 +30,11 @@ export class FileProjectFolders implements ProjectFolders {
     this.home = home;
   }
 
-  async inspect(path: string): Promise<ProjectFolder | null> {
-    if (!(await isDirectory(path))) return null;
-    const names = await readdir(path);
+  async inspect(typed: string): Promise<ProjectFolder | null> {
+    const path = resolve(typed);
+    const entries = await entriesOrNull(path);
+    if (entries === null) return null;
+    const names = entries.map((entry) => entry.name);
     const noesis = new NoesisDir(path);
     const hasNoesis = names.includes('.noesis');
     return {
@@ -47,8 +49,8 @@ export class FileProjectFolders implements ProjectFolders {
 
   async list(path: string | null): Promise<FolderListing | null> {
     const folder = path ?? this.home;
-    if (!(await isDirectory(folder))) return null;
-    const entries = await readdir(folder, { withFileTypes: true });
+    const entries = await entriesOrNull(folder);
+    if (entries === null) return null;
     const shown = entries
       .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
       .map((entry) => entry.name)
@@ -82,8 +84,13 @@ function stackOf(names: readonly string[]): ScannerStack | null {
   return null;
 }
 
-async function isDirectory(path: string): Promise<boolean> {
-  return (await statOrNull(path))?.isDirectory() ?? false;
+async function entriesOrNull(path: string): Promise<Dirent[] | null> {
+  try {
+    return await readdir(path, { withFileTypes: true });
+  } catch (error) {
+    if (isMissing(error)) return null;
+    throw error;
+  }
 }
 
 async function exists(path: string): Promise<boolean> {

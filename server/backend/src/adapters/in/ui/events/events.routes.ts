@@ -22,20 +22,24 @@ export function createEventsApp(deps: EventsDeps) {
             .catch(() => undefined),
       );
       const beat = setInterval(() => void stream.write(': beat\n\n'), BEAT_MS);
-      await stream.write(': open\n\n');
-      await new Promise<void>((resolve) => {
-        let left = false;
-        const leave = () => {
-          if (left) return;
-          left = true;
-          clearInterval(beat);
-          unfollow();
-          closeTab();
-          resolve();
-        };
-        stream.onAbort(leave);
-        c.req.raw.signal.addEventListener('abort', leave, { once: true });
+      let gone = false;
+      let left = (): void => undefined;
+      const leaving = new Promise<void>((resolve) => {
+        left = resolve;
       });
+      const leave = () => {
+        if (gone) return;
+        gone = true;
+        clearInterval(beat);
+        unfollow();
+        closeTab();
+        left();
+      };
+      stream.onAbort(leave);
+      c.req.raw.signal.addEventListener('abort', leave, { once: true });
+      await stream.write(': open\n\n');
+      if (stream.aborted || c.req.raw.signal.aborted) leave();
+      await leaving;
     }),
   );
 }

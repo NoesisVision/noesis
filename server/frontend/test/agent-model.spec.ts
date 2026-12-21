@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { AgentTask } from '#backend/app/agent/agent-task.ts';
 import {
+  announcementOf,
   isTextFile,
   safeFileName,
   taskPlaceholder,
@@ -47,5 +48,54 @@ describe('agent model', () => {
       'list_changes',
     );
     expect(toolLabel('Bash')).toBe('Bash');
+  });
+});
+
+describe('what the conversation says aloud', () => {
+  const at = '2026-11-05T10:00:00.000Z';
+  it('says a finished reply once, and what the agent asks, but nothing while a reply arrives', () => {
+    expect(
+      announcementOf([
+        { id: '1', at, kind: 'assistant', text: 'Read', streaming: true },
+      ]),
+    ).toBeNull();
+    expect(
+      announcementOf([
+        { id: '1', at, kind: 'assistant', text: 'Done.', streaming: false },
+      ]),
+    ).toBe('Done.');
+    expect(
+      announcementOf([
+        {
+          id: '2',
+          at,
+          kind: 'permission',
+          toolUseId: 't',
+          tool: 'Bash',
+          summary: 'ls',
+          detail: 'ls',
+          decision: null,
+        },
+      ]),
+    ).toBe('The agent asks to run Bash.');
+    expect(
+      announcementOf([
+        {
+          id: '3',
+          at,
+          kind: 'question',
+          toolUseId: 'q',
+          questions: [
+            {
+              question: 'Which prefix?',
+              header: 'Prefix',
+              multiSelect: false,
+              options: [],
+            },
+          ],
+          answers: null,
+        },
+      ]),
+    ).toBe('The agent asks: Which prefix?');
   });
 });

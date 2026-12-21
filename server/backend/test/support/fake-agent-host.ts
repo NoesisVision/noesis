@@ -12,6 +12,7 @@ export interface FakeAgent {
   answered: { toolUseId: string; answers: Record<string, string> }[];
   decided: { toolUseId: string; decision: PermissionDecision }[];
   interrupted: number;
+  stopped: number;
   joined: number;
   saved: { name: string; bytes: Uint8Array }[];
 }
@@ -23,6 +24,7 @@ export function fakeAgent(clock: Clock): FakeAgent {
     answered: [],
     decided: [],
     interrupted: 0,
+    stopped: 0,
     saved: [],
     joined: 0,
     host: {
@@ -53,7 +55,10 @@ export function fakeAgent(clock: Clock): FakeAgent {
         fake.interrupted += 1;
         return Promise.resolve();
       },
-      stop: () => Promise.resolve(),
+      stop: () => {
+        fake.stopped += 1;
+        return Promise.resolve();
+      },
     },
     files: {
       save: (name, bytes) => {

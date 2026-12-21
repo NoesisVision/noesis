@@ -10,6 +10,7 @@ import {
 import { FolderPicker } from '../src/features/project/ui/folder-picker';
 import { ProjectsMenu } from '../src/features/project/ui/projects-menu';
 import { MantineProvider } from '../src/shared/design-system/provider';
+import { getContext } from '../src/shared/query/query-client';
 
 const folder = {
   root: '/code/payments',
@@ -74,6 +75,20 @@ describe('opening another project', () => {
     expect(html).toContain('scratch');
     expect(html).toContain('aria-label="Go up one folder"');
     expect(html).toContain('Only the first folders are listed');
+  });
+
+  it('says a folder cannot be listed, rather than leaving the page for the error view', async () => {
+    const { queryClient } = getContext();
+    await queryClient.prefetchQuery({
+      queryKey: ['projects', 'folders', '/home/me/Ide'],
+      queryFn: () => Promise.reject(new Error('Not found')),
+      retry: false,
+    });
+    const html = withQueries(
+      queryClient,
+      <FolderPicker path="/home/me/Ide" shown={false} onPick={() => {}} />,
+    );
+    expect(html).toContain('This folder cannot be listed.');
   });
 
   it('puts the projects menu on the project’s name', () => {

@@ -19,9 +19,14 @@ import { Text } from '#/shared/design-system/text.tsx';
 import { ThemeIcon } from '#/shared/design-system/theme-icon.tsx';
 import { Title } from '#/shared/design-system/title.tsx';
 import { Tooltip } from '#/shared/design-system/tooltip.tsx';
+import { VisuallyHidden } from '#/shared/design-system/visually-hidden.tsx';
 import type { AgentSession } from '#backend/app/agent/agent-session.ts';
 import { type AgentPlacement, useAgentPanel } from '../agent-panel-context.tsx';
-import { AGENT_STATUS_META, AgentIcon } from '../agent.model.ts';
+import {
+  AGENT_STATUS_META,
+  AgentIcon,
+  announcementOf,
+} from '../agent.model.ts';
 import { AgentEntryView } from './agent-entry.tsx';
 import classes from './agent-surface.module.css';
 
@@ -40,8 +45,10 @@ const PLACEMENTS: {
 
 export function AgentStatusBadge({
   status,
+  live = true,
 }: {
   status: AgentSession['status'];
+  live?: boolean;
 }) {
   const meta = AGENT_STATUS_META[status];
   return (
@@ -49,7 +56,7 @@ export function AgentStatusBadge({
       variant="light"
       color={meta.color}
       size="sm"
-      aria-live="polite"
+      aria-live={live ? 'polite' : 'off'}
       leftSection={
         meta.busy ? <Loader size={8} color={meta.color} /> : undefined
       }
@@ -122,8 +129,16 @@ function ModeNote({ session }: { session: AgentSession }) {
   }
   if (session.mode === 'joined') {
     return (
-      <Alert variant="light" color="teal" radius="md" p="sm">
-        <Text size="xs">Joined the Claude Code session in your terminal.</Text>
+      <Alert
+        variant="light"
+        color="teal"
+        radius="md"
+        p="sm"
+        role="presentation"
+      >
+        <Text component="output" size="xs">
+          Joined the Claude Code session in your terminal.
+        </Text>
       </Alert>
     );
   }
@@ -135,8 +150,8 @@ function JoinCommand({ command }: { command: string }) {
   const clipboard = useClipboard({ timeout: 1500 });
   const label = clipboard.copied ? 'Copied' : 'Copy the command';
   return (
-    <Alert variant="light" color="gray" radius="md" p="sm">
-      <Text size="xs" mb={6}>
+    <Alert variant="light" color="gray" radius="md" p="sm" role="presentation">
+      <Text component="output" size="xs" mb={6} display="block">
         The Claude Code session in your terminal did not answer, so this page
         works with a session of its own. To work together with the terminal,
         start Claude Code there with the Noesis channel:
@@ -178,13 +193,17 @@ export function AgentTranscript({
 
   return (
     <ScrollArea className={classes.transcript} type="hover">
-      <Box className={classes.entries} role="log" aria-live="polite">
+      <VisuallyHidden component="output">
+        {announcementOf(entries)}
+      </VisuallyHidden>
+      <Box className={classes.entries} role="log" aria-live="off">
         {session?.hint && (
           <Alert
             variant="light"
             color={session.status === 'failed' ? 'red' : 'gray'}
             radius="md"
             p="sm"
+            role={session.status === 'failed' ? 'alert' : 'status'}
           >
             <Text size="xs">{session.hint}</Text>
           </Alert>

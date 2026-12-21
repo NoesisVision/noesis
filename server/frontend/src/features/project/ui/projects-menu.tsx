@@ -12,6 +12,7 @@ import { Text } from '#/shared/design-system/text.tsx';
 import { UnstyledButton } from '#/shared/design-system/unstyled-button.tsx';
 import type { ListedProject } from '#backend/app/projects/list-projects.ts';
 import type { ServerStartedBy } from '#backend/app/projects/projects.ts';
+import { pendingTab } from '../pending-tab.ts';
 import { listedProjects, useOpenProject } from '../projects.api.ts';
 import { OpenProjectDialog } from './open-project-dialog.tsx';
 import classes from './projects-menu.module.css';
@@ -37,10 +38,13 @@ export function ProjectsMenu({ name }: { name: string }) {
       window.open(project.server.url, '_blank');
       return;
     }
+    const tab = pendingTab();
     open.mutate(project.root, {
       onSuccess: (result) => {
-        if (result.ok) window.open(result.url, '_blank');
+        if (result.ok) tab.show(result.url);
+        else tab.drop();
       },
+      onError: () => tab.drop(),
     });
   };
 

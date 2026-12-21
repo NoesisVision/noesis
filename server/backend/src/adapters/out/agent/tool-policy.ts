@@ -76,9 +76,8 @@ function judgeWorkUse(use: ToolUse, scope: ToolPolicyScope): ToolVerdict {
     case 'Grep': {
       const path = pathOf(use.input);
       return patternStaysIn(use.input) &&
-        (path === null ||
-          isPluginFile(path, scope) ||
-          isWorkingFile(path, scope))
+        path !== null &&
+        (isPluginFile(path, scope) || isWorkingFile(path, scope))
         ? ALLOW
         : refuse(WORK_REASON);
     }
@@ -224,11 +223,8 @@ function isAllowedCommand(
   const { command } = input;
   if (typeof command !== 'string') return false;
   const trimmed = command.trim();
-  const script = new RegExp(
-    `^(?:rtk )?bun "?${escape(scope.pluginRoot)}/skills/[^;&|]*$`,
-  );
   return (
-    (script.test(trimmed) && !SHELL_EXPANSION.test(trimmed)) ||
+    (!SHELL_EXPANSION.test(trimmed) && isPluginScript(trimmed, scope)) ||
     trimmed
       .split(/\s*(?:;|&&|\|\|)\s*/)
       .map((part) => part.replace(/\s*2>&1$/, ''))
@@ -236,6 +232,57 @@ function isAllowedCommand(
   );
 }
 
-function escape(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const SCRIPT_OPTIONS = new Set(['--title', '--date']);
+
+const OPTION_VALUE = /^[\w ,.:'()][\w ,.:'()-]*$/;
+
+function isPluginScript(command: string, scope: ToolPolicyScope): boolean {
+  const words = shellWords(command);
+  if (words === null) return false;
+  const [runner, script, ...args] = words[0] === 'rtk' ? words.slice(1) : words;
+  if (
+    runner !== 'bun' ||
+    script === undefined ||
+    !script.endsWith('.ts') ||
+    !isInside(script, scope.repositoryRoot, join(scope.pluginRoot, 'skills'))
+  )
+    return false;
+  for (let at = 0; at < args.length; at += 1) {
+    const arg = args[at] ?? '';
+    const [name = '', ...inline] = arg.split('=');
+    if (!SCRIPT_OPTIONS.has(name)) {
+      if (!isWorkingFile(arg, scope)) return false;
+      continue;
+    }
+    const value = inline.length > 0 ? inline.join('=') : args[(at += 1)];
+    if (value === undefined || !OPTION_VALUE.test(value)) return false;
+  }
+  return true;
+}
+
+const UNQUOTED_SPECIAL = /[;&(){}[\]*?~!#]/;
+
+function shellWords(command: string): string[] | null {
+  const words: string[] = [];
+  let word: string | null = null;
+  let quote: string | null = null;
+  for (const char of command) {
+    if (quote !== null) {
+      if (char === quote) quote = null;
+      else word += char;
+    } else if (char === '"' || char === "'") {
+      quote = char;
+      word ??= '';
+    } else if (/\s/.test(char)) {
+      if (word !== null) words.push(word);
+      word = null;
+    } else if (UNQUOTED_SPECIAL.test(char)) {
+      return null;
+    } else {
+      word = (word ?? '') + char;
+    }
+  }
+  if (quote !== null) return null;
+  if (word !== null) words.push(word);
+  return words;
 }

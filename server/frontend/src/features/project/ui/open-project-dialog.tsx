@@ -16,6 +16,7 @@ import {
   ModalFrame,
 } from '#/shared/ui/modal-frame.tsx';
 import type { ProjectFolder } from '#backend/app/projects/projects.ts';
+import { pendingTab } from '../pending-tab.ts';
 import { openedUrl, problemInWords, stackToSetUp } from '../project.model.ts';
 import { useCheckedProject, useOpenProject } from '../projects.api.ts';
 import { FolderPicker } from './folder-picker.tsx';
@@ -59,12 +60,15 @@ function OpenProjectForm({ onClose }: { onClose: () => void }) {
 
   const submit = () => {
     if (project === null) return;
+    const tab = pendingTab();
     open.mutate(project.root, {
       onSuccess: (result) => {
+        if (!result.ok || result.here) tab.drop();
         if (!result.ok) return;
-        if (!result.here) window.open(openedUrl(result.url, opening), '_blank');
+        if (!result.here) tab.show(openedUrl(result.url, opening));
         onClose();
       },
+      onError: () => tab.drop(),
     });
   };
   const refused = open.data?.ok === false ? open.data.problem : null;

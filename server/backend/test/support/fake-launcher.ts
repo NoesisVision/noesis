@@ -34,8 +34,9 @@ export function fakeLauncher(): FakeLauncher {
     },
     servers: {
       running: () => Promise.resolve(fake.serving),
-      start: (root) => {
+      start: async (root) => {
         fake.started.push(root);
+        await Bun.sleep(5);
         const server: RunningServer = {
           root,
           name: root.split('/').at(-1) ?? root,
@@ -45,7 +46,7 @@ export function fakeLauncher(): FakeLauncher {
           startedAt: '2026-12-21T10:00:00.000Z',
         };
         fake.serving.push(server);
-        return Promise.resolve(server);
+        return server;
       },
     },
     recent: {
