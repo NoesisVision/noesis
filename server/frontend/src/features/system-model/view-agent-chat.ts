@@ -15,6 +15,7 @@ export interface ChatMessage {
   text: string;
   cards: readonly ChatCard[];
   undoes: 'last' | 'done' | null;
+  asksMany: number | null;
   failure: ViewAgentFailure['reason'] | null;
 }
 

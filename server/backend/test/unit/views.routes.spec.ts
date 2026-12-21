@@ -189,6 +189,60 @@ describe('ui view agent route', () => {
     ]);
   });
 
+  describe('with more than 500 elements at once', () => {
+    const BIG = Array.from(
+      { length: 501 },
+      (_, at) => `building_block|big.Block${at}`,
+    );
+    const scannedBig = () =>
+      new SystemModelsFileRepository(t.noesis).save(
+        modelOf([ORDER, ...BIG], [], []),
+      );
+
+    it('changes nothing, and asks the user, until they confirm it', async () => {
+      await scannedBig();
+      let answer = '';
+      const events = await asked((use) => {
+        answer = use('create_view', { name: 'All', elements: ['module|big'] });
+      });
+      expect(answer).toContain('502 elements');
+      expect(answer).toContain('Nothing was changed');
+      expect(actsOf(events)).toEqual([]);
+      expect(events).toContainEqual({ kind: 'asks_many', elements: 502 });
+    });
+
+    it('makes the view once the user has confirmed it', async () => {
+      await scannedBig();
+      let prompt: ViewQuestion | null = null;
+      const events = await asked(
+        (use, question) => {
+          prompt = question;
+          use('create_view', { name: 'All', elements: ['module|big'] });
+        },
+        { allowsMany: true },
+      );
+      expect(prompt!.allowsMany).toBe(true);
+      expect(actsOf(events)).toHaveLength(1);
+      expect(events.some(({ kind }) => kind === 'asks_many')).toBe(false);
+    });
+
+    it('asks too when an addition takes a view past 500', async () => {
+      await scannedBig();
+      const events = await asked(
+        (use) => {
+          use('add_to_view', { view: 'view|1', elements: ['module|big'] });
+        },
+        {
+          slices: [
+            { id: 'view|1', kind: 'view', name: 'Orders', holds: [ORDER] },
+          ],
+        },
+      );
+      expect(actsOf(events)).toEqual([]);
+      expect(events).toContainEqual({ kind: 'asks_many', elements: 503 });
+    });
+  });
+
   it('reads what an element relates to', async () => {
     await scanned();
     let relations = '';

@@ -3,7 +3,7 @@ import {
   type ExplorationGraph,
   inPlacingOrder,
 } from '../../system-model-exploration.ts';
-import { sideBySide } from './layout-by-relations.ts';
+import { type SearchLimit, sideBySide } from './layout-by-relations.ts';
 import {
   type Box,
   childrenOf,
@@ -27,10 +27,28 @@ interface At {
 
 const NO_KIDS: readonly DrawnElement[] = [];
 
+const ON_THE_SPOT: SearchLimit = { ms: 300, tries: Infinity };
+export const OFF_THREAD: SearchLimit = { ms: 2000, tries: Infinity };
+const TELL_EVERY_MS = 50;
+
 export function layoutByLines(
   graph: ExplorationGraph,
   within: string | null = null,
+  limit: SearchLimit = ON_THE_SPOT,
+  onSpent?: (share: number) => void,
 ): Placement {
+  const start = performance.now();
+  let told = start;
+  let tries = 0;
+  const outOfTime = () => {
+    if (++tries > limit.tries) return true;
+    const now = performance.now();
+    if (onSpent !== undefined && now - told >= TELL_EVERY_MS) {
+      told = now;
+      onSpent(Math.min(1, (now - start) / limit.ms));
+    }
+    return now - start > limit.ms;
+  };
   const ordered = new Map(
     [...childrenOf(graph)].map(([parent, kids]) => [
       parent,
@@ -56,6 +74,7 @@ export function layoutByLines(
           weight,
         })),
         round,
+        outOfTime,
       );
     },
   );
@@ -127,6 +146,7 @@ function untangled(
   boxes: readonly Box[],
   lines: readonly Line[],
   round: Round,
+  outOfTime: () => boolean,
 ): SetOut {
   const order = treeOrderOf(kids, lines);
   const inOrder = (spots: readonly At[]) => {
@@ -148,7 +168,10 @@ function untangled(
     tried.height;
   let best = setOut();
   let least = weightOf(best);
+  let stopped = false;
   const kept = () => {
+    stopped ||= outOfTime();
+    if (stopped) return false;
     const tried = setOut();
     const weight = weightOf(tried);
     if (weight >= least) return false;
@@ -157,14 +180,18 @@ function untangled(
   };
   for (let pass = 0, better = true; better && pass < PASSES; pass++) {
     better = false;
-    for (let one = 0; one < order.length - 1 && least >= THROUGH; one++)
-      for (let other = one + 1; other < order.length; other++) {
+    for (
+      let one = 0;
+      one < order.length - 1 && least >= THROUGH && !stopped;
+      one++
+    )
+      for (let other = one + 1; other < order.length && !stopped; other++) {
         [order[one], order[other]] = [order[other]!, order[one]!];
         if (kept()) better = true;
         else [order[one], order[other]] = [order[other]!, order[one]!];
       }
-    for (let one = 0; one < order.length && least >= THROUGH; one++)
-      for (let other = 0; other < order.length; other++) {
+    for (let one = 0; one < order.length && least >= THROUGH && !stopped; one++)
+      for (let other = 0; other < order.length && !stopped; other++) {
         if (other === one) continue;
         const [kid] = order.splice(one, 1);
         order.splice(other, 0, kid!);

@@ -82,6 +82,7 @@ import {
 } from '../../system-model-exploration.ts';
 import { designOf } from '../../system-model.model.ts';
 import { ArchitectureModal } from './architecture-modal.tsx';
+import { ArrangingProgress } from './arranging-progress.tsx';
 import { BundleDetails } from './bundle-details.tsx';
 import { BundleEdgeView } from './bundle-edge.tsx';
 import { CallSequenceModal } from './call-sequence-modal.tsx';
@@ -138,6 +139,7 @@ import {
   MODULE_NAME_SCALE,
   MODULE_TOP,
 } from './layout-exploration.ts';
+import { isManyAtOnce, ManyAtOnce } from './many-at-once.tsx';
 import { type CanvasPoint } from './place-locally.ts';
 import { QuickAdd, type QuickAddSpot } from './quick-add.tsx';
 import { RelationsModal } from './relations-modal.tsx';
@@ -344,6 +346,7 @@ export function ExplorationView({
     moves,
     onNodesChange,
     placing,
+    arranged,
     failure,
     autoPlace,
     placeBeside,
@@ -596,6 +599,19 @@ export function ExplorationView({
     [graph],
   );
   const isShown = useCallback((id: string) => drawn.has(id), [drawn]);
+  const [many, setMany] = useState<{ count: number; add: () => void } | null>(
+    null,
+  );
+  const unlessMany = useCallback(
+    (ids: readonly string[], add: () => void) => {
+      const count = new Set(ids.filter((id) => !drawn.has(id))).size;
+      if (!isManyAtOnce(count)) return add();
+      setPicking(false);
+      setQuick(null);
+      setMany({ count, add });
+    },
+    [drawn],
+  );
   const present = useMemo(
     () => new Set([...drawn, ...graph.folded]),
     [drawn, graph.folded],
@@ -735,17 +751,24 @@ export function ExplorationView({
     [flow],
   );
   const onPick = useCallback(
-    (id: string) => {
+    (id: string, before?: () => void) => {
       const inside = insideOf(id);
       if (!drawn.has(id)) {
+        before?.();
         onShowAll([id], true);
         bringIn([id], null, true);
-      } else if (inside.some((each) => !drawn.has(each))) {
-        onShowAll([id, ...inside], true);
-        bringIn(inside, id, true);
-      } else onShowAll([id, ...inside], false);
+      } else if (inside.some((each) => !drawn.has(each)))
+        unlessMany(inside, () => {
+          before?.();
+          onShowAll([id, ...inside], true);
+          bringIn(inside, id, true);
+        });
+      else {
+        before?.();
+        onShowAll([id, ...inside], false);
+      }
     },
-    [insideOf, drawn, onShowAll, bringIn],
+    [insideOf, drawn, onShowAll, bringIn, unlessMany],
   );
   const remove = useCallback(
     (ids: readonly string[], from: string) => {
@@ -804,9 +827,11 @@ export function ExplorationView({
         bySlot = false,
       ) => {
         if (!shown) return remove(ids, from);
-        placeBeside(at ?? from, thenArrange ? [from] : []);
-        onShowAll(ids, shown, bySlot);
-        bringIn(ids, from);
+        unlessMany(ids, () => {
+          placeBeside(at ?? from, thenArrange ? [from] : []);
+          onShowAll(ids, shown, bySlot);
+          bringIn(ids, from);
+        });
       },
       onDraw: (relation) =>
         setRelations((current) => {
@@ -854,6 +879,7 @@ export function ExplorationView({
       placeBeside,
       onShowAll,
       bringIn,
+      unlessMany,
       arrange,
       slotGroups,
       slotsHidden,
@@ -1143,9 +1169,11 @@ export function ExplorationView({
   );
   const addAll = useCallback(() => {
     const all = exploration.elements.map(({ id }) => id);
-    onShowAll(all, true);
-    bringIn(all);
-  }, [onShowAll, bringIn, exploration]);
+    unlessMany(all, () => {
+      onShowAll(all, true);
+      bringIn(all);
+    });
+  }, [onShowAll, bringIn, exploration, unlessMany]);
   useEffect(() => onDrawn?.([...drawn]), [drawn, onDrawn]);
   const obey = useEffectEvent(({ ids, shown }: ExplorationCommand) => {
     onShowAll(ids, shown);
@@ -1202,8 +1230,9 @@ export function ExplorationView({
         onClose={closeQuick}
         onPick={(id) => {
           const at = quick?.at ?? null;
-          if (at !== null && shownOf(id) !== true) placeBeside(at);
-          onPick(id);
+          onPick(id, () => {
+            if (at !== null && shownOf(id) !== true) placeBeside(at);
+          });
         }}
         onAddAll={addAll}
         onClear={clear}
@@ -1416,6 +1445,20 @@ export function ExplorationView({
               <Text component="output" c="dimmed" p="lg" pos="absolute" top={0}>
                 Placing the elements…
               </Text>
+            )}
+            <ArrangingProgress
+              arranged={arranged}
+              count={graph.elements.length}
+            />
+            {many !== null && (
+              <ManyAtOnce
+                count={many.count}
+                onCancel={() => setMany(null)}
+                onAdd={() => {
+                  setMany(null);
+                  many.add();
+                }}
+              />
             )}
           </Box>
         </Stack>

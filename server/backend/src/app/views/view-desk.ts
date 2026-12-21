@@ -30,6 +30,15 @@ export type ViewAct =
 
 const LISTED = 200;
 
+export const MANY_AT_ONCE = 500;
+
+const isManyAtOnce = (before: number, after: number) =>
+  after > MANY_AT_ONCE &&
+  (before <= MANY_AT_ONCE || after - before > MANY_AT_ONCE);
+
+const manyAtOnce = (count: number) =>
+  `That would put ${count} elements in the view, more than ${MANY_AT_ONCE}: too many to read on a diagram. Nothing was changed. Pick fewer: the building blocks the user means rather than whole modules. If the user wants all of it, do not try again: say in one sentence that it would be ${count} elements and that they can confirm it with the button under your answer.`;
+
 const Name = z.string().trim().min(1).max(VIEW_NAME_LENGTH);
 const Elements = z
   .array(z.string())
@@ -44,8 +53,15 @@ export class ViewDesk {
   private readonly elements: ModelElements;
   private slices: HeldSlice[];
   private acts: ViewAct[] = [];
+  private readonly allowsMany: boolean;
+  private askedMany: number | null = null;
 
-  constructor(model: SystemModel, slices: readonly HeldSlice[]) {
+  constructor(
+    model: SystemModel,
+    slices: readonly HeldSlice[],
+    allowsMany = false,
+  ) {
+    this.allowsMany = allowsMany;
     this.elements = new ModelElements(model);
     this.slices = slices.map((slice) => ({ ...slice }));
     this.tools = [
@@ -59,6 +75,18 @@ export class ViewDesk {
     const taken = this.acts;
     this.acts = [];
     return taken;
+  }
+
+  takeAskedMany(): number | null {
+    const asked = this.askedMany;
+    this.askedMany = null;
+    return asked;
+  }
+
+  private tooMany(before: number, after: number): string | null {
+    if (this.allowsMany || !isManyAtOnce(before, after)) return null;
+    this.askedMany = Math.max(this.askedMany ?? 0, after);
+    return manyAtOnce(after);
   }
 
   private readingTools(): ViewTool[] {
@@ -147,6 +175,8 @@ export class ViewDesk {
           if (problem !== null) return err(problem);
           const id = `view|${crypto.randomUUID()}`;
           const holds = this.elements.withSurroundings(elements);
+          const many = this.tooMany(0, holds.length);
+          if (many !== null) return err(many);
           this.slices.push({ id, kind: 'view', name, holds });
           this.acts.push({
             do: 'create',
@@ -165,16 +195,21 @@ export class ViewDesk {
         ({ view, elements }) => {
           const unknown = this.unknownAmong(elements);
           if (unknown !== null) return err(unknown);
-          return this.view(view).map((slice) => {
+          return this.view(view).andThen((slice) => {
             const whole = this.elements.withSurroundings(elements);
-            slice.holds = [...new Set([...slice.holds, ...whole])];
+            const holds = [...new Set([...slice.holds, ...whole])];
+            const many = this.tooMany(slice.holds.length, holds.length);
+            if (many !== null) return err(many);
+            slice.holds = holds;
             this.acts.push({
               do: 'add',
               view,
               elements: whole,
               named: this.namesOf(elements),
             });
-            return `"${slice.name}" holds ${slice.holds.length} elements now.`;
+            return ok(
+              `"${slice.name}" holds ${slice.holds.length} elements now.`,
+            );
           });
         },
       ),

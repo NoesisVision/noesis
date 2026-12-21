@@ -26,3 +26,5 @@ export const GLIDE_MS = 320;
 export const LIVE_DRAG = 10;
 
 export const RAISED_Z = 2000;
+
+export const SHOW_ARRANGING_AFTER_MS = 500;

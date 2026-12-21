@@ -1,4 +1,4 @@
-import { markWordOf } from '#/features/design-docs/element-reader.ts';
+import { markWordOf } from '#/features/design-docs/cardinality.ts';
 import type { Badge, SlotRelation } from '../../system-model-exploration.ts';
 
 export const badgeSaidOf = (badge: Badge) => {

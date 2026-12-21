@@ -40,6 +40,7 @@ export function AgentPanel({
   onSend,
   onStop,
   onUndo,
+  onConfirmMany,
   onOpenView,
   exists,
   onClose,
@@ -53,6 +54,7 @@ export function AgentPanel({
   onSend: (text: string) => void;
   onStop: () => void;
   onUndo: (id: number) => void;
+  onConfirmMany: (elements: number) => void;
   onOpenView: (id: string) => void;
   exists: (id: string) => boolean;
   onClose: () => void;
@@ -110,14 +112,16 @@ export function AgentPanel({
               </Box>
             )}
           </Box>
-          {messages.map((message) => (
+          {messages.map((message, at) => (
             <Message
               key={message.id}
               message={message}
               isWorking={working !== null}
+              isLast={at === messages.length - 1}
               exists={exists}
               onOpenView={onOpenView}
               onUndo={onUndo}
+              onConfirmMany={onConfirmMany}
             />
           ))}
           {working !== null && (
@@ -191,17 +195,21 @@ export function AgentPanel({
 function Message({
   message,
   isWorking,
+  isLast,
   exists,
   onOpenView,
   onUndo,
+  onConfirmMany,
 }: {
   message: ChatMessage;
   isWorking: boolean;
+  isLast: boolean;
   exists: (id: string) => boolean;
   onOpenView: (id: string) => void;
   onUndo: (id: number) => void;
+  onConfirmMany: (elements: number) => void;
 }) {
-  const { id, from, text, cards, undoes, failure } = message;
+  const { id, from, text, cards, undoes, asksMany, failure } = message;
   const isUndone = undoes === 'done';
   return (
     <Box className={classes.said} data-from={from}>
@@ -222,6 +230,17 @@ function Message({
         <Text className={classes.failure} role="alert">
           {FAILURES[failure]}
         </Text>
+      )}
+      {asksMany !== null && isLast && !isWorking && (
+        <Group>
+          <Button
+            size="xs"
+            variant="light"
+            onClick={() => onConfirmMany(asksMany)}
+          >
+            {`Add ${asksMany} anyway`}
+          </Button>
+        </Group>
       )}
       {undoes === 'last' && !isWorking && (
         <Button

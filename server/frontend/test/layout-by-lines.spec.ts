@@ -112,6 +112,37 @@ describe('placing the exploration by its lines', () => {
     expect(read('C')).toBeLessThan(read('B'));
   });
 
+  it('keeps every element, apart, when its search is cut short', () => {
+    const many = Array.from({ length: 40 }, (_, at) => card(`C${at}`, 'Frame'));
+    const graph = graphOf(
+      [card('Frame'), ...many],
+      many.map((one, at) => [one.id, many[(at * 7 + 3) % many.length]!.id]),
+    );
+    const placed = layoutByLines(graph, null, {
+      ms: Infinity,
+      tries: 5,
+    }).elements;
+    expect(placed).toHaveLength(graph.elements.length);
+    expect(
+      apart(placed.filter(({ element }) => element.parent === 'Frame')),
+    ).toBe(true);
+  });
+
+  it('gives up once its time is spent, telling how far it is on the way', () => {
+    const many = Array.from({ length: 40 }, (_, at) => card(`C${at}`, 'Frame'));
+    const graph = graphOf(
+      [card('Frame'), ...many],
+      many.map((one, at) => [one.id, many[(at * 7 + 3) % many.length]!.id]),
+    );
+    const told: number[] = [];
+    const start = performance.now();
+    layoutByLines(graph, null, { ms: 100, tries: Infinity }, (share) =>
+      told.push(share),
+    );
+    expect(performance.now() - start).toBeLessThan(2000);
+    expect(told.every((share) => share > 0 && share <= 1)).toBe(true);
+  });
+
   it('places what one frame holds, from the corner of its room', () => {
     const frame = card('Frame');
     const held = ['A', 'B', 'C'].map((name) => card(name, 'Frame'));
