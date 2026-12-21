@@ -37,6 +37,7 @@ Claude Code plugin reads it to pick a release the plugin can read.
 | Parser release | Code model schema |
 | -------------- | ----------------- |
 | 0.1.0          | 1                 |
+| 0.2.0          | 1                 |
 
 ## Layout
 

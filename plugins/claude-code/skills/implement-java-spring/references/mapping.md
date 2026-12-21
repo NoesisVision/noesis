@@ -92,7 +92,7 @@ the annotation:
 | `publisher`           | `public interface`, the port; never its implementation             | `@Publisher`                             |
 
 `@Dto`, `@Gateway`, `@Provider` and `@Publisher` are in `noesis-annotations`
-after 0.1.0. In a build on 0.1.0, leave such a type unannotated and report
+from 0.2.0. In a build on 0.1.0, leave such a type unannotated and report
 that the scan will not read it until the build moves on.
 
 A design document types identifiers as `value_object`. Tell them apart by

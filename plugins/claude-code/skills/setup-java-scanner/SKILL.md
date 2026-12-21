@@ -354,8 +354,8 @@ Java yet.
 
 `@Gateway`, `@Provider`, `@Publisher`, `@InAdapter`, `@OutAdapter`,
 `@TechnicalService`, `@Dto`, `@Behavior`, `@Layer`, `@IsNotSourceOfTruth`,
-`@ExcludeFromScan` and the `name` of a block are in the annotations after
-0.1.0. The scan no longer reads `@ExternalIntegration` and `@Adapter` of
+`@ExcludeFromScan` and the `name` of a block are in the annotations from
+0.2.0. The scan no longer reads `@ExternalIntegration` and `@Adapter` of
 0.1.0: a build that carries them moves to `@Gateway`, and to `@InAdapter`
 or `@OutAdapter`.
 
