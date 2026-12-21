@@ -49,7 +49,7 @@
 		<dependency>
 			<groupId>vision.noesis</groupId>
 			<artifactId>noesis-annotations</artifactId>
-			<version>0.1.0-SNAPSHOT</version>
+			<version>0.2.0</version>
 		</dependency>
 
 		<dependency>
@@ -83,7 +83,7 @@
 			<plugin>
 				<groupId>vision.noesis</groupId>
 				<artifactId>noesis-parser-maven-plugin</artifactId>
-				<version>0.1.0-SNAPSHOT</version>
+				<version>0.2.0</version>
 			</plugin>
 		</plugins>
 	</build>

@@ -57,16 +57,8 @@ ones take a few seconds.
 
 Scanning a Java example runs its build: `./gradlew noesisParse` in
 `discounts-java`, `./mvnw … process-classes noesis:parse` in `qdoc-java`.
-Both need a JDK and this checkout's parser and annotations in the local Maven
-repository; install them once, and again after a change to either. The last
-command publishes the Gradle plugin, which only `discounts-java` needs:
-
-```sh
-cd code-parsers/java
-mvn -q install -DskipTests
-cd gradle-plugin
-./gradlew publishToMavenLocal
-```
+Both need a JDK; their builds take the released parser and annotations
+0.2.0 from Maven Central.
 
 Both ways of starting the service need a terminal on stdin. Without one (a
 background job, a CI step, an agent's shell) the service takes stdin for MCP
@@ -109,19 +101,17 @@ its build files, its parser config (`.noesis/settings.json`) and the
 nothing else: no CI, build scripts, IDE settings or notes from the runs.
 
 - `discounts-java` depends on
-  `vision.noesis:noesis-annotations:0.1.0-SNAPSHOT` and applies the
-  `vision.noesis.parser` Gradle plugin `0.1.0-SNAPSHOT`, both from the local
-  Maven repository (the plugin through `mavenLocal()` in the settings file's
-  `pluginManagement`), because its code uses annotations newer than the
-  released `0.1.0`; `./gradlew build` builds it. `./gradlew noesisParse`
+  `vision.noesis:noesis-annotations:0.2.0` and applies the
+  `vision.noesis.parser` Gradle plugin `0.2.0`, both from Maven Central;
+  `./gradlew build` builds it. `./gradlew noesisParse`
   there scans the example into the code model under
   `.noesis/tmp/parser/code-model/java/` with the hybrid engine (its sources
   use Lombok); a scan from the service runs the same command through its
   `.noesis/settings.json`.
 - `qdoc-java` is a Spring Boot Maven project that depends on
-  `vision.noesis:noesis-annotations:0.1.0-SNAPSHOT` and declares the
-  `noesis-parser-maven-plugin` `0.1.0-SNAPSHOT`, both from the local Maven
-  repository, for the same reason; `./mvnw verify` builds it and runs its
+  `vision.noesis:noesis-annotations:0.2.0` and declares the
+  `noesis-parser-maven-plugin` `0.2.0`, both from Maven Central;
+  `./mvnw verify` builds it and runs its
   tests (Java 25). `./mvnw process-classes noesis:parse` in the example
   writes the code model under `.noesis/tmp/parser/code-model/java/` with the
   source engine; a scan from the service runs the plugin the same way through

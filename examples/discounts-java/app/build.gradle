@@ -1,10 +1,9 @@
 plugins {
     id 'application'
-    id 'vision.noesis.parser' version '0.1.0-SNAPSHOT'
+    id 'vision.noesis.parser' version '0.2.0'
 }
 
 repositories {
-    mavenLocal()
     mavenCentral()
 }
 
@@ -15,7 +14,7 @@ java {
 }
 
 dependencies {
-    implementation 'vision.noesis:noesis-annotations:0.1.0-SNAPSHOT'
+    implementation 'vision.noesis:noesis-annotations:0.2.0'
 
     implementation 'io.vavr:vavr:0.11.0'
     compileOnly 'org.projectlombok:lombok:1.18.48'
