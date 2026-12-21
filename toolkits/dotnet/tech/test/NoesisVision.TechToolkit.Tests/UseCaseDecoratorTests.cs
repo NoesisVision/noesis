@@ -1,0 +1,76 @@
+using Microsoft.Extensions.DependencyInjection;
+
+using NoesisVision.TechToolkit.Application;
+
+namespace NoesisVision.TechToolkit.Tests;
+
+public sealed class UseCaseDecoratorTests
+{
+    [Fact]
+    public async Task TheFirstDecoratorIsTheOutermostAndTheLastCallsTheUseCase()
+    {
+        var calls = new Calls();
+        using var container = new ServiceCollection()
+            .AddSingleton(calls)
+            .AddScoped(_ => new Stock("paper"))
+            .AddBehaviorsOf(typeof(Ordering))
+            .DecorateUseCasesOutermostFirst(typeof(Outer<,>), typeof(Inner<,>))
+            .BuildServiceProvider();
+
+        var placed = await container.GetRequiredService<UseCase<PlaceOrder, OrderPlaced>>()(new PlaceOrder("paper"));
+
+        Assert.Equal(new OrderPlaced("paper"), placed);
+        Assert.Equal(["Outer PlaceOrder", "Inner PlaceOrder"], calls);
+    }
+
+    [Fact]
+    public async Task EveryUseCaseIsDecoratedAndKeepsItsLifetime()
+    {
+        var calls = new Calls();
+        var services = new ServiceCollection()
+            .AddSingleton(calls)
+            .AddScoped(_ => new Archive())
+            .AddBehaviorsOf(typeof(Ordering))
+            .DecorateUseCasesOutermostFirst(typeof(Outer<,>));
+        using var container = services.BuildServiceProvider();
+
+        await container.GetRequiredService<UseCase<CancelOrder, OrderCancelled>>()(new CancelOrder("ink"));
+
+        Assert.Equal(["Outer CancelOrder"], calls);
+        Assert.Equal(
+            [ServiceLifetime.Scoped, ServiceLifetime.Scoped, ServiceLifetime.Scoped],
+            services.Where(service => service.ServiceType.Name.StartsWith("UseCase")).Select(service => service.Lifetime));
+    }
+
+    [Fact]
+    public void ADecoratorThatIsNoOpenGenericUseCaseDecoratorIsRefused()
+    {
+        var refused = Assert.Throws<InvalidOperationException>(() =>
+            new ServiceCollection().AddBehaviorsOf(typeof(Ordering)).DecorateUseCasesOutermostFirst(typeof(Stock)));
+
+        Assert.Equal(
+            $"{typeof(Stock)} cannot decorate use cases: it must be an open generic class of TInput and TOutput " +
+            "implementing UseCaseDecorator`2.",
+            refused.Message);
+    }
+
+    private sealed class Calls : List<string>;
+
+    private sealed class Outer<TInput, TOutput>(UseCase<TInput, TOutput> inner, Calls calls) : UseCaseDecorator<TInput, TOutput>
+    {
+        public Task<TOutput> Run(TInput input)
+        {
+            calls.Add($"Outer {typeof(TInput).Name}");
+            return inner(input);
+        }
+    }
+
+    private sealed class Inner<TInput, TOutput>(UseCase<TInput, TOutput> inner, Calls calls) : UseCaseDecorator<TInput, TOutput>
+    {
+        public Task<TOutput> Run(TInput input)
+        {
+            calls.Add($"Inner {typeof(TInput).Name}");
+            return inner(input);
+        }
+    }
+}

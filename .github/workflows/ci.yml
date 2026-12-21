@@ -220,6 +220,7 @@ jobs:
       - name: Pack the toolkits
         run: |
           dotnet pack tech/src/NoesisVision.TechToolkit -c Release -o "$RUNNER_TEMP/packages"
+          dotnet pack tech/src/NoesisVision.TechToolkit.Persistence -c Release -o "$RUNNER_TEMP/packages"
           dotnet pack bdd/src/NoesisVision.BddToolkit -c Release -o "$RUNNER_TEMP/packages"
           package=$(ls "$RUNNER_TEMP"/packages/NoesisVision.BddToolkit.[0-9]*.nupkg)
           unzip -l "$package" analyzers/dotnet/cs/NoesisVision.BddToolkit.Analyzers.dll > /dev/null

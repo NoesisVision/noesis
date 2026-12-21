@@ -7,9 +7,11 @@ package, which needs the framework reference `Microsoft.AspNetCore.App`.
 dotnet add package NoesisVision.TechToolkit
 ```
 
-Two namespaces: `NoesisVision.TechToolkit.Application`, for use cases and
-the messages they take, and `NoesisVision.TechToolkit.Domain`, for value
-objects, root entities and state changes. The errors and `ToDomainModel` stay in
+Four namespaces: `NoesisVision.TechToolkit.Application`, for use cases,
+command handlers and the messages they take, `NoesisVision.TechToolkit.Domain`,
+for value objects, root entities and state changes,
+`NoesisVision.TechToolkit.Cancellation`, for the scope's cancellation token, and
+`NoesisVision.TechToolkit.Configuration`, for validated options. The errors and `ToDomainModel` stay in
 `NoesisVision.TechToolkit`.
 
 ## A behavior of an application service is a use case
@@ -119,6 +121,96 @@ A case holds only what its behavior changed. A behavior that changes
 nothing, such as placing an order placed before, returns no changes. A
 refusal is never a state change: the behavior throws `DomainError` and
 changes nothing.
+
+`RootEntity<TId, TStateChange>` is a `RootEntity<TId>`: the id and the
+equality by id, without state changes. Code that needs only the id, such as
+a repository, takes `RootEntity<TId>`, and a root without state changes
+derives from it directly.
+
+## Decorators of use cases
+
+```csharp
+builder.Services
+    .AddBehaviorsOf(typeof(WholesaleOrderingService))
+    .DecorateUseCasesOutermostFirst(typeof(TransactionalUseCase<,>));
+```
+
+`DecorateUseCasesOutermostFirst` wraps every registered use case in the
+given decorators, the first one outermost. A decorator is an open generic
+class of `TInput` and `TOutput` that implements
+`UseCaseDecorator<TInput, TOutput>` and takes the use case it wraps in its
+constructor. Call it after `AddBehaviorsOf` of every application service.
+
+## Command handlers
+
+```csharp
+builder.Services
+    .AddCommandHandlers(typeof(Program).Assembly)
+    .DecorateCommandHandlersOutermostFirst(typeof(Logged<>), typeof(Logged<,>));
+```
+
+`AddCommandHandlers` registers every class of the assemblies that implements
+`CommandHandler<TCommand>` or `CommandHandler<TCommand, TResult>`, scoped; two
+handlers of one command throw `InvalidOperationException`. A decorator is an
+open generic class that implements one of the two interfaces, so a concern
+lists one class for each. `await app.VerifyCommandHandlers(assemblies)`
+resolves the handler of every command at startup and names those without one.
+
+## Query handlers
+
+`AddQueryHandlers(assemblies)` registers every class of the assemblies that
+implements `QueryHandler<TQuery, TResult>`, scoped; two handlers of one query
+throw `InvalidOperationException`. `DecorateQueryHandlersOutermostFirst(typeof(Logged<,>))`
+wraps them, as for command handlers.
+
+## Event handlers
+
+```csharp
+builder.Services
+    .AddEventHandlers(typeof(Program).Assembly)
+    .DecorateEventHandlersOutermostFirst(typeof(TransactionalEventHandler<>));
+```
+
+`AddEventHandlers` registers every class of the assemblies that implements
+`EventHandler<TEvent>`, scoped. An event may have several handlers, or none:
+`GetServices<EventHandler<OrderPlaced>>()` gives them all, each one decorated on
+its own. The toolkit does not publish events; the application calls the handlers.
+
+## Cancellation
+
+`CancellationProvider` gives the cancellation token of the current DI scope, so
+that no code passes a token on. `builder.AddRequestCancellation()` registers it
+and `app.UseRequestCancellation()` cancels it when the client disconnects. It is
+also cancelled when the host stops, after `Cancellation:ShutdownGracePeriod`.
+Outside a web application, call `services.AddScopeCancellation()` and bind a
+token with `ScopeCancellation.CancelWhen(token)`.
+
+## Configuration
+
+`builder.AddConfiguration()` adds secret files, one per key, from `/run/secrets`
+or the directory that `SecretsDirectory` names; environment variables and the
+command line override them. The file name is the key: `ConnectionStrings__Database`
+is `ConnectionStrings:Database`. A `SecretsDirectory` that does not exist stops
+the startup; a missing `/run/secrets` does not.
+
+`services.AddValidatedOptions<TOptions>(section)` binds options that stop the
+startup when invalid, and
+`await app.ValidateConfiguration()` reports all their failures at once.
+
+- Secrets are read once, at startup. After you change one, restart the
+  application.
+- Bind a secret to a `string`. When a value cannot be converted to another type,
+  .NET puts the value into the error message, and so into the logs.
+
+## Persistence
+
+`NoesisVision.TechToolkit.Persistence`, a package of its own, so that the
+use cases alone need no Dapper or Npgsql: a unit of work bound to a
+DI scope, Dapper repositories of root entities with optimistic locking on
+PostgreSQL, and the decorators `TransactionalUseCase`,
+`TransactionalCommandHandler` and `TransactionalEventHandler`. See
+`src/NoesisVision.TechToolkit.Persistence/README.md`. Its tests
+run PostgreSQL in a container and need Docker.
 
 ## In the Noesis repository
 

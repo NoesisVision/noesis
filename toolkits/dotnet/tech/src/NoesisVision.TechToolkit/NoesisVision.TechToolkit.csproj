@@ -3,7 +3,7 @@
   <PropertyGroup>
     <RootNamespace>NoesisVision.TechToolkit</RootNamespace>
     <IsPackable>true</IsPackable>
-    <Description>Implementation patterns that Noesis skills write .NET code with: the use case of an application service, its registration in the container and its ASP.NET Core endpoint.</Description>
+    <Description>Implementation patterns that Noesis skills write .NET code with: the use case of an application service, its registration in the container and its ASP.NET Core endpoint, command handlers with a decorator pipeline, the scope's cancellation token and validated configuration.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>

@@ -61,7 +61,26 @@ public sealed class RootEntityTests
         Assert.False(new Parcel(id).Equals(new Crate(id)));
     }
 
+    [Fact]
+    public void ARootWithoutStateChangesIsEqualToARootOfItsTypeWithTheSameId()
+    {
+        var id = Guid.NewGuid();
+
+        Assert.Equal(new Label(id), new Label(id));
+        Assert.NotEqual(new Label(id), new Label(Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void ARootWithStateChangesIsARootEntityOfItsIdAlone()
+    {
+        RootEntity<Guid> root = new Parcel(Guid.NewGuid());
+
+        Assert.False(root.Equals(new Label(root.Id)));
+    }
+
     private sealed record ParcelPacked(Packing Packing) : StateChange;
+
+    private sealed class Label(Guid id) : RootEntity<Guid>(id);
 
     private sealed class Parcel(Guid id) : RootEntity<Guid, ParcelPacked>(id)
     {

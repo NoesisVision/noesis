@@ -1,6 +1,8 @@
 <Solution>
   <Folder Name="/tech/">
     <Project Path="tech/src/NoesisVision.TechToolkit/NoesisVision.TechToolkit.csproj" />
+    <Project Path="tech/src/NoesisVision.TechToolkit.Persistence/NoesisVision.TechToolkit.Persistence.csproj" />
+    <Project Path="tech/test/NoesisVision.TechToolkit.Persistence.Tests/NoesisVision.TechToolkit.Persistence.Tests.csproj" />
     <Project Path="tech/test/NoesisVision.TechToolkit.Tests/NoesisVision.TechToolkit.Tests.csproj" />
   </Folder>
   <Folder Name="/bdd/">
