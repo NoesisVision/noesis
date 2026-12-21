@@ -1,33 +1,27 @@
 import { IconQuestionMark } from '@tabler/icons-react';
 import { Tooltip } from '#/shared/design-system/tooltip.tsx';
 import { VisuallyHidden } from '#/shared/design-system/visually-hidden.tsx';
-import type { Cardinality } from '#backend/app/system-model/system-model.ts';
+import { type MarkedCardinality, markWordOf } from '../../cardinality.ts';
 import classes from './cardinality-mark.module.css';
+
+export {
+  isMarked,
+  type MarkedCardinality,
+  markWordOf,
+} from '../../cardinality.ts';
 
 const MARKS = {
   '*': {
     glyph: '[]',
-    word: 'many',
     label: 'Many',
     tip: 'Many · holds any number of these',
   },
   '0..1': {
     Icon: IconQuestionMark,
-    word: 'optional',
     label: 'Optional',
     tip: 'Optional · holds one of these or none',
   },
-} as const satisfies Partial<Record<Cardinality, unknown>>;
-
-export type MarkedCardinality = keyof typeof MARKS;
-
-export const markWordOf = (cardinality: string | null | undefined) =>
-  isMarked(cardinality) ? MARKS[cardinality].word : null;
-
-export const isMarked = (
-  cardinality: string | null | undefined,
-): cardinality is MarkedCardinality =>
-  cardinality != null && Object.hasOwn(MARKS, cardinality);
+} as const satisfies Record<MarkedCardinality, unknown>;
 
 export function CardinalityMark({
   cardinality,
@@ -38,11 +32,11 @@ export function CardinalityMark({
   tip?: boolean;
   tooltipProps?: { className?: string } & Record<`data-${string}`, string>;
 }) {
-  const { word, tip: says } = MARKS[cardinality];
+  const says = MARKS[cardinality].tip;
   const mark = markIconOf(cardinality);
   return (
     <>
-      <VisuallyHidden>{`, ${word}`}</VisuallyHidden>
+      <VisuallyHidden>{`, ${markWordOf(cardinality)}`}</VisuallyHidden>
       {tip ? (
         <Tooltip label={says} openDelay={200} {...tooltipProps}>
           {mark}

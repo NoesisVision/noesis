@@ -13,11 +13,13 @@ import {
   useState,
 } from 'react';
 import { byIdOf } from '#/shared/collections.ts';
-import '@xyflow/react/dist/base.css';
 import { useDevToolsContext } from '#/shared/dev-tools/dev-tools-context.tsx';
+import '@xyflow/react/dist/base.css';
+import { createStore } from '#/shared/store.ts';
 import { FIT } from '#/shared/ui/diagram-canvas/fit.ts';
 import { type FloatingEdge } from '#/shared/ui/diagram-canvas/floating-edge.tsx';
 import { type ExplorationGraph } from '../../system-model-exploration.ts';
+import { type Arranging, arrangeOffThread } from './arrange-off-thread.ts';
 import { type BundleEdge } from './bundle-edge.tsx';
 import { type ExplorationNode } from './element-node.tsx';
 import {
@@ -30,7 +32,12 @@ import {
   standsAsBefore,
   withHandle,
 } from './exploration-nodes.ts';
-import { GLIDE_MS, LEAVING_MS, LIVE_DRAG } from './exploration-timing.ts';
+import {
+  GLIDE_MS,
+  LEAVING_MS,
+  LIVE_DRAG,
+  SHOW_ARRANGING_AFTER_MS,
+} from './exploration-timing.ts';
 import { layoutByLines } from './layout-by-lines.ts';
 import { layoutByRelations, QUICK } from './layout-by-relations.ts';
 import {
@@ -438,9 +445,24 @@ export function usePlacement(
     graph: ExplorationGraph;
     asked: number;
   } | null>(null);
+  const [arranged] = useState(() => createStore<number | null>(null));
+  const arranging = useRef<{
+    graph: ExplorationGraph;
+    asked: number;
+    stop: () => void;
+  } | null>(null);
+  const stopArranging = useCallback(() => {
+    arranging.current?.stop();
+    arranging.current = null;
+    arranged.set(null);
+  }, [arranged]);
+  useEffect(() => stopArranging, [stopArranging]);
   useEffect(() => {
     const was = settled.current;
     if (was !== null && was.graph === graph && was.asked === asked) return;
+    const now = arranging.current;
+    if (now !== null && now.graph === graph && now.asked === asked) return;
+    stopArranging();
     const askedFor = was !== null && was.asked !== asked;
     const done = (local: boolean, fit = false) => {
       settled.current = { graph, asked };
@@ -478,16 +500,54 @@ export function usePlacement(
       }
     }
 
+    const stood = askedFor ? undefined : stoodIn(graph, latest.current.nodes);
+    if (!placeByKinds && stood === undefined) {
+      let spent = 0;
+      let shown = false;
+      const showing = setTimeout(() => {
+        shown = true;
+        arranged.set(spent);
+      }, SHOW_ARRANGING_AFTER_MS);
+      const job: Arranging = arrangeOffThread(graph, (share) => {
+        spent = share;
+        if (shown) arranged.set(share);
+      });
+      const mine = {
+        graph,
+        asked,
+        stop: () => {
+          clearTimeout(showing);
+          job.cancel();
+        },
+      };
+      arranging.current = mine;
+      const finish = () => {
+        if (arranging.current !== mine) return false;
+        stopArranging();
+        return true;
+      };
+      job.placed.then(
+        (elements) => {
+          if (!finish()) return;
+          land(inGraphOrder(graph, elements));
+          done(false);
+        },
+        (error: unknown) => {
+          if (!finish()) return;
+          setFailure(error instanceof Error ? error.message : String(error));
+          done(false);
+        },
+      );
+      return;
+    }
+
     try {
-      const stood = askedFor ? undefined : stoodIn(graph, latest.current.nodes);
       land(
         inGraphOrder(
           graph,
           (placeByKinds
             ? layoutExploration(graph)
-            : stood === undefined
-              ? layoutByLines(graph)
-              : layoutByRelations(graph, null, QUICK, stood)
+            : layoutByRelations(graph, null, QUICK, stood)
           ).elements,
         ),
       );
@@ -495,7 +555,7 @@ export function usePlacement(
       setFailure(error instanceof Error ? error.message : String(error));
     }
     done(false);
-  }, [graph, asked, land, landNodes, placeByKinds]);
+  }, [graph, asked, land, landNodes, placeByKinds, arranged, stopArranging]);
 
   const arrange = useCallback(
     (id: string) => {
@@ -563,6 +623,7 @@ export function usePlacement(
     moves,
     onNodesChange,
     placing,
+    arranged,
     failure,
     autoPlace,
     placeBeside,

@@ -17,3 +17,18 @@ const MEANING = {
 
 export const cardinalityChoiceOf = (cardinality: Cardinality): string =>
   `${cardinalitySuffixOf(cardinality).trim() || cardinality} — ${MEANING[cardinality]}`;
+
+const MARK_WORDS = {
+  '*': 'many',
+  '0..1': 'optional',
+} as const satisfies Partial<Record<Cardinality, string>>;
+
+export type MarkedCardinality = keyof typeof MARK_WORDS;
+
+export const isMarked = (
+  cardinality: string | null | undefined,
+): cardinality is MarkedCardinality =>
+  cardinality != null && Object.hasOwn(MARK_WORDS, cardinality);
+
+export const markWordOf = (cardinality: string | null | undefined) =>
+  isMarked(cardinality) ? MARK_WORDS[cardinality] : null;
