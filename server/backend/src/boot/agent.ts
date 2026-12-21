@@ -95,7 +95,10 @@ function ownSession(transcript: AgentTranscript, noesis: NoesisDir): AgentHost {
     claudeExecutable,
     pluginRoot: plugin,
     asksFirst: [DELETE_CHANGE],
-    env: serviceEnv(),
+    env: agentEnvOf(
+      process.env,
+      production ? null : join(import.meta.dir, '../main.ts'),
+    ),
     allowedTools: allowedTools(plugin),
   });
 }
@@ -106,11 +109,21 @@ function pluginRoot(): string {
     : join(import.meta.dir, '../../../../plugins/claude-code');
 }
 
-function serviceEnv(): Record<string, string> {
-  const env: Record<string, string> = { NOESIS_OPEN_BROWSER: '0' };
-  if (!production)
-    env.NOESIS_SERVICE_ENTRY = join(import.meta.dir, '../main.ts');
-  return env;
+const SERVER_ONLY = new Set(['NOESIS_MODE', 'PORT']);
+
+export function agentEnvOf(
+  inherited: NodeJS.ProcessEnv,
+  serviceEntry: string | null,
+): Record<string, string> {
+  const kept = Object.entries(inherited).filter(
+    (entry): entry is [string, string] =>
+      entry[1] !== undefined && !SERVER_ONLY.has(entry[0]),
+  );
+  return {
+    ...Object.fromEntries(kept),
+    NOESIS_OPEN_BROWSER: '0',
+    ...(serviceEntry === null ? {} : { NOESIS_SERVICE_ENTRY: serviceEntry }),
+  };
 }
 
 function idle(transcript: AgentTranscript): AgentHost {

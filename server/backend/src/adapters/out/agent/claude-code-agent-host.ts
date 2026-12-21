@@ -140,7 +140,7 @@ export class ClaudeCodeAgentHost implements AgentHost {
         cwd,
         pathToClaudeCodeExecutable: claudeExecutable,
         plugins: [{ type: 'local', path: pluginRoot }],
-        env: { ...process.env, ...env },
+        env,
         permissionMode: 'default',
         allowedTools,
         hooks: { PreToolUse: [{ hooks: [this.judge] }] },
