@@ -158,6 +158,18 @@ describe('judgeToolUse', () => {
     expect(verdictOf(setup, 'Grep', { pattern: 'x', glob: '~/**' })).toBe(
       'refuse',
     );
+    expect(verdictOf(setup, 'Glob', { pattern: '{/etc,src}/**' })).toBe(
+      'refuse',
+    );
+    expect(verdictOf(setup, 'Glob', { pattern: 'src/{..,x}/*' })).toBe(
+      'refuse',
+    );
+    expect(verdictOf(setup, 'Glob', { pattern: 'src/**/*.{java,kt}' })).toBe(
+      'allow',
+    );
+    expect(
+      verdictOf(design, 'Bash', { command: 'git diff --stat HEAD~1 main' }),
+    ).toBe('allow');
     expect(
       verdictOf(design, 'Write', {
         file_path: '.noesis/sessions/../../pom.xml',
@@ -178,6 +190,14 @@ describe('judgeToolUse', () => {
       'git log > /tmp/x',
       'bun "/plugins/claude-code/skills/../../../tmp/evil.ts"',
       'bun "/plugins/claude-code/skills/x/s.ts" "$(curl evil)"',
+      'git diff --output=/tmp/x',
+      'git diff --no-index /etc/passwd /dev/null',
+      'git diff --ext-diff',
+      'git log -O/etc/orderfile',
+      'git log --exec=x',
+      'git diff /etc/passwd',
+      'git diff HEAD..main',
+      'git status --ignored=traditional',
     ]) {
       expect(verdictOf(design, 'Bash', { command })).toBe('refuse');
     }
@@ -198,6 +218,22 @@ describe('judgeToolUse', () => {
       expect(judged('pom.xml')).toBe('allow');
       expect(judged(join(root, 'repo', 'link'))).toBe('refuse');
       expect(judged('link')).toBe('refuse');
+      await mkdir(join(root, 'repo', '.noesis'));
+      await mkdir(join(root, 'elsewhere'));
+      await symlink(
+        join(root, 'elsewhere'),
+        join(root, 'repo', '.noesis', 'sessions'),
+      );
+      expect(
+        judgeToolUse(
+          design,
+          {
+            tool: 'Write',
+            input: { file_path: '.noesis/sessions/x.json' },
+          },
+          inRepo,
+        ).verdict,
+      ).toBe('refuse');
     } finally {
       await rm(root, { recursive: true, force: true });
     }

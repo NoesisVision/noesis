@@ -139,10 +139,10 @@ function isPluginFile(path: string, scope: ToolPolicyScope): boolean {
 
 function isWorkingFile(path: string | null, scope: ToolPolicyScope): boolean {
   if (path === null) return false;
-  return isInside(
-    path,
-    scope.repositoryRoot,
-    join(scope.repositoryRoot, SESSIONS_DIR),
+  const sessions = join(scope.repositoryRoot, SESSIONS_DIR);
+  return (
+    realOf(sessions) === join(realOf(scope.repositoryRoot), SESSIONS_DIR) &&
+    isInside(path, scope.repositoryRoot, sessions)
   );
 }
 
@@ -160,8 +160,8 @@ function patternStaysIn(input: Record<string, unknown>): boolean {
     if (typeof value !== 'string') return true;
     return (
       !isAbsolute(value) &&
-      !value.startsWith('~') &&
-      !value.split(/[\\/]/).includes('..')
+      !value.includes('..') &&
+      !/(?:^|[{,(|])\s*[/~\\]/.test(value)
     );
   });
 }
@@ -190,8 +190,30 @@ function realPathOrNull(path: string): string | null {
   }
 }
 
-const GIT_READ =
-  /^(?:rtk )?git (?:log|status|diff)(?: (?:[\w@%:=.,/+^~-]+|"[\w@%:=.,/+^~ -]*"))*$/;
+const GIT_COMMAND = /^(?:rtk )?git (log|status|diff)((?: [^ ]+)*)$/;
+
+const GIT_OPTIONS: Record<string, RegExp> = {
+  log: /^(?:-\d+|-n\d+|--max-count=\d+|--oneline|--format=[%\w:-]+|--pretty=[%\w:-]+|--date=[\w-]+)$/,
+  status: /^(?:--porcelain(?:=v[12])?|--short|-s|-b|--branch)$/,
+  diff: /^(?:--stat|--name-only|--name-status|--numstat|--shortstat|--cached|--staged|--no-color)$/,
+};
+
+const GIT_REF = /^[A-Za-z0-9_][\w/^~.-]*$/;
+
+function isGitRead(part: string): boolean {
+  const matched = GIT_COMMAND.exec(part);
+  if (matched === null) return false;
+  const [, command = '', rest = ''] = matched;
+  const options = GIT_OPTIONS[command];
+  return rest
+    .split(' ')
+    .filter((arg) => arg !== '')
+    .every((arg) =>
+      arg.startsWith('-')
+        ? options?.test(arg) === true
+        : command !== 'status' && GIT_REF.test(arg) && !arg.includes('..'),
+    );
+}
 
 const SHELL_EXPANSION = /[`$<>|\n\\]|\.\./;
 
@@ -209,7 +231,8 @@ function isAllowedCommand(
     (script.test(trimmed) && !SHELL_EXPANSION.test(trimmed)) ||
     trimmed
       .split(/\s*(?:;|&&|\|\|)\s*/)
-      .every((part) => GIT_READ.test(part.replace(/\s*2>&1$/, '')))
+      .map((part) => part.replace(/\s*2>&1$/, ''))
+      .every((part) => !SHELL_EXPANSION.test(part) && isGitRead(part))
   );
 }
 
