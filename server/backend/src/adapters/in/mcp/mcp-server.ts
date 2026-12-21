@@ -17,6 +17,7 @@ import type { UpdateDocumentInChangeHandler } from '#backend/app/information-sou
 import type { ScanSystemModelHandler } from '#backend/app/scanners/scan-system-model.port';
 import type { FindNewestDependenciesHandler } from '#backend/app/system-model/find-newest-dependencies';
 import type { FindNewestSystemModelHandler } from '#backend/app/system-model/find-newest-system-model';
+import type { UseViewToolHandler } from '#backend/app/views/use-view-tool';
 import type { NoesisDir } from '#backend/platform/files/noesis-dir';
 import type { ToolRegistration } from './tool';
 import { REPLY_TO_NOESIS_PAGE } from './tool-names';
@@ -41,6 +42,7 @@ import { scanSystemModelTool } from './tools/scan-system-model.tool';
 import { updateChangeTool } from './tools/update-change.tool';
 import { updateDesignDocInChangeTool } from './tools/update-design-doc-in-change.tool';
 import { updateDocumentInChangeTool } from './tools/update-document-in-change.tool';
+import { viewTools } from './tools/view-tools.tool';
 
 export interface McpServerDeps {
   version: string;
@@ -62,6 +64,7 @@ export interface McpServerDeps {
   scanSystemModel: ScanSystemModelHandler;
   findNewestSystemModel: FindNewestSystemModelHandler;
   findNewestDependencies: FindNewestDependenciesHandler;
+  useViewTool: UseViewToolHandler;
   page?: AttachedPage | null;
 }
 
@@ -112,6 +115,7 @@ function tools(deps: McpServerDeps): ToolRegistration[] {
     scanSystemModelTool(deps.scanSystemModel),
     getNewestSystemModelTool(deps.findNewestSystemModel),
     getNewestDependenciesTool(deps.findNewestDependencies),
+    ...viewTools(deps.useViewTool),
     ...(deps.page ? [replyToNoesisPageTool(deps.page.replies)] : []),
   ];
 }

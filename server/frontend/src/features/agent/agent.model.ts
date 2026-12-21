@@ -29,6 +29,7 @@ export const STACK_NAMES = { java: 'Java', dotnet: '.NET' } as const;
 export function taskVerb(task: AgentTask): string {
   if (task.kind === 'setup')
     return `Setting up ${STACK_NAMES[task.stack]} scanning`;
+  if (task.kind === 'views') return 'Making views';
   return task.designDoc === undefined
     ? 'New design document'
     : 'Revising the design document';
@@ -37,6 +38,7 @@ export function taskVerb(task: AgentTask): string {
 export function taskPlaceholder(task: AgentTask | undefined): string {
   if (task === undefined) return 'Ask the agent…';
   if (task.kind === 'setup') return 'Anything the setup should know?';
+  if (task.kind === 'views') return 'What should a view show?';
   return task.designDoc === undefined
     ? 'What should the design cover?'
     : 'What should change in the design?';

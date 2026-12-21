@@ -1,4 +1,4 @@
-export type GraphPart = 'changes' | 'system-models';
+export type GraphPart = 'changes' | 'system-models' | 'views';
 
 export type GraphChangeListener = (part: GraphPart) => void;
 

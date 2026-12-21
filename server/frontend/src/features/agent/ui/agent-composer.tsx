@@ -263,6 +263,7 @@ function subjectOf(
   changes: ReturnType<typeof useChangesWithEntries>['changes'],
 ): string {
   if (task.kind === 'setup') return 'this project';
+  if (task.kind === 'views') return task.open?.name ?? 'Main';
   const change = changes.find((c) => c.id === task.change);
   return task.designDoc === undefined
     ? (change?.name ?? task.change)

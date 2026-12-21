@@ -10,6 +10,7 @@ import {
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { AgentSession } from '#backend/app/agent/agent-session.ts';
 import { AgentComposer } from '../src/features/agent/ui/agent-composer';
+import { explorationPlace } from '../src/features/system-model/exploration-place';
 import { MantineProvider } from '../src/shared/design-system/provider';
 
 const at = '2026-11-05T10:00:00.000Z';
@@ -67,6 +68,26 @@ async function composerOnAChange(
     </MantineProvider>,
   );
 }
+
+describe('the composer on an exploration', () => {
+  it('makes views there, about the view that is open', async () => {
+    explorationPlace.set({
+      shelf: {
+        changeId: '2026-10-02-create-a-qdoc',
+        docId: '2026-10-02-create-a-qdoc',
+      },
+      open: { id: 'view|1', name: 'Orders' },
+    });
+    try {
+      const html = await composerOnAChange(false, 'ready');
+      expect(html).toContain('What should a view show?');
+      expect(html).toContain('Making views');
+      expect(html).toContain('Orders');
+    } finally {
+      explorationPlace.set(null);
+    }
+  });
+});
 
 describe('the composer on a change', () => {
   it('goes on with a setup that is not finished, rather than designing', async () => {

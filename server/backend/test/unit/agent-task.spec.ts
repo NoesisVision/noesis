@@ -18,7 +18,42 @@ const revision = {
 const javaSetup: AgentTask = { kind: 'setup', stack: 'java' };
 const dotnetSetup: AgentTask = { kind: 'setup', stack: 'dotnet' };
 
+const views = {
+  kind: 'views',
+  shelf: 'system-model',
+  open: null,
+} as AgentTask;
+const designViews = {
+  kind: 'views',
+  shelf: { changeId: '2026-09-17-weather', docId: '2026-09-17-weather' },
+  open: { id: 'view|1', name: 'Orders' },
+} as AgentTask;
+
 describe('agent task', () => {
+  it('makes views with the views skill, told where and what the page has open', () => {
+    expect(invocationOf(views)).toBe('/noesis:make-views system-model');
+    expect(invocationOf(designViews)).toBe(
+      '/noesis:make-views 2026-09-17-weather 2026-09-17-weather',
+    );
+    expect(promptOf('Only behaviours', [], views, true)).toBe(
+      '/noesis:make-views system-model\n(Open in the page: the whole model, no view.)\nOnly behaviours',
+    );
+    expect(promptOf('Add the repositories', [], designViews, false)).toBe(
+      '(Open in the page: the view "Orders", view|1.)\nAdd the repositories',
+    );
+  });
+
+  it('starts the views skill again only in another place, not when another view is open', () => {
+    expect(startsTask(views, design)).toBe(true);
+    expect(
+      startsTask(
+        { ...views, open: { id: 'view|2', name: 'B' } } as AgentTask,
+        views,
+      ),
+    ).toBe(false);
+    expect(startsTask(designViews, views)).toBe(true);
+  });
+
   it('invokes the plugin skill the page is about', () => {
     expect(invocationOf(design)).toBe(
       '/noesis:create-design-doc 2026-09-17-weather 1',

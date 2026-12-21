@@ -38,7 +38,6 @@ import {
 } from '../system-model.model.ts';
 import { useViews } from '../views.api.ts';
 import { SetUpScanning } from './set-up-scanning.tsx';
-import { AgentToggle } from './views/agent-toggle.tsx';
 import { ViewsExploration } from './views/views-exploration.tsx';
 import classes from './system-model-view.module.css';
 
@@ -77,7 +76,6 @@ export function SystemModelView() {
               />
             </>
           )}
-          {model !== null && view === 'exploration' && <AgentToggle />}
           {!query.isPending && scanButton}
         </Group>
       </Group>

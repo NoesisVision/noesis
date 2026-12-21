@@ -1,5 +1,4 @@
 import { basename } from 'node:path';
-import { ClaudeCodeViewAgent } from '#backend/adapters/out/agent/claude-code-view-agent';
 import { GitSourceRepository } from '#backend/adapters/out/scanners/git-source-repository';
 import { ServerScanLog } from '#backend/adapters/out/scanners/server-scan-log';
 import { ChangesFileRepository } from '#backend/adapters/out/store/changes.repository';
@@ -53,9 +52,9 @@ import { ScannerFactory } from '#backend/app/scanners/scanner-factory';
 import { searchHandler } from '#backend/app/search/search';
 import { findNewestDependenciesHandler } from '#backend/app/system-model/find-newest-dependencies';
 import { findNewestSystemModelHandler } from '#backend/app/system-model/find-newest-system-model';
-import { askViewAgentHandler } from '#backend/app/views/ask-view-agent';
 import { findViewsHandler } from '#backend/app/views/find-views';
 import { saveViewsHandler } from '#backend/app/views/save-views';
+import { useViewToolHandler } from '#backend/app/views/use-view-tool';
 import type { NoesisDir } from '#backend/platform/files/noesis-dir';
 import { codeParserFor } from './code-parsers';
 
@@ -149,10 +148,7 @@ export function createServices(
     findNewestDependencies: findNewestDependenciesHandler(systemModels),
     findViews: findViewsHandler(views),
     saveViews: saveViewsHandler(views),
-    askViewAgent: askViewAgentHandler(
-      systemModels,
-      new ClaudeCodeViewAgent(noesis),
-    ),
+    useViewTool: useViewToolHandler(systemModels, views, clock),
     findAgentSession: findAgentSessionHandler(agent.host),
     followAgentSession: (listener: AgentSessionListener) =>
       agent.host.transcript.subscribe(listener),

@@ -20,6 +20,7 @@ import type { AgentHost } from '#backend/app/agent/agent-host';
 import { AgentTranscript } from '#backend/app/agent/agent-transcript';
 import { type Clock, systemClock } from '#backend/app/clock';
 import type { ServerStartedBy } from '#backend/app/projects/projects';
+import { VIEW_TOOLS } from '#backend/app/views/view-desk';
 import type { NoesisDir } from '#backend/platform/files/noesis-dir';
 import { production } from './process';
 
@@ -41,6 +42,7 @@ function allowedTools(pluginRoot: string): string[] {
       LIST_DESIGN_DOCS_IN_CHANGE,
       GET_DESIGN_DOC_IN_CHANGE,
       GET_NEWEST_SYSTEM_MODEL,
+      ...Object.keys(VIEW_TOOLS),
     ].map((tool) => `${NOESIS_TOOL_PREFIX}${tool}`),
   ];
 }

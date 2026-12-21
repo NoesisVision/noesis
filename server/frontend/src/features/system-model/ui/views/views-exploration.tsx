@@ -2,18 +2,22 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
+  useRef,
   useState,
 } from 'react';
+import { useAgentPanel } from '#/features/agent/agent-panel-context.tsx';
 import { byIdOf } from '#/shared/collections.ts';
 import { Box } from '#/shared/design-system/box.tsx';
 import { Button } from '#/shared/design-system/button.tsx';
 import { Text } from '#/shared/design-system/text.tsx';
-import { useStoreValue } from '#/shared/store.ts';
 import type { Dependency } from '#backend/app/system-model/dependencies.ts';
 import type { SystemModel } from '#backend/app/system-model/system-model.ts';
-import type { ViewAct } from '#backend/app/views/view-desk.ts';
+import type { Views } from '#backend/app/views/views.ts';
+import { agentViewsChange, sameViews } from '../../agent-views.ts';
 import type { ElementChoice } from '../../exploration-choice.ts';
+import { explorationPlace } from '../../exploration-place.ts';
 import {
   choiceOf,
   type Exploration,
@@ -21,7 +25,6 @@ import {
   type Slice,
   slicesOf,
 } from '../../system-model-exploration.ts';
-import { updateChat, viewAgentChat } from '../../view-agent-chat.ts';
 import type { KeptViews } from '../../views.api.ts';
 import {
   freeName,
@@ -40,9 +43,7 @@ import {
   ExplorationView,
   type ExplorationViewProps,
 } from '../exploration/exploration-view.tsx';
-import { AGENT_FIELD, AgentPanel } from './agent-panel.tsx';
 import { SlicesBox } from './slices-box.tsx';
-import { type Performed, useViewAgent } from './use-view-agent.ts';
 import {
   type Places,
   placesOfNodes,
@@ -52,8 +53,6 @@ import {
 import classes from './views-exploration.module.css';
 
 const NOTICE_MS = 8000;
-const AGENT_SLIDES_MS = 250;
-const AGENT_COVERS_BELOW = 1100;
 
 interface Notice {
   says: string;
@@ -65,7 +64,7 @@ export function ViewsExploration({
   dependencies,
   slice,
   onSlice,
-  kept: { views, read, change, failure, isUnsaved },
+  kept: { shelf, views, read, change: changeKept, failure, isUnsaved },
   diagramId = model.id,
   design,
   opensOn,
@@ -88,6 +87,16 @@ export function ViewsExploration({
     [model, views.views, views.names],
   );
   const shown = slices.find(({ id }) => id === slice) ?? null;
+  const known = useRef<Views>(views);
+  const change = useCallback(
+    (next: (now: Views) => Views) =>
+      changeKept((now) => {
+        const views = next(now);
+        known.current = views;
+        return views;
+      }),
+    [changeKept],
+  );
 
   const [isWide] = useState(
     () => window.matchMedia('(min-width: 760px)').matches,
@@ -153,89 +162,58 @@ export function ViewsExploration({
     [model, read, change],
   );
 
-  const perform = (act: ViewAct): Performed => {
-    const now = read();
-    const ofAct = slicesOf(model, now).find(({ id }) => id === act.view);
-    switch (act.do) {
-      case 'create': {
-        const { view: id, elements, named } = act;
-        const name = freeName(act.name, slicesOf(model, now));
-        const view = { ...newView(name, 'agent', elements), id };
-        change((all) => withView(all, view));
-        open(id);
-        return {
-          card: {
-            view: id,
-            name,
-            does: 'created',
-            elements: elements.length,
-            named,
-          },
-          undo: () => {
-            change((all) => withoutView(all, id));
-            open(slice);
-          },
-        };
-      }
-      case 'open':
-        open(act.view);
-        return { card: null, undo: null };
-      case 'rename': {
-        onRename(act.view, act.name);
-        return {
-          card: null,
-          undo:
-            ofAct === undefined ? null : () => onRename(act.view, ofAct.name),
-        };
-      }
-      case 'delete':
-        return { card: null, undo: remove(act.view)?.undo ?? null };
-      case 'add':
-      case 'remove': {
-        const isAdding = act.do === 'add';
-        const held = new Set(ofAct?.holds);
-        const ids = act.elements.filter((id) => held.has(id) !== isAdding);
-        const run = (shows: boolean) => {
-          open(act.view);
-          setCommands((all) => [
-            ...all,
-            { slice: act.view, ids, shown: shows },
-          ]);
-        };
-        run(isAdding);
-        return {
-          card: {
-            view: act.view,
-            name: ofAct?.name ?? '',
-            does: isAdding ? 'added' : 'removed',
-            elements: ids.length,
-            named: act.named,
-          },
-          undo: () => run(!isAdding),
-        };
-      }
+  const { open: askAgent } = useAgentPanel();
+  const openId = shown?.id ?? null;
+  const openName = shown?.name ?? '';
+  useEffect(() => {
+    explorationPlace.set({
+      shelf,
+      open: openId === null ? null : { id: openId, name: openName },
+    });
+  }, [shelf, openId, openName]);
+  useEffect(() => () => explorationPlace.set(null), []);
+
+  const followAgent = useEffectEvent((before: Views) => {
+    const done = agentViewsChange(before, views);
+    const exists = (id: string | null) =>
+      id !== null && slicesOf(model, views).some((each) => each.id === id);
+    if (done.drawn.length > 0)
+      setCommands((all) => [
+        ...all,
+        ...done.drawn.map(({ view, ids, shown: shows }) => ({
+          slice: view,
+          ids: [...ids],
+          shown: shows,
+        })),
+      ]);
+    const made = done.created.at(-1);
+    if (exists(done.open)) open(done.open);
+    else if (slice !== null && done.deleted.includes(slice)) open(null);
+    if (made !== undefined) {
+      const name = views.views.find(({ id }) => id === made)?.name ?? '';
+      setNotice({
+        says: `The agent made ${name}`,
+        undo: () => {
+          change((now) => withoutView(now, made));
+          open(slice);
+        },
+      });
+    } else if (done.deleted.length > 0) {
+      const gone = done.deleted;
+      setNotice({
+        says: `The agent deleted ${before.views.find(({ id }) => id === gone[0])?.name ?? 'a view'}`,
+        undo: () =>
+          change((now) =>
+            gone.reduce((all, id) => withViewBack(all, before, id), now),
+          ),
+      });
     }
-  };
-  const chat = useStoreValue(viewAgentChat, (all) => all);
-  const agent = useViewAgent(() => {
-    const now = read();
-    return {
-      slices: slicesOf(model, now).map(({ id, kind, name, holds }) => ({
-        id,
-        kind,
-        name,
-        holds: [...holds],
-      })),
-      open: slice === null ? [] : [slice],
-    };
-  }, perform);
-  const askAgent = useCallback(() => {
-    updateChat({ open: true });
-    setTimeout(
-      () => document.getElementById(AGENT_FIELD)?.focus(),
-      AGENT_SLIDES_MS,
-    );
-  }, []);
+  });
+  useEffect(() => {
+    const before = known.current;
+    known.current = views;
+    if (!sameViews(before, views)) followAgent(before);
+  }, [views]);
 
   const command = commands.find((each) => each.slice === shown?.id) ?? null;
   const onCommandDone = useCallback(
@@ -322,27 +300,6 @@ export function ViewsExploration({
           )
         )}
       </Box>
-      <AgentPanel
-        isOpen={chat.open}
-        messages={chat.messages}
-        working={agent.working}
-        about={shown?.name ?? 'Main'}
-        draft={chat.draft}
-        onDraft={(draft) => updateChat({ draft })}
-        onSend={(text) => void agent.send(text)}
-        onStop={agent.stop}
-        onUndo={agent.undo}
-        onConfirmMany={(elements) =>
-          void agent.send(`Yes, add all ${elements} elements.`, true)
-        }
-        onOpenView={(id) => {
-          open(id);
-          if (window.innerWidth < AGENT_COVERS_BELOW)
-            updateChat({ open: false });
-        }}
-        exists={(id) => slices.some((each) => each.id === id)}
-        onClose={() => updateChat({ open: false })}
-      />
     </Box>
   );
 }
