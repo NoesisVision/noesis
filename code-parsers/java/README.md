@@ -88,7 +88,7 @@ its POM:
 
 ```sh
 mvn -B -q -ntp -Dnoesis.out=/tmp/parse -Dnoesis.repositoryRoot=$PWD -Dnoesis.repository=my-repo \
-  process-classes vision.noesis:noesis-parser-maven-plugin:0.1.0:parse
+  process-classes vision.noesis:noesis-parser-maven-plugin:0.2.0:parse
 ```
 
 | Property                | Default                                                                             | Meaning                                                                                                                   |
@@ -122,7 +122,7 @@ the plugin's `<configuration>`, so the build pins the version and the engine:
 <plugin>
   <groupId>vision.noesis</groupId>
   <artifactId>noesis-parser-maven-plugin</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <configuration>
     <engine>hybrid</engine>
   </configuration>
@@ -186,7 +186,7 @@ pluginManagement {
 
 // build.gradle
 plugins {
-    id 'vision.noesis.parser' version '0.1.0'
+    id 'vision.noesis.parser' version '0.2.0'
 }
 
 noesis {
