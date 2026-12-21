@@ -332,6 +332,9 @@ export function ViewsExploration({
         onSend={(text) => void agent.send(text)}
         onStop={agent.stop}
         onUndo={agent.undo}
+        onConfirmMany={(elements) =>
+          void agent.send(`Yes, add all ${elements} elements.`, true)
+        }
         onOpenView={(id) => {
           open(id);
           if (window.innerWidth < AGENT_COVERS_BELOW)

@@ -20,13 +20,18 @@ export const AskViewAgent = z.strictObject({
     }),
   ),
   open: z.array(z.string()),
+  allowsMany: z
+    .boolean()
+    .default(false)
+    .describe('The user confirmed, with a click, drawing very many at once.'),
 });
 export type AskViewAgent = z.infer<typeof AskViewAgent>;
 
 export type ViewAgentEvent =
   | ViewAgentStep
   | ViewAgentFailure
-  | { kind: 'act'; act: ViewAct };
+  | { kind: 'act'; act: ViewAct }
+  | { kind: 'asks_many'; elements: number };
 
 export type AskViewAgentHandler = Handler<
   AskViewAgent & { signal: AbortSignal },
@@ -41,7 +46,7 @@ export function askViewAgentHandler(
     async handle({ signal, ...question }) {
       const model = await systemModels.findNewest();
       if (model === null) return failing('no_system_model');
-      const desk = new ViewDesk(model, question.slices);
+      const desk = new ViewDesk(model, question.slices, question.allowsMany);
       return answering(
         agent.answer({ ...question, tools: desk.tools, signal }),
         desk,
@@ -61,8 +66,14 @@ async function* answering(
   desk: ViewDesk,
 ): AsyncIterable<ViewAgentEvent> {
   for await (const step of steps) {
-    for (const act of desk.takeActs()) yield { kind: 'act', act };
+    yield* doneBy(desk);
     yield step;
   }
+  yield* doneBy(desk);
+}
+
+function* doneBy(desk: ViewDesk): Iterable<ViewAgentEvent> {
   for (const act of desk.takeActs()) yield { kind: 'act', act };
+  const many = desk.takeAskedMany();
+  if (many !== null) yield { kind: 'asks_many', elements: many };
 }

@@ -12,6 +12,7 @@ export interface ViewQuestion {
   earlier: readonly { from: 'user' | 'agent'; text: string }[];
   slices: readonly { id: string; name: string }[];
   open: readonly string[];
+  allowsMany: boolean;
   tools: readonly ViewTool[];
   signal: AbortSignal;
 }

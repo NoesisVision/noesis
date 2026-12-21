@@ -34,7 +34,7 @@ export function useViewAgent(
     });
   }, []);
 
-  const send = async (text: string) => {
+  const send = async (text: string, allowsMany = false) => {
     if (asking.current !== null) return;
     const controller = new AbortController();
     asking.current = controller;
@@ -46,6 +46,7 @@ export function useViewAgent(
       text: '',
       cards: [],
       undoes: null,
+      asksMany: null,
       failure: null,
     };
     const asked: ChatMessage = {
@@ -72,6 +73,7 @@ export function useViewAgent(
         message: text,
         earlier: earlierOf(messages),
         ...context(),
+        allowsMany,
       };
       for await (const event of askViewAgent(question, controller.signal)) {
         switch (event.kind) {
@@ -97,6 +99,9 @@ export function useViewAgent(
             });
             break;
           }
+          case 'asks_many':
+            show({ asksMany: event.elements });
+            break;
           case 'failed':
             show({ failure: event.reason });
         }
