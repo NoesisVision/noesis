@@ -5,6 +5,7 @@ import { DesignDocId } from '#backend/app/design-docs/design-doc-id';
 import type { UseViewToolHandler } from '#backend/app/views/use-view-tool';
 import { VIEW_TOOLS, type ViewToolName } from '#backend/app/views/view-desk';
 import type { ViewsShelf } from '#backend/app/views/views';
+import { serverLogger } from '#backend/platform/logging/logging';
 import {
   CREATE,
   DELETE,
@@ -14,6 +15,8 @@ import {
   UPDATE,
 } from '../tool';
 import { failure, success } from '../tool-result';
+
+const log = serverLogger('mcp', 'views');
 
 const PLACE = {
   change: ChangeId.optional().describe(
@@ -26,6 +29,7 @@ const PLACE = {
 
 const ANNOTATIONS: Record<ViewToolName, ToolAnnotations> = {
   search_elements: READ_ONLY,
+  most_connected: READ_ONLY,
   get_relations: READ_ONLY,
   list_views: READ_ONLY,
   get_view: READ_ONLY,
@@ -39,6 +43,7 @@ const ANNOTATIONS: Record<ViewToolName, ToolAnnotations> = {
 
 const TITLES: Record<ViewToolName, string> = {
   search_elements: 'Search the system model',
+  most_connected: 'List the most connected elements',
   get_relations: 'Get relations of an element',
   list_views: 'List views',
   get_view: 'Get view',
@@ -61,7 +66,7 @@ const outputSchema = z
   .describe('The answer of the view tool.');
 
 const PAGE_SEES =
-  'Views are diagrams of parts of the newest system model, kept for this repository; an open Noesis page shows a change at once.';
+  "Views are diagrams of parts of the system model, kept for this repository; a design document's views are of the newest scan with that design applied. An open Noesis page shows a change at once.";
 
 export function viewTools(useViewTool: UseViewToolHandler): ToolRegistration[] {
   return (Object.keys(VIEW_TOOLS) as ViewToolName[]).map((name) => {
@@ -85,6 +90,15 @@ export function viewTools(useViewTool: UseViewToolHandler): ToolRegistration[] {
           shelf,
           tool: name,
           input: given,
+        });
+        log.info('{tool} on {place} with {input}: {outcome}', {
+          tool: name,
+          place:
+            shelf === 'system-model'
+              ? shelf
+              : `${shelf.changeId}/${shelf.docId}`,
+          input: JSON.stringify(given),
+          outcome: `${refused ? 'refused: ' : ''}${text.split('\n')[0] ?? ''}`,
         });
         return refused ? failure(text) : success(text, { answer: text });
       },

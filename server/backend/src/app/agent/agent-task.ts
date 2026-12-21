@@ -87,6 +87,7 @@ export function promptOf(
   task: AgentTask | undefined,
   starts: boolean,
 ): string {
+  if (isCommand(text)) return text.trim();
   const lines: string[] = [];
   if (starts && task !== undefined) lines.push(invocationOf(task));
   if (task?.kind === 'views') lines.push(openViewLine(task.open));
@@ -102,4 +103,10 @@ function openViewLine(open: z.infer<typeof ViewsTask>['open']): string {
   return open === null
     ? '(Open in the page: the whole model, no view.)'
     : `(Open in the page: the view "${open.name}", ${open.id}.)`;
+}
+
+const COMMAND = /^\/[a-z][\w-]*$/;
+
+export function isCommand(text: string): boolean {
+  return COMMAND.test(text.trim());
 }

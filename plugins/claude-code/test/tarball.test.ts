@@ -199,6 +199,7 @@ test('the shipped service boots from the tarball, lists tools and serves the pag
       'list_design_docs_in_change',
       'list_documents_in_change',
       'list_views',
+      'most_connected',
       'open_view',
       'remove_from_view',
       'rename_view',

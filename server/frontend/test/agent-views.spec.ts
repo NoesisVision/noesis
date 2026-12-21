@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { Views } from '#backend/app/views/views.ts';
 import {
   agentViewsChange,
+  hasDrawn,
   sameViews,
 } from '../src/features/system-model/agent-views';
 
@@ -59,5 +60,12 @@ describe('what the agent did to the views', () => {
     expect(sameViews(before, { ...before, names: { 'layer|x': 'X' } })).toBe(
       false,
     );
+  });
+
+  it('takes what the canvas drew for a view only once it drew some of what the view holds', () => {
+    expect(hasDrawn(['a', 'b'], [])).toBe(false);
+    expect(hasDrawn(['a', 'b'], ['c'])).toBe(false);
+    expect(hasDrawn(['a', 'b'], ['b', 'c'])).toBe(true);
+    expect(hasDrawn([], ['c'])).toBe(true);
   });
 });

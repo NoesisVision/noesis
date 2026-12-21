@@ -129,7 +129,7 @@ describe('the MCP surface', () => {
     }
   });
 
-  it('offers exactly the twenty-six tools, each with an input and an output schema', async () => {
+  it('offers exactly the twenty-seven tools, each with an input and an output schema', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       'add_to_view',
@@ -150,6 +150,7 @@ describe('the MCP surface', () => {
       'list_design_docs_in_change',
       'list_documents_in_change',
       'list_views',
+      'most_connected',
       'open_view',
       'remove_from_view',
       'rename_view',

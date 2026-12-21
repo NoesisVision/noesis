@@ -52,6 +52,13 @@ const kept = (
 const scanned = (ids = [ORDER, PRICE], relations = [state(ORDER, PRICE)]) =>
   new SystemModelsFileRepository(t.noesis).save(modelOf(ids, [], relations));
 
+const designed = async () =>
+  t.writeDesignDoc(await t.writeChange(DESIGN.changeId), {
+    id: DESIGN.docId,
+    name: 'Cancel',
+    description: '',
+  });
+
 const ORDERS_VIEW: Views = {
   views: [
     { id: 'view|1', name: 'Orders', by: 'user', holds: [ORDER], places: {} },
@@ -92,6 +99,7 @@ describe('view tools', () => {
 
   it('keeps a design document’s views apart, and wants both its change and its id', async () => {
     await scanned();
+    await designed();
     await use('create_view', {
       name: 'Prices',
       elements: [PRICE],

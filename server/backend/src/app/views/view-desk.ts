@@ -4,7 +4,11 @@ import {
   BuildingBlockKind,
   type SystemModel,
 } from '#backend/app/system-model/system-model';
-import { ModelElements } from './model-elements';
+import {
+  type DesignMark,
+  type ModelElement,
+  ModelElements,
+} from './model-elements';
 import { VIEW_NAME_LENGTH } from './views';
 
 export interface HeldSlice {
@@ -29,6 +33,9 @@ export type ViewAct =
 
 const LISTED = 200;
 
+const NOTHING_DRAWN =
+  'Nothing of that can be drawn: rules and scenarios are not drawn, and no behavior or manual process governs these. Nothing was changed.';
+
 const MANY_AT_ONCE = 500;
 
 const isManyAtOnce = (before: number, after: number) =>
@@ -51,6 +58,18 @@ const Confirmed = z
     `True only after the user chose, in a question you asked them, to draw more than ${MANY_AT_ONCE} elements. Never on your own.`,
   );
 
+const ElementKind = z.enum([
+  'module',
+  'behavior',
+  'actor',
+  'manual_process',
+  'library',
+  'deployment_container',
+  'rule',
+  'scenario',
+  ...BuildingBlockKind.options,
+]);
+
 interface ViewToolSpec {
   description: string;
   input: z.ZodObject;
@@ -59,27 +78,35 @@ interface ViewToolSpec {
 export const VIEW_TOOLS = {
   search_elements: {
     description:
-      'Find elements of the system model. Every word must be in the id, name or definition, so use one short stem at a time (discount, not discounts). Leave words empty to list by kind or module.',
+      "Find elements of the model these views are of: for a design document's views, the newest scan with the design applied, each element the design adds, modifies or removes marked so. Business rules (kind rule) and the scenarios that illustrate them are found too. Every word must be in the id, name or definition, so use one short stem at a time (discount, not discounts). Leave words empty to list by kind, module or change.",
     input: z.strictObject({
       words: z.string().default(''),
-      kinds: z
-        .array(
-          z.enum([
-            'module',
-            'behavior',
-            'actor',
-            'manual_process',
-            'library',
-            'deployment_container',
-            ...BuildingBlockKind.options,
-          ]),
-        )
-        .default([]),
+      kinds: z.array(ElementKind).default([]),
       within: z
         .string()
         .nullable()
         .default(null)
         .describe('The id of a module or building block to look inside.'),
+      changed: z
+        .enum(['added', 'modified', 'removed', 'any'])
+        .nullable()
+        .default(null)
+        .describe(
+          "Only what the design document changes: 'any' for all of it. Null for everything.",
+        ),
+    }),
+  },
+  most_connected: {
+    description:
+      'List elements by how many relations they have with elements outside them, most first: what depends on them, what they call, hold, take or give back. Use it to find the most connected building blocks or behaviors.',
+    input: z.strictObject({
+      kinds: z.array(ElementKind).default([]),
+      within: z
+        .string()
+        .nullable()
+        .default(null)
+        .describe('The id of a module to look inside.'),
+      top: z.number().int().min(1).max(50).default(10),
     }),
   },
   get_relations: {
@@ -99,7 +126,7 @@ export const VIEW_TOOLS = {
   },
   create_view: {
     description:
-      'Make a new view and open it. An element comes with the modules round it and everything inside it.',
+      'Make a new view and open it. An element comes with the modules round it and everything inside it; a rule or scenario brings the behaviors and manual processes that govern it, as rules and scenarios are not drawn.',
     input: z.strictObject({
       name: Name,
       elements: Elements,
@@ -108,7 +135,7 @@ export const VIEW_TOOLS = {
   },
   add_to_view: {
     description:
-      'Add elements to a view, with the modules round them and everything inside them.',
+      'Add elements to a view, with the modules round them and everything inside them; a rule or scenario brings the behaviors and manual processes that govern it.',
     input: z.strictObject({
       view: ViewId,
       elements: Elements,
@@ -153,8 +180,12 @@ export class ViewDesk {
   private slices: HeldSlice[];
   private acts: ViewAct[] = [];
 
-  constructor(model: SystemModel, slices: readonly HeldSlice[]) {
-    this.elements = new ModelElements(model);
+  constructor(
+    model: SystemModel,
+    slices: readonly HeldSlice[],
+    design: Readonly<Record<string, DesignMark>> = {},
+  ) {
+    this.elements = new ModelElements(model, design);
     this.slices = slices.map((slice) => ({ ...slice }));
     this.tools = new Map(
       [
@@ -188,12 +219,23 @@ export class ViewDesk {
 
   private readingTools(): DeskTool[] {
     return [
-      tool('search_elements', ({ words, kinds, within }) => {
+      tool('search_elements', ({ words, kinds, within, changed }) => {
         const unknown = within === null ? null : this.unknownAmong([within]);
         if (unknown !== null) return err(unknown);
-        const found = this.elements.search(words, kinds, within);
+        const found = this.elements.search(words, kinds, within, changed);
+        return listed(found.map(lineOf), 'elements');
+      }),
+      tool('most_connected', ({ kinds, within, top }) => {
+        const unknown = within === null ? null : this.unknownAmong([within]);
+        if (unknown !== null) return err(unknown);
         return listed(
-          found.map(({ id, kind }) => `${id} (${kind})`),
+          this.elements
+            .mostConnected(kinds, within)
+            .slice(0, top)
+            .map(
+              ({ element, relations }) =>
+                `${lineOf(element)}: ${relations} relations`,
+            ),
           'elements',
         );
       }),
@@ -230,6 +272,7 @@ export class ViewDesk {
         if (problem !== null) return err(problem);
         const id = `view|${crypto.randomUUID()}`;
         const holds = this.elements.withSurroundings(elements);
+        if (holds.length === 0) return err(NOTHING_DRAWN);
         const many = this.tooMany(0, holds.length, confirmed);
         if (many !== null) return err(many);
         this.slices.push({ id, kind: 'view', name, holds });
@@ -240,13 +283,16 @@ export class ViewDesk {
           elements: holds,
           named: this.namesOf(elements),
         });
-        return ok(`Created ${id} "${name}" with ${holds.length} elements.`);
+        return ok(
+          `Created ${id} "${name}" with ${holds.length} elements.${this.standInFor(elements)}`,
+        );
       }),
       tool('add_to_view', ({ view, elements, confirmed }) => {
         const unknown = this.unknownAmong(elements);
         if (unknown !== null) return err(unknown);
         return this.view(view).andThen((slice) => {
           const whole = this.elements.withSurroundings(elements);
+          if (whole.length === 0) return err(NOTHING_DRAWN);
           const holds = [...new Set([...slice.holds, ...whole])];
           const many = this.tooMany(
             slice.holds.length,
@@ -262,7 +308,7 @@ export class ViewDesk {
             named: this.namesOf(elements),
           });
           return ok(
-            `"${slice.name}" holds ${slice.holds.length} elements now.`,
+            `"${slice.name}" holds ${slice.holds.length} elements now.${this.standInFor(elements)}`,
           );
         });
       }),
@@ -344,6 +390,12 @@ export class ViewDesk {
     return taken ? `The name "${name}" is taken.` : null;
   }
 
+  private standInFor(ids: readonly string[]): string {
+    return ids.some((id) => !this.elements.isDrawn(id))
+      ? ' Rules and scenarios are not drawn: the behaviors and manual processes that govern them stand in for them.'
+      : '';
+  }
+
   private namesOf(ids: readonly string[]): string[] {
     return ids.flatMap((id) => this.elements.get(id)?.name ?? []);
   }
@@ -383,4 +435,10 @@ function listed(lines: readonly string[], what: string): Answer {
       ...(more > 0 ? [`… and ${more} more; narrow the search.`] : []),
     ].join('\n'),
   );
+}
+
+function lineOf({ id, kind, design }: ModelElement): string {
+  return design === null
+    ? `${id} (${kind})`
+    : `${id} (${kind}, ${design} by the design)`;
 }

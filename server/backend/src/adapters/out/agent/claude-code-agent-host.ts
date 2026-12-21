@@ -16,7 +16,7 @@ import {
   AgentQuestion,
   type PermissionDecision,
 } from '#backend/app/agent/agent-session';
-import { promptOf, startsTask } from '#backend/app/agent/agent-task';
+import { isCommand, promptOf, startsTask } from '#backend/app/agent/agent-task';
 import type { AgentTranscript } from '#backend/app/agent/agent-transcript';
 import type { SendAgentMessage } from '#backend/app/agent/send-agent-message';
 import { serverLogger } from '#backend/platform/logging/logging';
@@ -61,8 +61,16 @@ export class ClaudeCodeAgentHost implements AgentHost {
 
   join(): void {}
 
-  async send(message: SendAgentMessage): Promise<void> {
+  async send(given: SendAgentMessage): Promise<void> {
+    const message = isCommand(given.text)
+      ? { ...given, task: undefined }
+      : given;
     const starts = startsTask(message.task, this.transcript.lastTask());
+    log.info('the page asked {text} on {task}', {
+      text: message.text,
+      task:
+        message.task === undefined ? 'no task' : JSON.stringify(message.task),
+    });
     this.transcript.append({
       kind: 'user',
       text: message.text,
@@ -297,6 +305,12 @@ export class ClaudeCodeAgentHost implements AgentHost {
       this.policyScope(),
     );
     if (verdict.verdict === 'allow') return Promise.resolve({});
+    log.info('{verdict} {tool} with {input}: {reason}', {
+      verdict: verdict.verdict === 'ask' ? 'asked about' : 'refused',
+      tool: input.tool_name,
+      input: JSON.stringify(input.tool_input ?? {}),
+      reason: verdict.reason,
+    });
     if (verdict.verdict === 'refuse') {
       this.transcript.append({
         kind: 'tool',

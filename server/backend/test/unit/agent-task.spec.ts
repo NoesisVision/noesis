@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
   type AgentTask,
   invocationOf,
+  isCommand,
   promptOf,
   startsTask,
 } from '#backend/app/agent/agent-task';
@@ -88,5 +89,11 @@ describe('agent task', () => {
       '/noesis:create-design-doc 2026-09-17-weather 1\nKeep it small.\n\nAttached files (read them by path):\n- a.md: /s/a.md',
     );
     expect(promptOf('And then?', [], design, false)).toBe('And then?');
+  });
+
+  it('passes a command such as /clear to Claude Code as it is, without the task', () => {
+    expect(isCommand(' /clear ')).toBe(true);
+    expect(isCommand('/clear the view')).toBe(false);
+    expect(promptOf('/clear', [], design, true)).toBe('/clear');
   });
 });

@@ -2,8 +2,11 @@ import type { AgentHost } from '#backend/app/agent/agent-host';
 import { promptOf, startsTask } from '#backend/app/agent/agent-task';
 import type { AgentTranscript } from '#backend/app/agent/agent-transcript';
 import type { SendAgentMessage } from '#backend/app/agent/send-agent-message';
+import { serverLogger } from '#backend/platform/logging/logging';
 import type { ChannelLink } from './channel-link';
 import { REPLY_TO_NOESIS_PAGE } from './tool-names';
+
+const log = serverLogger('agent');
 
 export class AttachedAgentHost implements AgentHost {
   readonly transcript: AgentTranscript;
@@ -18,6 +21,11 @@ export class AttachedAgentHost implements AgentHost {
 
   async send(message: SendAgentMessage): Promise<void> {
     const starts = startsTask(message.task, this.transcript.lastTask());
+    log.info('the page asked the terminal {text} on {task}', {
+      text: message.text,
+      task:
+        message.task === undefined ? 'no task' : JSON.stringify(message.task),
+    });
     this.transcript.append({
       kind: 'user',
       text: message.text,

@@ -40,3 +40,12 @@ export function agentViewsChange(
 
 export const sameViews = (a: Views, b: Views): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
+
+export function hasDrawn(
+  held: readonly string[],
+  drawn: readonly string[],
+): boolean {
+  if (held.length === 0) return true;
+  const shown = new Set(drawn);
+  return held.some((id) => shown.has(id));
+}

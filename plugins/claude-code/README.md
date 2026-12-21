@@ -68,7 +68,7 @@ The service exposes sixteen MCP tools: `create_change`, `update_change`,
 `list_design_docs_in_change`, `get_design_doc_in_change`,
 `get_design_doc_dependencies_in_change`, `scan_system_model`,
 `get_newest_system_model`, `get_newest_dependencies`, and the view tools
-`search_elements`, `get_relations`, `list_views`, `get_view`, `create_view`,
+`search_elements`, `most_connected`, `get_relations`, `list_views`, `get_view`, `create_view`,
 `add_to_view`, `remove_from_view`, `rename_view`, `delete_view` and
 `open_view`, which make and change views of the system model (the
 `make-views` skill uses them). Started by Claude

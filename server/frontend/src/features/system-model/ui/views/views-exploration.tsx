@@ -15,7 +15,7 @@ import { Text } from '#/shared/design-system/text.tsx';
 import type { Dependency } from '#backend/app/system-model/dependencies.ts';
 import type { SystemModel } from '#backend/app/system-model/system-model.ts';
 import type { Views } from '#backend/app/views/views.ts';
-import { agentViewsChange, sameViews } from '../../agent-views.ts';
+import { agentViewsChange, hasDrawn, sameViews } from '../../agent-views.ts';
 import type { ElementChoice } from '../../exploration-choice.ts';
 import { explorationPlace } from '../../exploration-place.ts';
 import {
@@ -355,13 +355,15 @@ function SliceExploration({
       designOpening === undefined ? undefined : within(designOpening, slice),
     [designOpening, slice],
   );
+  const drawnOnce = useRef(false);
   const onDrawn = useCallback(
     (drawn: readonly string[]) =>
-      change((now) =>
-        holdsExactly(now, id, drawn)
-          ? now
-          : withChangedView(now, id, { holds: [...drawn] }),
-      ),
+      change((now) => {
+        const held = now.views.find((view) => view.id === id)?.holds ?? [];
+        drawnOnce.current ||= hasDrawn(held, drawn);
+        if (!drawnOnce.current || holdsExactly(now, id, drawn)) return now;
+        return withChangedView(now, id, { holds: [...drawn] });
+      }),
     [change, id],
   );
   const onStanding = useCallback(

@@ -148,7 +148,11 @@ export function createServices(
     findNewestDependencies: findNewestDependenciesHandler(systemModels),
     findViews: findViewsHandler(views),
     saveViews: saveViewsHandler(views),
-    useViewTool: useViewToolHandler(systemModels, views, clock),
+    useViewTool: useViewToolHandler(
+      { systemModels, designDocs, changes },
+      views,
+      clock,
+    ),
     findAgentSession: findAgentSessionHandler(agent.host),
     followAgentSession: (listener: AgentSessionListener) =>
       agent.host.transcript.subscribe(listener),
