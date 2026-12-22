@@ -32,10 +32,11 @@ public abstract class SalesApp(Level level) : WebApplicationFactory<Program>, IA
     /// <summary>
     /// No logging, and configuration files read once: <c>hostBuilder:reloadConfigOnChange</c> is the
     /// setting the application's builder honors, and a watcher of each file per application would
-    /// add up.
+    /// add up. The start needs a connection string, but the fakes never connect.
     /// </summary>
     protected override void ConfigureWebHost(IWebHostBuilder web) => web
         .UseSetting("hostBuilder:reloadConfigOnChange", "false")
+        .UseSetting("ConnectionStrings:Database", "Host=never-connected")
         .ConfigureLogging(logging => logging.ClearProviders())
         .ConfigureTestServices(services => services
             .Fake<Order.Repository, InMemoryOrders>()

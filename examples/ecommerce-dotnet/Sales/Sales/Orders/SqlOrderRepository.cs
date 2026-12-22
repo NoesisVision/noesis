@@ -1,17 +1,29 @@
 using NoesisVision.Annotations.Logical;
+using NoesisVision.TechToolkit;
+using NoesisVision.TechToolkit.Cancellation;
+using NoesisVision.TechToolkit.Persistence.Transactions;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
+/// <summary>
+/// Stores an order and its header apart, each with its own version, so that a new note does not conflict with a new
+/// product. SqlOrderRepository.sql creates the tables.
+/// </summary>
 [Layer("Adapters")]
 [OutAdapter]
 [ConnectsTo("SalesDB")]
-public class SqlOrderRepository : Order.Repository
+public partial class SqlOrderRepository(TransactionProvider transaction, CancellationProvider cancellation) : Order.Repository
 {
-    public Task<Order> GetBy(OrderId id) => throw new NotImplementedException();
+    private readonly Orders _orders = new(transaction, cancellation);
+    private readonly Headers _headers = new(transaction, cancellation);
 
-    public Task Save(Order order) => throw new NotImplementedException();
+    public async Task<Order> GetBy(OrderId id) =>
+        await _orders.Find(id) ?? throw new DomainError("There is no such order.");
 
-    public Task<OrderHeader> GetHeaderBy(OrderId id) => throw new NotImplementedException();
+    public Task Save(Order order) => _orders.Save(order);
 
-    public Task Save(OrderHeader header) => throw new NotImplementedException();
+    public async Task<OrderHeader> GetHeaderBy(OrderId id) =>
+        await _headers.Find(id) ?? throw new DomainError("There is no such order.");
+
+    public Task Save(OrderHeader header) => _headers.Save(header);
 }

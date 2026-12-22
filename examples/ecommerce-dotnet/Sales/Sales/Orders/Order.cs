@@ -21,21 +21,42 @@ namespace MyCompany.ECommerce.Sales.Orders;
             "confirms the prices of the products.")]
 public partial class Order : RootEntity<OrderId, Order.StateChanged>
 {
-    private Money MaxTotalCost { get; }
+    private Money MaxTotalCost { get; set; }
     private DateTime? PlacedOn { get; set; }
     private bool IsPlaced => PlacedOn is not null;
-    private readonly List<Item> _items;
+    private readonly List<Item> _items = [];
     private IEnumerable<ProductAmount> ProductAmounts => _items.Select(item => item.ProductAmount);
 
-    private Order(OrderId id, Money maxTotalCost, DateTime? placedOn, IEnumerable<Item> items) : base(id)
+    private Order(OrderId id) : base(id) { }
+
+    public static Order RestoreFrom(OrderId id, Money maxTotalCost, DateTime? placedOn, IEnumerable<Item> items)
     {
-        MaxTotalCost = maxTotalCost;
-        PlacedOn = placedOn;
-        _items = items.ToList();
+        var order = new Order(id) { MaxTotalCost = maxTotalCost, PlacedOn = placedOn };
+        order._items.AddRange(items);
+        return order;
     }
 
-    public static Order RestoreFrom(OrderId id, Money maxTotalCost, DateTime? placedOn, IEnumerable<Item> items) =>
-        new(id, maxTotalCost, placedOn, items);
+    public static Order RestoreFrom(OrderId id, IEnumerable<StateChanged> stateChanges)
+    {
+        var order = new Order(id);
+        order.Replay(stateChanges);
+        return order;
+    }
+
+    protected override void Apply(StateChanged stateChange)
+    {
+        switch (stateChange)
+        {
+            case Created created: MaxTotalCost = created.MaxTotalCost; break;
+            case ProductAdded added: _items.Add(Item.For(added.ProductAmount)); break;
+            case ProductAmountIncreased increased: ItemOf(increased.By.ProductUnit).Increase(increased.By); break;
+            case PriceAgreementSet set: ItemOf(set.ProductUnit).Set(set.PriceAgreement); break;
+            case Placed placed: PlacedOn = placed.PlacedOn; break;
+            default: throw new DesignError($"{stateChange} is not applied to an order.");
+        }
+    }
+
+    private Item ItemOf(ProductUnit unit) => _items.Single(item => item.Id == unit);
 
     public async Task<IReadOnlyList<StateChanged>> Add(ProductAmount productAmount, ClientId clientId,
         SalesChannel salesChannel, CalculatePrices calculatePrices, ExchangeRateProvider exchangeRates)
@@ -48,15 +69,10 @@ public partial class Order : RootEntity<OrderId, Order.StateChanged>
         if (TotalPriceAfterAdding(productAmount, currentPrices) > MaxTotalCostIn(exchangeRate))
             throw new DomainError();
         if (!TryGetItem(productAmount.ProductUnit, out var item))
-        {
-            _items.Add(Item.For(productAmount));
             return Record(new ProductAdded(productAmount));
-        }
 
-        var hadPriceAgreement = item.PriceAgreement is not NoAgreement;
-        item.Add(productAmount);
-        return hadPriceAgreement
-            ? Record(new ProductAmountIncreased(productAmount), new PriceAgreementSet(item.Id, item.PriceAgreement))
+        return item.PriceAgreement is not NoAgreement
+            ? Record(new ProductAmountIncreased(productAmount), new PriceAgreementSet(item.Id, new NoAgreement()))
             : Record(new ProductAmountIncreased(productAmount));
     }
 
@@ -87,17 +103,11 @@ public partial class Order : RootEntity<OrderId, Order.StateChanged>
             throw new DomainError();
         if (TotalPriceAfterConfirming(offer) > MaxTotalCostIn(exchangeRate))
             throw new DomainError();
-        foreach (var quote in newQuotes)
-        {
-            if (!TryGetItem(quote.ProductAmount.ProductUnit, out var item))
-                throw new DomainError($"The order has no {quote.ProductAmount.ProductUnit} to confirm the price of.");
-            item.ConfirmPrice(quote.Price, agreementExpiresOn);
-        }
 
         return Record([
-            .. _items
-                .Where(item => newQuotes.Any(quote => quote.ProductAmount.ProductUnit == item.Id))
-                .Select(item => (StateChanged)new PriceAgreementSet(item.Id, item.PriceAgreement))]);
+            .. from item in _items
+               join quote in newQuotes on item.Id equals quote.ProductAmount.ProductUnit
+               select (StateChanged)new PriceAgreementSet(item.Id, new TemporaryAgreement(quote.Price, agreementExpiresOn))]);
     }
 
     private Money TotalPriceAfterConfirming(Offer offer) => _items
@@ -132,7 +142,6 @@ public partial class Order : RootEntity<OrderId, Order.StateChanged>
         if (!AllItemsHaveValidPriceAgreementOn(now)) throw new DomainError();
         var exchangeRate = await exchangeRates.GetFor(CurrencyOfAgreedPrices);
         if (AgreedTotalPrice() > MaxTotalCostIn(exchangeRate)) throw new DomainError();
-        PlacedOn = now;
         return Record(new Placed(now));
     }
 

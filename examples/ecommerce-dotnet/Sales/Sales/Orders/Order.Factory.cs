@@ -21,20 +21,19 @@ public partial class Order
         public Order NewWith(Money maxTotalCost)
         {
             if (maxTotalCost.Currency != Currency.PLN) throw new DomainError();
-            var order = new Order(OrderId.New(), maxTotalCost, placedOn: null, items: []);
+            var order = new Order(OrderId.New());
             order.Record(new Created(order.Id, maxTotalCost));
             return order;
         }
 
         public Order ImmediatelyPlacedBasedOn(Offer offer, DateTime now)
         {
-            var items = offer.Quotes.Select(quote => new Item(quote.ProductAmount, new FinalAgreement(quote.Price)));
-            var order = new Order(OrderId.New(), offer.TotalPrice, placedOn: now, items);
-            List<StateChanged> changes = [new Created(order.Id, order.MaxTotalCost)];
-            foreach (var item in order._items)
+            var order = new Order(OrderId.New());
+            List<StateChanged> changes = [new Created(order.Id, offer.TotalPrice)];
+            foreach (var quote in offer.Quotes)
             {
-                changes.Add(new ProductAdded(item.ProductAmount));
-                changes.Add(new PriceAgreementSet(item.Id, item.PriceAgreement));
+                changes.Add(new ProductAdded(quote.ProductAmount));
+                changes.Add(new PriceAgreementSet(quote.ProductAmount.ProductUnit, new FinalAgreement(quote.Price)));
             }
 
             changes.Add(new Placed(now));

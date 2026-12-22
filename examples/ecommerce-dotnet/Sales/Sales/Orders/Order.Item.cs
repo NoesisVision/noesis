@@ -16,14 +16,9 @@ public partial class Order
 
         public static Item For(ProductAmount productAmount) => new(productAmount, new NoAgreement());
 
-        internal void Add(ProductAmount productAmount)
-        {
-            ProductAmount += productAmount;
-            PriceAgreement = new NoAgreement();
-        }
+        internal void Increase(ProductAmount by) => ProductAmount += by;
 
-        internal void ConfirmPrice(Money price, DateTime agreementExpiresOn) =>
-            PriceAgreement = new TemporaryAgreement(price, agreementExpiresOn);
+        internal void Set(PriceAgreement priceAgreement) => PriceAgreement = priceAgreement;
 
         public bool Equals(Item? other) => other is not null && Id.Equals(other.Id);
 

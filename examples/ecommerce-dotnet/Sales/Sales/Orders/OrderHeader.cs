@@ -9,22 +9,16 @@ namespace MyCompany.ECommerce.Sales.Orders;
 [Entity]
 public partial class OrderHeader : RootEntity<OrderId, OrderHeader.StateChanged>
 {
-    public ClientId ClientId { get; }
+    public ClientId ClientId { get; private set; }
     private InvoicingDetails? _invoicingDetails;
-    private readonly List<OrderNote> _notes;
+    private readonly List<OrderNote> _notes = [];
     public IReadOnlyList<OrderNote> Notes => _notes;
 
-    private OrderHeader(OrderId id, ClientId clientId, InvoicingDetails? invoicingDetails, IEnumerable<OrderNote> notes)
-        : base(id)
-    {
-        ClientId = clientId;
-        _invoicingDetails = invoicingDetails;
-        _notes = [.. notes];
-    }
+    private OrderHeader(OrderId id) : base(id) { }
 
     public static OrderHeader New(OrderId id, ClientId clientId, InvoicingDetails? invoicingDetails)
     {
-        var header = new OrderHeader(id, clientId, invoicingDetails, notes: []);
+        var header = new OrderHeader(id);
         header.Record(new Created(id, clientId, invoicingDetails));
         return header;
     }
@@ -33,8 +27,35 @@ public partial class OrderHeader : RootEntity<OrderId, OrderHeader.StateChanged>
         OrderId id,
         ClientId clientId,
         InvoicingDetails? invoicingDetails,
-        IEnumerable<OrderNote> notes) =>
-        new(id, clientId, invoicingDetails, notes);
+        IEnumerable<OrderNote> notes)
+    {
+        var header = new OrderHeader(id) { ClientId = clientId, _invoicingDetails = invoicingDetails };
+        header._notes.AddRange(notes);
+        return header;
+    }
+
+    public static OrderHeader RestoreFrom(OrderId id, IEnumerable<StateChanged> stateChanges)
+    {
+        var header = new OrderHeader(id);
+        header.Replay(stateChanges);
+        return header;
+    }
+
+    protected override void Apply(StateChanged stateChange)
+    {
+        switch (stateChange)
+        {
+            case Created created:
+                ClientId = created.ClientId;
+                _invoicingDetails = created.InvoicingDetails;
+                break;
+            case InvoicingDetailsChanged changed: _invoicingDetails = changed.InvoicingDetails; break;
+            case NoteAdded added: _notes.Add(new OrderNote(added.NoteId, Id, added.AuthorId, added.AddedOn, modifiedOn: null, added.Text)); break;
+            case NoteEdited edited: NoteBy(edited.NoteId).Edit(edited.Text, edited.ModifiedOn); break;
+            case NoteRemoved removed: _notes.Remove(NoteBy(removed.NoteId)); break;
+            default: throw new DesignError($"{stateChange} is not applied to an order header.");
+        }
+    }
 
     public InvoicingDetails? InvoicingDetails
     {
@@ -42,32 +63,27 @@ public partial class OrderHeader : RootEntity<OrderId, OrderHeader.StateChanged>
         set
         {
             if (_invoicingDetails == value) return;
-            _invoicingDetails = value;
             Record(new InvoicingDetailsChanged(value));
         }
     }
 
     public NoteAdded AddNote(Guid authorId, string text, DateTime now)
     {
-        var note = new OrderNote(OrderNoteId.New(), Id, authorId, now, modifiedOn: null, text);
-        _notes.Add(note);
-        var noteAdded = new NoteAdded(note.Id, authorId, text, now);
+        var noteAdded = new NoteAdded(OrderNoteId.New(), authorId, text, now);
         Record(noteAdded);
         return noteAdded;
     }
 
     public NoteEdited EditNote(OrderNoteId noteId, string text, DateTime now)
     {
-        NoteBy(noteId).Edit(text, now);
-        var noteEdited = new NoteEdited(noteId, text, now);
+        var noteEdited = new NoteEdited(NoteBy(noteId).Id, text, now);
         Record(noteEdited);
         return noteEdited;
     }
 
     public NoteRemoved RemoveNote(OrderNoteId noteId)
     {
-        _notes.Remove(NoteBy(noteId));
-        var noteRemoved = new NoteRemoved(noteId);
+        var noteRemoved = new NoteRemoved(NoteBy(noteId).Id);
         Record(noteRemoved);
         return noteRemoved;
     }

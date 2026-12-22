@@ -15,12 +15,16 @@ using MyCompany.ECommerce.Sales.Time;
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
 using NoesisVision.TechToolkit;
 using NoesisVision.TechToolkit.Application;
+using NoesisVision.TechToolkit.Persistence.Transactions;
 using OnlineOrderPlaced = MyCompany.ECommerce.Sales.OnlineOrdering.OrderPlaced;
 using OnlinePlaceOrder = MyCompany.ECommerce.Sales.OnlineOrdering.PlaceOrder;
 using OrderPlaced = MyCompany.ECommerce.Sales.WholesaleOrdering.OrderPlaced;
 using PlaceOrder = MyCompany.ECommerce.Sales.WholesaleOrdering.PlaceOrder;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// The connection string is in ConnectionStrings:Database.
+builder.AddTransactions("SalesDB");
 
 builder.Services.AddSingleton<Clock, SystemClock>();
 builder.Services.AddScoped<ClientRepository, SqlClientRepository>();
@@ -49,6 +53,7 @@ builder.Services.AddScoped<AllowPriceChangesIfTotalPriceIsNotHigher>();
 
 builder.Services.AddBehaviorsOf(typeof(WholesaleOrderingService));
 builder.Services.AddBehaviorsOf(typeof(OnlineOrderingService));
+builder.Services.DecorateUseCasesOutermostFirst(typeof(TransactionalUseCase<,>));
 
 var app = builder.Build();
 
