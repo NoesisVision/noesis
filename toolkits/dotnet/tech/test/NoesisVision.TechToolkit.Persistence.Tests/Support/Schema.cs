@@ -31,5 +31,19 @@ public static class Schema
             primary key (document_id, section_number, number),
             foreign key (document_id, section_number) references sections (document_id, number) on delete cascade
         );
+
+        create table baskets (
+            id       uuid primary key,
+            owner    text not null,
+            version  int  not null
+        );
+
+        create table basket_items (
+            basket_id  uuid not null references baskets (id) on delete cascade,
+            sku        text not null,
+            quantity   int  not null,
+            shelf      text null,
+            primary key (basket_id, sku)
+        );
         """;
 }

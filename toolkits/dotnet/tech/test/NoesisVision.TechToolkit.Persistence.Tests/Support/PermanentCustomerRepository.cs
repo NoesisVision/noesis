@@ -5,9 +5,9 @@ using NoesisVision.TechToolkit.Cancellation;
 
 namespace NoesisVision.TechToolkit.Persistence.Tests.Support;
 
-/// <summary>Does not support <see cref="DapperRepository{TAggregate,TId,TRows}.Remove"/>.</summary>
+/// <summary>Does not support <see cref="TrackingRepository{TAggregate,TId,TRows}.Remove"/>.</summary>
 public sealed class PermanentCustomerRepository(TransactionProvider transaction, CancellationProvider cancellation)
-    : DapperRepository<Customer, Guid, CustomerRow>(transaction, cancellation)
+    : TrackingRepository<Customer, Guid, CustomerRow>(transaction, cancellation)
 {
     public Task<Customer?> Find(Guid id) => LoadById(id);
 

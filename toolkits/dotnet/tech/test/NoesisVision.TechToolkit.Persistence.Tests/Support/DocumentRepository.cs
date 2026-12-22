@@ -7,7 +7,7 @@ namespace NoesisVision.TechToolkit.Persistence.Tests.Support;
 
 /// <summary>A repository of an aggregate with child tables.</summary>
 public sealed class DocumentRepository(TransactionProvider transaction, CancellationProvider cancellation)
-    : DapperRepository<Document, Guid, DocumentRows>(transaction, cancellation)
+    : TrackingRepository<Document, Guid, DocumentRows>(transaction, cancellation)
 {
     /// <summary>
     /// Makes the load wait for this advisory lock after it reads the root, so that a test can change the document

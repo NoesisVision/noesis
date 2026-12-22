@@ -31,6 +31,25 @@ public sealed class RootEntityTests
     }
 
     [Fact]
+    public void ARecordedStateChangeIsApplied()
+    {
+        var parcel = new Parcel(Guid.NewGuid());
+
+        parcel.PackTwice(Packing.Box, Packing.Pallet);
+
+        Assert.Equal(Packing.Pallet, parcel.Packing);
+    }
+
+    [Fact]
+    public void ReplayedStateChangesAreAppliedButNotNew()
+    {
+        var parcel = Parcel.RestoreFrom(Guid.NewGuid(), [new ParcelPacked(Packing.Box), new ParcelPacked(Packing.Pallet)]);
+
+        Assert.Equal(Packing.Pallet, parcel.Packing);
+        Assert.Empty(parcel.NewStateChanges);
+    }
+
+    [Fact]
     public void TheRootHasTheIdItWasCreatedWith()
     {
         var id = Guid.NewGuid();
@@ -84,6 +103,15 @@ public sealed class RootEntityTests
 
     private sealed class Parcel(Guid id) : RootEntity<Guid, ParcelPacked>(id)
     {
+        public Packing? Packing { get; private set; }
+
+        public static Parcel RestoreFrom(Guid id, IEnumerable<ParcelPacked> stateChanges)
+        {
+            var parcel = new Parcel(id);
+            parcel.Replay(stateChanges);
+            return parcel;
+        }
+
         public ParcelPacked Pack(Packing packing)
         {
             var packed = new ParcelPacked(packing);
@@ -93,7 +121,12 @@ public sealed class RootEntityTests
 
         public IReadOnlyList<ParcelPacked> PackTwice(Packing first, Packing second) =>
             Record(new ParcelPacked(first), new ParcelPacked(second));
+
+        protected override void Apply(ParcelPacked stateChange) => Packing = stateChange.Packing;
     }
 
-    private sealed class Crate(Guid id) : RootEntity<Guid, ParcelPacked>(id);
+    private sealed class Crate(Guid id) : RootEntity<Guid, ParcelPacked>(id)
+    {
+        protected override void Apply(ParcelPacked stateChange) { }
+    }
 }

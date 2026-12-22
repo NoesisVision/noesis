@@ -14,7 +14,7 @@ public sealed class AggregateRepositoryTests(Postgres postgres) : IAsyncDisposab
     public async Task An_added_aggregate_is_loaded_back_with_every_child_and_grandchild()
     {
         var document = NewDocument();
-        await Save(scope => scope.Get<DocumentRepository>().Add(document));
+        await Save(scope => scope.Get<DocumentRepository>().Save(document));
 
         var loaded = await Load(document.Id);
 
@@ -25,7 +25,7 @@ public sealed class AggregateRepositoryTests(Postgres postgres) : IAsyncDisposab
     public async Task An_aggregate_without_children_is_stored_and_loaded()
     {
         var document = new Document(Guid.NewGuid()) { Title = "Empty" };
-        await Save(scope => scope.Get<DocumentRepository>().Add(document));
+        await Save(scope => scope.Get<DocumentRepository>().Save(document));
 
         var loaded = await Load(document.Id);
 
@@ -135,7 +135,7 @@ public sealed class AggregateRepositoryTests(Postgres postgres) : IAsyncDisposab
         document.Sections[0].Heading = "Stale";
         document.Sections[1].Paragraphs.Add(new Paragraph(9, "stale"));
         document.Sections.Add(new Section { Number = 7, Heading = "Stale", Paragraphs = [new Paragraph(1, "stale")] });
-        await Assert.ThrowsAsync<ConcurrentChangeException>(() => stale.InUnitOfWork(() => documents.Update(document)));
+        await Assert.ThrowsAsync<ConcurrentChangeException>(() => stale.InUnitOfWork(() => documents.Save(document)));
 
         Assert.Equal(before, await RowVersions(id));
         Assert.Equal(concurrent.Describe(), (await Load(id)).Describe());
@@ -250,7 +250,7 @@ public sealed class AggregateRepositoryTests(Postgres postgres) : IAsyncDisposab
     private async Task<Guid> Added()
     {
         var document = NewDocument();
-        await Save(scope => scope.Get<DocumentRepository>().Add(document));
+        await Save(scope => scope.Get<DocumentRepository>().Save(document));
 
         return document.Id;
     }
@@ -264,7 +264,7 @@ public sealed class AggregateRepositoryTests(Postgres postgres) : IAsyncDisposab
             var documents = scope.Get<DocumentRepository>();
             document = (await documents.Find(id))!;
             change(document);
-            await documents.Update(document);
+            await documents.Save(document);
         });
 
         return document;

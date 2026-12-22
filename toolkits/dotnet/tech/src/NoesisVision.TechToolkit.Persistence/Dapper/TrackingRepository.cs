@@ -11,32 +11,40 @@ namespace NoesisVision.TechToolkit.Persistence.Dapper;
 /// <summary>
 /// Base repository of one aggregate type, with optimistic locking.
 /// <para>
-/// It tracks the rows of every aggregate it loaded or saved. <see cref="Update"/> compares them with the current
-/// rows, so that only the differences are written.
+/// It tracks the rows of every aggregate it loaded or saved. <see cref="Save"/> inserts an aggregate it does not track,
+/// and for one it tracks, compares the tracked rows with the current ones and writes only the differences.
 /// </para>
 /// <para>
 /// A save applies only to the version that was loaded. Otherwise nothing is written and
 /// <see cref="ConcurrentChangeException"/> is thrown. After a rollback, load the aggregate again.
 /// </para>
 /// <para>
+/// For a root with state changes, use <see cref="StateChangeRepository{TAggregate,TId,TStateChange,TRows}"/>.
+/// </para>
+/// <para>
 /// Load an aggregate once per scope: saving two instances of it throws <see cref="DesignError"/>.
 /// </para>
 /// </summary>
 [Repository]
-public abstract class DapperRepository<TAggregate, TId, TRows>(
-    TransactionProvider transactionProvider,
-    CancellationProvider cancellation)
+public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProvider transactionProvider, CancellationProvider cancellation)
     where TAggregate : RootEntity<TId>
     where TId : notnull, IEquatable<TId>
     where TRows : class, AggregateRows<TId>
 {
-    private static string AggregateName => typeof(TAggregate).Name;
+    private protected static string AggregateName => typeof(TAggregate).Name;
 
-    private const int FirstVersion = 1;
+    private protected const int FirstVersion = 1;
 
     private const int LoadAttempts = 3;
 
-    private readonly ConditionalWeakTable<TAggregate, TRows> _trackedRows = [];
+    private readonly TransactionProvider _transactionProvider = transactionProvider;
+
+    private readonly CancellationProvider _cancellation = cancellation;
+
+    private readonly ConditionalWeakTable<TAggregate, Tracked> _tracked = [];
+
+    // Loaded or saved before, but no longer tracked: saving one must not insert it.
+    private readonly ConditionalWeakTable<TAggregate, object> _untracked = [];
 
     private readonly Dictionary<TId, int> _savedVersions = [];
 
@@ -44,25 +52,33 @@ public abstract class DapperRepository<TAggregate, TId, TRows>(
 
     private string? _loadByIdSql;
 
+    private DbTransaction? _transaction;
+
     /// <summary>Pass it to every command you run yourself.</summary>
-    protected CancellationToken Cancellation => cancellation.Token;
+    protected CancellationToken Cancellation => _cancellation.Token;
 
-    public async Task Add(TAggregate aggregate)
+    /// <summary>Inserts an aggregate that this repository has not loaded, and updates one that it has.</summary>
+    public async Task Save(TAggregate aggregate)
     {
-        var rows = ToRows(aggregate, FirstVersion);
-        await Insert(rows);
-        TrackSaved(aggregate, rows);
-    }
+        if (!_tracked.TryGetValue(aggregate, out var tracked))
+        {
+            if (_untracked.TryGetValue(aggregate, out _))
+                throw new DesignError($"{AggregateName} was removed, or its transaction was rolled back. Load it again.");
 
-    public async Task Update(TAggregate aggregate)
-    {
-        var tracked = TrackedRowsOf(aggregate);
-        var current = ToRows(aggregate, tracked.Version + 1);
+            var rows = ToRows(aggregate, FirstVersion);
+            await Insert(rows);
+            TrackSaved(aggregate, rows, insertedIn: _transaction);
+            return;
+        }
 
-        if (!await UpdateIfVersionMatches(tracked, current))
-            throw SaveRefusal(tracked);
+        if (!HasChanges(aggregate))
+            return;
 
-        TrackSaved(aggregate, current);
+        var current = ToRows(aggregate, tracked.Rows.Version + 1);
+        if (!await UpdateIfVersionMatches(tracked.Rows, current))
+            throw SaveRefusal(tracked.Rows);
+
+        TrackSaved(aggregate, current, tracked.InsertedIn);
     }
 
     public async Task Remove(TAggregate aggregate)
@@ -130,7 +146,7 @@ public abstract class DapperRepository<TAggregate, TId, TRows>(
     protected TAggregate ToTrackedAggregate(TRows rows)
     {
         var aggregate = ToAggregate(rows);
-        _trackedRows.AddOrUpdate(aggregate, rows);
+        Track(aggregate, new Tracked(rows, InsertedIn: null));
 
         return aggregate;
     }
@@ -138,8 +154,8 @@ public abstract class DapperRepository<TAggregate, TId, TRows>(
     protected abstract TAggregate ToAggregate(TRows rows);
 
     /// <summary>
-    /// The root row gets <paramref name="version"/>. An unchanged aggregate must give the same rows that were loaded,
-    /// or every save rewrites them.
+    /// The rows of the aggregate. The root row gets <paramref name="version"/>, which is 1 for a new aggregate. An
+    /// unchanged aggregate must give the same rows that were loaded, or every save rewrites them.
     /// </summary>
     protected abstract TRows ToRows(TAggregate aggregate, int version);
 
@@ -171,21 +187,30 @@ public abstract class DapperRepository<TAggregate, TId, TRows>(
     protected async Task<T?> QuerySingleOrDefault<T>(string sql, object? parameters) =>
         await (await Transaction()).QuerySingleOrDefaultAsync<T>(sql, parameters, Cancellation);
 
-    private TRows TrackedRowsOf(TAggregate aggregate) =>
-        _trackedRows.TryGetValue(aggregate, out var tracked)
-            ? tracked
-            : throw new DesignError(
-                $"{AggregateName} must be loaded or added by this repository before it is saved; after a rollback, load it again.");
+    /// <summary>Whether a tracked aggregate has anything to write.</summary>
+    private protected virtual bool HasChanges(TAggregate aggregate) => true;
 
-    private void TrackSaved(TAggregate aggregate, TRows rows)
+    private protected TRows? TrackedRowsOrNull(TAggregate aggregate) =>
+        _tracked.TryGetValue(aggregate, out var tracked) ? tracked.Rows : null;
+
+    private protected TRows TrackedRowsOf(TAggregate aggregate) =>
+        _tracked.TryGetValue(aggregate, out var tracked)
+            ? tracked.Rows
+            : throw new DesignError(
+                $"{AggregateName} must be loaded or saved by this repository; after a rollback, load it again.");
+
+    private protected virtual void Track(TAggregate aggregate, Tracked tracked) => _tracked.AddOrUpdate(aggregate, tracked);
+
+    private void TrackSaved(TAggregate aggregate, TRows rows, DbTransaction? insertedIn)
     {
-        _trackedRows.AddOrUpdate(aggregate, rows);
+        Track(aggregate, new Tracked(rows, insertedIn));
         _savedVersions[rows.Id] = rows.Version;
     }
 
     private void TrackRemoved(TAggregate aggregate, TRows rows)
     {
-        _trackedRows.Remove(aggregate);
+        _tracked.Remove(aggregate);
+        _untracked.AddOrUpdate(aggregate, rows);
         _savedVersions[rows.Id] = rows.Version + 1;
     }
 
@@ -196,17 +221,27 @@ public abstract class DapperRepository<TAggregate, TId, TRows>(
                 $"{AggregateName} '{tracked.Id}' was saved from two instances in this scope. Load it once and pass the instance on.")
             : new ConcurrentChangeException(AggregateName, tracked.Id);
 
+    // An aggregate inserted by the rolled back transaction is new again, and its next save inserts it. Any other one
+    // has rows from a committed transaction, so its next save must not insert it.
     private void StopTracking()
     {
-        _trackedRows.Clear();
+        foreach (var (aggregate, tracked) in _tracked)
+        {
+            if (tracked.InsertedIn is null || tracked.InsertedIn != _transaction)
+                _untracked.AddOrUpdate(aggregate, tracked);
+        }
+
+        _tracked.Clear();
         _savedVersions.Clear();
     }
 
     private async ValueTask<DbTransaction> Transaction()
     {
-        var transaction = await transactionProvider.GetCurrent();
-        transactionProvider.OnRollback(_stopTracking ??= StopTracking);
+        _transaction = await _transactionProvider.GetCurrent();
+        _transactionProvider.OnRollback(_stopTracking ??= StopTracking);
 
-        return transaction;
+        return _transaction;
     }
+
+    private protected sealed record Tracked(TRows Rows, DbTransaction? InsertedIn);
 }

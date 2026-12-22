@@ -93,8 +93,8 @@ public class OrderPlacedHandler : NoesisVision.TechToolkit.Application.EventHand
 `RootEntity<TId, TStateChange>`, in `NoesisVision.TechToolkit.Domain`, is the
 base class of an aggregate or a root entity: it has its `Id` and keeps in
 `NewStateChanges` the state changes its behaviors made since it was created
-or loaded. A behavior keeps its changes with the protected `Record`, which
-gives them back for the behavior to return. Two roots of the same type with
+or loaded. A behavior ends with the protected `Record`, which applies the
+changes, keeps them and gives them back for the behavior to return. Two roots of the same type with
 the same id are equal.
 
 `StateChange` is a change of the state of a root. The root declares all its
@@ -111,11 +111,41 @@ public partial class Order(OrderId id) : RootEntity<OrderId, Order.StateChanged>
     public IReadOnlyList<StateChanged> Place(DateTime now)
     {
         if (IsPlaced) return [];
-        PlacedOn = now;
         return Record(new Placed(now));
+    }
+
+    protected override void Apply(StateChanged stateChange)
+    {
+        switch (stateChange)
+        {
+            case Placed placed: PlacedOn = placed.PlacedOn; break;
+            // one case for each state change
+            default: throw new DesignError($"{stateChange} is not applied to an order.");
+        }
     }
 }
 ```
+
+`Apply` is the only place that changes the state. It only sets what the
+change describes: the behavior checks the rules, and chooses new ids and
+times, before it records. So the same changes always give the same state, and
+the protected `Replay` restores a root from them, for example in a test:
+
+```csharp
+public static Order RestoreFrom(OrderId id, IEnumerable<StateChanged> stateChanges)
+{
+    var order = new Order(id);
+    order.Replay(stateChanges);
+    return order;
+}
+```
+
+The compiler does not check that a `switch` statement covers every case of a
+union, hence the `default`.
+
+This is not event sourcing: the changes need not be stored.
+`StateChangeRepository`, in `NoesisVision.TechToolkit.Persistence`, applies
+them to the rows that it loaded and saves the rows.
 
 A case holds only what its behavior changed. A behavior that changes
 nothing, such as placing an order placed before, returns no changes. A

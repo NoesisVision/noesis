@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using NoesisVision.TechToolkit.Persistence.Tests.Support;
 
 namespace NoesisVision.TechToolkit.Persistence.Tests;
@@ -16,7 +17,7 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
         await using var scope = _services.CreateAsyncScope();
         var customers = scope.Get<CustomerRepository>();
 
-        await scope.InUnitOfWork(() => customers.Add(customer));
+        await scope.InUnitOfWork(() => customers.Save(customer));
 
         Assert.Equal(1, customers.VersionOf(customer));
         Assert.Equal(new CustomerRow(customer.Id, "Ada", "ada@example.com", 1), await Stored(customer.Id));
@@ -34,7 +35,7 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
             var customer = (await customers.Find(id))!;
             customer.Name = "Grace";
             customer.Email = null;
-            await customers.Update(customer);
+            await customers.Save(customer);
             Assert.Equal(2, customers.VersionOf(customer));
         });
 
@@ -59,7 +60,7 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
         await Rename(id, "Changed in between");
 
         staleCustomer.Name = "Stale";
-        var refused = await Assert.ThrowsAsync<ConcurrentChangeException>(() => stale.InUnitOfWork(() => staleCustomers.Update(staleCustomer)));
+        var refused = await Assert.ThrowsAsync<ConcurrentChangeException>(() => stale.InUnitOfWork(() => staleCustomers.Save(staleCustomer)));
 
         Assert.Equal(("Customer", id), (refused.Resource, refused.Id));
         Assert.Equal(new CustomerRow(id, "Changed in between", "ada@example.com", 2), await Stored(id));
@@ -77,9 +78,9 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
             var (first, second) = ((await customers.Find(id))!, (await customers.Find(id))!);
             Assert.NotSame(first, second);
             first.Name = "First";
-            await customers.Update(first);
+            await customers.Save(first);
             second.Name = "Second";
-            await Assert.ThrowsAsync<DesignError>(() => customers.Update(second));
+            await Assert.ThrowsAsync<DesignError>(() => customers.Save(second));
         });
 
         Assert.Equal("First", (await Stored(id))!.Name);
@@ -94,10 +95,10 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
         var (first, second) = await scope.InUnitOfWork(async () => ((await customers.Find(id))!, (await customers.Find(id))!));
 
         first.Name = "First";
-        await scope.InUnitOfWork(() => customers.Update(first));
+        await scope.InUnitOfWork(() => customers.Save(first));
 
         second.Name = "Second";
-        await Assert.ThrowsAsync<DesignError>(() => scope.InUnitOfWork(() => customers.Update(second)));
+        await Assert.ThrowsAsync<DesignError>(() => scope.InUnitOfWork(() => customers.Save(second)));
     }
 
     [Fact]
@@ -112,7 +113,7 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
             var (first, second) = ((await customers.Find(id))!, (await customers.Find(id))!);
             await customers.Remove(first);
             second.Name = "Second";
-            await Assert.ThrowsAsync<DesignError>(() => customers.Update(second));
+            await Assert.ThrowsAsync<DesignError>(() => customers.Save(second));
         });
     }
 
@@ -127,10 +128,10 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
         {
             var first = (await customers.Find(id))!;
             first.Name = "First";
-            await customers.Update(first);
+            await customers.Save(first);
             var second = (await customers.Find(id))!;
             second.Name = "Second";
-            await customers.Update(second);
+            await customers.Save(second);
         });
 
         Assert.Equal(new CustomerRow(id, "Second", "ada@example.com", 3), await Stored(id));
@@ -146,24 +147,36 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
         {
             var loaded = (await customers.Find(id))!;
             loaded.Name = "Mine";
-            await customers.Update(loaded);
+            await customers.Save(loaded);
             return loaded;
         });
 
         await Rename(id, "Theirs");
 
         customer.Name = "Mine again";
-        await Assert.ThrowsAsync<ConcurrentChangeException>(() => scope.InUnitOfWork(() => customers.Update(customer)));
+        await Assert.ThrowsAsync<ConcurrentChangeException>(() => scope.InUnitOfWork(() => customers.Save(customer)));
     }
 
     [Fact]
-    public async Task An_entity_the_repository_did_not_load_cannot_be_saved()
+    public async Task An_entity_the_repository_did_not_load_is_new_and_has_no_version_before_its_save()
     {
         await using var scope = _services.CreateAsyncScope();
         var customers = scope.Get<CustomerRepository>();
 
-        await Assert.ThrowsAsync<DesignError>(() => scope.InUnitOfWork(() => customers.Update(NewCustomer())));
         Assert.Throws<DesignError>(() => customers.VersionOf(NewCustomer()));
+    }
+
+    [Fact]
+    public async Task An_entity_made_with_the_id_of_a_stored_one_is_new_to_the_repository_and_its_insert_fails()
+    {
+        var id = await Added();
+        await using var scope = _services.CreateAsyncScope();
+
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => scope.InUnitOfWork(() =>
+            scope.Get<CustomerRepository>().Save(new Customer(id) { Name = "Grace" })));
+
+        Assert.Equal(PostgresErrorCodes.UniqueViolation, refused.SqlState);
+        Assert.Equal("Ada", (await Stored(id))!.Name);
     }
 
     [Fact]
@@ -176,12 +189,12 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
         {
             var loaded = (await customers.Find(id))!;
             loaded.Name = "Once";
-            await customers.Update(loaded);
+            await customers.Save(loaded);
             return loaded;
         });
 
         customer.Name = "Twice";
-        await scope.InUnitOfWork(() => customers.Update(customer));
+        await scope.InUnitOfWork(() => customers.Save(customer));
 
         Assert.Equal(new CustomerRow(id, "Twice", "ada@example.com", 3), await Stored(id));
     }
@@ -198,12 +211,12 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
         {
             customer = (await customers.Find(id))!;
             customer.Name = "Rolled back";
-            await customers.Update(customer);
+            await customers.Save(customer);
             throw new InvalidTimeZoneException();
         }));
 
         // Version 2 was rolled back, so the repository no longer knows this instance.
-        await Assert.ThrowsAsync<DesignError>(() => scope.InUnitOfWork(() => customers.Update(customer)));
+        await Assert.ThrowsAsync<DesignError>(() => scope.InUnitOfWork(() => customers.Save(customer)));
         var reloaded = await scope.InUnitOfWork(async () => (await customers.Find(id))!);
         Assert.Equal(1, customers.VersionOf(reloaded));
         Assert.Equal(new CustomerRow(id, "Ada", "ada@example.com", 1), await Stored(id));
@@ -218,12 +231,66 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
 
         await Assert.ThrowsAsync<InvalidTimeZoneException>(() => scope.InUnitOfWork(async () =>
         {
-            await customers.Add(customer);
+            await customers.Save(customer);
             throw new InvalidTimeZoneException();
         }));
 
         Assert.Throws<DesignError>(() => customers.VersionOf(customer));
         Assert.Null(await Stored(customer.Id));
+    }
+
+    [Fact]
+    public async Task An_entity_added_in_a_rolled_back_transaction_is_inserted_by_its_next_save()
+    {
+        var customer = NewCustomer();
+        await using var scope = _services.CreateAsyncScope();
+        var customers = scope.Get<CustomerRepository>();
+        await Assert.ThrowsAsync<InvalidTimeZoneException>(() => scope.InUnitOfWork(async () =>
+        {
+            await customers.Save(customer);
+            customer.Name = "Grace";
+            await customers.Save(customer);
+            throw new InvalidTimeZoneException();
+        }));
+
+        await scope.InUnitOfWork(() => customers.Save(customer));
+
+        Assert.Equal(new CustomerRow(customer.Id, "Grace", "ada@example.com", 1), await Stored(customer.Id));
+    }
+
+    [Fact]
+    public async Task An_entity_added_in_a_committed_transaction_is_not_inserted_again_after_a_later_rollback()
+    {
+        var customer = NewCustomer();
+        await using var scope = _services.CreateAsyncScope();
+        var customers = scope.Get<CustomerRepository>();
+        await scope.InUnitOfWork(() => customers.Save(customer));
+        await Assert.ThrowsAsync<InvalidTimeZoneException>(() => scope.InUnitOfWork(async () =>
+        {
+            customer.Name = "Rolled back";
+            await customers.Save(customer);
+            throw new InvalidTimeZoneException();
+        }));
+
+        await Assert.ThrowsAsync<DesignError>(() => scope.InUnitOfWork(() => customers.Save(customer)));
+        Assert.Equal(new CustomerRow(customer.Id, "Ada", "ada@example.com", 1), await Stored(customer.Id));
+    }
+
+    [Fact]
+    public async Task A_removed_entity_cannot_be_saved()
+    {
+        var id = await Added();
+        await using var scope = _services.CreateAsyncScope();
+        var customers = scope.Get<CustomerRepository>();
+        var customer = await scope.InUnitOfWork(async () =>
+        {
+            var loaded = (await customers.Find(id))!;
+            await customers.Remove(loaded);
+            return loaded;
+        });
+
+        await Assert.ThrowsAsync<DesignError>(() => scope.InUnitOfWork(() => customers.Save(customer)));
+        Assert.Null(await Stored(id));
     }
 
     [Fact]
@@ -279,7 +346,7 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
     {
         var customer = NewCustomer();
         await using var scope = _services.CreateAsyncScope();
-        await scope.InUnitOfWork(() => scope.Get<CustomerRepository>().Add(customer));
+        await scope.InUnitOfWork(() => scope.Get<CustomerRepository>().Save(customer));
 
         return customer.Id;
     }
@@ -293,7 +360,7 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
         {
             var customer = (await customers.Find(id))!;
             customer.Name = name;
-            await customers.Update(customer);
+            await customers.Save(customer);
         });
     }
 

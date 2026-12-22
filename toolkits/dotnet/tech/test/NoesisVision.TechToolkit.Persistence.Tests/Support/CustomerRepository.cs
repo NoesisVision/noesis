@@ -7,7 +7,7 @@ namespace NoesisVision.TechToolkit.Persistence.Tests.Support;
 
 /// <summary>The smallest complete repository.</summary>
 public sealed class CustomerRepository(TransactionProvider transaction, CancellationProvider cancellation)
-    : DapperRepository<Customer, Guid, CustomerRow>(transaction, cancellation)
+    : TrackingRepository<Customer, Guid, CustomerRow>(transaction, cancellation)
 {
     public Task<Customer?> Find(Guid id) => LoadById(id);
 
