@@ -15,6 +15,7 @@ All from the repo root unless noted. bun 1.4 is pinned via `packageManager`.
 ```sh
 bun install                 # also wires .githooks/ via `prepare`
 bun run dev                 # Vite on :3000 (HMR) + watched backend on :3001
+PORT=3010 bun run dev       # the same on :3010 and :3011, for a second checkout or worktree
 bun run preview             # build, then serve the production artifacts on :3000
 bun run start:debug         # backend only on :3000 with bun's inspector
 

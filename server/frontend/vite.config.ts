@@ -1,7 +1,8 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-const backend = 'http://127.0.0.1:3001';
+const port = Number(process.env.PORT ?? 3000);
+const backend = `http://127.0.0.1:${port + 1}`;
 
 export default defineConfig({
   plugins: [react()],
@@ -13,7 +14,7 @@ export default defineConfig({
   },
   server: {
     host: '127.0.0.1',
-    port: 3000,
+    port,
     strictPort: true,
     proxy: {
       '/ui': backend,

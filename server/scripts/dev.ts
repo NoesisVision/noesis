@@ -3,12 +3,20 @@ import { resolve } from 'node:path';
 
 const serverRoot = resolve(import.meta.dir, '..');
 
-const backend = spawn(process.execPath, ['run', 'dev'], {
+// PORT is the page's port, and the backend takes the next one, so a second
+// checkout runs beside the first with a different PORT.
+const port = Number(process.env.PORT ?? 3000);
+
+// Not the backend's `dev` script: it fixes PORT, and Bun's shell, the one used on
+// Windows, cannot expand a `${PORT:-3001}` default there.
+const backend = spawn(process.execPath, ['--watch', 'src/main.ts'], {
   cwd: resolve(serverRoot, 'backend'),
+  env: { ...process.env, PORT: String(port + 1), NOESIS_OPEN_BROWSER: '0' },
   stdio: 'inherit',
 });
 const frontend = spawn(process.execPath, ['run', 'dev'], {
   cwd: resolve(serverRoot, 'frontend'),
+  env: { ...process.env, PORT: String(port) },
   stdio: 'inherit',
 });
 

@@ -41,6 +41,13 @@ bun run dev:discounts-java      # or dev:ecommerce-dotnet, dev:qdoc-java
 
 Each is `bun run dev` with `NOESIS_ROOT` set to that example.
 
+To run a second copy, from another worktree for instance, set `PORT`. The page
+takes that port and the backend the next one:
+
+```sh
+PORT=3010 bun run dev:discounts-java   # page on 3010, backend on 3011
+```
+
 Scanning `ecommerce-dotnet` (the Scan button, or `scan_system_model`) runs the
 `noesis-parse-csharp` tool from the PATH. Install it once from this checkout
 (see [`code-parsers/dotnet/README.md`](../code-parsers/dotnet/README.md)):
