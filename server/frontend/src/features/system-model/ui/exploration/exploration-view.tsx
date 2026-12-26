@@ -50,7 +50,10 @@ import { useEvenCtrlZoom } from '#/shared/ui/diagram-canvas/use-even-ctrl-zoom.t
 import { ZoomControls } from '#/shared/ui/zoom-controls.tsx';
 import type { Dependency } from '#backend/app/system-model/dependencies.ts';
 import type { SystemModel } from '#backend/app/system-model/system-model.ts';
+import { boundariesOf } from '../../boundary.ts';
 import { callIndexOf, hasCalls } from '../../call-sequence.ts';
+import { governedRulesOf } from '../../governed-rules.ts';
+import { hasMessageFlow, messageIndexOf } from '../../message-flow.ts';
 import {
   choiceWithin,
   detailAt,
@@ -81,8 +84,10 @@ import {
   steppingBackOf,
 } from '../../system-model-exploration.ts';
 import { designOf } from '../../system-model.model.ts';
+import { familiesOf } from '../../variants.ts';
 import { ArchitectureModal } from './architecture-modal.tsx';
 import { ArrangingProgress } from './arranging-progress.tsx';
+import { BoundaryModal } from './boundary-modal.tsx';
 import { BundleDetails } from './bundle-details.tsx';
 import { BundleEdgeView } from './bundle-edge.tsx';
 import { CallSequenceModal } from './call-sequence-modal.tsx';
@@ -140,6 +145,7 @@ import {
   MODULE_TOP,
 } from './layout-exploration.ts';
 import { isManyAtOnce, ManyAtOnce } from './many-at-once.tsx';
+import { MessageFlowModal } from './message-flow-modal.tsx';
 import { type CanvasPoint } from './place-locally.ts';
 import { QuickAdd, type QuickAddSpot } from './quick-add.tsx';
 import { RelationsModal } from './relations-modal.tsx';
@@ -148,6 +154,7 @@ import { DiagramThemeContext } from './themes/diagram-theme-context.ts';
 import { useDiagramTheme } from './themes/use-diagram-theme.ts';
 import { usePlacement } from './use-placement.ts';
 import { hasSequence } from './use-reaches.ts';
+import { VariantsModal } from './variants-modal.tsx';
 import { VisibilityPanel } from './visibility-panel.tsx';
 import classes from './exploration.module.css';
 
@@ -252,10 +259,23 @@ export function ExplorationView({
     () => byIdOf(exploration.elements),
     [exploration],
   );
+  const boundaries = useMemo(
+    () => boundariesOf(exploration, elementsById),
+    [exploration, elementsById],
+  );
   const calls = useMemo(
     () => callIndexOf(exploration.edges.invokes, elementsById),
     [exploration, elementsById],
   );
+  const messages = useMemo(
+    () => messageIndexOf(exploration, elementsById),
+    [exploration, elementsById],
+  );
+  const families = useMemo(
+    () => familiesOf(exploration, elementsById),
+    [exploration, elementsById],
+  );
+  const rules = useMemo(() => governedRulesOf(model), [model]);
   const designedCalls = useMemo(
     () => (design === undefined ? null : designedCallsOf(design.document)),
     [design],
@@ -665,6 +685,9 @@ export function ExplorationView({
     onGo: (at) => setTrail((now) => stepTo(now, at)),
     sequenced: (id) => hasSequence(id, { calls }),
     moduleOf: (id) => moduleOfIn(elementsById, id),
+    rootOf: (id) => boundaries.get(id)?.[0] ?? null,
+    flowed: (id) => hasMessageFlow(messages, elementsById, id),
+    contractOf: (id) => families.of.get(id)?.[0] ?? null,
   };
   const showOnExploration = (id: string) => {
     if (drawn.has(id)) return readFromPanel(id);
@@ -860,9 +883,16 @@ export function ExplorationView({
         setTrail(trailFrom({ kind: 'relations', id })),
       onArchitecture: (id: string) =>
         setTrail(trailFrom({ kind: 'architecture', id })),
+      boundaries,
+      onBoundary: (from: string) => {
+        const [id] = boundaries.get(from) ?? [];
+        if (id !== undefined)
+          setTrail(trailFrom({ kind: 'boundary', id, from }));
+      },
     }),
     [
       calls,
+      boundaries,
       graph.badges,
       design?.changes,
       graph.noOutput,
@@ -1255,150 +1285,154 @@ export function ExplorationView({
   return (
     <ChangeMarksContext.Provider value={false}>
       <DiagramThemeContext.Provider value={theme}>
-        <Stack
-          gap={0}
-          flex={1}
-          className={classes.exploration}
-          data-detail={detail === 'all' ? undefined : detail}
-          data-farthest={farthest || undefined}
-          data-in-hand={
-            selection.length > 0 || bundleInHand !== null || undefined
-          }
-          style={NAME_SCALES}
-        >
-          {toolbar}
-          <Box
-            ref={canvas}
-            component="section"
-            className={theme.className}
-            data-diagram-theme={theme.id}
-            pos="relative"
+        <DiagramTrailContext.Provider value={diagramTrail}>
+          <Stack
+            gap={0}
             flex={1}
-            mih={0}
-            aria-label="Exploration of the system model"
+            className={classes.exploration}
+            data-detail={detail === 'all' ? undefined : detail}
+            data-farthest={farthest || undefined}
+            data-in-hand={
+              selection.length > 0 || bundleInHand !== null || undefined
+            }
+            style={NAME_SCALES}
           >
-            {failure !== null ? (
-              <Alert
-                color="red"
-                title="The elements could not be placed"
-                m="md"
-              >
-                {failure}
-              </Alert>
-            ) : exploration.elements.length === 0 ? (
-              <Text c="dimmed" p="lg">
-                The scan found no modules, building blocks or behaviors.
-              </Text>
-            ) : graph.elements.length === 0 ? (
-              <Box
-                h="100%"
-                className={classes.blank}
-                data-part="blank"
-                onContextMenu={(event) => {
-                  event.preventDefault();
-                  const box = event.currentTarget.getBoundingClientRect();
-                  setQuick({
-                    spot: {
-                      left: event.clientX - box.left,
-                      top: event.clientY - box.top,
-                    },
-                    at: null,
-                  });
-                }}
-              />
-            ) : (
-              <DesignDocumentContext.Provider value={document}>
-                <ExplorationReadingContext.Provider value={reading}>
-                  <ExplorationSelectionContext.Provider value={selectionStore}>
-                    <CardContextMenu toCanvas={toCanvas}>
-                      <ReactFlow
-                        nodes={visibleNodes}
-                        edges={fitted ? edges : undefined}
-                        nodeTypes={NODE_TYPES}
-                        edgeTypes={EDGE_TYPES}
-                        onNodesChange={onNodesChange}
-                        onNodeDragStart={onNodeDragStart}
-                        onNodeDrag={onNodeDrag}
-                        onNodeDragStop={onNodeDragStop}
-                        colorMode={scheme}
-                        data-entry={ENTRY_ANIMATION ? 'animated' : undefined}
-                        fitView
-                        fitViewOptions={fitting}
-                        {...CANVAS_FLOW}
-                        minZoom={0.1}
-                        maxZoom={2}
-                        onInit={(instance) => {
-                          setFlow(instance);
-                          zoom.readZoom(instance);
-                          setFitted(true);
-                        }}
-                        onMove={(event, viewport) => {
-                          zoom.onMove(event, viewport);
-                          setFitted(true);
-                        }}
-                        onMoveStart={zoom.onMoveStart}
-                        onMoveEnd={zoom.onMoveEnd}
-                        onPaneClick={() => {
-                          letGo();
-                          setQuick(null);
-                        }}
-                        onPaneContextMenu={(event) => {
-                          event.preventDefault();
-                          const box = canvas.current?.getBoundingClientRect();
-                          if (flow === null || box === undefined) return;
-                          setQuick({
-                            spot: {
-                              left: event.clientX - box.left,
-                              top: event.clientY - box.top,
-                            },
-                            at: flow.screenToFlowPosition({
-                              x: event.clientX,
-                              y: event.clientY,
-                            }),
-                          });
-                        }}
-                        className={`${
-                          moves % 2 === 0 ? classes.settled : classes.resettled
-                        } ${gliding ? classes.gliding : ''} ${
-                          arriving && placements === 1 ? classes.arriving : ''
-                        } ${
-                          dragging && !animateEdgesWhileDragging
-                            ? classes.dragging
-                            : ''
-                        }`}
-                      >
-                        {selectionPanel}
-                        {dragged !== null && (
-                          <ViewportPortal>
-                            <div
-                              ref={outline}
-                              aria-hidden
-                              className={classes.outline}
-                              style={{
-                                width: dragged.width,
-                                height: dragged.height,
-                                transform: `translate(${dragged.at.x}px, ${dragged.at.y}px)`,
-                              }}
-                            />
-                          </ViewportPortal>
-                        )}
-                        <Background {...(theme.background ?? DOT_GRID)} />
-                      </ReactFlow>
-                    </CardContextMenu>
-                  </ExplorationSelectionContext.Provider>
-                  <CanvasTooltips within={canvas} dragging={dragging} />
-                </ExplorationReadingContext.Provider>
-              </DesignDocumentContext.Provider>
-            )}
-            {failure === null && exploration.elements.length > 0 && picker}
-            <Box className={classes.side}>
-              {corner}
-              {side}
-            </Box>
-            {quickAdd}
-            {diagram !== null && (
-              <DesignDocumentContext.Provider value={document}>
-                <DiagramTrailContext.Provider value={diagramTrail}>
+            {toolbar}
+            <Box
+              ref={canvas}
+              component="section"
+              className={theme.className}
+              data-diagram-theme={theme.id}
+              pos="relative"
+              flex={1}
+              mih={0}
+              aria-label="Exploration of the system model"
+            >
+              {failure !== null ? (
+                <Alert
+                  color="red"
+                  title="The elements could not be placed"
+                  m="md"
+                >
+                  {failure}
+                </Alert>
+              ) : exploration.elements.length === 0 ? (
+                <Text c="dimmed" p="lg">
+                  The scan found no modules, building blocks or behaviors.
+                </Text>
+              ) : graph.elements.length === 0 ? (
+                <Box
+                  h="100%"
+                  className={classes.blank}
+                  data-part="blank"
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    const box = event.currentTarget.getBoundingClientRect();
+                    setQuick({
+                      spot: {
+                        left: event.clientX - box.left,
+                        top: event.clientY - box.top,
+                      },
+                      at: null,
+                    });
+                  }}
+                />
+              ) : (
+                <DesignDocumentContext.Provider value={document}>
+                  <ExplorationReadingContext.Provider value={reading}>
+                    <ExplorationSelectionContext.Provider
+                      value={selectionStore}
+                    >
+                      <CardContextMenu toCanvas={toCanvas}>
+                        <ReactFlow
+                          nodes={visibleNodes}
+                          edges={fitted ? edges : undefined}
+                          nodeTypes={NODE_TYPES}
+                          edgeTypes={EDGE_TYPES}
+                          onNodesChange={onNodesChange}
+                          onNodeDragStart={onNodeDragStart}
+                          onNodeDrag={onNodeDrag}
+                          onNodeDragStop={onNodeDragStop}
+                          colorMode={scheme}
+                          data-entry={ENTRY_ANIMATION ? 'animated' : undefined}
+                          fitView
+                          fitViewOptions={fitting}
+                          {...CANVAS_FLOW}
+                          minZoom={0.1}
+                          maxZoom={2}
+                          onInit={(instance) => {
+                            setFlow(instance);
+                            zoom.readZoom(instance);
+                            setFitted(true);
+                          }}
+                          onMove={(event, viewport) => {
+                            zoom.onMove(event, viewport);
+                            setFitted(true);
+                          }}
+                          onMoveStart={zoom.onMoveStart}
+                          onMoveEnd={zoom.onMoveEnd}
+                          onPaneClick={() => {
+                            letGo();
+                            setQuick(null);
+                          }}
+                          onPaneContextMenu={(event) => {
+                            event.preventDefault();
+                            const box = canvas.current?.getBoundingClientRect();
+                            if (flow === null || box === undefined) return;
+                            setQuick({
+                              spot: {
+                                left: event.clientX - box.left,
+                                top: event.clientY - box.top,
+                              },
+                              at: flow.screenToFlowPosition({
+                                x: event.clientX,
+                                y: event.clientY,
+                              }),
+                            });
+                          }}
+                          className={`${
+                            moves % 2 === 0
+                              ? classes.settled
+                              : classes.resettled
+                          } ${gliding ? classes.gliding : ''} ${
+                            arriving && placements === 1 ? classes.arriving : ''
+                          } ${
+                            dragging && !animateEdgesWhileDragging
+                              ? classes.dragging
+                              : ''
+                          }`}
+                        >
+                          {selectionPanel}
+                          {dragged !== null && (
+                            <ViewportPortal>
+                              <div
+                                ref={outline}
+                                aria-hidden
+                                className={classes.outline}
+                                style={{
+                                  width: dragged.width,
+                                  height: dragged.height,
+                                  transform: `translate(${dragged.at.x}px, ${dragged.at.y}px)`,
+                                }}
+                              />
+                            </ViewportPortal>
+                          )}
+                          <Background {...(theme.background ?? DOT_GRID)} />
+                        </ReactFlow>
+                      </CardContextMenu>
+                    </ExplorationSelectionContext.Provider>
+                    <CanvasTooltips within={canvas} dragging={dragging} />
+                  </ExplorationReadingContext.Provider>
+                </DesignDocumentContext.Provider>
+              )}
+              {failure === null && exploration.elements.length > 0 && picker}
+              <Box className={classes.side}>
+                {corner}
+                {side}
+              </Box>
+              {quickAdd}
+              {diagram !== null && (
+                <DesignDocumentContext.Provider value={document}>
                   {diagram.kind === 'sequence' ? (
                     <CallSequenceModal
                       key={trail.at}
@@ -1424,6 +1458,46 @@ export function ExplorationView({
                       onShowOnExploration={showFromDiagram}
                       onClose={closeDiagrams}
                     />
+                  ) : diagram.kind === 'boundary' ? (
+                    <BoundaryModal
+                      key={trail.at}
+                      id={diagram.id}
+                      from={diagram.from ?? diagram.id}
+                      roots={boundaries.get(diagram.from ?? diagram.id) ?? []}
+                      exploration={exploration}
+                      elements={elementsById}
+                      model={document}
+                      design={design}
+                      onShowOnExploration={showFromDiagram}
+                      onClose={closeDiagrams}
+                    />
+                  ) : diagram.kind === 'flow' ? (
+                    <MessageFlowModal
+                      key={trail.at}
+                      id={diagram.id}
+                      messages={messages}
+                      rules={rules}
+                      elements={elementsById}
+                      model={document}
+                      design={design}
+                      onShowOnExploration={showFromDiagram}
+                      onClose={closeDiagrams}
+                    />
+                  ) : diagram.kind === 'variants' ? (
+                    <VariantsModal
+                      key={trail.at}
+                      id={diagram.id}
+                      from={diagram.from ?? diagram.id}
+                      families={families}
+                      exploration={exploration}
+                      calls={calls}
+                      rules={rules}
+                      elements={elementsById}
+                      model={document}
+                      design={design}
+                      onShowOnExploration={showFromDiagram}
+                      onClose={closeDiagrams}
+                    />
                   ) : (
                     <ArchitectureModal
                       key={trail.at}
@@ -1437,31 +1511,41 @@ export function ExplorationView({
                       onClose={closeDiagrams}
                     />
                   )}
-                </DiagramTrailContext.Provider>
-              </DesignDocumentContext.Provider>
-            )}
-            <BoxSelect within={canvas} startsOn={startsBox} onBox={selectBox} />
-            {placing && nodes.length === 0 && failure === null && (
-              <Text component="output" c="dimmed" p="lg" pos="absolute" top={0}>
-                Placing the elements…
-              </Text>
-            )}
-            <ArrangingProgress
-              arranged={arranged}
-              count={graph.elements.length}
-            />
-            {many !== null && (
-              <ManyAtOnce
-                count={many.count}
-                onCancel={() => setMany(null)}
-                onAdd={() => {
-                  setMany(null);
-                  many.add();
-                }}
+                </DesignDocumentContext.Provider>
+              )}
+              <BoxSelect
+                within={canvas}
+                startsOn={startsBox}
+                onBox={selectBox}
               />
-            )}
-          </Box>
-        </Stack>
+              {placing && nodes.length === 0 && failure === null && (
+                <Text
+                  component="output"
+                  c="dimmed"
+                  p="lg"
+                  pos="absolute"
+                  top={0}
+                >
+                  Placing the elements…
+                </Text>
+              )}
+              <ArrangingProgress
+                arranged={arranged}
+                count={graph.elements.length}
+              />
+              {many !== null && (
+                <ManyAtOnce
+                  count={many.count}
+                  onCancel={() => setMany(null)}
+                  onAdd={() => {
+                    setMany(null);
+                    many.add();
+                  }}
+                />
+              )}
+            </Box>
+          </Stack>
+        </DiagramTrailContext.Provider>
       </DiagramThemeContext.Provider>
     </ChangeMarksContext.Provider>
   );

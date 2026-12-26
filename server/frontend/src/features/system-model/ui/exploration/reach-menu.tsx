@@ -5,6 +5,7 @@ import {
   IconPlus,
   IconTimeline,
   IconArrowsLeftRight,
+  IconContainer,
   IconHexagons,
 } from '@tabler/icons-react';
 import { type MouseEvent, useState } from 'react';
@@ -21,6 +22,7 @@ import {
   type Reach,
   relationOfChain,
 } from '../../system-model-exploration.ts';
+import { type DiagramKind, DiagramItems } from './diagram-trail.tsx';
 import { useCardActions } from './exploration-reading.ts';
 import type { CanvasPoint } from './place-locally.ts';
 import {
@@ -129,6 +131,8 @@ function ChainEntry({
 
 const REORDER_FALLBACK = 'Reorder';
 
+const PICTURES: readonly DiagramKind[] = ['flow', 'variants'];
+
 export function NodeMenuDropdown({
   id,
   name,
@@ -211,6 +215,15 @@ export function NodeMenuDropdown({
           Show architecture
         </Menu.Item>
       )}
+      {actions.boundaries.has(id) && (
+        <Menu.Item
+          leftSection={<IconContainer size={14} stroke={1.8} aria-hidden />}
+          onClick={() => actions.onBoundary(id)}
+        >
+          Show boundary
+        </Menu.Item>
+      )}
+      <DiagramItems id={id} kinds={PICTURES} />
       {parent !== null && (
         <>
           <Menu.Divider />

@@ -39,3 +39,5 @@ export const DOMAIN_TYPES: readonly BuildingBlockKind[] = ofWhat(
 );
 
 export const DRIVEN_PORTS: readonly BuildingBlockKind[] = ofWhat('drivenPort');
+
+export const MESSAGES: readonly BuildingBlockKind[] = ofWhat('message');

@@ -60,6 +60,8 @@ export interface ExplorationReading {
   onSequence: (id: string) => void;
   onRelations: (id: string) => void;
   onArchitecture: (id: string) => void;
+  boundaries: ReadonlyMap<string, readonly string[]>;
+  onBoundary: (id: string) => void;
 }
 
 export const ExplorationReadingContext = createContext<ExplorationReading>({
@@ -85,6 +87,8 @@ export const ExplorationReadingContext = createContext<ExplorationReading>({
   onSequence: () => {},
   onRelations: () => {},
   onArchitecture: () => {},
+  boundaries: new Map(),
+  onBoundary: () => {},
 });
 
 export function useCardActions() {
@@ -102,12 +106,16 @@ export function useCardActions() {
     onSequence,
     onRelations,
     onArchitecture,
+    boundaries,
+    onBoundary,
   } = useContext(ExplorationReadingContext);
   return {
     calls,
     onSequence,
     onRelations,
     onArchitecture,
+    boundaries,
+    onBoundary,
     drawn,
     neighbours,
     elements,
