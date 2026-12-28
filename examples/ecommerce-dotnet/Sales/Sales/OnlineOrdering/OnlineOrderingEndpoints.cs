@@ -16,7 +16,7 @@ public static class OnlineOrderingEndpoints
     {
         var online = api.MapGroup("/online")
             .WithTags("Online ordering");
-        online.MapPost<PriceCart, CartPriced>(version: 1, "/cart-pricings");
+        online.MapPost<GetCartPrices, CartPrices>(version: 1, "/cart-pricings");
         online.MapPost(
             version: 1,
             "/orders",

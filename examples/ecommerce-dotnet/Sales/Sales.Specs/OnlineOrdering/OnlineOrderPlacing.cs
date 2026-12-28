@@ -16,7 +16,7 @@ public sealed class OnlineOrderPlacing(SalesAtApplicationServiceLevel sales) : I
     public Task OrderAtCurrentPricesIsPlacedAtOnce() => Bdd.Scenario()
         .Rule(OnlineOrderIsPlacedOnlyAtCurrentPrices).Via(sales.Driver, TestContext.Current.CancellationToken)
         .Given("a cart with two units of paper, priced for a client",
-            OnlineOrderingServiceBehaviors.PriceCart, new PriceCart(ClientId.New(), Currency.PLN, [new CartItemDto(Paper, 2)]),
+            OnlineOrderingServiceBehaviors.PriceCart, new GetCartPrices(ClientId.New(), Currency.PLN, [new CartItemDto(Paper, 2)]),
             out var cart)
         .When("the client places an order for the cart at the prices of the cart",
             new PlaceOrder(cart.ClientId, cart.Currency, cart.Quotes, Invoicing), out var orderPlaced)
@@ -28,7 +28,7 @@ public sealed class OnlineOrderPlacing(SalesAtApplicationServiceLevel sales) : I
     public Task OrderAtOtherPricesIsRefused(string direction, int difference) => Bdd.Scenario()
         .Rule(OnlineOrderIsPlacedOnlyAtCurrentPrices).Via(sales.Driver, TestContext.Current.CancellationToken)
         .Given("a cart with two units of paper, priced for a client",
-            OnlineOrderingServiceBehaviors.PriceCart, new PriceCart(ClientId.New(), Currency.PLN, [new CartItemDto(Paper, 2)]),
+            OnlineOrderingServiceBehaviors.PriceCart, new GetCartPrices(ClientId.New(), Currency.PLN, [new CartItemDto(Paper, 2)]),
             out var cart)
         .When($"the client places an order for the cart with a price 1 PLN {direction} than the current one",
             new PlaceOrder(

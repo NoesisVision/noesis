@@ -12,6 +12,7 @@ using MyCompany.ECommerce.Sales.Pricing.Discounts;
 using MyCompany.ECommerce.Sales.Pricing.PriceLists;
 using MyCompany.ECommerce.Sales.Pricing.SpecialOffers;
 using NoesisVision.TechToolkit.Time;
+using NoesisVision.TechToolkit.Validation;
 using OnlineOrderDetailsFinder = MyCompany.ECommerce.Sales.OnlineOrdering.OrderDetailsFinder;
 using WholesaleOrderDetailsFinder = MyCompany.ECommerce.Sales.WholesaleOrdering.OrderDetailsFinder;
 
@@ -61,6 +62,11 @@ public abstract class SalesApp(Level level, SalesDatabase? database = null) : We
         StartServer();
         ClientOptions.HandleCookies = false;
         ClientOptions.AllowAutoRedirect = false;
-        Driver = level == Level.Api ? SalesApi.CreateDriver(CreateClient()) : new ContainerDriver(Services);
+        Driver = level == Level.Api ? CreateApiDriver() : new ContainerDriver(Services);
     }
+
+    private ApiDriver CreateApiDriver() => new ApiDriver(CreateClient(), Services)
+        .Refusals(typeof(Order).Assembly)
+        .InvalidInput(errors => new InputValidationException(errors))
+        .NotFound(() => new NotFoundException("The message is only in the log of the application."));
 }

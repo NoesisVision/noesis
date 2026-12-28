@@ -10,13 +10,13 @@ namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 internal static class OnlineOrderingService
 {
     [Behavior("Price cart")]
-    public static UseCase<PriceCart, CartPriced> PriceCart(CalculatePrices calculatePrices, Clock clock) => async command =>
+    public static UseCase<GetCartPrices, CartPrices> PriceCart(CalculatePrices calculatePrices, Clock clock) => async query =>
     {
-        var productAmounts = command.CartItems.Select(cartItem => cartItem.ToProductAmount());
-        var offer = await calculatePrices.For(command.ClientId, SalesChannel.OnlineSale, productAmounts, command.Currency);
-        return new CartPriced(
+        var productAmounts = query.CartItems.Select(cartItem => cartItem.ToProductAmount());
+        var offer = await calculatePrices.For(query.ClientId, SalesChannel.OnlineSale, productAmounts, query.Currency);
+        return new CartPrices(
             clock.Now(),
-            command.ClientId,
+            query.ClientId,
             offer.Currency,
             [.. offer.Quotes.Select(QuoteDto.From)]);
     };

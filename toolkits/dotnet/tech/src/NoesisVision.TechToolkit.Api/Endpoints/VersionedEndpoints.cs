@@ -19,7 +19,8 @@ namespace NoesisVision.TechToolkit.Api.Endpoints;
 [InAdapter]
 public static class VersionedEndpoints
 {
-    private const string VersionSegment = "/v{version:apiVersion}";
+    private const string VersionParameter = "version";
+    private const string VersionSegment = $"/v{{{VersionParameter}:apiVersion}}";
 
     private static readonly ConditionalWeakTable<IEndpointRouteBuilder, Dictionary<string, (string Name, ApiVersionSetBuilder Versions, ApiVersionSet Set)>> Sets = new();
 
@@ -82,6 +83,7 @@ public static class VersionedEndpoints
                 .MapMethods(pattern.TrimEnd('/') + VersionSegment, [method], handler)
                 .WithApiVersionSet(set)
                 .MapToApiVersion(apiVersion)
+                .WithMetadata(new FixedRouteValue(VersionParameter, apiVersion.ToString()))
                 .AddEndpointFilterFactory(StrictParameters.RequireMemberNamesForEnums);
 
             if (deprecated is not { } from)

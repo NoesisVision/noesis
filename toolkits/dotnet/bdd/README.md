@@ -22,7 +22,7 @@ attributes of `NoesisVision.Annotations` (`[Aggregate]`,
 ```csharp
 public sealed class PriceConfirmation
 {
-    private static readonly Rule<(Offer, ExchangeRate, PriceChangesPolicy, Instant, Instant), Nothing> PricesOfPlacedOrderAreFinal =
+    private static readonly Rule<(Offer, ExchangeRate, PriceChangesPolicy, Instant, Instant), IReadOnlyList<Order.StateChanged>> PricesOfPlacedOrderAreFinal =
         Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.ConfirmPrices);
 
     private readonly Order _order = OrderWith();
@@ -51,6 +51,9 @@ public sealed class PriceConfirmation
 - The steps are `Given`s, then rounds of `When` and `Then`; `And`
   continues the stage it stands in. A step out of order does not compile.
   An output leaves a step through `out var`.
+- Each step runs when the chain reaches it, not when the scenario is awaited.
+  The `Task` that the test method returns is already finished, so a failed
+  step throws from its own line of the chain.
 - On a subject, a `Then` takes a condition, `order.IsPlaced`, or a lambda. A
   lambda that returns a `bool`, also in a `Task`, is a condition and has to be
   true. Any other lambda only has to succeed: `() => _order.Place(Today)`.
@@ -76,7 +79,7 @@ building block:
 ```csharp
 public static class OrderBehaviors
 {
-    public static readonly Behavior<(Offer, ExchangeRate, PriceChangesPolicy, Instant, Instant), Nothing> ConfirmPrices =
+    public static readonly Behavior<(Offer, ExchangeRate, PriceChangesPolicy, Instant, Instant), IReadOnlyList<Order.StateChanged>> ConfirmPrices =
         Bdd.Behavior((Order order, Offer offer, ExchangeRate exchangeRate, PriceChangesPolicy policy, Instant now, Instant validUntil) =>
             order.ConfirmPrices(offer, exchangeRate, policy, now, validUntil));
 }
@@ -102,15 +105,35 @@ several levels:
 | ------------------------------------- | ------------------- | ------------------------------------------------------------------------------ |
 | `DirectDriver`, behind `.On(subject)` | building block      | on an instance the test made                                                   |
 | `ContainerDriver(services)`           | application service | on its use case, or its block, from the DI container, in a scope for each step |
-| `ApiDriver(http)`                     | API                 | as an HTTP request that the driver maps the behavior to                        |
+| `ApiDriver(http, services)`           | API                 | as an HTTP request to the endpoint of its use case                             |
 
 ```csharp
-var api = new ApiDriver(client, json)
-    .Map(WholesaleOrderingServiceBehaviors.PlaceWholesaleOrder,
-        input => new HttpRequestMessage(HttpMethod.Post, "/wholesale/orders/placements")
-            { Content = JsonContent.Create(input) })
-    .Refusal("order-already-placed", () => new OrderAlreadyPlaced());
+var api = new ApiDriver(CreateClient(), Services) // of the WebApplicationFactory
+    .Refusals(typeof(Order).Assembly);
 ```
+
+With the services of the application, the driver has its JSON options, and it
+finds the route of a behavior: the one endpoint whose handler asks for its
+`UseCase`. A handler that takes the input whole gets it as the body. Any other
+handler gets each member of the input as its parameter of the same name, in the
+route or in the query: `GetOffer(OrderId, Currency)` for
+`(OrderId orderId, Currency currency, UseCase<GetOffer, OfferDetails> getOffer)`.
+A behavior that needs another request, such as one that two versions of an
+endpoint serve, gets it from `Map`, which wins over the endpoint:
+
+```csharp
+api.Map(WholesaleOrderingServiceBehaviors.PlaceWholesaleOrder,
+    input => new HttpRequestMessage(HttpMethod.Post, "/wholesale/orders/placements/v2")
+        { Content = JsonContent.Create(input) });
+```
+
+So a scenario does not notice that a route has changed. When clients rely on
+the route, write a test that names it. An application that is known only by its
+address has `new ApiDriver(http, json)`, with a `Map` for each behavior.
+
+`Refusals(assembly)` makes each `DomainError` of the assembly from its code
+again. It needs a constructor without parameters or with one string, the
+message. `Refusal(code, () => new OrderAlreadyPlaced(…))` maps any other.
 
 A failure of the level fails the scenario at once, even before a
 `ThenThrows`: `BehaviorNotAtLevel` for a behavior the level cannot run,

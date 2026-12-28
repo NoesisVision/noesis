@@ -51,13 +51,13 @@ internal static class WholesaleOrderingService
     };
 
     [Behavior("Calculate offer")]
-    public static UseCase<GetOffer, OfferCalculated> CalculateOffer(
+    public static UseCase<GetOffer, OfferDetails> CalculateOffer(
         Order.Repository orders,
         CalculatePrices calculatePrices) => async query =>
     {
         var (order, clientId) = await orders.GetWithClientBy(query.OrderId, SalesChannel.Wholesale);
         var offer = await order.CalculateOffer(clientId, SalesChannel.Wholesale, query.Currency, calculatePrices);
-        return new OfferCalculated(query.OrderId, [.. offer.Quotes.Select(QuoteDto.From)]);
+        return new OfferDetails(query.OrderId, [.. offer.Quotes.Select(QuoteDto.From)]);
     };
 
     [Behavior("Get wholesale order")]
@@ -65,12 +65,12 @@ internal static class WholesaleOrderingService
         await orderDetails.Find(query.OrderId) ?? throw new NotFoundException("Order", query.OrderId.Value);
 
     [Behavior("Calculate quick quote")]
-    public static UseCase<GetQuickQuote, QuickQuoteCalculated> CalculateQuickQuote(
+    public static UseCase<GetQuickQuote, QuickQuoteDetails> CalculateQuickQuote(
         CalculatePrices calculatePrices) => async query =>
     {
         var productAmount = ProductAmount.Of(query.ProductId, query.Amount, query.Unit);
         var quote = await calculatePrices.For(query.ClientId, SalesChannel.Wholesale, productAmount, query.Currency);
-        return new QuickQuoteCalculated(query.ClientId, QuoteDto.From(quote));
+        return new QuickQuoteDetails(query.ClientId, QuoteDto.From(quote));
     };
 
     [Behavior("Confirm offer")]

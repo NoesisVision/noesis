@@ -26,7 +26,7 @@ public sealed class SalesUi : IAsyncLifetime
         Driver = new UiDriver(page).Map(OnlineOrderingServiceBehaviors.PriceCart, PriceCart);
     }
 
-    private static async Task<CartPriced> PriceCart(IPage page, PriceCart cart, StepContext context)
+    private static async Task<CartPrices> PriceCart(IPage page, GetCartPrices cart, StepContext context)
     {
         var item = cart.CartItems.Single();
         await page.GotoAsync(CartPage.Path);
@@ -44,7 +44,7 @@ public sealed class SalesUi : IAsyncLifetime
         var quotes = page.Locator("#quotes tr");
         var shown = await quotes.EvaluateAllAsync<QuoteShown[]>(
             "rows => rows.map(row => ({ productId: row.dataset.product, amount: Number(row.querySelector('.amount').textContent), price: Number(row.querySelector('.price').textContent), currency: row.querySelector('.currency').textContent }))");
-        return new CartPriced(default, cart.ClientId, cart.Currency,
+        return new CartPrices(default, cart.ClientId, cart.Currency,
             [
                 .. shown.Select(quote => new QuoteDto(
                     new ProductId(Guid.Parse(quote.ProductId)),

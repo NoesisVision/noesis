@@ -1,4 +1,8 @@
 using System.Net;
+using System.Text.Json;
+using Microsoft.AspNetCore.Http.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Specs.Support;
@@ -11,6 +15,7 @@ namespace MyCompany.ECommerce.Sales.Specs.OrderResources;
 public sealed class OrderResourcesAtApiLevel(SalesAtApiLevel sales) : IClassFixture<SalesAtApiLevel>, IDisposable
 {
     private readonly HttpClient _http = sales.CreateClient();
+    private readonly JsonSerializerOptions _json = sales.Services.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
 
     [Fact]
     public async Task WholesaleOrderIsReadAtTheLocationItWasCreatedAt()
@@ -32,8 +37,8 @@ public sealed class OrderResourcesAtApiLevel(SalesAtApiLevel sales) : IClassFixt
         using var priced = await Send(
             HttpMethod.Post,
             "/api/online/cart-pricings/v1",
-            new Online.PriceCart(ClientId.New(), Currency.PLN, [new Online.CartItemDto(Paper, 2)]));
-        var cart = await Read<Online.CartPriced>(priced, HttpStatusCode.OK);
+            new Online.GetCartPrices(ClientId.New(), Currency.PLN, [new Online.CartItemDto(Paper, 2)]));
+        var cart = await Read<Online.CartPrices>(priced, HttpStatusCode.OK);
 
         using var placed = await Send(
             HttpMethod.Post,
@@ -52,14 +57,14 @@ public sealed class OrderResourcesAtApiLevel(SalesAtApiLevel sales) : IClassFixt
     {
         var request = new HttpRequestMessage(method, location);
         if (body is not null)
-            request.Content = JsonContent.Create(body, options: SalesJson.Options);
+            request.Content = JsonContent.Create(body, options: _json);
         return _http.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
-    private static async Task<T> Read<T>(HttpResponseMessage response, HttpStatusCode expected)
+    private async Task<T> Read<T>(HttpResponseMessage response, HttpStatusCode expected)
     {
         Assert.Equal(expected, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<T>(SalesJson.Options, TestContext.Current.CancellationToken))!;
+        return (await response.Content.ReadFromJsonAsync<T>(_json, TestContext.Current.CancellationToken))!;
     }
 
     public void Dispose() => _http.Dispose();

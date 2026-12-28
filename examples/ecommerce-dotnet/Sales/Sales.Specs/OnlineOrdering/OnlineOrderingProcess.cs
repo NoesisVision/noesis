@@ -16,7 +16,7 @@ public abstract class OnlineOrderingProcess(Driver driver)
         .ManualProcess(OnlineOrdering).Via(driver, TestContext.Current.CancellationToken)
         .Given("the client priced a cart with two units of paper",
             Client, OnlineOrderingServiceBehaviors.PriceCart,
-            new PriceCart(ClientId.New(), Currency.PLN, [new CartItemDto(Paper, 2)]),
+            new GetCartPrices(ClientId.New(), Currency.PLN, [new CartItemDto(Paper, 2)]),
             out var cart)
         .When("the client places an order for the cart",
             Client, OnlineOrderingServiceBehaviors.PlaceOnlineOrder,
@@ -34,7 +34,7 @@ public abstract class OnlineOrderingProcess(Driver driver)
         .ManualProcess(OnlineOrdering).Via(driver, TestContext.Current.CancellationToken)
         .Given("the client priced a cart with two units of paper",
             Client, OnlineOrderingServiceBehaviors.PriceCart,
-            new PriceCart(ClientId.New(), Currency.PLN, [new CartItemDto(Paper, 2)]),
+            new GetCartPrices(ClientId.New(), Currency.PLN, [new CartItemDto(Paper, 2)]),
             out var cart)
         .When("the client places an order for the cart at a lower price",
             Client, OnlineOrderingServiceBehaviors.PlaceOnlineOrder,

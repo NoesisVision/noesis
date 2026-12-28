@@ -4,7 +4,7 @@ namespace MyCompany.ECommerce.Sales.Specs.OnlineOrdering;
 
 internal static class OnlineOrderingServiceBehaviors
 {
-    public static readonly Behavior<PriceCart, CartPriced> PriceCart =
+    public static readonly Behavior<GetCartPrices, CartPrices> PriceCart =
         Bdd.Behavior(OnlineOrderingService.PriceCart);
 
     public static readonly Behavior<PlaceOrder, OrderPlaced> PlaceOnlineOrder =

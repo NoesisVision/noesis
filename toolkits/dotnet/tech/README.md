@@ -7,8 +7,8 @@ package, which needs the framework reference `Microsoft.AspNetCore.App`.
 dotnet add package NoesisVision.TechToolkit
 ```
 
-Eight namespaces: `NoesisVision.TechToolkit.Application`, for use cases,
-command handlers and the messages they take, `NoesisVision.TechToolkit.Domain`,
+Eight namespaces: `NoesisVision.TechToolkit.Application`, for use cases
+and the messages they take, `NoesisVision.TechToolkit.Domain`,
 for value objects, root entities and state changes,
 `NoesisVision.TechToolkit.Validation`, for the validation of their inputs,
 `NoesisVision.TechToolkit.Json`, for value objects in JSON,
@@ -76,14 +76,13 @@ orders.MapPost<PlaceOrder, OrderPlaced>("/placements");
 - `MapPost<TInput, TOutput>(pattern)` maps a POST endpoint to the use case
   that takes its body. The endpoint asks the container for that use case
   only. `AddErrorHandling` answers its failures.
-- `EndpointResults` runs a handler or a use case as the last step of an
-  endpoint of your own: `handler.NoContent(command)` answers 204, and
-  `handler.CreatedAtRoute(command, routeName, routeValues)` answers 201 with
-  the path of the route as its `Location`, without a host. A use case has `CreatedAtRoute` too.
+- `EndpointResults` runs a use case as the last step of an endpoint of your
+  own: `placeOrder.CreatedAtRoute(command, routeName, routeValues)` answers 201
+  with the path of the route as its `Location`, without a host.
 
 ```csharp
-orders.MapPost("/", (PlaceOrder command, CommandHandler<PlaceOrder, OrderPlaced> handler) =>
-    handler.CreatedAtRoute(command, "GetOrder", placed => new { orderId = placed.OrderId }));
+orders.MapPost("/", (PlaceOrder command, UseCase<PlaceOrder, OrderPlaced> placeOrder) =>
+    placeOrder.CreatedAtRoute(command, "GetOrder", placed => new { orderId = placed.OrderId }));
 ```
 
 API versions, OpenAPI documents and strict JSON are in the package
@@ -232,11 +231,10 @@ builder.Services
     .DecorateUseCasesOutermostFirst(typeof(ValidatingUseCase<,>), typeof(TransactionalUseCase<,>));
 ```
 
-- `ValidatingUseCase` and `ValidatingCommandHandler` run every validator of
-  the input before the use case or the handler, for every caller: an
-  endpoint, a message, a test. They throw `InputValidationException` with
-  the failures of all of them. Put them outside the transactional
-  decorators, so that a refused input opens no connection.
+- `ValidatingUseCase` runs every validator of the input before the use case,
+  for every caller: an endpoint, a message, a test. It throws
+  `InputValidationException` with the failures of all of them. Put it outside
+  `TransactionalUseCase`, so that a refused input opens no connection.
 - `AddValidators(modules)` registers every `IValidator<T>` of the assemblies
   as a singleton, also one nested in its input. A validator reads only the
   input: a rule that needs stored data is a rule of the domain, which throws
@@ -361,28 +359,6 @@ cases of all modules, and one that several modules add runs once. Decorators of
 a later call run inside those of an earlier one. The same holds for the
 decorators of command, query and event handlers.
 
-## Command handlers
-
-```csharp
-builder.Services
-    .AddCommandHandlers(typeof(Program).Assembly)
-    .DecorateCommandHandlersOutermostFirst(typeof(Logged<>), typeof(Logged<,>));
-```
-
-`AddCommandHandlers` registers every class of the assemblies that implements
-`CommandHandler<TCommand>` or `CommandHandler<TCommand, TResult>`, scoped; two
-handlers of one command throw `InvalidOperationException`. A decorator is an
-open generic class that implements one of the two interfaces, so a concern
-lists one class for each. `await app.VerifyCommandHandlers(assemblies)`
-resolves the handler of every command at startup and names those without one.
-
-## Query handlers
-
-`AddQueryHandlers(assemblies)` registers every class of the assemblies that
-implements `QueryHandler<TQuery, TResult>`, scoped; two handlers of one query
-throw `InvalidOperationException`. `DecorateQueryHandlersOutermostFirst(typeof(Logged<,>))`
-wraps them, as for command handlers.
-
 ## Event handlers
 
 ```csharp
@@ -395,6 +371,34 @@ builder.Services
 `EventHandler<TEvent>`, scoped. An event may have several handlers, or none:
 `GetServices<EventHandler<OrderPlaced>>()` gives them all, each one decorated on
 its own. The toolkit does not publish events; the application calls the handlers.
+
+## Command and query handlers
+
+A use case is the model of this toolkit: write a new behavior as one. The
+handlers are for an application that already has a class for each command and
+query. They do the same work with other names, and a command takes one of the
+two, not both:
+
+| Use case                                    | Command handler                                                 | Query handler                         |
+| ------------------------------------------- | --------------------------------------------------------------- | ------------------------------------- |
+| `UseCase<TInput, TOutput>`                  | `CommandHandler<TCommand>`, `CommandHandler<TCommand, TResult>` | `QueryHandler<TQuery, TResult>`       |
+| `AddBehaviorsOf(service)`                   | `AddCommandHandlers(assemblies)`                                | `AddQueryHandlers(assemblies)`        |
+| `DecorateUseCasesOutermostFirst`            | `DecorateCommandHandlersOutermostFirst`                         | `DecorateQueryHandlersOutermostFirst` |
+| `ValidatingUseCase`, `TransactionalUseCase` | `ValidatingCommandHandler`, `TransactionalCommandHandler`       | a decorator of your own               |
+| `app.VerifyUseCases()`                      | `app.VerifyCommandHandlers(assemblies)`                         |                                       |
+| `CreatedAtRoute`                            | `CreatedAtRoute`, and `NoContent`, which answers 204            |                                       |
+
+```csharp
+builder.Services
+    .AddCommandHandlers(typeof(Program).Assembly)
+    .DecorateCommandHandlersOutermostFirst(typeof(Logged<>), typeof(Logged<,>));
+```
+
+The registration takes every class of the assemblies that implements a handler,
+scoped; two handlers of one command or query throw `InvalidOperationException`.
+A command with a result and one without have an interface each, so a concern
+lists one decorator class for each. `VerifyCommandHandlers` resolves the handler
+of every command at startup and names those without one.
 
 ## Cancellation
 

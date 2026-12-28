@@ -39,8 +39,8 @@ One item at a time: fixed, accepted by the owner, committed, then the next.
 | 3.1  | The connection is held across external calls (fast path for read committed only) | done, `04f81836`         |
 | 3.2  | Smaller performance items                                                        | done, `142a3255`         |
 | 4.1  | Wiring mistakes pass `VerifyUseCases`                                            | done, `5355e624`         |
-| 4.2  | A red spec does not say why                                                      | fixed, awaits acceptance |
-| 4.5  | Smaller readability items                                                        | pending                  |
+| 4.2  | A red spec does not say why                                                      | done, `a5318800`         |
+| 4.5  | Smaller readability items                                                        | fixed, awaits acceptance |
 | D9   | Analyzer: `default` of a value object struct                                     | pending                  |
 | D10  | `toolkits/dotnet/nuget.config` with `<clear/>` and source mapping                | pending                  |
 | 4.3  | Explain in more detail, after the fixes                                          | pending                  |
@@ -442,7 +442,7 @@ return new ApiRequestFailed(behavior, response.StatusCode, code, exception ?? de
 //     output of When "the client places the order": OrderPlaced { …, PlacedOn = 2026-01-01T00:00:00Z }
 ```
 
-**Fixed (not committed).**
+**Fixed in `a5318800`.**
 
 - Every failure of a scenario lists the steps with their outputs, also an output that the scenario does not take.
   `OutputText` writes them, because the `ToString` of a record shows a list by the name of its type. It cuts long and
@@ -483,6 +483,29 @@ var changedItem = ItemChanges.Changed;                         // unnest(@Change
 | Queries answer with `[Event]` types (`GetOffer` → `OfferCalculated`); `PriceCart` is a `[Command]` that changes nothing; 13 errors are `[ValueObject]`                              | `WholesaleOrdering/OfferCalculated.cs:6`, `OnlineOrdering/PriceCart.cs:8`, `Orders/OrderAlreadyPlaced.cs:4`                                                  | `[Dto] OfferDetails`, `[Query] GetCartPrices`; an error stereotype or none                         |
 | In specs, each route, error code and the JSON options have a second home                                                                                                            | `Sales.Specs/Support/SalesApi.cs:16-47`, `SalesJson.cs`                                                                                                      | `ApiDriver` reads routes from endpoint metadata; `.Refusals(assembly)`; JSON options from the host |
 | A scenario runs while its chain is built and converts to a finished `Task`; the README does not say so, and its `Behavior` snippet no longer matches the example it was copied from | [bdd/README.md:66](../../toolkits/dotnet/bdd/README.md#L66), [ScenarioRun.cs:124](../../toolkits/dotnet/bdd/src/NoesisVision.BddToolkit/ScenarioRun.cs#L124) | one README sentence; correct the output type                                                       |
+
+**Fixed (not committed).**
+
+- **One model.** The use case is the model in all three READMEs. The command and query handlers have one section,
+  "Command and query handlers", for applications that already have them. The registration example of the API package
+  mapped a use case but registered handlers only; it registers the use case now.
+- **Stereotypes.** `GetOffer` answers with `[Dto] OfferDetails`, `GetQuickQuote` with `[Dto] QuickQuoteDetails`, and
+  `[Query] GetCartPrices` with `[Dto] CartPrices`. Routes and JSON are the same; the schema names in the OpenAPI
+  documents change with the types. The behavior is still "Price cart".
+- **Errors stay `[ValueObject]`.** `NoesisVision.Annotations` 0.2.3 has no stereotype for an error, and a type without
+  one is not found by the scan, so "none" would take the errors out of the system model. The toolkits mark their own
+  errors the same way. A stereotype of its own needs a release of the annotations first.
+- **One home.** `new ApiDriver(http, services)` takes the JSON options of the application and sends a behavior to the
+  one endpoint whose handler asks for its use case; `Map` wins over it. `Refusals(assembly)` makes each `DomainError`
+  from its code. `VersionedEndpoints` puts the version of an endpoint into its metadata (`FixedRouteValue`). In the
+  example, `SalesApi.cs` and `SalesJson.cs` (70 lines) are gone, for one short method in `SalesApp.cs`. The price: a
+  scenario no longer fails when a route or an error code changes. Other specs still name 8 of the 10 routes, all but
+  `/orders/items` and `/quick-quotes`. No spec names any of the 13 error codes now.
+- **BDD README.** It says that each step runs while the chain is built, and the snippets have the output type of the
+  example.
+
+Found on the way: `SqlOrderRepositoryTests.AStaleOrderIsNotPlaced` of 3.2 failed in about every third run. It added a
+second product with a random id, and items are loaded in the order of their ids. It adds the same product now.
 
 ---
 

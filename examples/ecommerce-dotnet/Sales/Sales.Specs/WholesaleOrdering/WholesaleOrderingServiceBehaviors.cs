@@ -13,10 +13,10 @@ internal static class WholesaleOrderingServiceBehaviors
     public static readonly Behavior<GetOrder, OrderDetails> GetWholesaleOrder =
         Bdd.Behavior(WholesaleOrderingService.GetWholesaleOrder);
 
-    public static readonly Behavior<GetOffer, OfferCalculated> CalculateOffer =
+    public static readonly Behavior<GetOffer, OfferDetails> CalculateOffer =
         Bdd.Behavior(WholesaleOrderingService.CalculateOffer);
 
-    public static readonly Behavior<GetQuickQuote, QuickQuoteCalculated> CalculateQuickQuote =
+    public static readonly Behavior<GetQuickQuote, QuickQuoteDetails> CalculateQuickQuote =
         Bdd.Behavior(WholesaleOrderingService.CalculateQuickQuote);
 
     public static readonly Behavior<ConfirmOffer, OfferConfirmed> ConfirmOffer =

@@ -38,7 +38,7 @@ public static class WholesaleOrderingEndpoints
         wholesale.MapGet(
             version: 1,
             "/orders/{orderId:guid}/offer",
-            (OrderId orderId, Currency currency, UseCase<GetOffer, OfferCalculated> calculateOffer) =>
+            (OrderId orderId, Currency currency, UseCase<GetOffer, OfferDetails> calculateOffer) =>
                 calculateOffer(new GetOffer(orderId, currency)))
             .ProducesProblem(StatusCodes.Status404NotFound);
         wholesale.MapPost<ConfirmOffer, OfferConfirmed>(version: 1, "/orders/offer-confirmations")
@@ -54,7 +54,7 @@ public static class WholesaleOrderingEndpoints
                 int amount,
                 AmountUnit unit,
                 Currency currency,
-                UseCase<GetQuickQuote, QuickQuoteCalculated> calculateQuickQuote) =>
+                UseCase<GetQuickQuote, QuickQuoteDetails> calculateQuickQuote) =>
                 calculateQuickQuote(new GetQuickQuote(clientId, productId, amount, unit, currency)));
         return api;
     }

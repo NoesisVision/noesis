@@ -13,7 +13,7 @@ public abstract class OnlineOrderInWholesaleOrdering(Driver driver)
     private static readonly Rule<AddToOrder, AddedToOrder> ProductsAreAddedOnlyToAWholesaleOrder =
         Bdd.Rule(RuleKind.Validation).For(WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder);
 
-    private static readonly Rule<GetOffer, OfferCalculated> OfferIsCalculatedOnlyForAWholesaleOrder =
+    private static readonly Rule<GetOffer, OfferDetails> OfferIsCalculatedOnlyForAWholesaleOrder =
         Bdd.Rule(RuleKind.Validation).For(WholesaleOrderingServiceBehaviors.CalculateOffer);
 
     private static readonly Rule<ConfirmOffer, OfferConfirmed> OfferIsConfirmedOnlyForAWholesaleOrder =
@@ -27,7 +27,7 @@ public abstract class OnlineOrderInWholesaleOrdering(Driver driver)
         .Rule(ProductsAreAddedOnlyToAWholesaleOrder).Via(driver, TestContext.Current.CancellationToken)
         .Given("a cart with two units of paper, priced for a client",
             OnlineOrderingServiceBehaviors.PriceCart,
-            new Online.PriceCart(ClientId.New(), Currency.PLN, [new Online.CartItemDto(Paper, 2)]),
+            new Online.GetCartPrices(ClientId.New(), Currency.PLN, [new Online.CartItemDto(Paper, 2)]),
             out var cart)
         .And("an online order for the cart",
             OnlineOrderingServiceBehaviors.PlaceOnlineOrder,
@@ -45,7 +45,7 @@ public abstract class OnlineOrderInWholesaleOrdering(Driver driver)
         .Rule(OfferIsCalculatedOnlyForAWholesaleOrder).Via(driver, TestContext.Current.CancellationToken)
         .Given("a cart with two units of paper, priced for a client",
             OnlineOrderingServiceBehaviors.PriceCart,
-            new Online.PriceCart(ClientId.New(), Currency.PLN, [new Online.CartItemDto(Paper, 2)]),
+            new Online.GetCartPrices(ClientId.New(), Currency.PLN, [new Online.CartItemDto(Paper, 2)]),
             out var cart)
         .And("an online order for the cart",
             OnlineOrderingServiceBehaviors.PlaceOnlineOrder,
@@ -60,7 +60,7 @@ public abstract class OnlineOrderInWholesaleOrdering(Driver driver)
         .Rule(OfferIsConfirmedOnlyForAWholesaleOrder).Via(driver, TestContext.Current.CancellationToken)
         .Given("a cart with two units of paper, priced for a client",
             OnlineOrderingServiceBehaviors.PriceCart,
-            new Online.PriceCart(ClientId.New(), Currency.PLN, [new Online.CartItemDto(Paper, 2)]),
+            new Online.GetCartPrices(ClientId.New(), Currency.PLN, [new Online.CartItemDto(Paper, 2)]),
             out var cart)
         .And("an online order for the cart",
             OnlineOrderingServiceBehaviors.PlaceOnlineOrder,
@@ -78,7 +78,7 @@ public abstract class OnlineOrderInWholesaleOrdering(Driver driver)
         .Rule(OnlyAWholesaleOrderIsPlacedAsWholesale).Via(driver, TestContext.Current.CancellationToken)
         .Given("a cart with two units of paper, priced for a client",
             OnlineOrderingServiceBehaviors.PriceCart,
-            new Online.PriceCart(ClientId.New(), Currency.PLN, [new Online.CartItemDto(Paper, 2)]),
+            new Online.GetCartPrices(ClientId.New(), Currency.PLN, [new Online.CartItemDto(Paper, 2)]),
             out var cart)
         .And("an online order for the cart",
             OnlineOrderingServiceBehaviors.PlaceOnlineOrder,

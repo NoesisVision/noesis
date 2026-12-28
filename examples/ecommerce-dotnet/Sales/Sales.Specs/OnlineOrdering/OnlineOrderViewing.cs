@@ -21,7 +21,7 @@ public abstract class OnlineOrderViewing(Driver driver)
     public Task PlacedOrderIsShown() => Bdd.Scenario()
         .Rule(OnlyAnExistingOnlineOrderIsShown).Via(driver, TestContext.Current.CancellationToken)
         .Given("a cart with two units of paper, priced for a client",
-            OnlineOrderingServiceBehaviors.PriceCart, new PriceCart(ClientId.New(), Currency.PLN, [new CartItemDto(Paper, 2)]),
+            OnlineOrderingServiceBehaviors.PriceCart, new GetCartPrices(ClientId.New(), Currency.PLN, [new CartItemDto(Paper, 2)]),
             out var cart)
         .And("an order for the cart", OnlineOrderingServiceBehaviors.PlaceOnlineOrder,
             new PlaceOrder(cart.ClientId, cart.Currency, cart.Quotes, Invoicing), out var orderPlaced)

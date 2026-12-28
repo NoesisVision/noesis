@@ -44,7 +44,7 @@ public abstract class OrderViewing(Driver driver)
         .Rule(OnlyAWholesaleOrderIsShownAsWholesale).Via(driver, TestContext.Current.CancellationToken)
         .Given("a cart with two units of paper, priced for a client",
             OnlineOrderingServiceBehaviors.PriceCart,
-            new Online.PriceCart(ClientId.New(), Currency.PLN, [new Online.CartItemDto(Paper, 2)]),
+            new Online.GetCartPrices(ClientId.New(), Currency.PLN, [new Online.CartItemDto(Paper, 2)]),
             out var cart)
         .And("an online order for the cart",
             OnlineOrderingServiceBehaviors.PlaceOnlineOrder,

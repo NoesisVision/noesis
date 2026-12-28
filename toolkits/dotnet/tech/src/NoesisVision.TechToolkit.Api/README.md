@@ -1,6 +1,6 @@
 # HTTP API
 
-What an ASP.NET Core application needs to expose its use cases and command handlers over HTTP. It targets .NET 10
+What an ASP.NET Core application needs to expose its use cases over HTTP. It targets .NET 10
 and .NET 11 and builds on `NoesisVision.TechToolkit`, which holds the endpoints themselves and the error handling.
 
 - **API versions** (`NoesisVision.TechToolkit.Api.Endpoints`), one set for each endpoint, with the deprecation and
@@ -23,9 +23,9 @@ builder.AddApiVersions();
 builder.AddOpenApiDocuments("Shop API", (name, configure) => builder.Services.AddOpenApi(name, configure));
 
 builder.Services
-    .AddCommandHandlers(modules)
+    .AddBehaviorsOf(typeof(OrderingService))
     .AddValidators(modules)
-    .DecorateCommandHandlersOutermostFirst(typeof(ValidatingCommandHandler<>), typeof(ValidatingCommandHandler<,>));
+    .DecorateUseCasesOutermostFirst(typeof(ValidatingUseCase<,>));
 
 var app = builder.Build();
 app.UseErrorHandling();

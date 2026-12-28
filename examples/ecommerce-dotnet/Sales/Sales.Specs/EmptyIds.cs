@@ -2,12 +2,14 @@ using System.Text.Json;
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Products;
-using MyCompany.ECommerce.Sales.Specs.Support;
+using NoesisVision.TechToolkit.Json;
 
 namespace MyCompany.ECommerce.Sales.Specs;
 
 public sealed class EmptyIds
 {
+    private static readonly JsonSerializerOptions JsonOptions = new() { Converters = { new ValueObjectJsonConverterFactory() } };
+
     [Fact]
     public void ClientIdIsNeverEmpty() => Assert.Throws<FixableDomainError>(() => new ClientId(Guid.Empty));
 
@@ -26,5 +28,5 @@ public sealed class EmptyIds
 
     [Fact]
     public void IdReadFromJsonWithAnEmptyValueIsRefused() => Assert.IsType<FixableDomainError>(Assert.Throws<JsonException>(() =>
-        JsonSerializer.Deserialize<OrderId>($"\"{Guid.Empty}\"", SalesJson.Options)).InnerException);
+        JsonSerializer.Deserialize<OrderId>($"\"{Guid.Empty}\"", JsonOptions)).InnerException);
 }

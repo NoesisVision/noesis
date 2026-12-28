@@ -11,23 +11,23 @@ namespace MyCompany.ECommerce.Sales.Specs.OnlineOrdering;
 
 public abstract class CartPricing(Driver driver)
 {
-    private static readonly Rule<PriceCart, CartPriced> OnlineProductsAreSoldOnlyInSingleUnits =
+    private static readonly Rule<GetCartPrices, CartPrices> OnlineProductsAreSoldOnlyInSingleUnits =
         Bdd.Rule(RuleKind.Configuration).For(OnlineOrderingServiceBehaviors.PriceCart);
 
-    private static readonly Rule<PriceCart, CartPriced> ZeroOrNegativeAmountsInACartAreRefused =
+    private static readonly Rule<GetCartPrices, CartPrices> ZeroOrNegativeAmountsInACartAreRefused =
         Bdd.Rule(RuleKind.Validation).For(OnlineOrderingServiceBehaviors.PriceCart);
 
-    private static readonly Rule<PriceCart, CartPriced> EmptyCartIsNotPriced =
+    private static readonly Rule<GetCartPrices, CartPrices> EmptyCartIsNotPriced =
         Bdd.Rule(RuleKind.Validation).For(OnlineOrderingServiceBehaviors.PriceCart);
 
-    private static readonly Rule<PriceCart, CartPriced> EveryItemOfACartIsAProduct =
+    private static readonly Rule<GetCartPrices, CartPrices> EveryItemOfACartIsAProduct =
         Bdd.Rule(RuleKind.Validation).For(OnlineOrderingServiceBehaviors.PriceCart);
 
     [Fact]
     public Task TwoUnitsOfPaperArePricedAsSingleUnits() => Bdd.Scenario()
         .Rule(OnlineProductsAreSoldOnlyInSingleUnits).Via(driver, TestContext.Current.CancellationToken)
         .When("the client prices a cart with two units of paper",
-            new PriceCart(ClientId.New(), Currency.PLN, [new CartItemDto(Paper, 2)]), out var cart)
+            new GetCartPrices(ClientId.New(), Currency.PLN, [new CartItemDto(Paper, 2)]), out var cart)
         .Then("two single units of paper cost 20 PLN", cart.Quotes is [{ Amount: 2, Price.Value: 20 }]);
 
     [Theory]
@@ -36,20 +36,20 @@ public abstract class CartPricing(Driver driver)
     public Task CartWithZeroOrNegativeAmountOfPaperIsNotPriced(int amount) => Bdd.Scenario()
         .Rule(ZeroOrNegativeAmountsInACartAreRefused).Via(driver, TestContext.Current.CancellationToken)
         .When($"the client prices a cart with {amount} units of paper",
-            new PriceCart(ClientId.New(), Currency.PLN, [new CartItemDto(Paper, amount)]))
+            new GetCartPrices(ClientId.New(), Currency.PLN, [new CartItemDto(Paper, amount)]))
         .ThenThrows<AmountNotPositive>("pricing the cart is refused");
 
     [Fact]
     public Task CartWithoutProductsIsNotPriced() => Bdd.Scenario()
         .Rule(EmptyCartIsNotPriced).Via(driver, TestContext.Current.CancellationToken)
-        .When("the client prices an empty cart", new PriceCart(ClientId.New(), Currency.PLN, []))
+        .When("the client prices an empty cart", new GetCartPrices(ClientId.New(), Currency.PLN, []))
         .ThenThrows<OfferWithoutProducts>("pricing the cart is refused");
 
     [Fact]
     public Task CartItemWithoutAProductIsRefused() => Bdd.Scenario()
         .Rule(EveryItemOfACartIsAProduct).Via(driver, TestContext.Current.CancellationToken)
         .When("the client prices a cart with two of something it does not name",
-            new PriceCart(ClientId.New(), Currency.PLN, [new CartItemDto(ProductId: default, Amount: 2)]))
+            new GetCartPrices(ClientId.New(), Currency.PLN, [new CartItemDto(ProductId: default, Amount: 2)]))
         .ThenThrows<InputValidationException>("pricing the cart is refused, for want of the product",
             refusal => refusal.IsOnlyAbout("cartItems[0].productId"));
 }
