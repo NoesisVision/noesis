@@ -4,13 +4,15 @@ namespace NoesisVision.TechToolkit.Application;
 
 public static partial class DI
 {
-    private static async Task Verify(IServiceProvider services, string kind, IEnumerable<Type> serviceTypes)
+    private static async Task Verify(
+        IServiceProvider services, string kind, IEnumerable<Type> serviceTypes, IEnumerable<string>? otherFailures = null)
     {
         await using var scope = services.CreateAsyncScope();
 
         var failures = serviceTypes
             .Select(serviceType => FailureOf(scope.ServiceProvider, serviceType))
             .OfType<string>()
+            .Concat(otherFailures ?? [])
             .ToList();
 
         if (failures is not [])

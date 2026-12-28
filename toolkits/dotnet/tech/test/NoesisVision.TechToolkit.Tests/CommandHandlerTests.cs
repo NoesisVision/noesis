@@ -48,6 +48,34 @@ public sealed class CommandHandlerTests
     }
 
     [Fact]
+    public async Task Handlers_added_after_the_decorators_are_decorated_once_and_disposed_of()
+    {
+        var calls = new Calls();
+        var services = new ServiceCollection()
+            .AddSingleton(calls)
+            .DecorateCommandHandlersOutermostFirst(typeof(Outer<>))
+            .AddCommandHandlers(typeof(CommandHandlerTests).Assembly)
+            .DecorateCommandHandlersOutermostFirst(typeof(Outer<>), typeof(Inner<>));
+        await using var container = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+
+        await using (var scope = container.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<CommandHandler<Track>>().Handle(new Track(calls));
+
+        Assert.Equal(["Outer Track", "Inner Track", "Tracked", "Disposed TrackHandler"], calls);
+    }
+
+    [Fact]
+    public void A_decorated_handler_found_again_is_named_in_the_conflict()
+    {
+        var refused = Assert.Throws<InvalidOperationException>(() => new ServiceCollection()
+            .AddCommandHandlers(typeof(CommandHandlerTests).Assembly)
+            .DecorateCommandHandlersOutermostFirst(typeof(Outer<>))
+            .AddCommandHandlers(typeof(CommandHandlerTests).Assembly));
+
+        Assert.DoesNotContain("an explicit registration", refused.Message);
+    }
+
+    [Fact]
     public void A_decorator_that_is_no_open_generic_handler_is_refused()
     {
         var refused = Assert.Throws<InvalidOperationException>(() => new ServiceCollection()

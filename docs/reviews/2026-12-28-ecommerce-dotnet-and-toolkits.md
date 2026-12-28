@@ -37,8 +37,8 @@ One item at a time: fixed, accepted by the owner, committed, then the next.
 | 2.4  | A C# value becomes a SQL literal without a sign                                  | done, `be6f9a66`         |
 | 2.5  | Smaller security items                                                           | done, `5cc6ef22`         |
 | 3.1  | The connection is held across external calls (fast path for read committed only) | done, `04f81836`         |
-| 3.2  | Smaller performance items                                                        | fixed, awaits acceptance |
-| 4.1  | Wiring mistakes pass `VerifyUseCases`                                            | pending                  |
+| 3.2  | Smaller performance items                                                        | done, `142a3255`         |
+| 4.1  | Wiring mistakes pass `VerifyUseCases`                                            | fixed, awaits acceptance |
 | 4.2  | A red spec does not say why                                                      | pending                  |
 | 4.5  | Smaller readability items                                                        | pending                  |
 | D9   | Analyzer: `default` of a value object struct                                     | pending                  |
@@ -355,7 +355,7 @@ difference is within the noise.
 | Pool default 100 equals PostgreSQL's `max_connections`: a burst gets `53300` and 503 instead of queueing              | [Transactions/DI.cs:87](../../toolkits/dotnet/tech/src/NoesisVision.TechToolkit.Persistence/Transactions/DI.cs#L87)               | default `MaxPoolSize` about 30 unless the connection string sets it; state the rule in the README | 256 clients: 0 instead of about 19 errors per 4 s |
 | Random UUID v4 as leading key of the largest index                                                                    | [OrderId.cs:19](../../examples/ecommerce-dotnet/Sales/Sales/Orders/OrderId.cs#L19)                                                | `Guid.CreateVersion7()`                                                                           | bulk insert 2029 → 1172 ms, WAL 96 → 51 MB        |
 
-**Fixed (not committed).** All four:
+**Fixed in `142a3255`.** All four:
 
 - `Order.Repository.GetWithClientBy` loads the order and its client in one round trip and replaces `GetBy`. The client is
   not a part of `Order`, so the method returns both.
@@ -408,6 +408,20 @@ Related: no production code names a behavior. `WholesaleOrderingService.PlaceWho
 besides its definition, and "find usages" returns nothing. Registering by method group
 (`.AddBehavior(WholesaleOrderingService.PlaceWholesaleOrder)`) costs 10 lines for 2 and gives navigation and a
 compile error on rename. The BDD toolkit already takes behaviors this way.
+
+**Fixed (not committed).**
+
+- `VerifyUseCases` also reads the handlers of the mapped endpoints and stops the start when one asks for a use case that
+  nobody registered. It names the endpoint, the use case and the way out: call `AddBehaviorsOf`, or use the output type of
+  the registered behavior. The example calls it after its endpoints are mapped. A call before them checks what it
+  checked before, and no endpoint. ASP.NET stops at the first endpoint it cannot bind, so the next start can name more.
+- Decorators apply whatever the order of the calls. Each registration takes them off, registers, and puts them on
+  again. A decorator that several modules add runs once; it ran twice before. Those of a later call now run inside
+  those of an earlier one; they ran outside before.
+- The handlers of commands, queries and events had the same trap and use the same code now (`Decorators`). A second
+  `AddEventHandlers` after the decorators registered each handler twice, and this is fixed too.
+
+Registering by method group is not added: it needs overloads for each number of parameters (decision 7).
 
 ### 4.2 A red spec does not say why (re-run)
 

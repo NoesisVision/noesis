@@ -21,7 +21,6 @@ builder.AddTransactions("SalesDB", dataSource => dataSource.MapNodaTime());
 builder.Services.AddSales();
 
 var app = builder.Build();
-await app.VerifyUseCases();
 
 app.UseErrorHandling();
 app.UseRequestCancellation();
@@ -36,4 +35,5 @@ app.MapGroup("/api")
 if (app.Environment.IsDevelopment())
     app.MapOpenApi(OpenApiDocuments.Route);
 
+await app.VerifyUseCases();
 await app.RunAsync();

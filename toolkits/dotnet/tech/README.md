@@ -50,11 +50,17 @@ same input type throws `InvalidOperationException` and names it.
 
 ```csharp
 var app = builder.Build();
-await app.VerifyUseCases();
+app.MapGroup("/api").MapWholesaleOrdering();
+await app.VerifyUseCases(); // after the last endpoint is mapped
+await app.RunAsync();
 ```
 
 `VerifyUseCases` stops the startup when a use case cannot be created, and names
-every such use case with the dependency it misses. Without it, a dependency
+every such use case with the dependency it misses. It also names the endpoints
+that ask for a use case that nobody registered, because of a forgotten
+`AddBehaviorsOf` or another output type. It sees only the endpoints mapped
+before the call. ASP.NET stops at the first endpoint whose parameters it cannot
+bind, so the next start can name more. Without it, a dependency
 that nobody registered shows up in the first request: a behavior is a static
 method, so `ValidateOnBuild` does not see its parameters. It creates every use
 case that `AddBehaviorsOf` registered, with its dependencies and decorators, in
@@ -347,7 +353,13 @@ builder.Services
 given decorators, the first one outermost. A decorator is an open generic
 class of `TInput` and `TOutput` that implements
 `UseCaseDecorator<TInput, TOutput>` and takes the use case it wraps in its
-constructor. Call it after `AddBehaviorsOf` of every application service.
+constructor.
+
+It does not matter whether `AddBehaviorsOf` comes before or after it. Each
+module can add its own use cases and decorators: every decorator wraps the use
+cases of all modules, and one that several modules add runs once. Decorators of
+a later call run inside those of an earlier one. The same holds for the
+decorators of command, query and event handlers.
 
 ## Command handlers
 

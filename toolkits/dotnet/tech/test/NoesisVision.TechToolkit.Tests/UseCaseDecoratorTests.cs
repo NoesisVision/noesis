@@ -43,6 +43,57 @@ public sealed class UseCaseDecoratorTests
     }
 
     [Fact]
+    public async Task AUseCaseAddedAfterTheDecoratorsIsDecoratedToo()
+    {
+        var calls = new Calls();
+        using var container = new ServiceCollection()
+            .AddSingleton(calls)
+            .AddScoped(_ => new Stock("paper"))
+            .DecorateUseCasesOutermostFirst(typeof(Outer<,>), typeof(Inner<,>))
+            .AddBehaviorsOf(typeof(Ordering))
+            .BuildServiceProvider();
+
+        await container.GetRequiredService<UseCase<PlaceOrder, OrderPlaced>>()(new PlaceOrder("paper"));
+
+        Assert.Equal(["Outer PlaceOrder", "Inner PlaceOrder"], calls);
+    }
+
+    [Fact]
+    public async Task ADecoratorThatEachModuleAddsRunsOnce()
+    {
+        var calls = new Calls();
+        using var container = new ServiceCollection()
+            .AddSingleton(calls)
+            .AddScoped(_ => new Stock("paper"))
+            .AddBehaviorsOf(typeof(Ordering))
+            .DecorateUseCasesOutermostFirst(typeof(Outer<,>), typeof(Inner<,>))
+            .AddBehaviorsOf(typeof(Counting))
+            .DecorateUseCasesOutermostFirst(typeof(Outer<,>), typeof(Inner<,>))
+            .BuildServiceProvider();
+
+        await container.GetRequiredService<UseCase<PlaceOrder, OrderPlaced>>()(new PlaceOrder("paper"));
+        await container.GetRequiredService<UseCase<string, int>>()("ink");
+
+        Assert.Equal(["Outer PlaceOrder", "Inner PlaceOrder", "Outer String", "Inner String"], calls);
+    }
+
+    [Fact]
+    public async Task ADecoratorOfALaterCallRunsInsideThoseOfAnEarlierOne()
+    {
+        var calls = new Calls();
+        using var container = new ServiceCollection()
+            .AddSingleton(calls)
+            .AddBehaviorsOf(typeof(Counting))
+            .DecorateUseCasesOutermostFirst(typeof(Outer<,>))
+            .DecorateUseCasesOutermostFirst(typeof(Inner<,>))
+            .BuildServiceProvider();
+
+        await container.GetRequiredService<UseCase<string, int>>()("ink");
+
+        Assert.Equal(["Outer String", "Inner String"], calls);
+    }
+
+    [Fact]
     public void ADecoratorThatIsNoOpenGenericUseCaseDecoratorIsRefused()
     {
         var refused = Assert.Throws<InvalidOperationException>(() =>
@@ -52,6 +103,11 @@ public sealed class UseCaseDecoratorTests
             $"{typeof(Stock)} cannot decorate use cases: it must be an open generic class of TInput and TOutput " +
             "implementing UseCaseDecorator`2.",
             refused.Message);
+    }
+
+    private static class Counting
+    {
+        public static UseCase<string, int> Count() => text => Task.FromResult(text.Length);
     }
 
     private sealed class Calls : List<string>;

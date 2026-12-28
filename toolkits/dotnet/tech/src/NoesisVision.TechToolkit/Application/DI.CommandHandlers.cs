@@ -16,8 +16,9 @@ public static partial class DI
             AddOnlyHandlers(services, modules, IsCommandHandler);
 
         /// <summary>
-        /// Wraps all command handlers registered so far. The first decorator runs first. Each one must be an open
-        /// generic command handler and wraps only handlers of the same interface, so pass both versions:
+        /// Wraps every command handler, also one that <c>AddCommandHandlers</c> registers later. The first decorator
+        /// runs first, and those of a later call run inside those of an earlier one. A decorator added twice runs once.
+        /// Each one must be an open generic command handler and wraps only handlers of the same interface, so pass both versions:
         /// <c>typeof(TransactionalCommandHandler&lt;&gt;)</c> and <c>typeof(TransactionalCommandHandler&lt;,&gt;)</c>.
         /// A decorator skips commands that its type constraints exclude.
         /// </summary>

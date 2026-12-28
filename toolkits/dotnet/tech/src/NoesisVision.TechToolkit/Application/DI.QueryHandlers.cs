@@ -15,8 +15,9 @@ public static partial class DI
             AddOnlyHandlers(services, modules, service => IsClosing(service, typeof(QueryHandler<,>)));
 
         /// <summary>
-        /// Wraps all query handlers registered so far. The first decorator runs first. Each one must be an open generic
-        /// query handler. It skips queries that its type constraints exclude.
+        /// Wraps every query handler, also one that <c>AddQueryHandlers</c> registers later. The first decorator runs
+        /// first, and those of a later call run inside those of an earlier one. A decorator added twice runs once. Each
+        /// one must be an open generic query handler. It skips queries that its type constraints exclude.
         /// </summary>
         public IServiceCollection DecorateQueryHandlersOutermostFirst(params Type[] outermostFirst) =>
             DecorateHandlers(services, outermostFirst, "query handlers", typeof(QueryHandler<,>));

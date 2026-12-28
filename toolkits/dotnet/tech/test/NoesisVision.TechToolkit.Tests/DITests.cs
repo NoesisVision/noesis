@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using NoesisVision.TechToolkit.Application;
@@ -126,6 +127,62 @@ public sealed class DITests
         await app.VerifyUseCases();
 
         Assert.Equal(["Meter created", "Meter disposed"], created);
+    }
+
+    [Fact]
+    public async Task VerificationNamesEveryEndpointWhoseUseCaseNobodyRegistered()
+    {
+        await using var app = WebApplication.CreateBuilder().Build();
+        var orders = app.MapGroup("/shop").MapGroup("/orders");
+        orders.MapPost<CancelOrder, OrderCancelled>("/cancellations");
+        orders.MapPost("/placements", (PlaceOrder command, UseCase<PlaceOrder, OrderPlaced> place) => place(command));
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(app.VerifyUseCases);
+
+        Assert.Equal(
+            $"Use cases are not wired correctly:{Environment.NewLine}" +
+            $" - POST /shop/orders/cancellations asks for {typeof(UseCase<CancelOrder, OrderCancelled>)}. " +
+            $"Call AddBehaviorsOf with the service whose behavior takes {typeof(CancelOrder)}.{Environment.NewLine}" +
+            $" - POST /shop/orders/placements asks for {typeof(UseCase<PlaceOrder, OrderPlaced>)}. " +
+            $"Call AddBehaviorsOf with the service whose behavior takes {typeof(PlaceOrder)}.",
+            refused.Message);
+    }
+
+    [Fact]
+    public async Task VerificationNamesAnEndpointThatExpectsAnotherOutputOfAUseCase()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Services
+            .AddScoped(_ => new Stock("paper"))
+            .AddScoped(_ => new Archive())
+            .AddBehaviorsOf(typeof(Ordering));
+        await using var app = builder.Build();
+        app.MapPost<PlaceOrder, OrderCancelled>("/placements");
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(app.VerifyUseCases);
+
+        Assert.EndsWith(
+            $" - POST /placements asks for {typeof(UseCase<PlaceOrder, OrderCancelled>)}. " +
+            $"The registered behavior that takes {typeof(PlaceOrder)} is a {typeof(UseCase<PlaceOrder, OrderPlaced>)}.",
+            refused.Message);
+    }
+
+    [Fact]
+    public async Task VerificationAcceptsEndpointsWhoseUseCasesAreRegisteredAndEndpointsWithoutOne()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Services
+            .AddScoped(_ => new Stock("paper"))
+            .AddScoped(_ => new Archive())
+            .AddScoped<UseCase<string, int>>(_ => text => Task.FromResult(text.Length))
+            .AddBehaviorsOf(typeof(Ordering));
+        await using var app = builder.Build();
+        app.MapPost<PlaceOrder, OrderPlaced>("/placements");
+        app.MapGet("/lengths/{text}", (string text, UseCase<string, int> measure) => measure(text));
+        app.MapGet("/health", () => "fine");
+        app.MapFallback(context => context.Response.WriteAsync("nothing here"));
+
+        await app.VerifyUseCases();
     }
 
     private sealed class Meter : IDisposable

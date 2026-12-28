@@ -58,6 +58,22 @@ public sealed class EventHandlerRegistrationTests
     }
 
     [Fact]
+    public async Task HandlersAddedAgainAfterTheirDecoratorsAreRegisteredAndDecoratedOnce()
+    {
+        var calls = new Calls();
+        using var container = new ServiceCollection()
+            .AddSingleton(calls)
+            .AddEventHandlers(Module)
+            .DecorateEventHandlersOutermostFirst(typeof(Outer<>))
+            .AddEventHandlers(Module)
+            .BuildServiceProvider();
+
+        await Publish(container, new Refunded());
+
+        Assert.Equal(["Outer", "Invoice Refunded"], calls);
+    }
+
+    [Fact]
     public void ADecoratorOfCommandHandlersIsRefused()
     {
         var refused = Assert.Throws<InvalidOperationException>(() =>
