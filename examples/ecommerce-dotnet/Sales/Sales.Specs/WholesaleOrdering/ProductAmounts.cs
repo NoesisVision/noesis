@@ -1,4 +1,5 @@
 using MyCompany.ECommerce.Sales.Clients;
+using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.Specs.Support;
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
 using NoesisVision.BddToolkit;
@@ -17,8 +18,8 @@ public sealed class ProductAmounts(SalesAtApplicationServiceLevel sales) : IClas
     public Task OneBoxOfPaperIsAdded() => Bdd.Scenario()
         .Rule(ZeroOrNegativeAmountsAreRefused).Via(sales.Driver, TestContext.Current.CancellationToken)
         .Given("an order of a client", WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
-        .When("the sales representative adds a box of paper to it", new AddToOrder(order.OrderId, Paper.Value, 1, "Box"), out var added)
-        .Then("a box of paper is added", added is { Amount: 1, UnitCode: "Box" });
+        .When("the sales representative adds a box of paper to it", new AddToOrder(order.OrderId, Paper, 1, AmountUnit.Box), out var added)
+        .Then("a box of paper is added", added is { Amount: 1, Unit: AmountUnit.Box });
 
     [Theory]
     [InlineData(0)]
@@ -26,6 +27,6 @@ public sealed class ProductAmounts(SalesAtApplicationServiceLevel sales) : IClas
     public Task ZeroOrNegativeAmountOfBoxesIsRefused(int boxes) => Bdd.Scenario()
         .Rule(ZeroOrNegativeAmountsAreRefused).Via(sales.Driver, TestContext.Current.CancellationToken)
         .Given("an order of a client", WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
-        .When($"the sales representative adds {boxes} boxes of paper to it", new AddToOrder(order.OrderId, Paper.Value, boxes, "Box"))
+        .When($"the sales representative adds {boxes} boxes of paper to it", new AddToOrder(order.OrderId, Paper, boxes, AmountUnit.Box))
         .ThenThrows<DomainError>("adding the paper is refused");
 }

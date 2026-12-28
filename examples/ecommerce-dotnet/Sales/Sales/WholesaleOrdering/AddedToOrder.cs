@@ -1,3 +1,5 @@
+using MyCompany.ECommerce.Sales.Orders;
+using MyCompany.ECommerce.Sales.Products;
 using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
@@ -5,7 +7,7 @@ namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 [Layer("Application")]
 [Event]
 public readonly record struct AddedToOrder(
-    Guid OrderId,
-    Guid ProductId,
+    OrderId OrderId,
+    ProductId ProductId,
     int Amount,
-    string UnitCode) : OrderEvent;
+    AmountUnit Unit) : OrderEvent;

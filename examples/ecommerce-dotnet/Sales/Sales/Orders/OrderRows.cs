@@ -36,21 +36,15 @@ public sealed record OrderRows(OrderRow Root, IReadOnlyList<OrderItemRow> Items)
         Order.Placed placed => rows with { Root = rows.Root with { PlacedOn = placed.PlacedOn } },
     };
 
-    public Order ToOrder() => Order.RestoreFrom(
-        Id,
-        MoneyOf(Root.MaxTotalCost, Root.Currency),
-        Root.PlacedOn,
-        Items.Select(ToItem));
+    private static OrderItemRow RowOf(ProductAmount productAmount) => new(
+        productAmount.ProductId.Value,
+        productAmount.Amount.Unit.ToString(),
+        productAmount.Amount.Value);
 
     private OrderRows ChangeItem(ProductUnit unit, Func<OrderItemRow, OrderItemRow> change) => this with
     {
         Items = Items.ReplaceSingle(item => item.ProductId == unit.ProductId.Value && item.Unit == unit.Unit.ToString(), change)
     };
-
-    private static OrderItemRow RowOf(ProductAmount productAmount) => new(
-        productAmount.ProductId.Value,
-        productAmount.Amount.Unit.ToString(),
-        productAmount.Amount.Value);
 
     private static OrderItemRow WithAgreement(OrderItemRow item, Order.PriceAgreement agreement) => item with
     {
@@ -58,6 +52,22 @@ public sealed record OrderRows(OrderRow Root, IReadOnlyList<OrderItemRow> Items)
         AgreedCurrency = agreement.Price?.Currency.ToString(),
         AgreementExpiresOn = agreement is Order.TemporaryAgreement temporary ? temporary.ExpiresOn : null
     };
+
+    public Order ToOrder() => Order.RestoreFrom(
+        Id,
+        MoneyOf(Root.MaxTotalCost, Root.Currency),
+        Root.PlacedOn,
+        Items.Select(ToItem));
+
+    public AllOrderDetails ToDetails(OrderHeader header) => new(
+        Id,
+        header.ClientId,
+        header.SalesChannel,
+        MoneyOf(Root.MaxTotalCost, Root.Currency),
+        IsPlaced: Root.PlacedOn is not null,
+        [.. Items.Select(ToItem).Select(item => new OrderItemDetails(item.ProductAmount, item.PriceAgreement))],
+        header.InvoicingDetails,
+        [.. header.Notes]);
 
     private static Order.Item ToItem(OrderItemRow row) => new(
         ProductAmount.Of(new ProductId(row.ProductId), row.Amount, Enum.Parse<AmountUnit>(row.Unit)),

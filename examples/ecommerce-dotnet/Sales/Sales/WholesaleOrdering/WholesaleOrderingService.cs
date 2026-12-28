@@ -1,5 +1,4 @@
 using MyCompany.ECommerce.Sales.Clients;
-using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.ExchangeRates;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Orders.PriceChanges;
@@ -31,12 +30,11 @@ public static class WholesaleOrderingService
         OrderEventsOutbox eventsOutbox,
         Order.Factory orderFactory) => async command =>
     {
-        var clientId = command.ClientId;
-        var order = await orderFactory.NewWithMaxTotalCostFor(clientId);
-        var orderHeader = OrderHeader.New(order.Id, clientId, invoicingDetails: null);
+        var order = await orderFactory.NewWithMaxTotalCostFor(command.ClientId);
+        var orderHeader = OrderHeader.New(order.Id, command.ClientId, SalesChannel.Wholesale, invoicingDetails: null);
         await orders.Save(order);
         await orders.Save(orderHeader);
-        var orderCreated = new OrderCreated(order.Id.Value, clientId.Value, SalesChannel.Wholesale.ToString());
+        var orderCreated = new OrderCreated(order.Id, command.ClientId, SalesChannel.Wholesale);
         eventsOutbox.Add(orderCreated);
         return orderCreated;
     };
@@ -48,20 +46,16 @@ public static class WholesaleOrderingService
         ExchangeRateProvider exchangeRates,
         OrderEventsOutbox eventsOutbox) => async command =>
     {
-        var orderId = new OrderId(command.OrderId);
-        var productAmount = ProductAmount.Of(
-            new ProductId(command.ProductId),
-            command.Amount,
-            command.UnitCode.ToDomainModel<AmountUnit>());
-        var order = await orders.GetBy(orderId);
-        var clientId = await ClientOf(orderId, orders);
+        var productAmount = ProductAmount.Of(command.ProductId, command.Amount, command.Unit);
+        var clientId = await ClientOfWholesaleOrder(command.OrderId, orders);
+        var order = await orders.GetBy(command.OrderId);
         await order.Add(productAmount, clientId, SalesChannel.Wholesale, calculatePrices, exchangeRates);
         await orders.Save(order);
         var addedToOrder = new AddedToOrder(
-            orderId.Value,
-            productAmount.ProductId.Value,
+            command.OrderId,
+            productAmount.ProductId,
             productAmount.Amount.Value,
-            productAmount.Amount.Unit.ToString());
+            productAmount.Amount.Unit);
         eventsOutbox.Add(addedToOrder);
         return addedToOrder;
     };
@@ -71,26 +65,26 @@ public static class WholesaleOrderingService
         Order.Repository orders,
         CalculatePrices calculatePrices) => async query =>
     {
-        var orderId = new OrderId(query.OrderId);
-        var currency = query.CurrencyCode.ToDomainModel<Currency>();
-        var order = await orders.GetBy(orderId);
-        var clientId = await ClientOf(orderId, orders);
-        var offer = await order.CalculateOffer(clientId, SalesChannel.Wholesale, currency, calculatePrices);
-        return new OfferCalculated(orderId.Value, [.. offer.Quotes.Select(quote => quote.ToDto())]);
+        var clientId = await ClientOfWholesaleOrder(query.OrderId, orders);
+        var order = await orders.GetBy(query.OrderId);
+        var offer = await order.CalculateOffer(clientId, SalesChannel.Wholesale, query.Currency, calculatePrices);
+        return new OfferCalculated(query.OrderId, [.. offer.Quotes.Select(quote => quote.ToDto())]);
+    };
+
+    [Behavior("Get wholesale order")]
+    public static UseCase<GetOrder, OrderDetails> GetWholesaleOrder(OrderDetailsFinder orderDetails) => async query =>
+    {
+        var details = await orderDetails.Find(query.OrderId) ?? throw new NotFoundException("Order", query.OrderId.Value);
+        return details.ToDto();
     };
 
     [Behavior("Calculate quick quote")]
     public static UseCase<GetQuickQuote, QuickQuoteCalculated> CalculateQuickQuote(
         CalculatePrices calculatePrices) => async query =>
     {
-        var clientId = new ClientId(query.ClientId);
-        var productAmount = ProductAmount.Of(
-            new ProductId(query.ProductId),
-            query.Amount,
-            query.UnitCode.ToDomainModel<AmountUnit>());
-        var currency = query.CurrencyCode.ToDomainModel<Currency>();
-        var quote = await calculatePrices.For(clientId, SalesChannel.Wholesale, productAmount, currency);
-        return new QuickQuoteCalculated(clientId.Value, quote.ToDto());
+        var productAmount = ProductAmount.Of(query.ProductId, query.Amount, query.Unit);
+        var quote = await calculatePrices.For(query.ClientId, SalesChannel.Wholesale, productAmount, query.Currency);
+        return new QuickQuoteCalculated(query.ClientId, quote.ToDto());
     };
 
     [Behavior("Confirm offer")]
@@ -102,11 +96,9 @@ public static class WholesaleOrderingService
         OrderEventsOutbox eventsOutbox,
         Clock clock) => async command =>
     {
-        var orderId = new OrderId(command.OrderId);
-        var offer = Offer.FromQuotes(command.CurrencyCode.ToDomainModel<Currency>(),
-            command.Quotes.Select(quote => quote.ToDomainModel()));
-        var order = await orders.GetBy(orderId);
-        var clientId = await ClientOf(orderId, orders);
+        var offer = Offer.FromQuotes(command.Currency, command.Quotes.Select(quote => quote.ToDomainModel()));
+        var clientId = await ClientOfWholesaleOrder(command.OrderId, orders);
+        var order = await orders.GetBy(command.OrderId);
         var currentOffer = await calculatePrices.For(clientId,
             SalesChannel.Wholesale,
             offer.ProductAmounts,
@@ -118,7 +110,7 @@ public static class WholesaleOrderingService
         var now = clock.Now();
         order.ConfirmPrices(offer, exchangeRate, priceChangesPolicy, now, now + OfferExpirationTime);
         await orders.Save(order);
-        var offerConfirmed = new OfferConfirmed(orderId.Value, [.. offer.Quotes.Select(quote => quote.ToDto())]);
+        var offerConfirmed = new OfferConfirmed(command.OrderId, [.. offer.Quotes.Select(quote => quote.ToDto())]);
         eventsOutbox.Add(offerConfirmed);
         return offerConfirmed;
     };
@@ -130,20 +122,19 @@ public static class WholesaleOrderingService
         Clock clock,
         OrderEventsOutbox eventsOutbox) => async command =>
     {
-        var orderId = new OrderId(command.OrderId);
-        var order = await orders.GetBy(orderId);
+        var clientId = await ClientOfWholesaleOrder(command.OrderId, orders);
+        var order = await orders.GetBy(command.OrderId);
         var stateChanges = await order.Place(clock.Now(), exchangeRates);
         await orders.Save(order);
-        var clientId = await ClientOf(order.Id, orders);
-        var orderPlaced = new OrderPlaced(order.Id.Value, clientId.Value, order.PlacingTime()!.Value);
+        var orderPlaced = new OrderPlaced(order.Id, clientId, order.PlacingTime()!.Value);
         if (stateChanges.Any(stateChange => stateChange is Order.Placed))
             eventsOutbox.Add(orderPlaced);
         return orderPlaced;
     };
 
-    private static async Task<ClientId> ClientOf(OrderId orderId, Order.Repository orders)
+    private static async Task<ClientId> ClientOfWholesaleOrder(OrderId orderId, Order.Repository orders)
     {
-        var orderHeader = await orders.GetHeaderBy(orderId);
+        var orderHeader = await orders.GetHeaderBy(orderId, SalesChannel.Wholesale);
         return orderHeader.ClientId;
     }
 }

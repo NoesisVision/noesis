@@ -14,6 +14,8 @@ using MyCompany.ECommerce.Sales.Pricing.SpecialOffers;
 using MyCompany.ECommerce.Sales.Time;
 using NoesisVision.BddToolkit;
 using Xunit;
+using OnlineOrderDetailsFinder = MyCompany.ECommerce.Sales.OnlineOrdering.OrderDetailsFinder;
+using WholesaleOrderDetailsFinder = MyCompany.ECommerce.Sales.WholesaleOrdering.OrderDetailsFinder;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
@@ -40,6 +42,9 @@ public abstract class SalesApp(Level level) : WebApplicationFactory<Program>, IA
         .ConfigureLogging(logging => logging.ClearProviders())
         .ConfigureTestServices(services => services
             .Fake<Order.Repository, InMemoryOrders>()
+            .AddSingleton(provider => (InMemoryOrders)provider.GetRequiredService<Order.Repository>())
+            .Fake<WholesaleOrderDetailsFinder, InMemoryOrderDetails>()
+            .Fake<OnlineOrderDetailsFinder, InMemoryOrderDetails>()
             .Fake<OrderEventsOutbox, RecordingOutbox>()
             .AddSingleton(provider => (RecordingOutbox)provider.GetRequiredService<OrderEventsOutbox>())
             .Fake<Clock, TestClock>()

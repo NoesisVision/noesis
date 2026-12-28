@@ -1,5 +1,5 @@
-using NoesisVision.BddToolkit;
 using MyCompany.ECommerce.Sales.OnlineOrdering;
+using NoesisVision.BddToolkit;
 
 namespace MyCompany.ECommerce.Sales.Specs.OnlineOrdering;
 
@@ -11,4 +11,7 @@ public static class OnlineOrderingServiceBehaviors
 
     public static readonly Behavior<PlaceOrder, OrderPlaced> PlaceOnlineOrder =
         Bdd.Behavior(OnlineOrderingService.PlaceOnlineOrder);
+
+    public static readonly Behavior<GetOrder, OrderDetails> GetOnlineOrder =
+        Bdd.Behavior(OnlineOrderingService.GetOnlineOrder);
 }

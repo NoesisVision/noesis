@@ -1,4 +1,6 @@
 using MyCompany.ECommerce.Sales.Clients;
+using MyCompany.ECommerce.Sales.Commons;
+using MyCompany.ECommerce.Sales.SalesChannels;
 using NoesisVision.Annotations.Logical;
 using NoesisVision.TechToolkit;
 using NoesisVision.TechToolkit.Persistence;
@@ -18,7 +20,13 @@ public sealed record OrderHeaderRows(OrderHeaderRow Root, IReadOnlyList<OrderNot
     {
         OrderHeader.Created created => new OrderHeaderRows(
             WithInvoicing(
-                new OrderHeaderRow(created.Id.Value, created.ClientId.Value, TaxId: null, InvoicedName: null, Version: 0),
+                new OrderHeaderRow(
+                    created.Id.Value,
+                    created.ClientId.Value,
+                    created.SalesChannel.ToString(),
+                    TaxId: null,
+                    InvoicedName: null,
+                    Version: 0),
                 created.InvoicingDetails),
             Notes: []),
         _ when rows is null => throw new DesignError("A new order header starts with Created."),
@@ -36,15 +44,16 @@ public sealed record OrderHeaderRows(OrderHeaderRow Root, IReadOnlyList<OrderNot
         OrderHeader.NoteRemoved removed => rows with { Notes = [.. rows.Notes.Where(note => note.Id != removed.NoteId.Value)] },
     };
 
+    private static OrderHeaderRow WithInvoicing(OrderHeaderRow root, InvoicingDetails? invoicingDetails) => root with
+    {
+        TaxId = invoicingDetails?.TaxId.Value,
+        InvoicedName = invoicingDetails?.Name
+    };
+
     public OrderHeader ToHeader() => OrderHeader.RestoreFrom(
         Id,
         new ClientId(Root.ClientId),
-        Root.TaxId is null ? null : new InvoicingDetails(Root.TaxId, Root.InvoicedName!),
+        Enum.Parse<SalesChannel>(Root.SalesChannel),
+        Root.TaxId is null ? null : new InvoicingDetails(new TaxId(Root.TaxId), Root.InvoicedName!),
         Notes.Select(note => new OrderNote(new OrderNoteId(note.Id), Id, note.AuthorId, note.AddedOn, note.ModifiedOn, note.Text)));
-
-    private static OrderHeaderRow WithInvoicing(OrderHeaderRow root, InvoicingDetails? invoicingDetails) => root with
-    {
-        TaxId = invoicingDetails?.TaxId,
-        InvoicedName = invoicingDetails?.Name
-    };
 }

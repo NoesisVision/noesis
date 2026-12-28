@@ -12,12 +12,12 @@ public readonly struct BasePrices
 {
     private readonly ImmutableDictionary<ProductUnit, Money> _prices;
 
-    public static BasePrices Of(IEnumerable<BasePrice> prices) => new(prices);
-
     private BasePrices(IEnumerable<BasePrice> prices) => 
         _prices = prices.ToImmutableDictionary(
             p => p.ProductUnit, 
             p => p.Price);
+
+    public static BasePrices Of(IEnumerable<BasePrice> prices) => new(prices);
 
     public Money GetFor(ProductAmount productAmount) =>
         _prices.TryGetValue(productAmount.ProductUnit, out var price) 

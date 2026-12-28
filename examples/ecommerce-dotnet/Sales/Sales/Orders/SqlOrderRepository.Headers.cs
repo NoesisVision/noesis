@@ -13,19 +13,20 @@ public partial class SqlOrderRepository
     private sealed class Headers(TransactionProvider transaction, CancellationProvider cancellation)
         : StateChangeRepository<OrderHeader, OrderId, OrderHeader.StateChanged, OrderHeaderRows>(transaction, cancellation)
     {
-        public Task<OrderHeader?> Find(OrderId id) => LoadById(id);
-
-        protected override object IdParameter(OrderId id) => id.Value;
-
         protected override string RootTable => "order_headers";
 
         protected override string LoadSql => """
-            select id, client_id as ClientId, tax_id as TaxId, invoiced_name as InvoicedName, version
+            select id, client_id as ClientId, sales_channel as SalesChannel, tax_id as TaxId, invoiced_name as InvoicedName,
+                   version
             from order_headers where id = @Id;
 
             select id, author_id as AuthorId, added_on as AddedOn, modified_on as ModifiedOn, text
             from order_notes where order_id = @Id order by added_on, id;
             """;
+
+        public Task<OrderHeader?> Find(OrderId id) => LoadById(id);
+
+        protected override object IdParameter(OrderId id) => id.Value;
 
         protected override async Task<OrderHeaderRows?> ReadRows(SqlMapper.GridReader results)
         {
@@ -44,8 +45,8 @@ public partial class SqlOrderRepository
 
         protected override Task Insert(OrderHeaderRows rows) => Execute(
             """
-            insert into order_headers (id, client_id, tax_id, invoiced_name, version)
-            values (@Id, @ClientId, @TaxId, @InvoicedName, @Version);
+            insert into order_headers (id, client_id, sales_channel, tax_id, invoiced_name, version)
+            values (@Id, @ClientId, @SalesChannel, @TaxId, @InvoicedName, @Version);
 
             insert into order_notes (order_id, id, author_id, added_on, modified_on, text)
             select @Id, note.*

@@ -13,10 +13,6 @@ public partial class SqlOrderRepository
     private sealed class Orders(TransactionProvider transaction, CancellationProvider cancellation)
         : StateChangeRepository<Order, OrderId, Order.StateChanged, OrderRows>(transaction, cancellation)
     {
-        public Task<Order?> Find(OrderId id) => LoadById(id);
-
-        protected override object IdParameter(OrderId id) => id.Value;
-
         protected override string RootTable => "orders";
 
         protected override string LoadSql => """
@@ -27,6 +23,10 @@ public partial class SqlOrderRepository
                    agreement_expires_on as AgreementExpiresOn
             from order_items where order_id = @Id order by product_id, unit;
             """;
+
+        public Task<Order?> Find(OrderId id) => LoadById(id);
+
+        protected override object IdParameter(OrderId id) => id.Value;
 
         protected override async Task<OrderRows?> ReadRows(SqlMapper.GridReader results)
         {

@@ -1,4 +1,6 @@
+using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Orders;
+using MyCompany.ECommerce.Sales.SalesChannels;
 using MyCompany.ECommerce.Sales.Specs.Support;
 using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
@@ -32,13 +34,13 @@ public class OrderHeaderRowsTests
 
     private static OrderHeader RandomlyChanged(Random random)
     {
-        var header = OrderHeader.New(OrderId.New(), AClient, random.Next(2) == 0 ? null : Invoicing);
+        var header = OrderHeader.New(OrderId.New(), AClient, SalesChannel.Wholesale, random.Next(2) == 0 ? null : Invoicing);
         for (var step = 0; step < 20; step++)
         {
             switch (random.Next(4))
             {
                 case 0: header.AddNote(Guid.NewGuid(), $"Note {step}", Today); break;
-                case 1: header.InvoicingDetails = random.Next(3) == 0 ? null : Invoicing with { TaxId = $"PL{step}" }; break;
+                case 1: header.InvoicingDetails = random.Next(3) == 0 ? null : Invoicing with { TaxId = new TaxId($"PL{step}") }; break;
                 case 2 when header.Notes.Count > 0: header.EditNote(AnyNoteOf(header), $"Edited {step}", Tomorrow); break;
                 case 3 when header.Notes.Count > 0: header.RemoveNote(AnyNoteOf(header)); break;
             }

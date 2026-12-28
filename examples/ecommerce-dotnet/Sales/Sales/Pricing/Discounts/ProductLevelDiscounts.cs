@@ -10,13 +10,13 @@ public class ProductLevelDiscounts : OfferModifier, QuoteModifier
 {
     private readonly ImmutableDictionary<ProductUnit, Discount> _discounts;
 
+    private ProductLevelDiscounts(ImmutableDictionary<ProductUnit, Discount> discounts) => 
+        _discounts = discounts;
+
     public static ProductLevelDiscounts Of(IEnumerable<ProductDiscount> discounts) => 
         new(discounts.ToImmutableDictionary(
             d => d.ProductUnit, 
             d => d.Discount));
-
-    private ProductLevelDiscounts(ImmutableDictionary<ProductUnit, Discount> discounts) => 
-        _discounts = discounts;
 
     public Offer ApplyOn(Offer offer) => offer.Apply((QuoteModifier) this);
 

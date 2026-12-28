@@ -8,18 +8,18 @@ public partial class Order
     [ValueObject]
     public readonly union PriceAgreement(NoAgreement, TemporaryAgreement, FinalAgreement)
     {
-        public bool CanChangePrice() => this switch
-        {
-            NoAgreement => true,
-            TemporaryAgreement => true,
-            FinalAgreement => false,
-        };
-
         public Money? Price => this switch
         {
             NoAgreement => null,
             TemporaryAgreement temporary => temporary.Price,
             FinalAgreement final => final.Price,
+        };
+
+        public bool CanChangePrice() => this switch
+        {
+            NoAgreement => true,
+            TemporaryAgreement => true,
+            FinalAgreement => false,
         };
 
         public bool IsValidOn(DateTime date) => this switch

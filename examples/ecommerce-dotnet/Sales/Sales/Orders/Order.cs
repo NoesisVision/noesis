@@ -26,6 +26,9 @@ public partial class Order : RootEntity<OrderId, Order.StateChanged>
     private bool IsPlaced => PlacedOn is not null;
     private readonly List<Item> _items = [];
     private IEnumerable<ProductAmount> ProductAmounts => _items.Select(item => item.ProductAmount);
+    private Currency CurrencyOfAgreedPrices =>
+        _items.Select(item => item.PriceAgreement.Price?.Currency).FirstOrDefault(currency => currency is not null)
+        ?? MaxTotalCost.Currency;
 
     private Order(OrderId id) : base(id) { }
 
@@ -110,19 +113,6 @@ public partial class Order : RootEntity<OrderId, Order.StateChanged>
                select (StateChanged)new PriceAgreementSet(item.Id, new TemporaryAgreement(quote.Price, agreementExpiresOn))]);
     }
 
-    private Money TotalPriceAfterConfirming(Offer offer) => _items
-        .Select(item => offer.Quotes
-            .Where(quote => quote.ProductAmount.ProductUnit == item.ProductAmount.ProductUnit)
-            .Select(quote => (Money?)quote.Price)
-            .SingleOrDefault() ?? item.PriceAgreement.Price)
-        .OfType<Money>()
-        .Aggregate(Money.Zero(offer.Currency), (total, price) => total + price);
-
-    private Money MaxTotalCostIn(ExchangeRate exchangeRate) =>
-        MaxTotalCost.Currency == exchangeRate.Currency
-            ? MaxTotalCost
-            : exchangeRate.ConvertFromZlotys(MaxTotalCost);
-
     private bool HasMatchingItemFor(ProductAmount productAmount) =>
         TryGetItem(productAmount.ProductUnit, out var item) &&
         item.ProductAmount.Equals(productAmount);
@@ -131,9 +121,19 @@ public partial class Order : RootEntity<OrderId, Order.StateChanged>
         TryGetItem(productAmount.ProductUnit, out var item) &&
         item.PriceAgreement.CanChangePrice();
 
-    private Currency CurrencyOfAgreedPrices =>
-        _items.Select(item => item.PriceAgreement.Price?.Currency).FirstOrDefault(currency => currency is not null)
-        ?? MaxTotalCost.Currency;
+    private bool TryGetItem(ProductUnit productUnit, [NotNullWhen(true)] out Item? item)
+    {
+        item = _items.SingleOrDefault(i => i.ProductAmount.ProductUnit.Equals(productUnit));
+        return item != null;
+    }
+
+    private Money TotalPriceAfterConfirming(Offer offer) => _items
+        .Select(item => offer.Quotes
+            .Where(quote => quote.ProductAmount.ProductUnit == item.ProductAmount.ProductUnit)
+            .Select(quote => (Money?)quote.Price)
+            .SingleOrDefault() ?? item.PriceAgreement.Price)
+        .OfType<Money>()
+        .Aggregate(Money.Zero(offer.Currency), (total, price) => total + price);
 
     public async Task<IReadOnlyList<StateChanged>> Place(DateTime now, ExchangeRateProvider exchangeRates)
     {
@@ -145,24 +145,23 @@ public partial class Order : RootEntity<OrderId, Order.StateChanged>
         return Record(new Placed(now));
     }
 
-    /// <summary>When the order was placed, or null while it is not placed.</summary>
-    public DateTime? PlacingTime() => PlacedOn;
-
-    public Task<Offer> CalculateOffer(ClientId clientId, SalesChannel salesChannel, Currency currency,
-        CalculatePrices calculatePrices) =>
-        calculatePrices.For(clientId, salesChannel, ProductAmounts, currency);
+    private bool AllItemsHaveValidPriceAgreementOn(DateTime date) =>
+        _items.All(item => item.PriceAgreement.IsValidOn(date));
 
     private Money AgreedTotalPrice() => _items
         .Select(item => item.PriceAgreement.Price ??
                         throw new DomainError($"The price of {item.ProductAmount} in the order is not agreed."))
         .Aggregate((total, price) => total + price);
 
-    private bool AllItemsHaveValidPriceAgreementOn(DateTime date) =>
-        _items.All(item => item.PriceAgreement.IsValidOn(date));
+    private Money MaxTotalCostIn(ExchangeRate exchangeRate) =>
+        MaxTotalCost.Currency == exchangeRate.Currency
+            ? MaxTotalCost
+            : exchangeRate.ConvertFromZlotys(MaxTotalCost);
 
-    private bool TryGetItem(ProductUnit productUnit, [NotNullWhen(true)] out Item? item)
-    {
-        item = _items.SingleOrDefault(i => i.ProductAmount.ProductUnit.Equals(productUnit));
-        return item != null;
-    }
+    /// <summary>When the order was placed, or null while it is not placed.</summary>
+    public DateTime? PlacingTime() => PlacedOn;
+
+    public Task<Offer> CalculateOffer(ClientId clientId, SalesChannel salesChannel, Currency currency,
+        CalculatePrices calculatePrices) =>
+        calculatePrices.For(clientId, salesChannel, ProductAmounts, currency);
 }

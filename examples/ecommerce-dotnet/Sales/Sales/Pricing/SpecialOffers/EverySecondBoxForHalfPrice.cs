@@ -8,11 +8,11 @@ namespace MyCompany.ECommerce.Sales.Pricing.SpecialOffers;
 [Definition("*Every second box for half price*: of every two boxes of a product, the second costs half.")]
 public class EverySecondBoxForHalfPrice : SpecialOffer
 {
-    public static EverySecondBoxForHalfPrice If(bool applies, OfferModifier otherwise) => new(applies, otherwise);
-
     private EverySecondBoxForHalfPrice(bool applies, OfferModifier otherwise) : base(applies, otherwise)
     {
     }
+
+    public static EverySecondBoxForHalfPrice If(bool applies, OfferModifier otherwise) => new(applies, otherwise);
 
     public override Quote ApplyOn(Quote quote)
     {

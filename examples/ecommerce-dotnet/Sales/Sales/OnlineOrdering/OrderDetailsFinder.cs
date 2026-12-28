@@ -1,3 +1,4 @@
+using MyCompany.ECommerce.Sales.Orders;
 using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
@@ -6,5 +7,5 @@ namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 [Repository]
 public interface OrderDetailsFinder
 {
-    Task<OrderDetails> GetBy(Guid id);
+    Task<OrderDetails?> Find(OrderId id);
 }

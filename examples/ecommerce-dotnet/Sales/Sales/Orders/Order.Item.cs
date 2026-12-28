@@ -20,10 +20,10 @@ public partial class Order
 
         internal void Set(PriceAgreement priceAgreement) => PriceAgreement = priceAgreement;
 
-        public bool Equals(Item? other) => other is not null && Id.Equals(other.Id);
-
         public bool HasSameDataAs(Item other) =>
             ProductAmount.Equals(other.ProductAmount) &&
             PriceAgreement.Equals(other.PriceAgreement);
+
+        public bool Equals(Item? other) => other is not null && Id.Equals(other.Id);
     }
 }

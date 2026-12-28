@@ -1,4 +1,6 @@
 using MyCompany.ECommerce.Sales.Clients;
+using MyCompany.ECommerce.Sales.Commons;
+using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.Specs.Support;
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
 using NoesisVision.BddToolkit;
@@ -25,10 +27,10 @@ public sealed class OfferValidity(SalesAtApplicationServiceLevel sales) : IClass
         .Given("it is 9:00", TimeBehaviors.TimeIs, NineInTheMorning)
         .And("an order of a client", WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .And("ten boxes of paper in it",
-            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper.Value, 10, "Box"))
-        .And("an offer for the order", WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, "PLN"), out var offer)
+            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper, 10, AmountUnit.Box))
+        .And("an offer for the order", WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, Currency.PLN), out var offer)
         .And("the offer confirmed by the client at 9:00",
-            WholesaleOrderingServiceBehaviors.ConfirmOffer, new ConfirmOffer(order.OrderId, "PLN", offer.Quotes))
+            WholesaleOrderingServiceBehaviors.ConfirmOffer, new ConfirmOffer(order.OrderId, Currency.PLN, offer.Quotes))
         .And("exactly 24 hours passed", TimeBehaviors.TimePasses, TimeSpan.FromHours(24))
         .When("the client places the order", new PlaceOrder(order.OrderId), out var orderPlaced)
         .Then("the order is placed at 9:00 the next day, still in time", orderPlaced.PlacedOn == NineInTheMorning.AddDays(1));
@@ -39,16 +41,16 @@ public sealed class OfferValidity(SalesAtApplicationServiceLevel sales) : IClass
         .Given("it is 9:00", TimeBehaviors.TimeIs, NineInTheMorning)
         .And("an order of a client", WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .And("ten boxes of paper in it",
-            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper.Value, 10, "Box"))
-        .And("an offer for the order", WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, "PLN"), out var offer)
+            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper, 10, AmountUnit.Box))
+        .And("an offer for the order", WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, Currency.PLN), out var offer)
         .And("the offer confirmed by the client at 9:00",
-            WholesaleOrderingServiceBehaviors.ConfirmOffer, new ConfirmOffer(order.OrderId, "PLN", offer.Quotes))
+            WholesaleOrderingServiceBehaviors.ConfirmOffer, new ConfirmOffer(order.OrderId, Currency.PLN, offer.Quotes))
         .And("24 hours and 1 minute passed", TimeBehaviors.TimePasses, new TimeSpan(24, 1, 0))
         .When("the client places the order", new PlaceOrder(order.OrderId))
         .ThenThrows<DomainError>("placing the order is refused")
         .And("the client asks for a new offer",
-            WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, "PLN"), out var newOffer)
-        .And("confirms it", WholesaleOrderingServiceBehaviors.ConfirmOffer, new ConfirmOffer(order.OrderId, "PLN", newOffer.Quotes))
+            WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, Currency.PLN), out var newOffer)
+        .And("confirms it", WholesaleOrderingServiceBehaviors.ConfirmOffer, new ConfirmOffer(order.OrderId, Currency.PLN, newOffer.Quotes))
         .When("the client places the order again", new PlaceOrder(order.OrderId), out var orderPlaced)
         .Then("the order is placed at 9:01 the next day", orderPlaced.PlacedOn == NineInTheMorning.AddDays(1).AddMinutes(1));
 }

@@ -1,5 +1,6 @@
+using MyCompany.ECommerce.Sales.SalesChannels;
 using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit;
+using NoesisVision.TechToolkit.Application;
 using NoesisVision.TechToolkit.Cancellation;
 using NoesisVision.TechToolkit.Persistence.Transactions;
 
@@ -18,12 +19,14 @@ public partial class SqlOrderRepository(TransactionProvider transaction, Cancell
     private readonly Headers _headers = new(transaction, cancellation);
 
     public async Task<Order> GetBy(OrderId id) =>
-        await _orders.Find(id) ?? throw new DomainError("There is no such order.");
+        await _orders.Find(id) ?? throw new NotFoundException("Order", id.Value);
 
     public Task Save(Order order) => _orders.Save(order);
 
-    public async Task<OrderHeader> GetHeaderBy(OrderId id) =>
-        await _headers.Find(id) ?? throw new DomainError("There is no such order.");
+    public async Task<OrderHeader> GetHeaderBy(OrderId id, SalesChannel salesChannel) =>
+        await _headers.Find(id) is { } header && header.SalesChannel == salesChannel
+            ? header
+            : throw new NotFoundException("Order", id.Value);
 
     public Task Save(OrderHeader header) => _headers.Save(header);
 }

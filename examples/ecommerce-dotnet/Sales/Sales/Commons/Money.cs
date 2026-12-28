@@ -11,6 +11,8 @@ public readonly record struct Money(decimal Value, Currency Currency)
 {
     public static Money Zero(Currency currency) => new(0, currency);
 
+    public static Money Max(Money x, Money y) => x > y ? x : y;
+
     public static Money operator +(Money x, Money y) => Calculate(x, y, (a, b) => a + b);
     public static Money operator -(Money x, Money y) => Calculate(x, y, (a, b) => a - b);
 
@@ -35,8 +37,6 @@ public readonly record struct Money(decimal Value, Currency Currency)
         CheckCurrencies(x, y);
         return new Percentage((int) Math.Round((x.Value / y.Value) * 100, 0));
     }
-
-    public static Money Max(Money x, Money y) => x > y ? x : y;
 
     public static bool operator >(Money x, Money y) => Compare(x, y, (a, b) => a > b);
     public static bool operator <(Money x, Money y) => Compare(x, y, (a, b) => a < b);

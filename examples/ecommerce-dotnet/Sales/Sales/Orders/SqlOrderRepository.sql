@@ -22,6 +22,7 @@ create table order_items (
 create table order_headers (
     id             uuid primary key,
     client_id      uuid not null,
+    sales_channel  text not null,
     tax_id         text null,
     invoiced_name  text null,
     version        int  not null

@@ -1,5 +1,5 @@
-using NoesisVision.BddToolkit;
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
+using NoesisVision.BddToolkit;
 
 namespace MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
 
@@ -15,6 +15,9 @@ public static class WholesaleOrderingServiceBehaviors
 
     public static readonly Behavior<AddToOrder, AddedToOrder> AddProductToWholesaleOrder =
         Bdd.Behavior(WholesaleOrderingService.AddProductToWholesaleOrder);
+
+    public static readonly Behavior<GetOrder, OrderDetails> GetWholesaleOrder =
+        Bdd.Behavior(WholesaleOrderingService.GetWholesaleOrder);
 
     public static readonly Behavior<GetOffer, OfferCalculated> CalculateOffer =
         Bdd.Behavior(WholesaleOrderingService.CalculateOffer);

@@ -12,24 +12,17 @@ namespace MyCompany.ECommerce.Sales.Pricing;
 [ValueObject]
 public readonly struct Offer : IEquatable<Offer>
 {
-    private readonly ImmutableDictionary<ProductUnit, Quote> _items;
-
     public Currency Currency { get; }
 
-    public int Count => _items.Count;
+    private readonly ImmutableDictionary<ProductUnit, Quote> _items;
 
-    public Money TotalPrice => Quotes.Aggregate(Money.Zero(Currency), (sum, current) => sum + current.Price);
+    public int Count => _items.Count;
 
     public ImmutableArray<Quote> Quotes => [.. _items.Values];
 
     public ImmutableArray<ProductAmount> ProductAmounts => [.. _items.Values.Select(quote => quote.ProductAmount)];
 
-    public static Offer FromQuotes(Currency currency, params Quote[] quotes) => new(currency, quotes);
-    public static Offer FromQuotes(Currency currency, IEnumerable<Quote> quotes) => new(currency, quotes);
-
-    internal static Offer WithBasePrices(ImmutableArray<ProductAmount> productAmounts, BasePrices basePrices) =>
-        FromQuotes(Currency.PLN, productAmounts.Select(productAmount =>
-            new Quote(productAmount, basePrices.GetFor(productAmount))));
+    public Money TotalPrice => Quotes.Aggregate(Money.Zero(Currency), (sum, current) => sum + current.Price);
 
     private Offer(Currency currency, IEnumerable<Quote> quotes)
     {
@@ -43,6 +36,13 @@ public readonly struct Offer : IEquatable<Offer>
         _items = items;
         Currency = currency;
     }
+
+    public static Offer FromQuotes(Currency currency, params Quote[] quotes) => new(currency, quotes);
+    public static Offer FromQuotes(Currency currency, IEnumerable<Quote> quotes) => new(currency, quotes);
+
+    internal static Offer WithBasePrices(ImmutableArray<ProductAmount> productAmounts, BasePrices basePrices) =>
+        FromQuotes(Currency.PLN, productAmounts.Select(productAmount =>
+            new Quote(productAmount, basePrices.GetFor(productAmount))));
 
     internal Offer Apply(OfferModifier offerModifier) => offerModifier.ApplyOn(this);
 

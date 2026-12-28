@@ -9,7 +9,7 @@ namespace MyCompany.ECommerce.Sales.Specs.Support;
 /// <summary>The client discounts of one client and the product discounts, as a scenario gives them; none until then.</summary>
 internal sealed class SampleDiscounts : DiscountsRepository
 {
-    private Percentage _clientDiscount = Percentage.Of0;
+    private Percentage _clientDiscount = Percentage.Of0();
     private readonly List<ProductDiscount> _clientDiscountsOnProducts = [];
     private readonly List<ProductDiscount> _productDiscounts = [];
 

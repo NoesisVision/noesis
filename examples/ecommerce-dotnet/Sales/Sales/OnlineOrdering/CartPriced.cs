@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using MyCompany.ECommerce.Sales.Clients;
+using MyCompany.ECommerce.Sales.Commons;
 using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
@@ -7,6 +9,6 @@ namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 [Event]
 public readonly record struct CartPriced(
     DateTime PricedOn,
-    Guid ClientId,
-    string Currency,
+    ClientId ClientId,
+    Currency Currency,
     ImmutableArray<QuoteDto> Quotes);

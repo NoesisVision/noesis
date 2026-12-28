@@ -1,5 +1,3 @@
-using MyCompany.ECommerce.Sales.Clients;
-using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.SalesChannels;
@@ -23,14 +21,12 @@ public static class OnlineOrderingService
     [Behavior("Price cart")]
     public static UseCase<PriceCart, CartPriced> PriceCart(CalculatePrices calculatePrices, Clock clock) => async command =>
     {
-        var clientId = new ClientId(command.ClientId);
-        var currency = command.Currency.ToDomainModel<Currency>();
         var productAmounts = command.CartItems.Select(cartItem => cartItem.ToDomainModel());
-        var offer = await calculatePrices.For(clientId, SalesChannel.OnlineSale, productAmounts, currency);
+        var offer = await calculatePrices.For(command.ClientId, SalesChannel.OnlineSale, productAmounts, command.Currency);
         return new CartPriced(
             clock.Now(),
-            clientId.Value,
-            offer.Currency.ToString(),
+            command.ClientId,
+            offer.Currency,
             [.. offer.Quotes.Select(quote => quote.ToDto())]);
     };
 
@@ -42,21 +38,23 @@ public static class OnlineOrderingService
         OrderEventsOutbox eventsOutbox,
         Clock clock) => async command =>
     {
-        var clientId = new ClientId(command.ClientId);
-        var offer = Offer.FromQuotes(command.CurrencyCode.ToDomainModel<Currency>(),
-            command.Quotes.Select(quote => quote.ToDomainModel()));
-        var currentOffer = await calculatePrices.For(clientId,
+        var offer = Offer.FromQuotes(command.Currency, command.Quotes.Select(quote => quote.ToDomainModel()));
+        var currentOffer = await calculatePrices.For(command.ClientId,
             SalesChannel.OnlineSale,
             offer.ProductAmounts,
             offer.Currency);
         if (!offer.Equals(currentOffer)) throw new DomainError();
         var now = clock.Now();
         var order = factory.ImmediatelyPlacedBasedOn(offer, now);
-        var orderHeader = OrderHeader.New(order.Id, clientId, command.InvoicingDetails);
+        var orderHeader = OrderHeader.New(order.Id, command.ClientId, SalesChannel.OnlineSale, command.InvoicingDetails);
         await repository.Save(order);
         await repository.Save(orderHeader);
-        var orderPlaced = new OrderPlaced(order.Id.Value, clientId.Value, now);
+        var orderPlaced = new OrderPlaced(order.Id, command.ClientId, now);
         eventsOutbox.Add(orderPlaced);
         return orderPlaced;
     };
+
+    [Behavior("Get online order")]
+    public static UseCase<GetOrder, OrderDetails> GetOnlineOrder(OrderDetailsFinder orderDetails) => async query =>
+        await orderDetails.Find(query.OrderId) ?? throw new NotFoundException("Order", query.OrderId.Value);
 }

@@ -21,15 +21,24 @@ public static class Sample
     public static readonly Offer StandardOffer = OfferFor(TenBoxesOfPaper, 1000);
     public static readonly Offer BetterOffer = OfferFor(TenBoxesOfPaper, 900);
     public static readonly Offer PaperAndPensOffer = OfferFor(QuoteFor(TenBoxesOfPaper, 1000), QuoteFor(FiveBoxesOfPens, 250));
-    public static readonly InvoicingDetails Invoicing = new("PL1234567890", "Paper Lovers Ltd.");
+    public static readonly InvoicingDetails Invoicing = new(new TaxId("PL1234567890"), "Paper Lovers Ltd.");
+
+    public static readonly ExchangeRate ZlotyRate = new(Currency.PLN, 1);
+    public static readonly ExchangeRate EuroRate = new(Currency.EUR, 4);
+
+    /// <summary>The client whose wholesale order a rule of the order is about.</summary>
+    public static readonly ClientId AClient = ClientId.New();
+
+    /// <summary>1 EUR and 1 USD for a round 4 PLN.</summary>
+    public static readonly ExchangeRateProvider RoundExchangeRates = new SampleExchangeRates();
+
+    /// <summary>Prices in which every product is free, for rules in which the cost of an order does not matter.</summary>
+    public static readonly CalculatePrices FreePrices = PricesFrom(new FreePriceList(), RoundExchangeRates);
 
     public static ProductAmount Boxes(ProductId product, int amount) => ProductAmount.Of(product, amount, AmountUnit.Box);
     public static ProductAmount Pallets(ProductId product, int amount) => ProductAmount.Of(product, amount, AmountUnit.Pallet);
     public static ProductUnit BoxOf(ProductId product) => new(product, AmountUnit.Box);
     public static ProductUnit PalletOf(ProductId product) => new(product, AmountUnit.Pallet);
-
-    public static readonly ExchangeRate ZlotyRate = new(Currency.PLN, 1);
-    public static readonly ExchangeRate EuroRate = new(Currency.EUR, 4);
 
     public static Money Pln(decimal value) => new(value, Currency.PLN);
     public static Money Eur(decimal value) => new(value, Currency.EUR);
@@ -42,15 +51,6 @@ public static class Sample
 
     public static Offer EuroOfferFor(ProductAmount productAmount, decimal totalPrice) =>
         Offer.FromQuotes(Currency.EUR, new Quote(productAmount, Eur(totalPrice)));
-
-    /// <summary>The client whose wholesale order a rule of the order is about.</summary>
-    public static readonly ClientId AClient = ClientId.New();
-
-    /// <summary>1 EUR and 1 USD for a round 4 PLN.</summary>
-    public static readonly ExchangeRateProvider RoundExchangeRates = new SampleExchangeRates();
-
-    /// <summary>Prices in which every product is free, for rules in which the cost of an order does not matter.</summary>
-    public static readonly CalculatePrices FreePrices = PricesFrom(new FreePriceList(), RoundExchangeRates);
 
     /// <summary>Prices from a price list, with no discounts and no special offers.</summary>
     public static CalculatePrices PricesFrom(PriceListRepository priceList, ExchangeRateProvider exchangeRates) =>
