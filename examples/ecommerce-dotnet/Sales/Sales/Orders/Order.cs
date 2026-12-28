@@ -24,11 +24,11 @@ internal sealed partial class Order : RootEntity<OrderId, Order.StateChanged>
     public Instant? PlacedOn { get; private set; }
 
     private bool IsPlaced => PlacedOn is not null;
-    private readonly List<Item> _items = [];
-    private IEnumerable<ProductAmount> ProductAmounts => _items.Select(item => item.ProductAmount);
+    private readonly OrderedDictionary<ProductUnit, Item> _items = [];
+    private IEnumerable<ProductAmount> ProductAmounts => _items.Values.Select(item => item.ProductAmount);
 
     private Currency PricingCurrency =>
-        _items.Select(item => item.PriceAgreement.Price?.Currency).FirstOrDefault(currency => currency is not null)
+        _items.Values.Select(item => item.PriceAgreement.Price?.Currency).FirstOrDefault(currency => currency is not null)
         ?? MaxTotalCost.Currency;
 
     private Order(OrderId id) : base(id) { }
@@ -36,7 +36,7 @@ internal sealed partial class Order : RootEntity<OrderId, Order.StateChanged>
     public static Order RestoreFrom(OrderId id, Money maxTotalCost, Instant? placedOn, IEnumerable<Item> items)
     {
         var order = new Order(id) { MaxTotalCost = maxTotalCost, PlacedOn = placedOn };
-        order._items.AddRange(items);
+        foreach (var item in items) order.AddItem(item);
         return order;
     }
 
@@ -52,7 +52,7 @@ internal sealed partial class Order : RootEntity<OrderId, Order.StateChanged>
         switch (stateChange)
         {
             case Created created: MaxTotalCost = created.MaxTotalCost; break;
-            case ProductAdded added: _items.Add(Item.For(added.ProductAmount)); break;
+            case ProductAdded added: AddItem(Item.For(added.ProductAmount)); break;
             case ProductAmountIncreased increased: GetItem(increased.By.ProductUnit).Increase(increased.By); break;
             case PriceAgreementSet set: GetItem(set.ProductUnit).Set(set.PriceAgreement); break;
             case Placed placed: PlacedOn = placed.PlacedOn; break;
@@ -60,7 +60,9 @@ internal sealed partial class Order : RootEntity<OrderId, Order.StateChanged>
         }
     }
 
-    private Item GetItem(ProductUnit unit) => _items.Single(item => item.Id == unit);
+    private Item GetItem(ProductUnit unit) => _items[unit];
+
+    private void AddItem(Item item) => _items.Add(item.Id, item);
 
     public async Task<IReadOnlyList<StateChanged>> Add(
         ProductAmount productAmount,
@@ -111,7 +113,7 @@ internal sealed partial class Order : RootEntity<OrderId, Order.StateChanged>
             throw new OfferDoesNotMatchOrder();
         if (!offer.ProductAmounts.All(CanChangePriceFor))
             throw new PriceAlreadyFinal();
-        if (_items.Any(item => item.PriceAgreement.Price is Money price && price.Currency != offer.Currency))
+        if (_items.Values.Any(item => item.PriceAgreement.Price is Money price && price.Currency != offer.Currency))
             throw new OrderInAnotherCurrency();
         if (!priceChangesPolicy.CanChangePrices(QuotesValidOn(now), offer.Quotes))
             throw new ConfirmedPricesStillValid();
@@ -119,7 +121,7 @@ internal sealed partial class Order : RootEntity<OrderId, Order.StateChanged>
             throw new MaximumTotalCostExceeded("At these prices the order would cost more than it may.");
 
         List<StateChanged> changes = [];
-        foreach (var item in _items)
+        foreach (var item in _items.Values)
         {
             if (offer.TryGetPrice(item.Id, out var price))
                 changes.Add(new PriceAgreementSet(item.Id, new TemporaryAgreement(price, agreementExpiresOn)));
@@ -136,16 +138,13 @@ internal sealed partial class Order : RootEntity<OrderId, Order.StateChanged>
         TryGetItem(productAmount.ProductUnit, out var item) &&
         item.PriceAgreement.CanChangePrice();
 
-    private bool TryGetItem(ProductUnit productUnit, [NotNullWhen(true)] out Item? item)
-    {
-        item = _items.SingleOrDefault(candidate => candidate.Id == productUnit);
-        return item is not null;
-    }
+    private bool TryGetItem(ProductUnit productUnit, [NotNullWhen(true)] out Item? item) =>
+        _items.TryGetValue(productUnit, out item);
 
     private ImmutableArray<Quote> QuotesValidOn(Instant date)
     {
         List<Quote> quotes = [];
-        foreach (var item in _items)
+        foreach (var item in _items.Values)
         {
             if (item.PriceAgreement.IsValidOn(date) && item.PriceAgreement.Price is Money price)
                 quotes.Add(new Quote(item.ProductAmount, price));
@@ -157,7 +156,7 @@ internal sealed partial class Order : RootEntity<OrderId, Order.StateChanged>
     private Money TotalPriceAfterConfirming(Offer offer)
     {
         var total = Money.Zero(offer.Currency);
-        foreach (var item in _items)
+        foreach (var item in _items.Values)
         {
             if (offer.TryGetPrice(item.Id, out var newPrice))
                 total += newPrice;
@@ -185,12 +184,12 @@ internal sealed partial class Order : RootEntity<OrderId, Order.StateChanged>
     }
 
     private bool AllItemsHaveValidPriceAgreementOn(Instant date) =>
-        _items.All(item => item.PriceAgreement.IsValidOn(date));
+        _items.Values.All(item => item.PriceAgreement.IsValidOn(date));
 
     private Money AgreedTotalPrice()
     {
         var total = Money.Zero(PricingCurrency);
-        foreach (var item in _items)
+        foreach (var item in _items.Values)
             total += item.PriceAgreement.Price ?? throw new DesignError("A valid price agreement has its price.");
         return total;
     }

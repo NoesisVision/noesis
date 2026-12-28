@@ -1,6 +1,7 @@
 using FluentValidation;
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
+using NoesisVision.TechToolkit.Validation;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 
@@ -17,7 +18,8 @@ internal sealed record PriceCart(
         public Validator()
         {
             RuleFor(command => command.ClientId).NotEmpty();
-            RuleForEach(command => command.CartItems).NotNull().SetValidator(new CartItemDto.Validator());
+            RuleFor(command => command.CartItems).MaximumCount(InputLimits.Products).DependentRules(() =>
+                RuleForEach(command => command.CartItems).NotNull().SetValidator(new CartItemDto.Validator()));
         }
     }
 }

@@ -49,6 +49,25 @@ public sealed class InputValidationAtApiLevel(SalesAtApiLevel sales) : IClassFix
         Post("/api/online/cart-pricings/v1", json),
         member, code);
 
+    [Theory]
+    [InlineData("/api/online/cart-pricings/v1", "clientId", "cartItems")]
+    [InlineData("/api/wholesale/orders/offer-confirmations/v1", "orderId", "quotes")]
+    public Task ListWithTooManyItemsIsRefusedWithoutALookAtTheItems(string path, string id, string list) => AssertRefused(
+        Post(path, $$"""{ "{{id}}": "{{Guid.NewGuid()}}", "currency": "PLN", "{{list}}": [{{Nulls(201)}}] }"""),
+        list, "maximum-count");
+
+    [Fact]
+    public Task OrderWithTooManyQuotesIsRefusedWithoutALookAtTheQuotes() => AssertRefused(
+        PostOnlineOrder(quotes: Nulls(201)),
+        "quotes", "maximum-count");
+
+    [Theory]
+    [InlineData(20, 201, "invoicingDetails.name", "maximum-length")]
+    [InlineData(21, 200, "invoicingDetails.taxId", "malformed-tax-id")]
+    public Task TooLongInvoicingDetailsAreRefused(int taxIdLength, int nameLength, string member, string code) => AssertRefused(
+        PostOnlineOrder(taxId: new string('1', taxIdLength), name: new string('a', nameLength)),
+        member, code);
+
     [Fact]
     public Task EmptyIdInTheRouteIsRefused() => AssertRefused(
         new HttpRequestMessage(HttpMethod.Get, $"/api/wholesale/orders/{Guid.Empty}/v1"),
@@ -73,6 +92,22 @@ public sealed class InputValidationAtApiLevel(SalesAtApiLevel sales) : IClassFix
         Assert.Equal("urn:mycommerce:problems:validation", problem?.Type);
         Assert.Equal(new Dictionary<string, string[]> { [member] = [code] }, problem?.Errors);
     }
+
+    private static string Nulls(int count) => string.Join(',', Enumerable.Repeat("null", count));
+
+    private static HttpRequestMessage PostOnlineOrder(
+        string quotes = "",
+        string taxId = "PL1234567890",
+        string name = "Paper Lovers Ltd.") => Post(
+        "/api/online/orders/v1",
+        $$"""
+        {
+          "clientId": "{{Guid.NewGuid()}}",
+          "currency": "PLN",
+          "quotes": [{{quotes}}],
+          "invoicingDetails": { "taxId": "{{taxId}}", "name": "{{name}}" }
+        }
+        """);
 
     private static HttpRequestMessage Post(string path, string json) =>
         new(HttpMethod.Post, path) { Content = new StringContent(json, Encoding.UTF8, "application/json") };

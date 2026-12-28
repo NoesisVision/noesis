@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using NoesisVision.TechToolkit.Application;
@@ -43,6 +44,26 @@ public sealed class InputValidationTests
         Assert.Equal("anything\t", await useCase(new Note("anything\t")));
     }
 
+    [Fact]
+    public void A_list_may_have_as_many_items_as_the_rule_allows()
+    {
+        var validator = new CountRules();
+
+        Assert.True(validator.Validate(new Notes([])).IsValid);
+        Assert.True(validator.Validate(new Notes(["one", "two"])).IsValid);
+        Assert.True(validator.Validate(new Notes(default)).IsValid);
+    }
+
+    [Fact]
+    public void A_list_with_more_items_is_refused_with_the_limit_in_the_message()
+    {
+        var failure = Assert.Single(new CountRules().Validate(new Notes(["one", "two", "three"])).Errors);
+
+        Assert.Equal("Texts", failure.PropertyName);
+        Assert.Equal("maximum-count", failure.ErrorCode);
+        Assert.Equal("'Texts' must not have more than 2 items.", failure.ErrorMessage);
+    }
+
     private static UseCase<Note, string> Validating(UseCase<Note, string> inner, params IValidator<Note>[] validators) =>
         new ServiceCollection()
             .AddScoped(_ => inner)
@@ -53,6 +74,13 @@ public sealed class InputValidationTests
             .Run;
 
     private sealed record Note(string Text);
+
+    private sealed record Notes(ImmutableArray<string> Texts);
+
+    private sealed class CountRules : AbstractValidator<Notes>
+    {
+        public CountRules() => RuleFor(notes => notes.Texts).MaximumCount(2);
+    }
 
     private sealed class TextRules : AbstractValidator<Note>
     {

@@ -20,9 +20,13 @@ internal sealed record PlaceOrder(
         public Validator()
         {
             RuleFor(command => command.ClientId).NotEmpty();
-            RuleForEach(command => command.Quotes).NotNull().SetValidator(new QuoteDto.Validator());
+            RuleFor(command => command.Quotes).MaximumCount(InputLimits.Products).DependentRules(() =>
+                RuleForEach(command => command.Quotes).NotNull().SetValidator(new QuoteDto.Validator()));
             RuleFor(command => command.InvoicingDetails.TaxId).NotEmpty();
-            RuleFor(command => command.InvoicingDetails.Name).NotEmpty().NoControlCharacters();
+            RuleFor(command => command.InvoicingDetails.Name)
+                .NotEmpty()
+                .MaximumLength(InputLimits.NameLength)
+                .NoControlCharacters();
         }
     }
 }

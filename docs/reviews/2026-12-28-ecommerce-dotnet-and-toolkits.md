@@ -31,8 +31,8 @@ One item at a time: fixed, accepted by the owner, committed, then the next.
 | 1.3  | A list of enum names is accepted for one enum                                    | done, `ed3fc5ff`         |
 | 1.4  | Instants lose their last digit in the database                                   | done, `5d6dc1c4`         |
 | 1.5  | `"required"` errors depend on the server's language (the list stays cut)         | done, `c80ff3c4`         |
-| 1.6  | A `Then` written as a lambda asserts nothing                                     | fixed, awaits acceptance |
-| 2.2  | Unbounded input meets a quadratic path                                           | pending                  |
+| 1.6  | A `Then` written as a lambda asserts nothing                                     | done, `7ad04956`         |
+| 2.2  | Unbounded input meets a quadratic path                                           | fixed, awaits acceptance |
 | 2.3  | "Strict" JSON accepts unknown and duplicate members (decision: refuse both)      | pending                  |
 | 2.4  | A C# value becomes a SQL literal without a sign                                  | pending                  |
 | 2.5  | Smaller security items                                                           | pending                  |
@@ -148,7 +148,7 @@ public ThenStage Then(string text, Func<bool> holds, [CallerArgumentExpression(n
 { _run.Check("Then", text, holds(), condition); return this; }     // and Func<Task<bool>>; the same for And
 ```
 
-**Fixed (not committed).** `Then` and `And` on a subject have overloads for `Func<bool>` and `Func<Task<bool>>`. A
+**Fixed in `7ad04956`.** `Then` and `And` on a subject have overloads for `Func<bool>` and `Func<Task<bool>>`. A
 false result fails the step with the text of the condition, and an exception in the lambda fails it as before. A lambda
 with any other result, such as `() => _order.Place(Today)`, still only has to succeed.
 
@@ -195,6 +195,24 @@ Also bound `TaxId` and the `text` columns. On the rows side, the toolkit's `Repl
 ([RowLists.cs:12](../../toolkits/dotnet/tech/src/NoesisVision.TechToolkit.Persistence/RowLists.cs#L12)) copies the
 list per change by design; see [4.3](#43-one-state-change-is-written-twice-and-sql-is-linked-by-strings-re-run)
 for the option that removes it. With the index and keyed rows, confirming 5000 items went from 655 ms to 62 ms.
+
+**Fixed (not committed).**
+
+- The toolkit has a new rule, `MaximumCount(200)`, with the code `maximum-count`. The rules of the items stand in its
+  `DependentRules`, so the items of a refused list are not checked.
+- A cart, an online order and an offer confirmation take at most 200 products, a name 200 characters, a tax id 20.
+- `Order` keeps its items in an `OrderedDictionary` by product unit, so finding an item no longer scans the list.
+
+The checks of the items were a second amplifier. Measured on one online order, body of 1 MB:
+
+| Quotes in the body | Before                                  | After        |
+| ------------------ | --------------------------------------- | ------------ |
+| 200 000 `null`s    | 1.4 s, 664 MB allocated, 14 MB answer   | 13 ms, 7 MB  |
+| 10 000 quotes      | reached the use case (1.4 s, see above) | 400 in 53 ms |
+
+Left as they are: `OrderRows` still copies the list per change (see 4.3), and the body limit is still Kestrel's 30 MB.
+A wholesale order grows by one product per request without a limit; with more than 200 products its offer is confirmed
+in parts.
 
 ### 2.3 "Strict" JSON accepts unknown and duplicate members (re-run)
 

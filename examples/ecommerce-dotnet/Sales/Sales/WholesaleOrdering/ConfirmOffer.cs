@@ -1,6 +1,7 @@
 using FluentValidation;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Orders;
+using NoesisVision.TechToolkit.Validation;
 
 namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 
@@ -17,7 +18,8 @@ internal sealed record ConfirmOffer(
         public Validator()
         {
             RuleFor(command => command.OrderId).NotEmpty();
-            RuleForEach(command => command.Quotes).NotNull().SetValidator(new QuoteDto.Validator());
+            RuleFor(command => command.Quotes).MaximumCount(InputLimits.Products).DependentRules(() =>
+                RuleForEach(command => command.Quotes).NotNull().SetValidator(new QuoteDto.Validator()));
         }
     }
 }

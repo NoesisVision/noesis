@@ -6,17 +6,20 @@ namespace MyCompany.ECommerce.Sales.Commons;
 [ValueObject]
 internal readonly record struct TaxId : ValueObject<string>
 {
+    private const int MaxLength = 20;
+
     public string Value
     {
         get;
-        init => field = IsLettersAndDigits(value)
+        init => field = IsWellFormed(value)
             ? value
-            : throw new FixableDomainError("A tax id consists of letters and digits only.", code: "malformed-tax-id");
+            : throw new FixableDomainError($"A tax id consists of at most {MaxLength} letters and digits.", code: "malformed-tax-id");
     }
 
     public TaxId(string value) => Value = value;
 
     public static bool TryParse(string? text, out TaxId id) => ValueObjects.TryParse<TaxId, string>(text, out id);
 
-    private static bool IsLettersAndDigits(string? value) => !string.IsNullOrEmpty(value) && value.All(char.IsAsciiLetterOrDigit);
+    private static bool IsWellFormed(string? value) =>
+        value is { Length: > 0 and <= MaxLength } && value.All(char.IsAsciiLetterOrDigit);
 }

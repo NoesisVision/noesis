@@ -20,4 +20,7 @@ public static class InputErrorCodes
 
     /// <summary>The text has characters that <see cref="Rules.NoControlCharacters{T}"/> refuses.</summary>
     public const string ControlCharacters = "control-characters";
+
+    /// <summary>The list has more items than <see cref="Rules.MaximumCount{T, TItem}"/> allows.</summary>
+    public const string MaximumCount = "maximum-count";
 }

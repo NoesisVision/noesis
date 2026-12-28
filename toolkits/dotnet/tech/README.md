@@ -244,6 +244,16 @@ builder.Services
 - `System.Text.Json` lets a `null` item of a list through, so `RuleForEach`
   starts with `NotNull()`.
 - `Rules.NoControlCharacters()` refuses text that PostgreSQL cannot store.
+- Give every list and every text a limit: without one, only the size of the
+  request body bounds the work of a use case. `Rules.MaximumCount(200)` refuses
+  a longer list with `maximum-count`. Put the rules of the items in its
+  `DependentRules`, so that the items of a refused list are not checked:
+
+  ```csharp
+  RuleFor(command => command.Lines).MaximumCount(200).DependentRules(() =>
+      RuleForEach(command => command.Lines).NotNull().SetValidator(new OrderLine.Validator()));
+  ```
+
 - With `AddErrorHandling`, `errors` names a member as the client sent it:
   `lines[1].sku`, not `Lines[1].Sku`. Only the naming policy of the JSON
   options is applied: a member renamed with `[JsonPropertyName]` keeps its C#
