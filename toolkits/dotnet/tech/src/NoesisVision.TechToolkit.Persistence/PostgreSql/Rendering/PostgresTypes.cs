@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using NodaTime;
 using NoesisVision.Annotations.Logical;
 
 namespace NoesisVision.TechToolkit.Persistence.PostgreSql;
@@ -22,6 +23,12 @@ internal static partial class PostgresTypes
         [typeof(DateOnly)] = "date",
         [typeof(TimeOnly)] = "time",
         [typeof(TimeSpan)] = "interval",
+        [typeof(Instant)] = "timestamptz",
+        [typeof(LocalDateTime)] = "timestamp",
+        [typeof(LocalDate)] = "date",
+        [typeof(LocalTime)] = "time",
+        [typeof(Period)] = "interval",
+        [typeof(Duration)] = "interval",
         [typeof(byte[])] = "bytea",
         [typeof(Jsonb)] = "jsonb",
         [typeof(TextSearchVector)] = "tsvector",

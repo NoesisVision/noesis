@@ -148,6 +148,36 @@ the compiler refuses it.
   write `Literal(1)`.
 - `T` of a `Column<T>` is never nullable, also when the column is. Ask with `IsNull()`, and set `Null`.
 
+### NodaTime
+
+`MapNodaTime()` (`NoesisVision.TechToolkit.Persistence.Dapper`) lets Npgsql and Dapper read and write the types of NodaTime,
+in rows, parameters and arrays:
+
+```csharp
+builder.AddTransactions("SalesDB", dataSource => dataSource.MapNodaTime());
+```
+
+| NodaTime             | PostgreSQL    |
+| -------------------- | ------------- |
+| `Instant`            | `timestamptz` |
+| `LocalDateTime`      | `timestamp`   |
+| `LocalDate`          | `date`        |
+| `LocalTime`          | `time`        |
+| `Period`, `Duration` | `interval`    |
+
+Columns, constants, operators and functions take them like the types of .NET, and an `Instant` does not compare with a
+`LocalDateTime`. A function that takes no time returns a type of .NET. Convert it, which changes the type and not the SQL:
+
+```csharp
+Select(o.Id).From(o).Where(o.PlacedOn > Now().ToInstant() - Interval("1 month") && o.DueOn <= CurrentDate.ToLocalDate())
+```
+
+- **Rows then hold types of NodaTime only.** Npgsql returns an `Instant` for each `timestamptz`, so Dapper no longer reads a
+  row with a `DateTime`. A `DateTime` parameter still works.
+- An `interval` with months is a `Period`. Reading it as a `Duration` throws.
+- Npgsql normalizes each `Period` that it reads: a stored `24 hours` comes back as 1 day. For an exact length of time, use
+  a `Duration`.
+
 ### SQL and C#
 
 | SQL                                             | C#                                                             |

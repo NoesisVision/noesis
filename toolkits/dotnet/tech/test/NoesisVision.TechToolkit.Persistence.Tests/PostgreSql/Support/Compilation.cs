@@ -26,13 +26,14 @@ internal static class Compilation
 
     private static string Program(string expression) => $$"""
         using System;
+        using NodaTime;
         using NoesisVision.TechToolkit.Persistence.PostgreSql;
         using NoesisVision.TechToolkit.Persistence.Tests.PostgreSql.Support;
         using static NoesisVision.TechToolkit.Persistence.PostgreSql.Sql;
 
         public static class Program
         {
-            public static object Run(Clients c, Orders o, OrderItems i, Stock s, string input) => {{expression}};
+            public static object Run(Clients c, Orders o, OrderItems i, Stock s, Deliveries d, string input) => {{expression}};
         }
         """;
 }

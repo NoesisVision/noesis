@@ -68,6 +68,21 @@ public static class ShopSchema
             note  text not null default 'none'
         );
 
+        create table shop.deliveries (
+            id          int       primary key,
+            shipped_at  timestamptz null,
+            arrived_at  timestamp null,
+            due_on      date      null,
+            opens_at    time      null,
+            warranty    interval  null,
+            travel      interval  null
+        );
+
+        insert into shop.deliveries values
+            (1, '2026-01-10 08:30:00Z', '2026-01-12 14:00:00', '2026-01-13', '07:30', '2 years', '53:30:00'),
+            (2, '2026-02-10 09:00:00Z', '2026-02-11 10:00:00', '2026-02-10', '08:00', '6 months 3 days', '25:00:00'),
+            (3, null, null, null, null, null, null);
+
         create table shop.wide (
             c1 int null,
             c2 int null,

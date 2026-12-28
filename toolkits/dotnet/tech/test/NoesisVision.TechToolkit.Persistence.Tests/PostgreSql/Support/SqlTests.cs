@@ -1,4 +1,6 @@
 using System.Data.Common;
+using Dapper;
+using Npgsql;
 using NoesisVision.TechToolkit.Persistence.PostgreSql;
 using NoesisVision.TechToolkit.Persistence.Tests.Support;
 using static NoesisVision.TechToolkit.Persistence.PostgreSql.Sql;
@@ -15,12 +17,18 @@ public abstract class SqlTests(Postgres postgres)
 
     protected static readonly Stock s = new Stock().As("s");
 
-    protected async Task<IReadOnlyList<T>> Rows<T>(Statement statement, object? parameters = null) =>
-        await postgres.Query<T>(statement, parameters);
+    protected virtual ValueTask<NpgsqlConnection> Open() => postgres.Open();
+
+    protected async Task<IReadOnlyList<T>> Rows<T>(Statement statement, object? parameters = null)
+    {
+        await using var connection = await Open();
+
+        return [.. await connection.QueryAsync<T>(new CommandDefinition(statement, parameters, cancellationToken: TestContext.Current.CancellationToken))];
+    }
 
     protected async Task<T> Value<T>(SqlExpression<T> expression)
     {
-        await using var connection = await postgres.Open();
+        await using var connection = await Open();
         await using var command = connection.CreateCommand();
         command.CommandText = Select(expression);
         await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
@@ -39,7 +47,7 @@ public abstract class SqlTests(Postgres postgres)
 
     protected async Task RolledBack(Func<DbTransaction, Task> work)
     {
-        await using var connection = await postgres.Open();
+        await using var connection = await Open();
         await using var transaction = await connection.BeginTransactionAsync(TestContext.Current.CancellationToken);
         await work(transaction);
     }

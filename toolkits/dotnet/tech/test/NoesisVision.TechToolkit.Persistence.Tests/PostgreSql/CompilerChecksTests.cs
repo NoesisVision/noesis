@@ -12,6 +12,7 @@ public sealed class CompilerChecksTests
     [InlineData("Select(o.Id).From(o).Join(c).On(o.ClientId == c.Id)")]
     [InlineData("Raw<int>($\"mod({o.Id}, 2)\")")]
     [InlineData("Cached(static () => Select(1))")]
+    [InlineData("Select(d.Id).From(d).Where(d.ShippedAt > Now().ToInstant() - Interval(\"1 month\") && d.DueOn <= CurrentDate.ToLocalDate())")]
     public void Correct_SQL_compiles(string statement) => Assert.Empty(Compilation.ErrorsOf(statement));
 
     [Theory]
@@ -73,6 +74,12 @@ public sealed class CompilerChecksTests
     [InlineData("InsertInto(s, s.Sku, s.Quantity).Select(Select(i.Sku).From(i))")]
     [InlineData("Update(s).Set(s.Quantity, \"many\")")]
     [InlineData("o.Id == Default")]
+    [InlineData("d.ShippedAt > d.ArrivedAt")]
+    [InlineData("d.ShippedAt > d.DueOn")]
+    [InlineData("d.ShippedAt > o.PlacedOn")]
+    [InlineData("d.ShippedAt + d.ShippedAt")]
+    [InlineData("d.ShippedAt.AtTimeZone(\"UTC\") > d.ShippedAt")]
+    [InlineData("CurrentDate.ToInstant()")]
     public void A_value_of_another_type_does_not_compile(string statement) => Assert.NotEmpty(Compilation.ErrorsOf(statement));
 
     [Theory]
