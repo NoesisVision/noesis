@@ -51,6 +51,9 @@ public sealed class PriceConfirmation
 - The steps are `Given`s, then rounds of `When` and `Then`; `And`
   continues the stage it stands in. A step out of order does not compile.
   An output leaves a step through `out var`.
+- On a subject, a `Then` takes a condition, `order.IsPlaced`, or a lambda. A
+  lambda that returns a `bool`, also in a `Task`, is a condition and has to be
+  true. Any other lambda only has to succeed: `() => _order.Place(Today)`.
 - Names come from identifiers: `PricesOfPlacedOrderAreFinal` is "Prices of
   placed order are final". Give a name only when the identifier cannot say
   it: `Bdd.Actor("B2B client")`.

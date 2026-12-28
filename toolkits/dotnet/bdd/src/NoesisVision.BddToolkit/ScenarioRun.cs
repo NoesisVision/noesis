@@ -76,6 +76,16 @@ internal class ScenarioRun(string title, Driver driver, CancellationToken cancel
         if (!holds) throw Failed($"{condition} is false.");
     }
 
+    public void Check(string keyword, string text, Func<bool> holds, string condition) =>
+        Check(keyword, text, () => Task.FromResult(holds()), condition);
+
+    public void Check(string keyword, string text, Func<Task<bool>> holds, string condition)
+    {
+        var held = false;
+        Run(keyword, text, async () => held = await holds());
+        if (!held) throw Failed($"{condition} is false.");
+    }
+
     public void Throws<TException>(string text, Func<TException, bool>? matches, string condition)
         where TException : Exception
     {

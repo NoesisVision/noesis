@@ -68,6 +68,8 @@ A scenario is `Given`s, then rounds of `When` and `Then`; `And` continues
 the stage it stands in. In a rule scenario `When` runs the rule's behavior
 and takes its input only. `ThenThrows<T>` follows a `When` without `out`.
 An output leaves a step through `out var` and is a plain value afterwards.
+On a subject, a `Then` lambda that returns a `bool`, also in a `Task`, is a
+condition and has to be true; any other lambda only has to succeed.
 In a manual process every step, `Given` and `Then` included, is an actor
 running a behavior, or a condition on an earlier output, so the scenario
 runs at any level its driver gives.

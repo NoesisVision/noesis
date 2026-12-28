@@ -30,8 +30,8 @@ One item at a time: fixed, accepted by the owner, committed, then the next.
 | ---- | -------------------------------------------------------------------------------- | ------------------------ |
 | 1.3  | A list of enum names is accepted for one enum                                    | done, `ed3fc5ff`         |
 | 1.4  | Instants lose their last digit in the database                                   | done, `5d6dc1c4`         |
-| 1.5  | `"required"` errors depend on the server's language (the list stays cut)         | fixed, awaits acceptance |
-| 1.6  | A `Then` written as a lambda asserts nothing                                     | pending                  |
+| 1.5  | `"required"` errors depend on the server's language (the list stays cut)         | done, `c80ff3c4`         |
+| 1.6  | A `Then` written as a lambda asserts nothing                                     | fixed, awaits acceptance |
 | 2.2  | Unbounded input meets a quadratic path                                           | pending                  |
 | 2.3  | "Strict" JSON accepts unknown and duplicate members (decision: refuse both)      | pending                  |
 | 2.4  | A C# value becomes a SQL literal without a sign                                  | pending                  |
@@ -120,7 +120,7 @@ list separator of `CurrentUICulture` and stops after about 60 characters.
 Short fix: accept any separator (`'(?<member>[^']+)'[^']*`). Complete fix: find the missing members without the
 message, with a `JsonTypeInfo` modifier that records which constructor parameters were read.
 
-**Fixed (not committed).** The names are read with any separator between them, so the culture no longer matters.
+**Fixed in `c80ff3c4`.** The names are read with any separator between them, so the culture no longer matters.
 The list stays cut after about 60 characters of names, and the README says so. A complete list was built and dropped:
 
 - Keeping the body to compare it with the contract (`EnableBuffering`) works, but every valid request pays for it, and
@@ -147,6 +147,13 @@ No analyzer reports it. Fix: add overloads that C# prefers for a lambda with a v
 public ThenStage Then(string text, Func<bool> holds, [CallerArgumentExpression(nameof(holds))] string condition = "")
 { _run.Check("Then", text, holds(), condition); return this; }     // and Func<Task<bool>>; the same for And
 ```
+
+**Fixed (not committed).** `Then` and `And` on a subject have overloads for `Func<bool>` and `Func<Task<bool>>`. A
+false result fails the step with the text of the condition, and an exception in the lambda fails it as before. A lambda
+with any other result, such as `() => _order.Place(Today)`, still only has to succeed.
+
+Still open: a lambda that returns a `ValueTask` or `ValueTask<bool>` without `async` binds to `Action`, so it is neither
+awaited nor checked. `async () => await …` is checked.
 
 ---
 

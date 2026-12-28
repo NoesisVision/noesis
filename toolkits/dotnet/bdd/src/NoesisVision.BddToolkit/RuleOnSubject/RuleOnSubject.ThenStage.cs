@@ -28,6 +28,20 @@ public static partial class RuleOnSubject<TInput, TOutput>
         }
 
         [Step(StepKind.Then)]
+        public ThenStage Then(string text, Func<bool> holds, [CallerArgumentExpression(nameof(holds))] string condition = "")
+        {
+            _run.Check("Then", text, holds, condition);
+            return this;
+        }
+
+        [Step(StepKind.Then)]
+        public ThenStage Then(string text, Func<Task<bool>> holds, [CallerArgumentExpression(nameof(holds))] string condition = "")
+        {
+            _run.Check("Then", text, holds, condition);
+            return this;
+        }
+
+        [Step(StepKind.Then)]
         public ThenStage Then(string text, Action step)
         {
             _run.Run("Then", text, step);
@@ -38,6 +52,20 @@ public static partial class RuleOnSubject<TInput, TOutput>
         public ThenStage Then(string text, Func<Task> step)
         {
             _run.Run("Then", text, step);
+            return this;
+        }
+
+        [Step(StepKind.Same)]
+        public ThenStage And(string text, Func<bool> holds, [CallerArgumentExpression(nameof(holds))] string condition = "")
+        {
+            _run.Check("And", text, holds, condition);
+            return this;
+        }
+
+        [Step(StepKind.Same)]
+        public ThenStage And(string text, Func<Task<bool>> holds, [CallerArgumentExpression(nameof(holds))] string condition = "")
+        {
+            _run.Check("And", text, holds, condition);
             return this;
         }
 

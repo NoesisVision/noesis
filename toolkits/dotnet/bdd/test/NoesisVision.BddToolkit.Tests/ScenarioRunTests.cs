@@ -107,6 +107,63 @@ public sealed class ScenarioRunTests
         .ThenThrows<Refused>("the withdrawal is refused again");
 
     [Fact]
+    public Task AConditionWrittenAsALambdaIsChecked() => Bdd.Scenario()
+        .Rule(BalanceNeverGoesBelowZero).On(_account)
+        .Given("ten on the account", Deposit, 10)
+        .When("the holder withdraws four", 4)
+        .Then("six are left", () => _account.GetBalance().Equals(6))
+        .And("six are left after a while", () => Task.FromResult(_account.GetBalance() == 6))
+        .And("six are left in the end", async () => await Task.FromResult(_account.GetBalance() == 6));
+
+    [Fact]
+    public void AFalseConditionWrittenAsALambdaFailsWhereverItStands()
+    {
+        Func<Task>[] scenarios =
+        [
+            () => AfterAWhen().Then("nothing is left", () => _account.Equals(null)),
+            () => AfterAWhen().Then("nothing is left", () => Task.FromResult(_account.Equals(null))),
+            () => AfterAWhenWithOutput().Then("nothing is left", () => _account.Equals(null)),
+            () => AfterAWhenWithOutput().Then("nothing is left", () => Task.FromResult(_account.Equals(null))),
+            () => AfterAThen().Then("nothing is left", () => _account.Equals(null)),
+            () => AfterAThen().Then("nothing is left", () => Task.FromResult(_account.Equals(null))),
+            () => AfterAThen().And("nothing is left", () => _account.Equals(null)),
+            () => AfterAThen().And("nothing is left", () => Task.FromResult(_account.Equals(null))),
+            () => AfterAThen().And("nothing is left", async () => await Task.FromResult(_account.Equals(null)))
+        ];
+
+        Assert.All(scenarios, scenario =>
+        {
+            var failed = Fails(scenario);
+            Assert.Contains("_account.Equals(null)", failed.Message);
+            Assert.Contains(" is false.", failed.Message);
+        });
+
+        RuleOnSubject<int, int>.WhenStage AfterAWhen() =>
+            Bdd.Scenario().Rule(BalanceNeverGoesBelowZero).On(_account).When("the holder withdraws nothing", 0);
+        RuleOnSubject<int, int>.WhenWithOutputStage AfterAWhenWithOutput() =>
+            Bdd.Scenario().Rule(BalanceNeverGoesBelowZero).On(_account).When("the holder withdraws nothing", 0, out _);
+        RuleOnSubject<int, int>.ThenStage AfterAThen() => AfterAWhen().Then("the account stays", true);
+    }
+
+    [Fact]
+    public void AConditionThatThrowsFailsTheScenarioWithItsError()
+    {
+        var failed = Fails(() => Bdd.Scenario()
+            .Rule(BalanceNeverGoesBelowZero).On(_account)
+            .When("the holder withdraws nothing", 0)
+            .Then("ten can be withdrawn", () => _account.Withdraw(10).Equals(0)));
+
+        Assert.IsType<Refused>(failed.InnerException);
+    }
+
+    [Fact]
+    public Task AnActionWithAnotherResultOnlyHasToSucceed() => Bdd.Scenario()
+        .Rule(BalanceNeverGoesBelowZero).On(_account)
+        .Given("ten on the account", Deposit, 10)
+        .When("the holder withdraws four", 4)
+        .Then("the holder can withdraw six more", () => _account.Withdraw(6));
+
+    [Fact]
     public void AFailureNamesTheScenarioAndListsItsStepsWithTheFailedOneMarked()
     {
         var failed = Fails(() => Bdd.Scenario()
