@@ -25,7 +25,8 @@ public static class DI
         /// Registers the unit of work and a PostgreSQL data source for <see cref="ConnectionStrings.Database"/>.
         /// </summary>
         /// <param name="dataSourceName">Names the connection pool in telemetry.</param>
-        public WebApplicationBuilder AddTransactions(string dataSourceName)
+        /// <param name="configure">Maps more types, e.g. <c>dataSource =&gt; dataSource.UseNodaTime()</c>.</param>
+        public WebApplicationBuilder AddTransactions(string dataSourceName, Action<NpgsqlDataSourceBuilder>? configure = null)
         {
             var services = builder.Services;
 
@@ -38,6 +39,7 @@ public static class DI
                 var dataSource = new NpgsqlDataSourceBuilder(connectionString) { Name = dataSourceName };
 
                 SetAutoPrepareDefaults(dataSource.ConnectionStringBuilder, connectionString);
+                configure?.Invoke(dataSource);
 
                 return dataSource
                     .UseLoggerFactory(provider.GetRequiredService<ILoggerFactory>())

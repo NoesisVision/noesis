@@ -1,8 +1,3 @@
 namespace NoesisVision.TechToolkit.Tests;
 
-public class OutOfStock : Exception
-{
-    public OutOfStock(string product) : base($"{product} is out of stock.") { }
-
-    protected OutOfStock() { }
-}
+public sealed class OutOfStock(string product) : DomainError($"{product} is out of stock.", code: "out-of-stock");

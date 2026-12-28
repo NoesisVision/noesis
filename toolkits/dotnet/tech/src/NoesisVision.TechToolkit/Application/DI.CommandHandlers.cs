@@ -33,8 +33,6 @@ public static partial class DI
         /// </summary>
         public async Task VerifyCommandHandlers(params Assembly[] modules)
         {
-            await using var scope = app.Services.CreateAsyncScope();
-
             var classes = modules
                 .SelectMany(module => module.GetTypes())
                 .Where(type => type is { IsClass: true, IsAbstract: false })
@@ -44,35 +42,13 @@ public static partial class DI
                 .SelectMany(type => type.GetInterfaces().Where(IsCommandHandler))
                 .ToLookup(handler => handler.GenericTypeArguments[0]);
 
-            var failures = classes
+            await Verify(app.Services, "Command handlers", classes
                 .Where(type => type.IsAssignableTo(typeof(Command)))
                 .SelectMany(command => handlers[command].DefaultIfEmpty(typeof(CommandHandler<>).MakeGenericType(command)))
-                .Distinct()
-                .Select(handler => FailureOf(scope.ServiceProvider, handler))
-                .OfType<string>()
-                .ToList();
-
-            if (failures is not [])
-            {
-                throw new InvalidOperationException(
-                    $"Command handlers are not wired correctly:{Environment.NewLine}{string.Join(Environment.NewLine, failures)}");
-            }
+                .Distinct());
         }
     }
 
     private static bool IsCommandHandler(Type service) =>
         IsClosing(service, typeof(CommandHandler<>)) || IsClosing(service, typeof(CommandHandler<,>));
-
-    private static string? FailureOf(IServiceProvider scope, Type handler)
-    {
-        try
-        {
-            scope.GetRequiredService(handler);
-            return null;
-        }
-        catch (InvalidOperationException exception)
-        {
-            return $" - {handler}: {exception.Message}";
-        }
-    }
 }

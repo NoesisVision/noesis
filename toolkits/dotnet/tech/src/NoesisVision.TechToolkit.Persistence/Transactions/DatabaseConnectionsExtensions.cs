@@ -11,7 +11,8 @@ public static class DatabaseConnectionsExtensions
     {
         /// <summary>
         /// Runs <paramref name="work"/> in a transaction of its own, independent of the scope's. Commits when it
-        /// completes, rolls back when it throws.
+        /// completes, rolls back when it throws. Throws <see cref="CommitOutcomeUnknownException"/> when the connection
+        /// breaks during the commit.
         /// </summary>
         public async Task<TResult> InTransaction<TResult>(
             Func<DbTransaction, Task<TResult>> work,
@@ -20,7 +21,7 @@ public static class DatabaseConnectionsExtensions
             await using var connection = await connections.Open();
             await using var transaction = await connection.BeginTransactionAsync(isolationLevel);
             var result = await work(transaction);
-            await transaction.CommitAsync();
+            await transaction.CommitOrReportUnknownOutcome();
             return result;
         }
 

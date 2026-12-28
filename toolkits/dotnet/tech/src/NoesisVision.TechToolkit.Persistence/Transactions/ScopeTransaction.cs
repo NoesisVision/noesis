@@ -53,7 +53,7 @@ internal sealed class ScopeTransaction(
             var result = await work();
             if (_transaction is not null)
             {
-                await _transaction.CommitAsync();
+                await _transaction.CommitOrReportUnknownOutcome();
                 _onRollback = null;
             }
 

@@ -1,0 +1,106 @@
+# HTTP API
+
+What an ASP.NET Core application needs to expose its use cases and command handlers over HTTP. It targets .NET 10
+and .NET 11 and builds on `NoesisVision.TechToolkit`, which holds the endpoints themselves and the error handling.
+
+- **API versions** (`NoesisVision.TechToolkit.Api.Endpoints`), one set for each endpoint, with the deprecation and
+  sunset of the older ones.
+- **OpenAPI** (`NoesisVision.TechToolkit.Api.Endpoints`), one document of the current versions and one of the
+  deprecated ones.
+- **Strict JSON** (`NoesisVision.TechToolkit.Api.Endpoints`) of requests.
+
+Take the parts you need. OpenAPI needs the API versions. Input validation is in `NoesisVision.TechToolkit`.
+
+## Register
+
+```csharp
+builder.AddErrorHandling(problemTypePrefix: "urn:shop:problems:");
+builder.AddRequestCancellation();
+builder.AddStrictJson();
+builder.AddApiVersions();
+builder.AddOpenApiDocuments("Shop API", (name, configure) => builder.Services.AddOpenApi(name, configure));
+
+builder.Services
+    .AddCommandHandlers(modules)
+    .AddValidators(modules)
+    .DecorateCommandHandlersOutermostFirst(typeof(ValidatingCommandHandler<>), typeof(ValidatingCommandHandler<,>));
+
+var app = builder.Build();
+app.UseErrorHandling();
+app.UseRequestCancellation();
+app.UseApiVersions();
+
+app.MapGroup("/api/orders").MapPost<PlaceOrder, OrderPlaced>(1, "/");
+
+if (app.Environment.IsDevelopment())
+    app.MapOpenApi(OpenApiDocuments.Route);
+```
+
+The application makes the call `AddOpenApi(...)` itself. A source generator reads the XML comments of the project that
+makes the call, so inside this package it would find none of yours. The
+application references the package `Microsoft.AspNetCore.OpenApi` itself: through this package alone, its generator
+fails the build with CS9137. For descriptions from the XML comments, the application also sets
+`GenerateDocumentationFile`.
+
+## API versions
+
+A version belongs to one endpoint, not to the whole API. Adding `v2` to one endpoint changes no other: a client calls
+`POST /api/orders/v2` and `GET /api/clients/{clientId}/v1` side by side.
+
+```csharp
+var orders = app.MapGroup("/api/orders");
+orders.MapPost(1, "/", (PlaceOrderV1 request, …) => …, deprecated: new DateOnly(2026, 12, 1), sunset: new DateOnly(2027, 6, 30));
+orders.MapPost(2, "/", (PlaceOrder command, …) => …);
+orders.MapPost<CancelOrder, OrderCancelled>(1, "/{orderId:guid}/cancellation");
+orders.MapGet(1, "/{orderId:guid}", …).WithName("GetOrder");
+```
+
+- The version is the last segment of the route: `MapPost(2, "/", …)` above serves `POST /api/orders/v2`. At the end of
+  the path it qualifies the operation, not the API: `/api/v2/orders` would read as a second version of the whole API,
+  and a query string or a header could not give two current versions of one endpoint two paths in one OpenAPI
+  document.
+- A version that the endpoint does not have is a 404. There is no default version: a client names the one it was
+  written against.
+- When a version changes the contract, map the new version beside the old one, usually with an input of its own, and
+  give the old one the day it is deprecated and the day it is removed.
+- Every response reports the versions of its endpoint in `api-supported-versions` and `api-deprecated-versions`. A
+  deprecated version also has `Deprecation` (RFC 9745) and `Sunset` (RFC 8594). `UseApiVersions` keeps these headers on
+  a problem that an exception handler writes.
+- `CreatedAtRoute` links to the version of the named route that its route values name:
+  `placed => new { orderId = placed.OrderId, version = "1" }`. Without `version`, the link takes the version of the
+  request, which the named route may not have.
+
+## OpenAPI
+
+- `/openapi/current.json` lists every version of every endpoint that is not deprecated, so a client sees the whole API
+  as it is today in one document.
+- `/openapi/deprecated.json` lists the deprecated versions, each with the day it was deprecated and the day it is
+  removed.
+- A schema is named after its type with the namespace, such as `Shop.Ordering.PlaceOrder`, so that two types of one
+  name in two modules have a schema each.
+
+## Strict JSON
+
+`AddStrictJson` writes a value object as its value, and the OpenAPI documents describe it so. It refuses with 400 and
+`errors` by member, before any code of the application runs:
+
+- a number sent as a string: `"quantity": "2"`, and the schema says `integer`;
+- a value that its value object refuses, with the message of its `DomainError`;
+- a number, or a name of no member, for an enum, which is written as the name of its member and read in any case;
+- a member of the constructor that the body leaves out, of a class and of a struct with one public constructor:
+  `"A value is required."` under each member;
+- `null` for a member that is not nullable.
+
+A `null` item of a list still gets through, because `System.Text.Json` does not read the nullability of list items: a
+validator refuses it.
+
+## Strict parameters
+
+An endpoint mapped with a version reads its parameters as strictly as its body:
+
+- An enum in the route, the query string or a header is read from the exact name of its member. A number, also of a
+  member, a name in another case and a name of no member are a 400 with `errors` by parameter. The body is read in any
+  case, as `JsonStringEnumConverter` does.
+- A value object is read through its own `TryParse`, which calls `ValueObjects.TryParse`: a value it refuses is a 400
+  that names the parameter.
+- A parameter left out is a 400 with `"A value is required."`.

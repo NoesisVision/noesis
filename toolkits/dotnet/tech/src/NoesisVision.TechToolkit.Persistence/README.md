@@ -52,6 +52,24 @@ back with that command.
 The aggregate of a `TrackingRepository` is a `RootEntity<TId>` (`NoesisVision.TechToolkit.Domain`). For a
 `RootEntity<TId, TStateChange>`, use a [`StateChangeRepository`](#a-root-with-state-changes).
 
+## Failed requests
+
+`builder.AddPersistenceErrorHandling()` (`NoesisVision.TechToolkit.Persistence.Errors`) adds the answers to database
+failures. Call it with `builder.AddErrorHandling(prefix)` of `NoesisVision.TechToolkit`.
+
+| Failure                           | Status                | Kind                  |
+| --------------------------------- | --------------------- | --------------------- |
+| `ConcurrentChangeException`       | 409                   | `concurrent-change`   |
+| Unique violation                  | 409                   | `conflict`            |
+| Transient failure (`IsTransient`) | 503, `Retry-After: 5` | `service-unavailable` |
+| `CommitOutcomeUnknownException`   | 503                   | `outcome-unknown`     |
+
+A unit of work throws `CommitOutcomeUnknownException` when the connection breaks during the commit: the work may or may not
+have been saved, so the answer has no `Retry-After` and tells the client to check before it repeats the request.
+
+The client never sees PostgreSQL's message. The 409 for a unique violation is a safety net: for a rule that the user can
+fix, such as an e-mail address already taken, check it and throw a `DomainError`.
+
 ## Queries
 
 A query reads through `DatabaseConnections`, with the methods of `NoesisVision.TechToolkit.Persistence.Dapper`:

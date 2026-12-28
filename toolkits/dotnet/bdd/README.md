@@ -20,9 +20,9 @@ attributes of `NoesisVision.Annotations` (`[Aggregate]`,
 ## A spec
 
 ```csharp
-public class PriceConfirmation
+public sealed class PriceConfirmation
 {
-    private static readonly Rule<(Offer, ExchangeRate, PriceChangesPolicy, DateTime, DateTime), Nothing> PricesOfPlacedOrderAreFinal =
+    private static readonly Rule<(Offer, ExchangeRate, PriceChangesPolicy, Instant, Instant), Nothing> PricesOfPlacedOrderAreFinal =
         Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.ConfirmPrices);
 
     private readonly Order _order = OrderWith();
@@ -36,7 +36,7 @@ public class PriceConfirmation
         .And("the order was placed", () => _order.Place(Today))
         .When("the client confirms 900 PLN for the paper, valid until tomorrow",
             BetterOffer, ZlotyRate, new AllowAnyPriceChanges(), Today, Tomorrow)
-        .ThenThrows<DomainError>("the confirmation is refused")
+        .ThenThrows<OrderAlreadyPlaced>("the confirmation is refused")
         .And("the paper stays agreed at 1000 PLN",
             _order.Items is [{ PriceAgreement: Order.TemporaryAgreement { Price.Value: 1000 } }]);
 }
@@ -63,8 +63,8 @@ building block:
 ```csharp
 public static class OrderBehaviors
 {
-    public static readonly Behavior<(Offer, ExchangeRate, PriceChangesPolicy, DateTime, DateTime), Nothing> ConfirmPrices =
-        Bdd.Behavior((Order order, Offer offer, ExchangeRate exchangeRate, PriceChangesPolicy policy, DateTime now, DateTime validUntil) =>
+    public static readonly Behavior<(Offer, ExchangeRate, PriceChangesPolicy, Instant, Instant), Nothing> ConfirmPrices =
+        Bdd.Behavior((Order order, Offer offer, ExchangeRate exchangeRate, PriceChangesPolicy policy, Instant now, Instant validUntil) =>
             order.ConfirmPrices(offer, exchangeRate, policy, now, validUntil));
 }
 
@@ -96,13 +96,19 @@ var api = new ApiDriver(client, json)
     .Map(WholesaleOrderingServiceBehaviors.PlaceWholesaleOrder,
         input => new HttpRequestMessage(HttpMethod.Post, "/wholesale/orders/placements")
             { Content = JsonContent.Create(input) })
-    .Refusal(nameof(DomainError), _ => new DomainError());
+    .Refusal(DomainError.GeneralCode, detail => new DomainError(detail ?? ""))
+    .Refusal("order-already-placed", detail => new OrderAlreadyPlaced(detail ?? ""));
 ```
 
 A failure of the level fails the scenario at once, even before a
 `ThenThrows`: `BehaviorNotAtLevel` for a behavior the level cannot run,
 `ApiRequestFailed` for an error of the application or a refusal the driver
-does not map.
+does not map. A refused input, a 400 with `errors`, becomes the exception of
+`.InvalidInput(errors => new InputValidationException(errors))` (`NoesisVision.TechToolkit.Validation`), so one
+scenario expects it at every level; without that mapping, `ApiRequestFailed`
+lists each message by member. A missing resource, a 404 of the kind
+`not-found`, becomes the exception of
+`.NotFound(detail => new NotFoundException(detail ?? ""))` the same way.
 
 Start the application once for each test class: an `IClassFixture` derived
 from `WebApplicationFactory<Program>`, of the package
@@ -120,8 +126,8 @@ service level:
 services.Fake<Clock, TestClock>()
     .AddSingleton(provider => (TestClock)provider.GetRequiredService<Clock>());
 
-public static readonly Behavior<TimeSpan, Nothing> TimePasses =
-    Bdd.Behavior((TestClock clock, TimeSpan time) => clock.MoveForward(time));
+public static readonly Behavior<Duration, Nothing> TimePasses =
+    Bdd.Behavior((TestClock clock, Duration time) => clock.MoveForward(time));
 ```
 
 ## Analyzers

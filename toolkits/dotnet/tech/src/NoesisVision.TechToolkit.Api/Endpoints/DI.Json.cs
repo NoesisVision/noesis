@@ -1,0 +1,39 @@
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using NoesisVision.TechToolkit.Json;
+
+namespace NoesisVision.TechToolkit.Api.Endpoints;
+
+public static partial class DI
+{
+    extension(WebApplicationBuilder builder)
+    {
+        /// <summary>
+        /// Makes the JSON of requests strict: a number sent as a string, a member of a constructor left out, and
+        /// <c>null</c> for a member that is not nullable are refused with 400 before any code of the application runs.
+        /// A value object is written as its value and read through its constructor, so that a value it refuses is a 400
+        /// too, with the message of its <c>DomainError</c>. An enum is written as the name of its member and read from
+        /// it in any case; a number or an unknown name is a 400.
+        /// A struct with one public constructor needs every parameter of it without a default value, as a class does,
+        /// although System.Text.Json creates the struct with its parameterless constructor. A <c>null</c> item of a list
+        /// is still let through: a validator refuses it.
+        /// </summary>
+        public WebApplicationBuilder AddStrictJson()
+        {
+            builder.Services.ConfigureHttpJsonOptions(options =>
+            {
+                options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+                options.SerializerOptions.RespectNullableAnnotations = true;
+                options.SerializerOptions.RespectRequiredConstructorParameters = true;
+                options.SerializerOptions.TypeInfoResolver = (options.SerializerOptions.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver())
+                    .WithAddedModifier(RequiredStructMembers.RequireTheParametersOfItsConstructor);
+                options.SerializerOptions.Converters.Add(new ValueObjectJsonConverterFactory());
+                options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+            });
+
+            return builder;
+        }
+    }
+}

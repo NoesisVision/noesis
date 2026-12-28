@@ -7,12 +7,15 @@ package, which needs the framework reference `Microsoft.AspNetCore.App`.
 dotnet add package NoesisVision.TechToolkit
 ```
 
-Four namespaces: `NoesisVision.TechToolkit.Application`, for use cases,
+Seven namespaces: `NoesisVision.TechToolkit.Application`, for use cases,
 command handlers and the messages they take, `NoesisVision.TechToolkit.Domain`,
 for value objects, root entities and state changes,
-`NoesisVision.TechToolkit.Cancellation`, for the scope's cancellation token, and
-`NoesisVision.TechToolkit.Configuration`, for validated options. The errors and `ToDomainModel` stay in
-`NoesisVision.TechToolkit`.
+`NoesisVision.TechToolkit.Validation`, for the validation of their inputs,
+`NoesisVision.TechToolkit.Json`, for value objects in JSON,
+`NoesisVision.TechToolkit.Cancellation`, for the scope's cancellation token,
+`NoesisVision.TechToolkit.Configuration`, for validated options, and
+`NoesisVision.TechToolkit.Errors`, for the answers to failed requests. `DomainError`, `DesignError` and
+`ToDomainModel` stay in `NoesisVision.TechToolkit`.
 
 ## A behavior of an application service is a use case
 
@@ -44,21 +47,83 @@ its own dependencies and no others. One input type belongs to one use case,
 since the container finds a use case by it: a second behavior that takes the
 same input type throws `InvalidOperationException` and names it.
 
+```csharp
+var app = builder.Build();
+await app.VerifyUseCases();
+```
+
+`VerifyUseCases` stops the startup when a use case cannot be created, and names
+every such use case with the dependency it misses. Without it, a dependency
+that nobody registered shows up in the first request: a behavior is a static
+method, so `ValidateOnBuild` does not see its parameters. It creates every use
+case that `AddBehaviorsOf` registered, with its dependencies and decorators, in
+a scope of its own, and runs none.
+
 ## Endpoints
 
 ```csharp
-var orders = app.MapGroup("/wholesale/orders").AddEndpointFilter(UseCaseEndpoints.Refusing<DomainError>);
+var orders = app.MapGroup("/wholesale/orders");
 orders.MapPost<PlaceOrder, OrderPlaced>("/placements");
 ```
 
 - `MapPost<TInput, TOutput>(pattern)` maps a POST endpoint to the use case
   that takes its body. The endpoint asks the container for that use case
-  only.
-- `UseCaseEndpoints.Refusing<TRefusal>` answers a refusal of the domain, an
-  exception of `TRefusal`, with 422 and problem details: `code` is the name
-  of the exception's type, and `detail` its message, which reaches the
-  client, so a refusal's message must be fit to show. A refusal without a
-  message of its own has no `detail`.
+  only. `AddErrorHandling` answers its failures.
+- `EndpointResults` runs a handler or a use case as the last step of an
+  endpoint of your own: `handler.NoContent(command)` answers 204, and
+  `handler.CreatedAtRoute(command, routeName, routeValues)` answers 201 with a
+  `Location`. A use case has `CreatedAtRoute` too.
+
+```csharp
+orders.MapPost("/", (PlaceOrder command, CommandHandler<PlaceOrder, OrderPlaced> handler) =>
+    handler.CreatedAtRoute(command, "GetOrder", placed => new { orderId = placed.OrderId }));
+```
+
+API versions, OpenAPI documents and strict JSON are in the package
+`NoesisVision.TechToolkit.Api`.
+
+## Failed requests
+
+```csharp
+builder.AddErrorHandling(problemTypePrefix: "urn:shop:problems:");
+var app = builder.Build();
+app.UseErrorHandling(); // the first middleware
+```
+
+Every failed request is answered with problem details (RFC 9457):
+
+| Failure                                                                  | Status              | `type`                                  |
+| ------------------------------------------------------------------------ | ------------------- | --------------------------------------- |
+| `DomainError`                                                            | 422, with `code`    | `urn:shop:problems:business-rule`       |
+| `NotFoundException`, or `Problems.NotFound` of an endpoint               | 404                 | `urn:shop:problems:not-found`           |
+| `InputValidationException`, or a body or a parameter that cannot be read | 400, with `errors`  | `urn:shop:problems:validation`          |
+| A request that cannot be read, such as malformed JSON                    | its own, mostly 400 | link to RFC 9110                        |
+| Work that the shutdown cancelled                                         | 503, `Retry-After`  | `urn:shop:problems:service-unavailable` |
+| Any other exception                                                      | 500, no `detail`    | link to RFC 9110                        |
+| An empty 4xx or 5xx of the framework, such as 401, 404 or 405            | unchanged           | link to RFC 9110                        |
+
+- `new NotFoundException("Order", id)` has the detail
+  `Order '6f1b…' was not found.`; `new NotFoundException(message)` keeps a
+  message as it is, such as the detail of a 404 that a test reads back.
+- A parameter of the route, the query string or a header that cannot be
+  read is named in `errors` as well: `{ "orderId": ["The value cannot be read."] }`,
+  or `["A value is required."]` when it is left out.
+- `AddErrorHandling` prefixes every relative `type`, also one of the
+  application's own: `insufficient-funds` becomes
+  `urn:shop:problems:insufficient-funds`.
+- Clients decide by `type` and `code`, never by `title` or `detail`. The
+  `code` of a `DomainError` is its `Code`: `domain-error`, or the fixed code of
+  a subclass. Its `detail` is its message, which reaches the client, so the
+  message must be fit to show.
+- Every problem has `instance` and `requestId`, and `traceId` when the request
+  is traced. In Development it
+  also has `exception`; elsewhere only a message written for the client leaves
+  the process.
+- A 5xx is logged once, as an error. A 4xx is the client's mistake and is not
+  logged as an error.
+- For an exception of your own, add an `IExceptionHandler` that answers with
+  `problems.WriteProblem(httpContext, exception, problem)`. Do not add one that
+  takes every exception: the middleware already answers those.
 
 ## Messages
 
@@ -72,21 +137,94 @@ type on, and throws `DesignError` for a message of another type.
 usings names the handler with its namespace:
 
 ```csharp
-public class OrderPlacedHandler : NoesisVision.TechToolkit.Application.EventHandler<OrderPlaced>
+internal sealed class OrderPlacedHandler : NoesisVision.TechToolkit.Application.EventHandler<OrderPlaced>
 ```
 
 ## Errors and value objects
 
 - `DomainError` is a refusal of the domain: a business rule that the
-  requested change would break. `Refusing<DomainError>` answers it with 422.
-  Its message, when given, reaches the client:
+  requested change would break. `AddErrorHandling` answers it with 422.
+  Its message reaches the client:
   `throw new DomainError("The order has no box of paper to confirm the price of.")`.
+- A rule that clients react to has a subclass with a code of its own. The code
+  is a part of the API, so it stays when the type is renamed:
+  `public sealed class OutOfStock() : DomainError("The product is out of stock.", code: "out-of-stock");`.
 - `DesignError` is a mistake in the code, never answered to a client.
 - `ValueObject<T>`, in `NoesisVision.TechToolkit.Domain`, is a value object
   over one value, such as an id:
   `public readonly record struct OrderId(Guid Value) : ValueObject<Guid>`.
+  Commands, queries and events carry value objects, not the values they
+  wrap.
+- `ValueObjectJsonConverterFactory`, in `NoesisVision.TechToolkit.Json`,
+  writes a value object as its value, `"6f1b…"` and not `{ "value": … }`, and
+  reads it through its constructor that takes the value. The constructor
+  checks the value, so a value it refuses never enters the application: its
+  `DomainError` becomes a `JsonException` with the error's message and the
+  member's path, and `AddErrorHandling` answers it as a refused input.
+- `ValueObjects.TryParse`, in `NoesisVision.TechToolkit.Domain`, reads a
+  value object from text through the same constructor. Minimal APIs bind a
+  value object from the route or the query string through a static
+  `TryParse` of its own, not one of an interface, so each value object
+  declares one:
+  `public static bool TryParse(string? text, out OrderId id) => ValueObjects.TryParse<OrderId, Guid>(text, out id);`.
+  A value it refuses is a 400 that names the parameter. Its message stays
+  behind: `TryParse` can only answer false.
 - `"pallet".ToDomainModel<Packing>()` reads the member of an enum that a
   command or a query names, in any case.
+
+## Input validation
+
+Every input that has rules has a FluentValidation validator, nested in the
+input or beside it. Simple and complex rules are written the same way:
+
+```csharp
+public sealed record PlaceOrder(CustomerId CustomerId, ImmutableArray<OrderLine> Lines) : Command
+{
+    public sealed class Validator : AbstractValidator<PlaceOrder>
+    {
+        public Validator()
+        {
+            RuleFor(order => order.CustomerId).NotEmpty();
+            RuleFor(order => order.Lines).NotEmpty();
+            RuleForEach(order => order.Lines).NotNull().SetValidator(new OrderLine.Validator());
+            RuleFor(order => order).Custom(InOneCurrency).When(order => !order.Lines.IsDefaultOrEmpty);
+        }
+    }
+}
+```
+
+```csharp
+builder.Services
+    .AddValidators(modules)
+    .DecorateUseCasesOutermostFirst(typeof(ValidatingUseCase<,>), typeof(TransactionalUseCase<,>));
+```
+
+- `ValidatingUseCase` and `ValidatingCommandHandler` run every validator of
+  the input before the use case or the handler, for every caller: an
+  endpoint, a message, a test. They throw `InputValidationException` with
+  the failures of all of them. Put them outside the transactional
+  decorators, so that a refused input opens no connection.
+- `AddValidators(modules)` registers every `IValidator<T>` of the assemblies
+  as a singleton, also one nested in its input. A validator reads only the
+  input: a rule that needs stored data is a rule of the domain, which throws
+  `DomainError`.
+- Three places refuse a request. The format of one value is checked by its
+  value object, when the JSON is read: 400 with `errors`. The input as a
+  whole, such as a member left out or one currency for all lines, is checked
+  by its validator: 400 with `errors`. The state of the domain, such as a
+  cancelled order, is checked by the domain: 422 with `code`.
+- `AddStrictJson` of the Api package refuses a member left out, also a list,
+  before any validator runs. Without it, as for a message, such a member gets
+  its default, and `NotEmpty()` refuses a value object left out. A list is an
+  `ImmutableArray<T>`: one left out there is a default array, and a rule that
+  reads it throws `InvalidOperationException`. A sender in C# passes `[]`.
+- `System.Text.Json` lets a `null` item of a list through, so `RuleForEach`
+  starts with `NotNull()`.
+- `Rules.NoControlCharacters()` refuses text that PostgreSQL cannot store.
+- With `AddErrorHandling`, `errors` names a member as the client sent it:
+  `lines[1].sku`, not `Lines[1].Sku`. Only the naming policy of the JSON
+  options is applied: a member renamed with `[JsonPropertyName]` keeps its C#
+  name.
 
 ## Root entities and state changes
 
@@ -102,15 +240,17 @@ changes as one union that implements it. Each behavior returns the changes it
 made, one case for each effect it has on the state:
 
 ```csharp
-public partial class Order(OrderId id) : RootEntity<OrderId, Order.StateChanged>(id)
+public sealed partial class Order(OrderId id) : RootEntity<OrderId, Order.StateChanged>(id)
 {
     public readonly union StateChanged(Created, ProductAdded, PriceAgreementSet, Placed) : StateChange;
 
-    public readonly record struct Placed(DateTime PlacedOn);
+    public sealed record Placed(Instant PlacedOn);
 
-    public IReadOnlyList<StateChanged> Place(DateTime now)
+    public IReadOnlyList<StateChanged> Place(Instant now)
     {
-        if (IsPlaced) return [];
+        if (IsPlaced)
+            return [];
+
         return Record(new Placed(now));
     }
 
@@ -141,7 +281,7 @@ public static Order RestoreFrom(OrderId id, IEnumerable<StateChanged> stateChang
 ```
 
 The compiler does not check that a `switch` statement covers every case of a
-union, hence the `default`.
+union, hence the `default`. `Instant` is a point in time, of NodaTime.
 
 This is not event sourcing: the changes need not be stored.
 `StateChangeRepository`, in `NoesisVision.TechToolkit.Persistence`, applies
@@ -241,6 +381,13 @@ PostgreSQL, SQL written in C# that the compiler checks, and the decorators `Tran
 `TransactionalCommandHandler` and `TransactionalEventHandler`. See
 `src/NoesisVision.TechToolkit.Persistence/README.md`. Its tests
 run PostgreSQL in a container and need Docker.
+
+## HTTP API
+
+`NoesisVision.TechToolkit.Api`, a package of its own, so that the use cases
+alone need no Asp.Versioning: versions of each endpoint, OpenAPI documents of
+the current and the deprecated versions, and strict JSON. See
+`src/NoesisVision.TechToolkit.Api/README.md`.
 
 ## In the Noesis repository
 

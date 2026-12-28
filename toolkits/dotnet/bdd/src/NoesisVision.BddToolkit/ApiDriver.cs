@@ -10,7 +10,9 @@ namespace NoesisVision.BddToolkit;
 /// the JSON of the response, read with the options given, else those of the web. What the driver
 /// knows is declared once, with the endpoints, before the first step: <see cref="Map{TInput, TOutput}(Behavior{TInput, TOutput}, Func{TInput, HttpRequestMessage})"/>
 /// the request of a behavior, <see cref="As(Actor, Action{HttpRequestMessage})"/> the credentials
-/// of an actor, <see cref="Refusal"/> the exception a refusal of the domain becomes again.
+/// of an actor, <see cref="Refusal"/> the exception a refusal of the domain becomes again, and
+/// <see cref="InvalidInput"/> the exception a refused input becomes again, <see cref="NotFound"/> the
+/// exception a resource that does not exist becomes again.
 /// <para>
 /// The client holds no state of its own: no cookies, no redirects followed. Otherwise the
 /// credentials of one actor would reach the steps of another.
@@ -29,6 +31,8 @@ public sealed class ApiDriver(HttpClient http, JsonSerializerOptions? json = nul
     private readonly Dictionary<object, Delegate> _requests = [];
     private readonly Dictionary<Actor, Func<HttpRequestMessage, CancellationToken, Task>> _credentials = [];
     private readonly Dictionary<string, Func<string?, Exception>> _refusals = [];
+    private Func<IReadOnlyDictionary<string, string[]>, Exception>? _invalidInput;
+    private Func<string?, Exception>? _notFound;
     private volatile bool _started;
 
     /// <summary>The request a behavior becomes. Any declaration of the behavior's method finds it.</summary>
@@ -63,15 +67,43 @@ public sealed class ApiDriver(HttpClient http, JsonSerializerOptions? json = nul
 
     /// <summary>
     /// The exception a refusal of this code becomes, made of the refusal's detail. The code is the
-    /// one of the problem details: with <c>UseCaseEndpoints.Refusing</c> of the tech toolkit, the
-    /// name of the refusal's own type, so a subclass has a code of its own. The detail is null
-    /// for a refusal without a message of its own.
+    /// one of the problem details: with <c>AddErrorHandling</c> of the tech toolkit, the
+    /// <c>Code</c> of the <c>DomainError</c>. The detail is null when the problem has none.
     /// </summary>
     public ApiDriver Refusal(string code, Func<string?, Exception> refusal)
     {
         Declaring();
         if (!_refusals.TryAdd(code, refusal))
             throw new InvalidOperationException($"The refusal \"{code}\" is mapped twice.");
+        return this;
+    }
+
+    /// <summary>
+    /// The exception a validation problem becomes: a 400 whose problem details have <c>errors</c>,
+    /// the messages by member. With it, one scenario expects a refused input at the application
+    /// service level and at the API level alike, e.g. as <c>InputValidationException</c>.
+    /// </summary>
+    public ApiDriver InvalidInput(Func<IReadOnlyDictionary<string, string[]>, Exception> refusal)
+    {
+        Declaring();
+        if (_invalidInput is not null)
+            throw new InvalidOperationException("The invalid input is mapped twice.");
+        _invalidInput = refusal;
+        return this;
+    }
+
+    /// <summary>
+    /// The exception a missing resource becomes, made of the problem's detail: a 404 whose problem
+    /// details have a <c>type</c> of the kind <c>not-found</c>, such as <c>NotFoundException</c>
+    /// gives with <c>AddErrorHandling</c>. A route that does not exist stays an
+    /// <see cref="ApiRequestFailed"/>.
+    /// </summary>
+    public ApiDriver NotFound(Func<string?, Exception> notFound)
+    {
+        Declaring();
+        if (_notFound is not null)
+            throw new InvalidOperationException("The missing resource is mapped twice.");
+        _notFound = notFound;
         return this;
     }
 
@@ -98,25 +130,40 @@ public sealed class ApiDriver(HttpClient http, JsonSerializerOptions? json = nul
 
     private async Task<Exception> FailureOf(string behavior, HttpResponseMessage response, CancellationToken cancellationToken)
     {
-        var (code, title, detail) = await ProblemOf(response, cancellationToken);
-        return code is not null && _refusals.TryGetValue(code, out var refusal)
-            ? refusal(detail)
-            : new ApiRequestFailed(behavior, response.StatusCode, code, detail ?? title);
+        var (type, code, title, detail, errors) = await ProblemOf(response, cancellationToken);
+        if (code is not null && _refusals.TryGetValue(code, out var refusal))
+            return refusal(detail);
+        if (response.StatusCode == HttpStatusCode.NotFound && type?.EndsWith("not-found", StringComparison.Ordinal) == true && _notFound is not null)
+            return _notFound(detail);
+        if (response.StatusCode == HttpStatusCode.BadRequest && errors is not null && _invalidInput is not null)
+            return _invalidInput(errors);
+        return new ApiRequestFailed(behavior, response.StatusCode, code, detail ?? title, errors);
     }
 
-    private static async Task<(string? Code, string? Title, string? Detail)> ProblemOf(HttpResponseMessage response, CancellationToken cancellationToken)
+    private static async Task<(string? Type, string? Code, string? Title, string? Detail, IReadOnlyDictionary<string, string[]>? Errors)> ProblemOf(
+        HttpResponseMessage response, CancellationToken cancellationToken)
     {
         if (!string.Equals(response.Content.Headers.ContentType?.MediaType, ProblemDetails, StringComparison.OrdinalIgnoreCase)) return default;
         try
         {
             using var problem = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
-            return (StringOf(problem.RootElement, "code"), StringOf(problem.RootElement, "title"), StringOf(problem.RootElement, "detail"));
+            var root = problem.RootElement;
+            return (StringOf(root, "type"), StringOf(root, "code"), StringOf(root, "title"), StringOf(root, "detail"), ErrorsOf(root));
         }
         catch (JsonException)
         {
             return default;
         }
     }
+
+    private static IReadOnlyDictionary<string, string[]>? ErrorsOf(JsonElement problem) =>
+        problem.ValueKind == JsonValueKind.Object && problem.TryGetProperty("errors", out var errors) && errors.ValueKind == JsonValueKind.Object
+            ? errors.EnumerateObject().ToDictionary(
+                member => member.Name,
+                member => member.Value.ValueKind == JsonValueKind.Array
+                    ? member.Value.EnumerateArray().Where(message => message.ValueKind == JsonValueKind.String).Select(message => message.GetString()!).ToArray()
+                    : [])
+            : null;
 
     private static string? StringOf(JsonElement problem, string name) =>
         problem.ValueKind == JsonValueKind.Object && problem.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String

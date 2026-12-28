@@ -201,11 +201,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # The toolkits target net10.0; their tests roll forward to the runtime
-      # of this SDK. The example targets net11.0.
+      # The toolkits target net10.0, and TechToolkit.Api net11.0 too; its tests
+      # run on both runtimes. The example targets net11.0.
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
-          dotnet-version: '11.0.x'
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Build and test the tech toolkit
         run: dotnet test tech/NoesisVision.TechToolkit.slnx
@@ -220,6 +222,7 @@ jobs:
       - name: Pack the toolkits
         run: |
           dotnet pack tech/src/NoesisVision.TechToolkit -c Release -o "$RUNNER_TEMP/packages"
+          dotnet pack tech/src/NoesisVision.TechToolkit.Api -c Release -o "$RUNNER_TEMP/packages"
           dotnet pack tech/src/NoesisVision.TechToolkit.Persistence -c Release -o "$RUNNER_TEMP/packages"
           dotnet pack bdd/src/NoesisVision.BddToolkit -c Release -o "$RUNNER_TEMP/packages"
           package=$(ls "$RUNNER_TEMP"/packages/NoesisVision.BddToolkit.[0-9]*.nupkg)

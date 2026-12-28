@@ -1,5 +1,6 @@
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
-
+using Microsoft.Extensions.Hosting;
 using NoesisVision.TechToolkit.Application;
 
 namespace NoesisVision.TechToolkit.Tests;
@@ -30,14 +31,15 @@ public sealed class DITests
     [Fact]
     public void EachMethodThatReturnsAUseCaseIsRegisteredScopedAndNoOther()
     {
-        var services = new ServiceCollection().AddBehaviorsOf(typeof(Ordering));
+        var useCases = new ServiceCollection().AddBehaviorsOf(typeof(Ordering))
+            .Where(service => service.ServiceType.IsGenericType);
 
         Assert.Equal(
         [
             (typeof(UseCase<PlaceOrder, OrderPlaced>), ServiceLifetime.Scoped),
             (typeof(UseCase<CancelOrder, OrderCancelled>), ServiceLifetime.Scoped),
             (typeof(UseCase<ReturnOrder, OrderPlaced>), ServiceLifetime.Scoped),
-        ], services.Select(service => (service.ServiceType, service.Lifetime)));
+        ], useCases.Select(service => (service.ServiceType, service.Lifetime)));
     }
 
     [Fact]
@@ -69,6 +71,88 @@ public sealed class DITests
 
         Assert.Equal(new OrderPlaced("paper"), placed);
         Assert.Equal(new OrderCancelled("ink"), cancelled);
+    }
+
+    [Fact]
+    public async Task VerificationNamesEveryUseCaseThatMissesADependencyAndNoOther()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Services
+            .AddScoped(_ => new Stock("paper"))
+            .AddBehaviorsOf(typeof(Ordering))
+            .DecorateUseCasesOutermostFirst(typeof(Transparent<,>));
+        await using var app = builder.Build();
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(app.VerifyUseCases);
+
+        Assert.Equal(
+            $"Use cases are not wired correctly:{Environment.NewLine}" +
+            $" - {typeof(UseCase<CancelOrder, OrderCancelled>)}: No service for type '{typeof(Archive)}' has been registered.",
+            refused.Message);
+    }
+
+    [Fact]
+    public async Task VerificationNamesAUseCaseWhoseDecoratorMissesADependency()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Services
+            .AddScoped(_ => new Stock("paper"))
+            .AddScoped(_ => new Archive())
+            .AddBehaviorsOf(typeof(Ordering))
+            .DecorateUseCasesOutermostFirst(typeof(Metered<,>));
+        await using var app = builder.Build();
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(app.VerifyUseCases);
+
+        Assert.Contains(typeof(UseCase<PlaceOrder, OrderPlaced>).ToString(), refused.Message);
+        Assert.Contains(typeof(Meter).ToString(), refused.Message);
+    }
+
+    [Fact]
+    public async Task VerificationCreatesScopedDependenciesInAScopeOfItsOwnAndDisposesOfThem()
+    {
+        List<string> created = [];
+        var builder = WebApplication.CreateBuilder();
+        builder.Host.UseDefaultServiceProvider(options => options.ValidateScopes = options.ValidateOnBuild = true);
+        builder.Services
+            .AddSingleton(created)
+            .AddScoped<Meter>()
+            .AddScoped(_ => new Stock("paper"))
+            .AddScoped(_ => new Archive())
+            .AddBehaviorsOf(typeof(Ordering))
+            .DecorateUseCasesOutermostFirst(typeof(Metered<,>));
+        await using var app = builder.Build();
+
+        await app.VerifyUseCases();
+
+        Assert.Equal(["Meter created", "Meter disposed"], created);
+    }
+
+    private sealed class Meter : IDisposable
+    {
+        private readonly List<string> _events;
+
+        public Meter(List<string> events)
+        {
+            _events = events;
+            _events.Add("Meter created");
+        }
+
+        public void Dispose() => _events.Add("Meter disposed");
+    }
+
+    private sealed class Transparent<TInput, TOutput>(UseCase<TInput, TOutput> inner) : UseCaseDecorator<TInput, TOutput>
+    {
+        public Task<TOutput> Run(TInput input) => inner(input);
+    }
+
+    private sealed class Metered<TInput, TOutput>(UseCase<TInput, TOutput> inner, Meter meter) : UseCaseDecorator<TInput, TOutput>
+    {
+        public Task<TOutput> Run(TInput input)
+        {
+            ArgumentNullException.ThrowIfNull(meter);
+            return inner(input);
+        }
     }
 
     private static T Created<T>(List<string> created, T dependency)

@@ -1,4 +1,5 @@
 using System.Reflection;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using NoesisVision.Annotations.Logical;
 
@@ -30,6 +31,7 @@ public static partial class DI
             services.AddScoped(useCase, provider =>
                 factory.Invoke(null, BindingFlags.DoNotWrapExceptions, null,
                     [.. dependencies.Select(provider.GetRequiredService)], null)!);
+            services.AddSingleton(new RegisteredUseCase(useCase));
         }
 
         return services;
@@ -56,6 +58,14 @@ public static partial class DI
 
         return services;
     }
+
+    /// <summary>
+    /// Fails when a use case that <see cref="AddBehaviorsOf"/> registered cannot be created, and names each one with the
+    /// dependency it misses. <c>ValidateOnBuild</c> does not see the parameters of a behavior. Creates every use case
+    /// with its dependencies and decorators, but runs none.
+    /// </summary>
+    public static Task VerifyUseCases(this WebApplication app) =>
+        Verify(app.Services, "Use cases", app.Services.GetServices<RegisteredUseCase>().Select(registered => registered.UseCase));
 
     private static readonly MethodInfo DecoratedMethod =
         typeof(DI).GetMethod(nameof(Decorated), BindingFlags.NonPublic | BindingFlags.Static)!;
