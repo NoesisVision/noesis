@@ -5,10 +5,6 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
 
-/// <summary>
-/// A refused input, run at more than one level: a use case refuses it before it reaches the domain, and the API
-/// refuses it before it reaches the use case, so both levels expect <see cref="InputValidationException"/>.
-/// </summary>
 public abstract class OrderCreation(Driver driver)
 {
     private static readonly Rule<CreateOrder, OrderCreated> OrderIsCreatedOnlyForAClient =

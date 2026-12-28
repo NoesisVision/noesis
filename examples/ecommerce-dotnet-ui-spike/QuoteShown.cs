@@ -1,6 +1,5 @@
 namespace MyCompany.ECommerce.Sales.UiSpike;
 
-/// <summary>A row of the quotes the cart page shows; Playwright fills it through setters.</summary>
 internal sealed class QuoteShown
 {
     public string ProductId { get; set; } = "";

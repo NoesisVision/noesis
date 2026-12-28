@@ -1,5 +1,3 @@
--- The tables of SqlOrderRepository. All times are in UTC.
-
 create table orders (
     id              uuid        primary key,
     max_total_cost  numeric     not null,

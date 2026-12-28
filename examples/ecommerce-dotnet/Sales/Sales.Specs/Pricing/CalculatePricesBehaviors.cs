@@ -10,7 +10,6 @@ using CalculatePriceBehavior = Behavior<
     (ClientId, SalesChannel, ProductAmount, Currency),
     Quote>;
 
-/// <summary>The behaviors of the <see cref="CalculatePrices"/> domain service that specs name.</summary>
 internal static class CalculatePricesBehaviors
 {
     public static readonly CalculatePriceBehavior CalculatePrice =

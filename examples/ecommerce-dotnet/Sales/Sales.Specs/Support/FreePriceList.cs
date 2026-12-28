@@ -5,7 +5,6 @@ using MyCompany.ECommerce.Sales.Products;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
-/// <summary>Every product is free, for rules in which the cost of an order does not matter.</summary>
 internal sealed class FreePriceList : PriceListRepository
 {
     public Task<Money> GetBasePriceFor(ClientId clientId, ProductAmount productAmount) =>

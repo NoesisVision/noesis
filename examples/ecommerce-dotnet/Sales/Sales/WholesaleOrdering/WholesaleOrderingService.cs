@@ -10,12 +10,6 @@ using NodaTime;
 
 namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 
-/// <summary>
-/// The use cases of wholesale ordering. Each behavior is a static method that takes the dependencies of
-/// the behavior and returns its <see cref="UseCase{TInput,TOutput}"/>. The DI container registers
-/// every behavior on its own, so an endpoint that asks for one behavior creates only the
-/// dependencies of that behavior.
-/// </summary>
 [Layer("Application")]
 [ApplicationService]
 internal static class WholesaleOrderingService

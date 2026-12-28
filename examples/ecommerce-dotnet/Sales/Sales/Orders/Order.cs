@@ -21,14 +21,12 @@ internal sealed partial class Order : RootEntity<OrderId, Order.StateChanged>
 {
     private Money MaxTotalCost { get; set; }
 
-    /// <summary>When the order was placed, or null while it is not placed.</summary>
     public Instant? PlacedOn { get; private set; }
 
     private bool IsPlaced => PlacedOn is not null;
     private readonly List<Item> _items = [];
     private IEnumerable<ProductAmount> ProductAmounts => _items.Select(item => item.ProductAmount);
 
-    /// <summary>The currency of the agreed prices or, while no price is agreed, of the maximum total cost.</summary>
     private Currency PricingCurrency =>
         _items.Select(item => item.PriceAgreement.Price?.Currency).FirstOrDefault(currency => currency is not null)
         ?? MaxTotalCost.Currency;

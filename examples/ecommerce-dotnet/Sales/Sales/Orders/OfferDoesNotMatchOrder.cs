@@ -1,6 +1,5 @@
 namespace MyCompany.ECommerce.Sales.Orders;
 
-/// <summary>The client asks for a new offer for the order as it is now.</summary>
 [Layer("Domain")]
 [ValueObject]
 internal sealed class OfferDoesNotMatchOrder() : FixableDomainError(

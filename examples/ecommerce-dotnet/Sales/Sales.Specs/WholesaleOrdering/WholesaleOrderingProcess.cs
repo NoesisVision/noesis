@@ -8,17 +8,6 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
 
-/// <summary>
-/// A manual process, run at more than one level.
-/// <para>
-/// Every step, Given and Then included, is an actor running a behavior, or a condition on an
-/// output of an earlier step. So a scenario never reaches into the application, and a driver
-/// alone decides what "run this behavior" means: a call of a use case from the DI container,
-/// or an HTTP request to the running application. Each level is a class that gives the driver
-/// of its class fixture, so each scenario is a separate test at each level. The actors are the
-/// shared ones of <see cref="Actors"/>.
-/// </para>
-/// </summary>
 public abstract class WholesaleOrderingProcess(Driver driver)
 {
     private static readonly ManualProcess WholesaleOrdering = Bdd.ManualProcess();

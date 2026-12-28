@@ -6,7 +6,6 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Orders;
 
-/// <summary>The order and its rows apply the same state changes, each in its own way, and must not drift apart.</summary>
 public sealed class OrderRowsTests
 {
     [Fact]

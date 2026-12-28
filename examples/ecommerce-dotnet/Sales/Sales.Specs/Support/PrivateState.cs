@@ -6,7 +6,6 @@ using NodaTime.Text;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
-/// <summary>Reads the fields of an object as text, to compare roots that do not show their state.</summary>
 internal static class PrivateState
 {
     public static string Of(object? value) => value switch
@@ -19,7 +18,6 @@ internal static class PrivateState
         _ => $"{value.GetType().Name}({string.Join(", ", FieldsOf(value.GetType()).Select(field => Of(field.GetValue(value))))})",
     };
 
-    // Fields of the type itself: the new state changes, a field of the base class, are not state.
     private static FieldInfo[] FieldsOf(Type type) =>
         type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
 }

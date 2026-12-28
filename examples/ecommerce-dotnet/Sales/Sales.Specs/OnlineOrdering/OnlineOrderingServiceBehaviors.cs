@@ -2,7 +2,6 @@ using MyCompany.ECommerce.Sales.OnlineOrdering;
 
 namespace MyCompany.ECommerce.Sales.Specs.OnlineOrdering;
 
-/// <summary>The behaviors of online ordering that specs name: the use cases of <see cref="OnlineOrderingService"/>.</summary>
 internal static class OnlineOrderingServiceBehaviors
 {
     public static readonly Behavior<PriceCart, CartPriced> PriceCart =

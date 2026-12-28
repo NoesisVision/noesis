@@ -5,12 +5,6 @@ using MyCompany.ECommerce.Sales.Time;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 
-/// <summary>
-/// The use cases of online ordering. Each behavior is a static method that takes the dependencies of
-/// the behavior and returns its <see cref="UseCase{TInput,TOutput}"/>. The DI container registers
-/// every behavior on its own, so an endpoint that asks for one behavior creates only the
-/// dependencies of that behavior.
-/// </summary>
 [Layer("Application")]
 [ApplicationService]
 internal static class OnlineOrderingService

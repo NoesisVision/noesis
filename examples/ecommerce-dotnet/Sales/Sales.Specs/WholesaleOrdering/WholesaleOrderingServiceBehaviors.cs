@@ -2,11 +2,6 @@ using MyCompany.ECommerce.Sales.WholesaleOrdering;
 
 namespace MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
 
-/// <summary>
-/// The behaviors of wholesale ordering that specs name: the use cases of
-/// <see cref="WholesaleOrderingService"/>. Each field gives the method that returns the use case;
-/// its type is the input and the output of the use case.
-/// </summary>
 internal static class WholesaleOrderingServiceBehaviors
 {
     public static readonly Behavior<CreateOrder, OrderCreated> CreateWholesaleOrder =

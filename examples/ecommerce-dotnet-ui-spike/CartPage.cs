@@ -4,10 +4,6 @@ using Microsoft.AspNetCore.Http;
 
 namespace MyCompany.ECommerce.Sales.UiSpike;
 
-/// <summary>
-/// A page of the online shop the application lacks: it prices a cart through the API and shows the
-/// quotes. It shows what a client sees, and returns nothing a driver could read as an output.
-/// </summary>
 internal sealed class CartPage : IStartupFilter
 {
     public const string Path = "/spike/cart";

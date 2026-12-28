@@ -8,10 +8,6 @@ using Wholesale = MyCompany.ECommerce.Sales.WholesaleOrdering;
 
 namespace MyCompany.ECommerce.Sales.Specs.OrderResources;
 
-/// <summary>
-/// An order that a request creates is a resource of the API: the answer is 201, and its <c>Location</c> is where the
-/// order is read.
-/// </summary>
 public sealed class OrderResourcesAtApiLevel(SalesAtApiLevel sales) : IClassFixture<SalesAtApiLevel>, IDisposable
 {
     private readonly HttpClient _http = sales.CreateClient();

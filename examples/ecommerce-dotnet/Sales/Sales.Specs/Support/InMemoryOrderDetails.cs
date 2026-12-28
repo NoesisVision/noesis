@@ -5,10 +5,6 @@ using Wholesale = MyCompany.ECommerce.Sales.WholesaleOrdering;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
-/// <summary>
-/// The details of the orders that <see cref="InMemoryOrders"/> keeps, as each way of ordering reads them: only the
-/// orders of its own sales channel.
-/// </summary>
 internal sealed class InMemoryOrderDetails(InMemoryOrders orders) : Wholesale.OrderDetailsFinder, Online.OrderDetailsFinder
 {
     Task<Wholesale.OrderDetails?> Wholesale.OrderDetailsFinder.Find(OrderId id) => Task.FromResult(

@@ -3,7 +3,6 @@ using MyCompany.ECommerce.Sales.Orders;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
-/// <summary>The outbox of the specs: it keeps every event the application announces.</summary>
 internal sealed class RecordingOutbox : OrderEventsOutbox
 {
     private readonly ConcurrentQueue<OrderEvent> _events = [];
@@ -14,7 +13,6 @@ internal sealed class RecordingOutbox : OrderEventsOutbox
         [.. _events.Where(orderEvent => orderEvent.OrderId == orderId)];
 }
 
-/// <summary>Events the application announced, as a scenario run Via a driver sees them.</summary>
 internal static class AnnouncementBehaviors
 {
     public static readonly Behavior<OrderId, IReadOnlyList<OrderEvent>> AnnouncementsAbout =

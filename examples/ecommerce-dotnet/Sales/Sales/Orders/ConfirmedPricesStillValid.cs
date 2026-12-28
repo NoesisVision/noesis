@@ -1,6 +1,5 @@
 namespace MyCompany.ECommerce.Sales.Orders;
 
-/// <summary>The client keeps the confirmed prices, or confirms new ones once those expire.</summary>
 [Layer("Domain")]
 [ValueObject]
 internal sealed class ConfirmedPricesStillValid() : FixableDomainError(

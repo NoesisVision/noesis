@@ -7,10 +7,6 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.OnlineOrdering;
 
-/// <summary>
-/// A second manual process, with the same client as the wholesale one: actors come from
-/// <see cref="Actors"/>, not from the spec class of one process.
-/// </summary>
 public abstract class OnlineOrderingProcess(Driver driver)
 {
     private static readonly ManualProcess OnlineOrdering = Bdd.ManualProcess();

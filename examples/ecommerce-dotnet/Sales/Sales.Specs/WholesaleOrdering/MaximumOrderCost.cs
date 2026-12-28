@@ -8,7 +8,6 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
 
-/// <summary>The price list of the application: a box of any product costs 100 PLN.</summary>
 public sealed class MaximumOrderCost(SalesAtApplicationServiceLevel sales) : IClassFixture<SalesAtApplicationServiceLevel>
 {
     private static readonly Rule<AddToOrder, AddedToOrder> ProductIsAddedOnlyIfTheOrderThenCostsNoMoreThanRiskManagementAllows =

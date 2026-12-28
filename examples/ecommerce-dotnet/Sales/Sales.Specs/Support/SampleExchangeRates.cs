@@ -4,7 +4,6 @@ using MyCompany.ECommerce.Sales.ExchangeRates;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
-/// <summary>Exchange rates a scenario sets; until then a round 4 PLN for 1 EUR, and for 1 USD.</summary>
 internal sealed class SampleExchangeRates : ExchangeRateProvider
 {
     private readonly ConcurrentDictionary<Currency, decimal> _zlotysForOneUnit =
@@ -16,7 +15,6 @@ internal sealed class SampleExchangeRates : ExchangeRateProvider
         Task.FromResult(new ExchangeRate(currency, currency == Currency.PLN ? 1 : _zlotysForOneUnit[currency]));
 }
 
-/// <summary>Exchange rates, as a scenario run Via a driver reaches them.</summary>
 internal static class ExchangeRateBehaviors
 {
     public static readonly Behavior<(Currency, decimal), Nothing> ExchangeRateIs =

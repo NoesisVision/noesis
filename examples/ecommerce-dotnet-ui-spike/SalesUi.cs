@@ -8,10 +8,6 @@ using Xunit;
 
 namespace MyCompany.ECommerce.Sales.UiSpike;
 
-/// <summary>
-/// The application at API level with the cart page, and a browser on it. The UI driver maps the
-/// behaviors the page offers.
-/// </summary>
 public sealed class SalesUi : IAsyncLifetime
 {
     private readonly SalesWithCartPage _app = new();
@@ -30,10 +26,6 @@ public sealed class SalesUi : IAsyncLifetime
         Driver = new UiDriver(page).Map(OnlineOrderingServiceBehaviors.PriceCart, PriceCart);
     }
 
-    /// <summary>
-    /// Prices a cart of one item on the page. What the page shows becomes the output; what it does
-    /// not show (the day of pricing) cannot, and is left at its default.
-    /// </summary>
     private static async Task<CartPriced> PriceCart(IPage page, PriceCart cart, StepContext context)
     {
         var item = cart.CartItems.Single();

@@ -4,10 +4,6 @@ using NoesisVision.TechToolkit.Persistence.Transactions;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
-/// <summary>
-/// Stores an order and its header apart, each with its own version, so that a new note does not conflict with a new
-/// product. SqlOrderRepository.sql creates the tables.
-/// </summary>
 [Layer("Adapters")]
 [OutAdapter]
 [ConnectsTo("SalesDB")]

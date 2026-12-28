@@ -5,10 +5,6 @@ using MyCompany.ECommerce.Sales.SalesChannels;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
-/// <summary>
-/// Orders in memory. Each test class has an application of its own, whose tests run one after
-/// another; the concurrent dictionaries are ready for one application shared by the assembly.
-/// </summary>
 internal sealed class InMemoryOrders : Order.Repository
 {
     private readonly ConcurrentDictionary<OrderId, Order> _orders = [];
@@ -34,10 +30,6 @@ internal sealed class InMemoryOrders : Order.Repository
         return Task.CompletedTask;
     }
 
-    /// <summary>
-    /// The rows that SqlOrderRepository would store for the order, and its header. An order kept here is never loaded
-    /// again, so its new state changes are all its changes, and its rows are those changes applied.
-    /// </summary>
     public bool TryGetStored(
         OrderId id,
         SalesChannel salesChannel,

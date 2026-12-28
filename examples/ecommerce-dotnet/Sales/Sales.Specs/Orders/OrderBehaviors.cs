@@ -19,10 +19,6 @@ using PlaceBehavior = Behavior<
     (Instant, ExchangeRateProvider),
     IReadOnlyList<Order.StateChanged>>;
 
-/// <summary>
-/// The behaviors of the <see cref="Order"/> aggregate that specs name. A behavior of a building
-/// block is a lambda that makes one call on its first parameter, the block.
-/// </summary>
 internal static class OrderBehaviors
 {
     public static readonly AddProductBehavior AddProduct =

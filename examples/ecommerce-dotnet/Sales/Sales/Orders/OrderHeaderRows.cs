@@ -4,7 +4,6 @@ using NoesisVision.TechToolkit.Persistence;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
-/// <summary>An order header as it is stored.</summary>
 [Layer("Adapters")]
 [Dto]
 internal sealed record OrderHeaderRows(OrderHeaderRow Root, IReadOnlyList<OrderNoteRow> Notes) : AggregateRows<OrderId>
@@ -12,7 +11,6 @@ internal sealed record OrderHeaderRows(OrderHeaderRow Root, IReadOnlyList<OrderN
     public OrderId Id => new(Root.Id);
     public int Version => Root.Version;
 
-    /// <summary>Must agree with how <see cref="OrderHeader"/> applies the same change; OrderHeaderRowsTests checks it.</summary>
     public static OrderHeaderRows Apply(OrderHeaderRows? rows, OrderHeader.StateChanged stateChange) => stateChange switch
     {
         OrderHeader.Created created => new OrderHeaderRows(OrderHeaderRow.From(created), Notes: []),

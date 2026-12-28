@@ -6,10 +6,6 @@ using MyCompany.ECommerce.Sales.Specs.Support;
 
 namespace MyCompany.ECommerce.Sales.Specs;
 
-/// <summary>
-/// An id is never <see cref="Guid.Empty"/>: making one of it breaks a rule of the domain, whether a constructor, a
-/// <c>with</c> or JSON gives the value.
-/// </summary>
 public sealed class EmptyIds
 {
     [Fact]

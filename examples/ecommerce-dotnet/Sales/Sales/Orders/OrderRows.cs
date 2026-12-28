@@ -3,7 +3,6 @@ using NoesisVision.TechToolkit.Persistence;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
-/// <summary>An order as it is stored.</summary>
 [Layer("Adapters")]
 [Dto]
 internal sealed record OrderRows(OrderRow Root, IReadOnlyList<OrderItemRow> Items) : AggregateRows<OrderId>
@@ -11,7 +10,6 @@ internal sealed record OrderRows(OrderRow Root, IReadOnlyList<OrderItemRow> Item
     public OrderId Id => new(Root.Id);
     public int Version => Root.Version;
 
-    /// <summary>Must agree with how <see cref="Order"/> applies the same change; OrderRowsTests checks it.</summary>
     public static OrderRows Apply(OrderRows? rows, Order.StateChanged stateChange) => stateChange switch
     {
         Order.Created created => new OrderRows(OrderRow.From(created), Items: []),

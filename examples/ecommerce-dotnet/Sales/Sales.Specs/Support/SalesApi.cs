@@ -8,10 +8,6 @@ using NoesisVision.TechToolkit.Validation;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
-/// <summary>
-/// The endpoints that the in-adapters map, as the specs see them: the request each behavior becomes, and the
-/// exception that a refusal of the domain, a refused input and an order that does not exist become again.
-/// </summary>
 internal static class SalesApi
 {
     private const string OnlyInTheLog = "The message is only in the log of the application.";

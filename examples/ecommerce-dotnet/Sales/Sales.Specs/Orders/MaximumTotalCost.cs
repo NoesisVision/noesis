@@ -8,7 +8,6 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Orders;
 
-/// <summary>Risk Management gives each wholesale order the most it may cost when the order is created.</summary>
 public sealed class MaximumTotalCost
 {
     private static readonly AddProductRule ProductIsAddedOnlyIfTheOrderThenCostsNoMoreThanItsMaximum =

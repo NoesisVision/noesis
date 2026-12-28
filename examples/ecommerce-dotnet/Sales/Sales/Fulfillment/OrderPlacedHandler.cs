@@ -3,7 +3,6 @@ using NoesisVision.Annotations;
 
 namespace MyCompany.ECommerce.Sales.Fulfillment;
 
-// Inside the namespace, so that EventHandler is the one of the toolkit and not System.EventHandler.
 using NoesisVision.TechToolkit.Application;
 using OnlineOrderPlaced = OrderPlaced;
 using WholesaleOrderPlaced = WholesaleOrdering.OrderPlaced;

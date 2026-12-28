@@ -3,7 +3,6 @@ using MyCompany.ECommerce.Sales.Orders.PriceChanges;
 
 namespace MyCompany.ECommerce.Sales.Specs.Orders;
 
-/// <summary>The behaviors of the <see cref="PriceChangesPolicies"/> factory that specs name.</summary>
 internal static class PriceChangesPoliciesBehaviors
 {
     public static readonly Behavior<ClientId, PriceChangesPolicy> ChoosePriceChangesPolicy =

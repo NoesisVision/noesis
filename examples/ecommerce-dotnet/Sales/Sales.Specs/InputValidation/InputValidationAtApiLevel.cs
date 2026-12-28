@@ -5,11 +5,6 @@ using MyCompany.ECommerce.Sales.Specs.Support;
 
 namespace MyCompany.ECommerce.Sales.Specs.InputValidation;
 
-/// <summary>
-/// A request is refused with 400 before any use case runs, and the problem names the member or the parameter as the
-/// client sent it: a value that its value object refuses, an enum by a name it does not have or by a number, and a
-/// member left out. Each refusal has a code; why, in words, is only in the log.
-/// </summary>
 public sealed class InputValidationAtApiLevel(SalesAtApiLevel sales) : IClassFixture<SalesAtApiLevel>
 {
     [Fact]

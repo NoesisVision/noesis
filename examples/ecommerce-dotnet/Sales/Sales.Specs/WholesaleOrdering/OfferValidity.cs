@@ -9,10 +9,6 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
 
-/// <summary>
-/// Scenarios in which time passes: each sets the time first, as the tests of a class share one
-/// application, and its clock.
-/// </summary>
 public sealed class OfferValidity(SalesAtApplicationServiceLevel sales) : IClassFixture<SalesAtApplicationServiceLevel>
 {
     private static readonly Rule<PlaceOrder, OrderPlaced> ConfirmedOfferIsValidFor24Hours =

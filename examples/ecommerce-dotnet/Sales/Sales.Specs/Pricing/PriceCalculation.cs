@@ -8,7 +8,6 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Pricing;
 
-/// <summary>Rules about the price before discounts: there are no discounts here.</summary>
 public sealed class PriceCalculation
 {
     private static readonly CalculatePriceRule PriceBeforeDiscountsIsTheBasePriceTimesTheAmount =

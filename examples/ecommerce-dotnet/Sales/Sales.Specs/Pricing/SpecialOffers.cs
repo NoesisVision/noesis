@@ -7,7 +7,6 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Pricing;
 
-/// <summary>Special offers in force for everyone, as the business turns them on and off.</summary>
 public sealed class SpecialOffers
 {
     private static readonly CalculatePriceRule WithThreeForTwoTheClientPaysForTwoOfEveryThree =

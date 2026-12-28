@@ -6,7 +6,6 @@
     <Nullable>enable</Nullable>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <!-- A switch expression that misses a case of a union does not compile. -->
     <WarningsAsErrors>$(WarningsAsErrors);CS8509;CS8846</WarningsAsErrors>
   </PropertyGroup>
 

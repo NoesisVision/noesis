@@ -7,7 +7,6 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Orders;
 
-/// <summary>A guarantee VIP clients have and normal clients do not.</summary>
 public sealed class PriceGuarantee
 {
     private static readonly ConfirmPricesRule VipClientNeverGetsAWorseTotalPriceThanAlreadyConfirmed =

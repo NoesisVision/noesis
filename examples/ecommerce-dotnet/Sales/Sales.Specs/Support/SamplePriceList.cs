@@ -5,7 +5,6 @@ using MyCompany.ECommerce.Sales.Products;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
-/// <summary>A price list a scenario fills: a product unit has no base price until the scenario gives one.</summary>
 internal sealed class SamplePriceList : PriceListRepository
 {
     private readonly Dictionary<ProductUnit, Money> _prices = [];

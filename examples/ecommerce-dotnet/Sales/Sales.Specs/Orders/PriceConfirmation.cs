@@ -4,15 +4,6 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Orders;
 
-/// <summary>
-/// Rules about a behavior of a building block the test creates itself: here, an aggregate.
-/// <para>
-/// A rule names its behavior; When gives a name and the inputs, as plain arguments, and runs
-/// that behavior only, on the subject given by On. Given and Then are plain code on the
-/// subject. A [Theory] is a scenario with an examples table: its parameters fill the holes
-/// in the step names.
-/// </para>
-/// </summary>
 public sealed class PriceConfirmation
 {
     private static readonly ConfirmPricesRule PricesOfPlacedOrderAreFinal =

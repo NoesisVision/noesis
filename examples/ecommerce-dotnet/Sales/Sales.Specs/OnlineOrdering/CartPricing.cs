@@ -9,7 +9,6 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.OnlineOrdering;
 
-/// <summary>The price list of the application: a single unit of every product costs 10 PLN, and a box 100 PLN.</summary>
 public abstract class CartPricing(Driver driver)
 {
     private static readonly Rule<PriceCart, CartPriced> OnlineProductsAreSoldOnlyInSingleUnits =

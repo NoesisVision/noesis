@@ -5,10 +5,6 @@ using Testcontainers.PostgreSql;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
-/// <summary>
-/// The database of the specs at API level: PostgreSQL in a container, one for the whole run. It starts with the first
-/// application that needs it, so the other specs run without Docker.
-/// </summary>
 public sealed class SalesDatabase : IAsyncDisposable
 {
     private readonly Lazy<Task<PostgreSqlContainer>> _container = new(Start);

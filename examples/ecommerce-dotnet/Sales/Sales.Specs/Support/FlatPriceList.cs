@@ -5,7 +5,6 @@ using MyCompany.ECommerce.Sales.Products;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
-/// <summary>Every product costs 10 PLN for a single unit, 100 PLN for a box and 3000 PLN for a pallet.</summary>
 internal sealed class FlatPriceList : PriceListRepository
 {
     public Task<Money> GetBasePriceFor(ClientId clientId, ProductAmount productAmount) =>

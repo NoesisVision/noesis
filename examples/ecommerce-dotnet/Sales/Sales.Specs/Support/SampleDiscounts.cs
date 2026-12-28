@@ -5,7 +5,6 @@ using MyCompany.ECommerce.Sales.Products;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
-/// <summary>The client discounts of one client and the product discounts, as a scenario gives them; none until then.</summary>
 internal sealed class SampleDiscounts : DiscountsRepository
 {
     private Percentage _clientDiscount = Percentage.Of0();

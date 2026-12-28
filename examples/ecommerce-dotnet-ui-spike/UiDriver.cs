@@ -3,10 +3,6 @@ using NoesisVision.BddToolkit;
 
 namespace MyCompany.ECommerce.Sales.UiSpike;
 
-/// <summary>
-/// The UI level: a behavior becomes what a user does on a page, and its output what the page then
-/// shows. The step of a behavior builds the output from its input and from the page.
-/// </summary>
 public sealed class UiDriver(IPage page) : Driver
 {
     private readonly Dictionary<object, Delegate> _steps = [];

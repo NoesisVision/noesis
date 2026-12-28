@@ -9,7 +9,6 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.UiSpike;
 
-/// <summary>One scenario of online ordering at UI level, the same steps as at the other levels.</summary>
 public sealed class CartPricingAtUiLevel(SalesUi ui) : IClassFixture<SalesUi>
 {
     private static readonly ManualProcess OnlineOrdering = Bdd.ManualProcess();

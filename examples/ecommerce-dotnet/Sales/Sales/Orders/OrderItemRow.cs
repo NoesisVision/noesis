@@ -5,7 +5,6 @@ using NoesisVision.TechToolkit.Persistence.PostgreSql;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
-/// <summary>No agreed price: the last three are null. A price without an expiry date is final.</summary>
 [Layer("Adapters")]
 [Dto]
 [Table("order_items")]

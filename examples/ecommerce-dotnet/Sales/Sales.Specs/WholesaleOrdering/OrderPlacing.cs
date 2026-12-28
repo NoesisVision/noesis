@@ -9,17 +9,6 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
 
-/// <summary>
-/// A rule about a behavior of a building block the application creates: here, a behavior of an
-/// application service.
-/// <para>
-/// The behavior runs Via the driver of each level: a <see cref="UseCase{TInput,TOutput}"/> from the
-/// DI container of the real application, or a request to its API, with only infrastructure faked.
-/// Given and Then go through behaviors too, with the same driver, so the scenario does not reach
-/// into the application and runs at both levels. An output leaves a step through "out var" and is
-/// a plain value afterwards.
-/// </para>
-/// </summary>
 public abstract class OrderPlacing(Driver driver)
 {
     private static readonly Rule<PlaceOrder, OrderPlaced> OrderIsPlacedOnlyWithConfirmedPrices =
