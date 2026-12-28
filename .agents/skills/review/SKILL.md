@@ -34,6 +34,10 @@ code that should not exist.
 1. **Intent.** Say in one sentence what the change is for. Take it from the
    request, the commit message or the plan in `docs/plans/`. If you cannot,
    ask. Review against the intent, not against the diff.
+   Code reviewed without a diff (a module, an example) has no intent of its
+   own: ask which kind of finding is wanted before any reviewer starts. In an
+   example that shows the toolkits, that is the toolkits' mechanisms and the
+   coding style, not the example's business rules.
 2. **Whole, not hunks.** Read every changed file in full, and every caller of
    each changed public name.
 3. **Existence.** Does each part serve the intent? What is here that the
