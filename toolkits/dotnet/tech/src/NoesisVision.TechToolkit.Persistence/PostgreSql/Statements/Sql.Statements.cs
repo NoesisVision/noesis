@@ -27,7 +27,7 @@ public static partial class Sql
     public static AfterSelect<AnyRow> Select(DistinctClause distinct, Selectable column, params Selectable[] columns) =>
         Start.Select(distinct, column, columns);
 
-    /// <summary>Inserts columns with names: <c>InsertInto(items, items.Row)</c>, for a table made by <see cref="TableAttribute"/>.</summary>
+    /// <summary>Inserts columns with names: <c>InsertInto(items, items.Row)</c>.</summary>
     [OverloadResolutionPriority(-1)]
     public static InsertTarget<Named<TColumns>> InsertInto<TColumns>(TargetTable table, TColumns columns) where TColumns : class =>
         Start.InsertInto(table, columns);

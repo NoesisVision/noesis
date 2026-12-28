@@ -10,8 +10,7 @@ namespace NoesisVision.TechToolkit.Persistence.PostgreSql;
 /// public sealed partial record OrderItemRow(Guid OrderId, string Sku, decimal? AgreedPrice);
 /// </code>
 /// A generator adds <c>OrderItemRow.Table</c> and <c>OrderItemRow.Parameters</c>. The column of <c>AgreedPrice</c> is
-/// <c>agreed_price</c>. For a table in a schema, or a column that is not called so, write a class derived from
-/// <see cref="Table{TSelf}"/>.
+/// <c>agreed_price</c>.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
 [ValueObject]

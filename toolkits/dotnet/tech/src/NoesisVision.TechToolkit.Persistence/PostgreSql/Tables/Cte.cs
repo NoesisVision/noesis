@@ -41,10 +41,7 @@ public sealed class Cte<TColumns> : TableReference, CommonTable
     /// <summary>Lets PostgreSQL merge the query into the one that reads it.</summary>
     public Cte<TColumns> NotMaterialized() => new(_name, _query, "not materialized ", _alias);
 
-    /// <summary>
-    /// Makes the query recursive: <paramref name="next"/> reads the rows found so far. Pass the result to
-    /// <c>WithRecursive</c>.
-    /// </summary>
+    /// <summary>Makes the query recursive: <paramref name="next"/> reads the rows found so far.</summary>
     public RecursiveCte<TColumns> UnionAll<TNext>(Func<Cte<TColumns>, Query<Named<TNext>>> next) => Recursive("union all", next);
 
     /// <summary>As <c>UnionAll</c>, but drops the rows found before, which ends a cycle.</summary>
