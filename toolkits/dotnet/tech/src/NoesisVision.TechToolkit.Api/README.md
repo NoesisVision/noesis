@@ -87,10 +87,10 @@ orders.MapGet(1, "/{orderId:guid}", …).WithName("GetOrder");
 `errors` by member, before any code of the application runs:
 
 - a number sent as a string: `"quantity": "2"`, and the schema says `integer`;
-- a value that its value object refuses, with the message of its `DomainError`;
+- a value that its value object refuses, with the code of its `DomainError`; the message goes to the log;
 - a number, or a name of no member, for an enum, which is written as the name of its member and read in any case;
 - a member of the constructor that the body leaves out, of a class and of a struct with one public constructor:
-  `"A value is required."` under each member;
+  `"required"` under each member;
 - `null` for a member that is not nullable.
 
 A `null` item of a list still gets through, because `System.Text.Json` does not read the nullability of list items: a
@@ -128,4 +128,4 @@ An endpoint mapped with a version reads its parameters as strictly as its body:
   case, as `JsonStringEnumConverter` does.
 - A value object is read through its own `TryParse`, which calls `ValueObjects.TryParse`: a value it refuses is a 400
   that names the parameter.
-- A parameter left out is a 400 with `"A value is required."`.
+- A parameter left out is a 400 with `"required"`.

@@ -11,7 +11,7 @@ public static class ProblemExtensions
     public const string TraceId = "traceId";
     public const string RequestId = "requestId";
 
-    /// <summary>The business rule that refused the request: <see cref="DomainError.Code"/>.</summary>
+    /// <summary>Why the domain refused the request: <see cref="DomainError.Code"/>.</summary>
     public const string Code = "code";
 
     /// <summary>Type, message and stack trace of the exception. Written in Development only.</summary>

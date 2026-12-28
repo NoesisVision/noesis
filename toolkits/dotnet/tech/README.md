@@ -92,35 +92,48 @@ app.UseErrorHandling(); // the first middleware
 
 Every failed request is answered with problem details (RFC 9457):
 
-| Failure                                                                  | Status              | `type`                                  |
-| ------------------------------------------------------------------------ | ------------------- | --------------------------------------- |
-| `DomainError`                                                            | 422, with `code`    | `urn:shop:problems:business-rule`       |
-| `NotFoundException`, or `Problems.NotFound` of an endpoint               | 404                 | `urn:shop:problems:not-found`           |
-| `InputValidationException`, or a body or a parameter that cannot be read | 400, with `errors`  | `urn:shop:problems:validation`          |
-| A request that cannot be read, such as malformed JSON                    | its own, mostly 400 | link to RFC 9110                        |
-| Work that the shutdown cancelled                                         | 503, `Retry-After`  | `urn:shop:problems:service-unavailable` |
-| Any other exception                                                      | 500, no `detail`    | link to RFC 9110                        |
-| An empty 4xx or 5xx of the framework, such as 401, 404 or 405            | unchanged           | link to RFC 9110                        |
+| Failure                                                                  | Status              | `type`                                     |
+| ------------------------------------------------------------------------ | ------------------- | ------------------------------------------ |
+| `FixableDomainError`                                                     | 422, with `code`    | `urn:shop:problems:business-rule`          |
+| `UnfixableDomainError`                                                   | 422, with `code`    | `urn:shop:problems:unfixable-domain-error` |
+| `NotFoundException`, or `Problems.NotFound` of an endpoint               | 404                 | `urn:shop:problems:not-found`              |
+| `InputValidationException`, or a body or a parameter that cannot be read | 400, with `errors`  | `urn:shop:problems:validation`             |
+| A request that cannot be read, such as malformed JSON                    | its own, mostly 400 | link to RFC 9110                           |
+| Work that the shutdown cancelled                                         | 503, `Retry-After`  | `urn:shop:problems:service-unavailable`    |
+| Any other exception                                                      | 500, no `detail`    | link to RFC 9110                           |
+| An empty 4xx or 5xx of the framework, such as 401, 404 or 405            | unchanged           | link to RFC 9110                           |
 
-- `new NotFoundException("Order", id)` has the detail
+- The message of an exception never reaches the client, except in
+  Development. It goes to the log, so it may say what the client must not
+  know. `new NotFoundException("Order", id)` logs
   `Order '6f1b…' was not found.`; `new NotFoundException(message)` keeps a
-  message as it is, such as the detail of a 404 that a test reads back.
+  message as it is.
 - A parameter of the route, the query string or a header that cannot be
-  read is named in `errors` as well: `{ "orderId": ["The value cannot be read."] }`,
-  or `["A value is required."]` when it is left out.
+  read is named in `errors` as well: `{ "orderId": ["unreadable"] }`,
+  or `["required"]` when it is left out.
 - `AddErrorHandling` prefixes every relative `type`, also one of the
   application's own: `insufficient-funds` becomes
   `urn:shop:problems:insufficient-funds`.
-- Clients decide by `type` and `code`, never by `title` or `detail`. The
-  `code` of a `DomainError` is its `Code`: `domain-error`, or the fixed code of
-  a subclass. Its `detail` is its message, which reaches the client, so the
-  message must be fit to show.
+- Clients decide by `type`, `code` and the codes in `errors`, never by `title`
+  or `detail`. The `code` of a `DomainError` is its `Code`. The `type` says
+  whether the client can fix the error, so no code has a special meaning.
+- The `errors` of a 400 are codes by member:
+  - `required`: the value is left out, or a validation rule finds it null or
+    empty;
+  - `unreadable`: the value is not of the type that the API expects;
+  - the `Code` of the `DomainError` of a value object that refuses its value,
+    when it is read from JSON;
+  - the code of a validation rule. `WithErrorCode("mixed-currencies")` sets it.
+    A rule of FluentValidation without it has its own name:
+    `MaximumLength(10)` gives `maximum-length`. A rule written with `Must` or
+    `Custom` has no such name and gives `invalid`, so set a code for it.
 - Every problem has `instance` and `requestId`, and `traceId` when the request
   is traced. In Development it
-  also has `exception`; elsewhere only a message written for the client leaves
-  the process.
-- A 5xx is logged once, as an error. A 4xx is the client's mistake and is not
-  logged as an error.
+  also has `exception`.
+- A 5xx is logged once, as an error. An `UnfixableDomainError` is logged as a
+  warning, with its stack trace, because someone has to look at it. The message
+  of a `FixableDomainError`, of a `NotFoundException`, of a
+  `ConcurrentChangeException` and of a refused input is logged as information.
 - For an exception of your own, add an `IExceptionHandler` that answers with
   `problems.WriteProblem(httpContext, exception, problem)`. Do not add one that
   takes every exception: the middleware already answers those.
@@ -142,13 +155,16 @@ internal sealed class OrderPlacedHandler : NoesisVision.TechToolkit.Application.
 
 ## Errors and value objects
 
-- `DomainError` is a refusal of the domain: a business rule that the
-  requested change would break. `AddErrorHandling` answers it with 422.
-  Its message reaches the client:
-  `throw new DomainError("The order has no box of paper to confirm the price of.")`.
-- A rule that clients react to has a subclass with a code of its own. The code
-  is a part of the API, so it stays when the type is renamed:
-  `public sealed class OutOfStock() : DomainError("The product is out of stock.", code: "out-of-stock");`.
+- `DomainError` is a refusal of the domain. It has a message for the log and a
+  code for the client. `AddErrorHandling` answers it with 422. It has two
+  kinds:
+  - `FixableDomainError`: the client can fix it, by another request or by
+    waiting. An error that a scenario expects has a subclass:
+    `public sealed class OutOfStock() : FixableDomainError("The product is out of stock.", code: "out-of-stock");`.
+  - `UnfixableDomainError`: the client cannot fix it, or cannot be told how to,
+    such as when the stored data is wrong:
+    `throw new UnfixableDomainError("Prices in PLN and EUR cannot be combined.", code: "different-currencies");`.
+- The code is a part of the API, so it stays when the type is renamed.
 - `DesignError` is a mistake in the code, never answered to a client.
 - `ValueObject<T>`, in `NoesisVision.TechToolkit.Domain`, is a value object
   over one value, such as an id:
@@ -213,7 +229,7 @@ builder.Services
 - `AddValidators(modules)` registers every `IValidator<T>` of the assemblies
   as a singleton, also one nested in its input. A validator reads only the
   input: a rule that needs stored data is a rule of the domain, which throws
-  `DomainError`.
+  a `DomainError`.
 - Three places refuse a request. The format of one value is checked by its
   value object, when the JSON is read: 400 with `errors`. The input as a
   whole, such as a member left out or one currency for all lines, is checked

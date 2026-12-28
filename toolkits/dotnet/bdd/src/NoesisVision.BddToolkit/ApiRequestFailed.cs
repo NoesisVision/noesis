@@ -21,7 +21,7 @@ public sealed class ApiRequestFailed(
     /// <summary>The <c>detail</c> of the problem details of the response, else their <c>title</c>, or what is wrong with the response.</summary>
     public string? Detail { get; } = detail;
 
-    /// <summary>The <c>errors</c> of a validation problem, the messages by member, if any.</summary>
+    /// <summary>The <c>errors</c> of a validation problem, the codes by member, if any.</summary>
     public IReadOnlyDictionary<string, string[]>? Errors { get; } = errors;
 
     private static string MessageOf(
@@ -33,6 +33,6 @@ public sealed class ApiRequestFailed(
         message = message.EndsWith('.') ? message : message + ".";
         return errors is null or { Count: 0 }
             ? message
-            : message + " " + string.Join(" ", errors.Select(error => $"{error.Key}: {string.Join(" ", error.Value)}"));
+            : message + " " + string.Join("; ", errors.Select(error => $"{error.Key}: {string.Join(", ", error.Value)}")) + ".";
     }
 }

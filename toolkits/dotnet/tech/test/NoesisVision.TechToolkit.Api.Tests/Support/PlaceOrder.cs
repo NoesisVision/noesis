@@ -1,4 +1,5 @@
 using FluentValidation;
+using FluentValidation.Results;
 using NoesisVision.TechToolkit.Application;
 
 namespace NoesisVision.TechToolkit.Api.Tests.Support;
@@ -22,7 +23,10 @@ public readonly record struct PlaceOrder(CustomerId CustomerId, IReadOnlyList<Or
         {
             foreach (var (index, line) in order.Lines.Index())
                 if (line.Currency != order.Lines[0].Currency)
-                    context.AddFailure($"Lines[{index}].Currency", "All lines must use the same currency.");
+                    context.AddFailure(new ValidationFailure($"Lines[{index}].Currency", "All lines must use the same currency.")
+                    {
+                        ErrorCode = "mixed-currencies"
+                    });
         }
     }
 }

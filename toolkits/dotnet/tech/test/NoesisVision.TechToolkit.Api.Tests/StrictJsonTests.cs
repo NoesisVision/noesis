@@ -40,7 +40,7 @@ public sealed class StrictJsonTests
                 """{ "customerId": "6f1b1c0e-9d43-4c58-8a39-0b6d5a3d7f10", "lines": [{ "sku": "paper", "quantity": "1", "currency": "EUR" }] }"""),
             TestContext.Current.CancellationToken);
 
-        Assert.Equal("""{"lines[0].quantity":["The value cannot be read."]}""",
+        Assert.Equal("""{"lines[0].quantity":["unreadable"]}""",
             (await Shop.Problem(response, 400))["errors"]!.ToJsonString());
         Assert.Empty(shop.Orders);
     }
@@ -73,7 +73,7 @@ public sealed class StrictJsonTests
         {
             var response = await client.GetAsync($"/deliveries/v1?delivery={refused}", TestContext.Current.CancellationToken);
 
-            Assert.Equal("""{"delivery":["The value cannot be read."]}""", (await Shop.Problem(response, 400))["errors"]!.ToJsonString());
+            Assert.Equal("""{"delivery":["unreadable"]}""", (await Shop.Problem(response, 400))["errors"]!.ToJsonString());
         }
     }
 
@@ -84,7 +84,7 @@ public sealed class StrictJsonTests
 
         var response = await shop.Client().GetAsync("/deliveries/v1", TestContext.Current.CancellationToken);
 
-        Assert.Equal("""{"delivery":["A value is required."]}""", (await Shop.Problem(response, 400))["errors"]!.ToJsonString());
+        Assert.Equal("""{"delivery":["required"]}""", (await Shop.Problem(response, 400))["errors"]!.ToJsonString());
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public sealed class StrictJsonTests
 
         Assert.Equal($"\"{customer}\"", await client.GetStringAsync($"/customers/{customer}/v1", TestContext.Current.CancellationToken));
         var response = await client.GetAsync($"/customers/{Guid.Empty}/v1", TestContext.Current.CancellationToken);
-        Assert.Equal("""{"customerId":["The value cannot be read."]}""", (await Shop.Problem(response, 400))["errors"]!.ToJsonString());
+        Assert.Equal("""{"customerId":["unreadable"]}""", (await Shop.Problem(response, 400))["errors"]!.ToJsonString());
     }
 
     [Fact]

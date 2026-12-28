@@ -28,16 +28,16 @@ public sealed class InputValidationTests
         var errors = await Refused("/api/orders/v2",
             $$"""{ "customerId": "{{Customer}}", "lines": [{ "sku": "paper", "quantity": 1, "currency": "EUR" }, { "sku": "ink", "quantity": 1, "currency": "PLN" }] }""");
 
-        Assert.Equal("""{"lines[1].currency":["All lines must use the same currency."]}""", errors.ToJsonString());
+        Assert.Equal("""{"lines[1].currency":["mixed-currencies"]}""", errors.ToJsonString());
     }
 
     [Fact]
-    public async Task A_value_object_that_refuses_its_value_is_a_400_with_the_message_of_its_domain_error()
+    public async Task A_value_object_that_refuses_its_value_is_a_400_with_the_code_of_its_domain_error()
     {
         var errors = await Refused("/api/orders/v2",
             """{ "customerId": "00000000-0000-0000-0000-000000000000", "lines": [{ "sku": "paper", "quantity": 1, "currency": "EUR" }] }""");
 
-        Assert.Equal("""{"customerId":["A customer id cannot be empty."]}""", errors.ToJsonString());
+        Assert.Equal("""{"customerId":["empty-id"]}""", errors.ToJsonString());
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public sealed class InputValidationTests
         var errors = await Refused("/api/orders/v2", "{}");
 
         Assert.Equal(["customerId", "lines"], errors.Select(error => error.Key).Order(StringComparer.Ordinal));
-        Assert.All(errors, error => Assert.Equal("""["A value is required."]""", error.Value!.ToJsonString()));
+        Assert.All(errors, error => Assert.Equal("""["required"]""", error.Value!.ToJsonString()));
     }
 
     [Fact]

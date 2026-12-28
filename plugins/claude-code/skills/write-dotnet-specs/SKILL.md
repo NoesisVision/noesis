@@ -36,7 +36,7 @@ public sealed class OrderPlacing(SalesAtApplicationServiceLevel sales) : IClassF
         .Given("an order of a client",
             WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .When("the client places the order", new PlaceOrder(order.OrderId))
-        .ThenThrows<DomainError>("placing the order is refused");
+        .ThenThrows<PricesNotConfirmed>("placing the order is refused");
 }
 ```
 
@@ -87,10 +87,11 @@ scenario runs at several. The toolkit has three:
   with. Declare it once, beside the endpoints and before the first step:
   - `Map(behavior, input => request)` for each behavior, or
     `Map(behavior, (input, step) => request)` to use the step.
-  - `Refusal(code, detail => exception)` for each refusal a spec expects.
+  - `Refusal(code, () => exception)` for each refusal a spec expects.
     The code is the `code` of the problem details: the name of the refusal's
-    own type, so a subclass needs a mapping of its own. The detail is null
-    for a refusal without a message.
+    own type, so a subclass needs a mapping of its own. The message of a
+    refusal stays in the log, so check the type of the exception, not its
+    message.
   - `As(actor, request => ...)` for the credentials of each actor, or
     `As(actor, async (request, token) => ...)` for a token that takes a
     call to get.

@@ -3,8 +3,8 @@ using NoesisVision.Annotations.Logical;
 namespace NoesisVision.TechToolkit.Application;
 
 /// <summary>
-/// A command or a query names a resource that does not exist: <c>AddErrorHandling</c> answers 404, with the message as
-/// the detail of the problem.
+/// A command or a query names a resource that does not exist: <c>AddErrorHandling</c> answers 404 and writes the message
+/// to the log.
 /// </summary>
 [ValueObject]
 public sealed class NotFoundException : Exception
@@ -15,7 +15,7 @@ public sealed class NotFoundException : Exception
     {
     }
 
-    /// <summary>Takes the message as it is, e.g. the detail of a 404 problem that a test reads back.</summary>
+    /// <summary>Takes the message as it is, e.g. when a test turns a 404 back into the exception.</summary>
     public NotFoundException(string message)
         : base(message)
     {

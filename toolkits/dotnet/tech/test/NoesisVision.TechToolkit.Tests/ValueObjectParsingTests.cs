@@ -32,6 +32,6 @@ public sealed class ValueObjectParsingTests
     {
         public Quantity(int value) => Value = value;
 
-        public int Value { get; init => field = value > 0 ? value : throw new DomainError("A quantity must be positive."); }
+        public int Value { get; init => field = value > 0 ? value : throw new FixableDomainError("A quantity must be positive.", "quantity-not-positive"); }
     }
 }

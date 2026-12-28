@@ -96,19 +96,22 @@ var api = new ApiDriver(client, json)
     .Map(WholesaleOrderingServiceBehaviors.PlaceWholesaleOrder,
         input => new HttpRequestMessage(HttpMethod.Post, "/wholesale/orders/placements")
             { Content = JsonContent.Create(input) })
-    .Refusal(DomainError.GeneralCode, detail => new DomainError(detail ?? ""))
-    .Refusal("order-already-placed", detail => new OrderAlreadyPlaced(detail ?? ""));
+    .Refusal("order-already-placed", () => new OrderAlreadyPlaced());
 ```
 
 A failure of the level fails the scenario at once, even before a
 `ThenThrows`: `BehaviorNotAtLevel` for a behavior the level cannot run,
 `ApiRequestFailed` for an error of the application or a refusal the driver
-does not map. A refused input, a 400 with `errors`, becomes the exception of
+does not map. The message of a refusal stays in the log of the application,
+so a scenario that also runs at the API level checks the type of the
+exception, not its message.
+
+A refused input, a 400 with `errors`, becomes the exception of
 `.InvalidInput(errors => new InputValidationException(errors))` (`NoesisVision.TechToolkit.Validation`), so one
 scenario expects it at every level; without that mapping, `ApiRequestFailed`
-lists each message by member. A missing resource, a 404 of the kind
+lists each code by member. A missing resource, a 404 of the kind
 `not-found`, becomes the exception of
-`.NotFound(detail => new NotFoundException(detail ?? ""))` the same way.
+`.NotFound(() => new NotFoundException("The reason is in the log."))` the same way.
 
 Start the application once for each test class: an `IClassFixture` derived
 from `WebApplicationFactory<Program>`, of the package

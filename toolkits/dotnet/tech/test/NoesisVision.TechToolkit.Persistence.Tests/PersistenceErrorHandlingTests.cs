@@ -22,7 +22,7 @@ public sealed class PersistenceErrorHandlingTests(Postgres postgres)
         Assert.Equal(409, (int)response.StatusCode);
         Assert.Equal("urn:shop:problems:concurrent-change", problem.GetProperty("type").GetString());
         Assert.Equal(
-            "Customer '7' was changed by another request. Nothing was changed; repeat the request.",
+            "Someone else changed the resource first. Nothing was changed; repeat the request.",
             problem.GetProperty("detail").GetString());
     }
 

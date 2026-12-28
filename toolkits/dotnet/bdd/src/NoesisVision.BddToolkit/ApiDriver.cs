@@ -30,9 +30,9 @@ public sealed class ApiDriver(HttpClient http, JsonSerializerOptions? json = nul
 
     private readonly Dictionary<object, Delegate> _requests = [];
     private readonly Dictionary<Actor, Func<HttpRequestMessage, CancellationToken, Task>> _credentials = [];
-    private readonly Dictionary<string, Func<string?, Exception>> _refusals = [];
+    private readonly Dictionary<string, Func<Exception>> _refusals = [];
     private Func<IReadOnlyDictionary<string, string[]>, Exception>? _invalidInput;
-    private Func<string?, Exception>? _notFound;
+    private Func<Exception>? _notFound;
     private volatile bool _started;
 
     /// <summary>The request a behavior becomes. Any declaration of the behavior's method finds it.</summary>
@@ -66,11 +66,11 @@ public sealed class ApiDriver(HttpClient http, JsonSerializerOptions? json = nul
     }
 
     /// <summary>
-    /// The exception a refusal of this code becomes, made of the refusal's detail. The code is the
-    /// one of the problem details: with <c>AddErrorHandling</c> of the tech toolkit, the
-    /// <c>Code</c> of the <c>DomainError</c>. The detail is null when the problem has none.
+    /// The exception a refusal of this code becomes. The code is the one of the problem details: with
+    /// <c>AddErrorHandling</c> of the tech toolkit, the <c>Code</c> of the <c>DomainError</c>. Its
+    /// message stays in the log of the application, so a scenario checks the type or the code.
     /// </summary>
-    public ApiDriver Refusal(string code, Func<string?, Exception> refusal)
+    public ApiDriver Refusal(string code, Func<Exception> refusal)
     {
         Declaring();
         if (!_refusals.TryAdd(code, refusal))
@@ -80,7 +80,7 @@ public sealed class ApiDriver(HttpClient http, JsonSerializerOptions? json = nul
 
     /// <summary>
     /// The exception a validation problem becomes: a 400 whose problem details have <c>errors</c>,
-    /// the messages by member. With it, one scenario expects a refused input at the application
+    /// the codes by member. With it, one scenario expects a refused input at the application
     /// service level and at the API level alike, e.g. as <c>InputValidationException</c>.
     /// </summary>
     public ApiDriver InvalidInput(Func<IReadOnlyDictionary<string, string[]>, Exception> refusal)
@@ -93,12 +93,11 @@ public sealed class ApiDriver(HttpClient http, JsonSerializerOptions? json = nul
     }
 
     /// <summary>
-    /// The exception a missing resource becomes, made of the problem's detail: a 404 whose problem
-    /// details have a <c>type</c> of the kind <c>not-found</c>, such as <c>NotFoundException</c>
-    /// gives with <c>AddErrorHandling</c>. A route that does not exist stays an
-    /// <see cref="ApiRequestFailed"/>.
+    /// The exception a missing resource becomes: a 404 whose problem details have a <c>type</c> of
+    /// the kind <c>not-found</c>, such as <c>NotFoundException</c> gives with <c>AddErrorHandling</c>.
+    /// A route that does not exist stays an <see cref="ApiRequestFailed"/>.
     /// </summary>
-    public ApiDriver NotFound(Func<string?, Exception> notFound)
+    public ApiDriver NotFound(Func<Exception> notFound)
     {
         Declaring();
         if (_notFound is not null)
@@ -132,9 +131,9 @@ public sealed class ApiDriver(HttpClient http, JsonSerializerOptions? json = nul
     {
         var (type, code, title, detail, errors) = await ProblemOf(response, cancellationToken);
         if (code is not null && _refusals.TryGetValue(code, out var refusal))
-            return refusal(detail);
+            return refusal();
         if (response.StatusCode == HttpStatusCode.NotFound && type?.EndsWith("not-found", StringComparison.Ordinal) == true && _notFound is not null)
-            return _notFound(detail);
+            return _notFound();
         if (response.StatusCode == HttpStatusCode.BadRequest && errors is not null && _invalidInput is not null)
             return _invalidInput(errors);
         return new ApiRequestFailed(behavior, response.StatusCode, code, detail ?? title, errors);
@@ -161,7 +160,7 @@ public sealed class ApiDriver(HttpClient http, JsonSerializerOptions? json = nul
             ? errors.EnumerateObject().ToDictionary(
                 member => member.Name,
                 member => member.Value.ValueKind == JsonValueKind.Array
-                    ? member.Value.EnumerateArray().Where(message => message.ValueKind == JsonValueKind.String).Select(message => message.GetString()!).ToArray()
+                    ? member.Value.EnumerateArray().Where(code => code.ValueKind == JsonValueKind.String).Select(code => code.GetString()!).ToArray()
                     : [])
             : null;
 

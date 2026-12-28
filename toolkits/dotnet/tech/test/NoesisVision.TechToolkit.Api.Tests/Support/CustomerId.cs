@@ -11,6 +11,6 @@ public readonly record struct CustomerId : ValueObject<Guid>
     public Guid Value
     {
         get;
-        init => field = value != Guid.Empty ? value : throw new DomainError("A customer id cannot be empty.");
+        init => field = value != Guid.Empty ? value : throw new FixableDomainError("A customer id cannot be empty.", "empty-id");
     }
 }

@@ -69,20 +69,19 @@ public sealed class UseCaseEndpointsTests : IAsyncLifetime
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
         Assert.Equal(StatusCodes.Status422UnprocessableEntity, problem.GetProperty("status").GetInt32());
-        Assert.Equal("ink is out of stock.", problem.GetProperty("detail").GetString());
         Assert.Equal("out-of-stock", problem.GetProperty("code").GetString());
     }
 
     [Fact]
-    public async Task ARefusalWithoutACodeOfItsOwnHasTheGeneralCode()
+    public async Task ARefusalThatTheClientCannotFixIs422OfAnotherType()
     {
         var response = await _http.PostAsJsonAsync("/orders/returns", new ReturnOrder("glue"),
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
-        Assert.Equal("domain-error", problem.GetProperty("code").GetString());
-        Assert.Equal("Glue cannot be returned.", problem.GetProperty("detail").GetString());
+        Assert.Equal("return-impossible", problem.GetProperty("code").GetString());
+        Assert.EndsWith("unfixable-domain-error", problem.GetProperty("type").GetString());
     }
 
     [Fact]

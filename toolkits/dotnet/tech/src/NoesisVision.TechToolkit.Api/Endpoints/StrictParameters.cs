@@ -9,8 +9,6 @@ namespace NoesisVision.TechToolkit.Api.Endpoints;
 [InAdapter]
 internal static class StrictParameters
 {
-    private const string Unreadable = "The value cannot be read.";
-
     public static EndpointFilterDelegate RefuseNumbersForEnums(EndpointFilterFactoryContext context, EndpointFilterDelegate next)
     {
         var enums = context.MethodInfo.GetParameters().SelectMany(EnumsOf).ToArray();
@@ -21,7 +19,9 @@ internal static class StrictParameters
         {
             var numbers = enums.Where(parameter => TextOf(invocation.HttpContext, parameter).Any(IsNumber)).ToArray();
             if (numbers.Length > 0)
-                throw new InputValidationException(numbers.ToDictionary(parameter => parameter.Name, _ => new[] { Unreadable }));
+                throw new InputValidationException(
+                    numbers.ToDictionary(parameter => parameter.Name, _ => new[] { InputErrorCodes.Unreadable }),
+                    "An enum is read by the name of its member, not by a number.");
 
             return next(invocation);
         };

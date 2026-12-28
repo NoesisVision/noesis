@@ -13,15 +13,11 @@ public static class Problems
     /// A resource that does not exist, for an endpoint that answers with a result of its own. A use case or a command
     /// handler throws <see cref="NotFoundException"/> instead.
     /// </summary>
-    public static ProblemDetails NotFound(string resource, object id) => NotFound($"{resource} '{id}' was not found.");
-
-    /// <summary>A resource that does not exist, described by <paramref name="detail"/>.</summary>
-    public static ProblemDetails NotFound(string detail) => new()
+    public static ProblemDetails NotFound() => new()
     {
         Type = ProblemTypes.NotFound,
         Title = "Resource not found",
-        Status = StatusCodes.Status404NotFound,
-        Detail = detail
+        Status = StatusCodes.Status404NotFound
     };
 
     /// <summary>A failure that passes by itself. Send a <c>Retry-After</c> header with it.</summary>

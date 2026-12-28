@@ -23,7 +23,8 @@ public static class DI
         /// <summary>
         /// Answers every failed request with problem details (RFC 9457): <see cref="DomainError"/>,
         /// <see cref="NotFoundException"/>, a refused input and a body that cannot be read (both 400 with <c>errors</c>
-        /// by member as named in JSON), work cancelled by the shutdown, and any other exception as 500. Use it with <c>UseErrorHandling</c>. Add an
+        /// by member as named in JSON), work cancelled by the shutdown, and any other exception as 500. The message of an
+        /// exception goes to the log and, except in Development, never to the client. Use it with <c>UseErrorHandling</c>. Add an
         /// <see cref="Microsoft.AspNetCore.Diagnostics.IExceptionHandler"/> for an exception of your own; the order does
         /// not matter while no two handlers take the same exception.
         /// </summary>

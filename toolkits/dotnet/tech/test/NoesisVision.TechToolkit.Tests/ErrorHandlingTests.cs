@@ -13,7 +13,9 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NoesisVision.TechToolkit.Application;
 using NoesisVision.TechToolkit.Cancellation;
+using NoesisVision.TechToolkit.Domain;
 using NoesisVision.TechToolkit.Errors;
+using NoesisVision.TechToolkit.Json;
 
 namespace NoesisVision.TechToolkit.Tests;
 
@@ -22,15 +24,15 @@ public sealed class ErrorHandlingTests
     private const string Rfc9110 = "https://tools.ietf.org/html/rfc9110#section-";
 
     [Theory]
-    [InlineData("/refused", 422, "urn:shop:problems:business-rule", "The order is empty.")]
-    [InlineData("/closed", 422, "urn:shop:problems:business-rule", "The order is closed.")]
-    [InlineData("/missing", 404, "urn:shop:problems:not-found", "Order '7' was not found.")]
-    [InlineData("/missing/query", 404, "urn:shop:problems:not-found", "Order '7' was not found.")]
-    [InlineData("/overdrawn", 409, "urn:shop:problems:insufficient-funds", null)]
-    [InlineData("/unexpected", 500, Rfc9110 + "15.6.1", null)]
-    [InlineData("/unknown", 404, Rfc9110 + "15.5.5", null)]
+    [InlineData("/refused", 422, "urn:shop:problems:unfixable-domain-error")]
+    [InlineData("/closed", 422, "urn:shop:problems:business-rule")]
+    [InlineData("/missing", 404, "urn:shop:problems:not-found")]
+    [InlineData("/missing/query", 404, "urn:shop:problems:not-found")]
+    [InlineData("/overdrawn", 409, "urn:shop:problems:insufficient-funds")]
+    [InlineData("/unexpected", 500, Rfc9110 + "15.6.1")]
+    [InlineData("/unknown", 404, Rfc9110 + "15.5.5")]
     public async Task Every_failure_is_a_problem_that_names_its_kind_and_its_request(
-        string path, int status, string type, string? detail)
+        string path, int status, string type)
     {
         await using var app = await Started(Environments.Production);
 
@@ -38,21 +40,37 @@ public sealed class ErrorHandlingTests
 
         var problem = await ProblemOf(response, status);
         Assert.Equal(type, problem.GetProperty("type").GetString());
-        Assert.Equal(detail, problem.TryGetProperty("detail", out var found) ? found.GetString() : null);
+        Assert.False(problem.TryGetProperty("detail", out _));
         Assert.Equal(path, problem.GetProperty("instance").GetString());
         Assert.NotEmpty(problem.GetProperty("requestId").GetString()!);
         Assert.Matches("^[0-9a-f]{32}$", problem.GetProperty("traceId").GetString());
         Assert.False(problem.TryGetProperty("exception", out _));
     }
 
-    [Fact]
-    public async Task A_refusal_carries_its_code()
+    [Theory]
+    [InlineData("/closed", "order-closed", LogLevel.Information, "The domain refused a request with the code order-closed: The order is closed.")]
+    [InlineData("/refused", "order-empty", LogLevel.Warning, "The domain refused a request that the client cannot fix, with the code order-empty: The order is empty.")]
+    public async Task A_refusal_carries_its_code_and_only_the_log_says_why(string path, string code, LogLevel level, string logged)
     {
         await using var app = await Started(Environments.Production);
 
-        var response = await app.GetTestClient().GetAsync("/closed", TestContext.Current.CancellationToken);
+        var response = await app.GetTestClient().GetAsync(path, TestContext.Current.CancellationToken);
 
-        Assert.Equal("order-closed", (await ProblemOf(response, 422)).GetProperty("code").GetString());
+        Assert.Equal(code, (await ProblemOf(response, 422)).GetProperty("code").GetString());
+        Assert.DoesNotContain("The order is", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Contains((level, logged), app.Services.GetRequiredService<LoggedMessages>());
+    }
+
+    [Fact]
+    public async Task Only_the_log_names_the_resource_that_is_missing()
+    {
+        await using var app = await Started(Environments.Production);
+
+        await app.GetTestClient().GetAsync("/missing", TestContext.Current.CancellationToken);
+
+        Assert.Contains(
+            (LogLevel.Information, "A request names a resource that does not exist: Order '7' was not found."),
+            app.Services.GetRequiredService<LoggedMessages>());
     }
 
     [Theory]
@@ -68,7 +86,24 @@ public sealed class ErrorHandlingTests
 
         var problem = await ProblemOf(response, 400);
         Assert.Equal("urn:shop:problems:validation", problem.GetProperty("type").GetString());
-        Assert.Equal("""{"quantity":["The value cannot be read."]}""", problem.GetProperty("errors").GetRawText());
+        Assert.Equal("""{"quantity":["unreadable"]}""", problem.GetProperty("errors").GetRawText());
+    }
+
+    [Fact]
+    public async Task A_value_that_its_value_object_refuses_carries_its_code_and_only_the_log_says_why()
+    {
+        await using var app = await Started(Environments.Production, builder => builder.Services.ConfigureHttpJsonOptions(
+            json => json.SerializerOptions.Converters.Add(new ValueObjectJsonConverterFactory())));
+
+        var response = await app.GetTestClient().PostAsync("/returns",
+            new StringContent("""{ "reason": "" }""", Encoding.UTF8, "application/json"),
+            TestContext.Current.CancellationToken);
+
+        var problem = await ProblemOf(response, 400);
+        Assert.Equal("""{"reason":["reason-without-text"]}""", problem.GetProperty("errors").GetRawText());
+        Assert.Contains(
+            (LogLevel.Information, "A request cannot be read: reason: A reason has text."),
+            app.Services.GetRequiredService<LoggedMessages>());
     }
 
     [Fact]
@@ -146,16 +181,17 @@ public sealed class ErrorHandlingTests
         builder.Services
             .AddSingleton<Waiting>()
             .AddSingleton<LoggedErrors>()
-            .AddSingleton<ILoggerProvider, ErrorLoggerProvider>();
+            .AddSingleton<LoggedMessages>()
+            .AddSingleton<ILoggerProvider, TestLoggerProvider>();
         builder.AddErrorHandling("urn:shop:problems:");
         configure?.Invoke(builder);
 
         var app = builder.Build();
         app.UseErrorHandling();
-        app.MapGet("/refused", IResult () => throw new DomainError("The order is empty."));
+        app.MapGet("/refused", IResult () => throw new UnfixableDomainError("The order is empty.", code: "order-empty"));
         app.MapGet("/closed", IResult () => throw new OrderClosed());
         app.MapGet("/missing", IResult () => throw new NotFoundException("Order", 7));
-        app.MapGet("/missing/query", () => TypedResults.Problem(Problems.NotFound("Order", 7)));
+        app.MapGet("/missing/query", () => TypedResults.Problem(Problems.NotFound()));
         app.MapGet("/overdrawn", () => TypedResults.Problem(type: "insufficient-funds", statusCode: 409));
         app.MapGet("/unexpected", IResult () => throw new InvalidOperationException("The till is closed."));
         app.MapGet("/cancelled", IResult () => throw new OperationCanceledException());
@@ -165,6 +201,7 @@ public sealed class ErrorHandlingTests
             await Task.Delay(Timeout.Infinite, cancellation.Token);
         });
         app.MapPost("/orders", (OrderLine line) => line);
+        app.MapPost("/returns", (OrderReturn _) => TypedResults.NoContent());
         await app.StartAsync(TestContext.Current.CancellationToken);
 
         return app;
@@ -180,9 +217,24 @@ public sealed class ErrorHandlingTests
         return problem;
     }
 
-    private sealed class OrderClosed() : DomainError("The order is closed.", code: "order-closed");
+    private sealed class OrderClosed() : FixableDomainError("The order is closed.", code: "order-closed");
 
     private sealed record OrderLine(int Quantity);
+
+    private sealed record OrderReturn(Reason Reason);
+
+    public readonly record struct Reason : ValueObject<string>
+    {
+        public string Value
+        {
+            get;
+            init => field = value.Length > 0
+                ? value
+                : throw new FixableDomainError("A reason has text.", code: "reason-without-text");
+        }
+
+        public Reason(string value) => Value = value;
+    }
 
     private sealed class Waiting
     {
@@ -191,18 +243,21 @@ public sealed class ErrorHandlingTests
 
     private sealed class LoggedErrors : ConcurrentQueue<Exception?>;
 
-    private sealed class ErrorLoggerProvider(LoggedErrors errors) : ILoggerProvider, ILogger
+    private sealed class LoggedMessages : ConcurrentQueue<(LogLevel Level, string Message)>;
+
+    private sealed class TestLoggerProvider(LoggedErrors errors, LoggedMessages messages) : ILoggerProvider, ILogger
     {
         public ILogger CreateLogger(string categoryName) => this;
 
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
-        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Error;
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Information;
 
         public void Log<TState>(
             LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
         {
-            if (IsEnabled(logLevel))
+            messages.Enqueue((logLevel, formatter(state, exception)));
+            if (logLevel >= LogLevel.Error)
                 errors.Enqueue(exception);
         }
 

@@ -39,14 +39,13 @@ public sealed class ApiDriverTests : IAsyncLifetime
         accounts.MapPost<string, int>("/");
         accounts.MapPost("/closings", ([FromBody] int _) => Results.NoContent());
         accounts.MapGet("/holder", (HttpRequest request) => Results.Json(request.Headers["X-Actor"].ToString()));
-        accounts.MapGet("/closed", IResult () => throw new Closed());
         accounts.MapGet("/untold", () => TypedResults.Problem(
             title: "Business rule violated", statusCode: 422, extensions: new Dictionary<string, object?> { ["code"] = "untold" }));
         accounts.MapGet("/missing", IResult () => throw new NotFoundException("Account", 7));
         accounts.MapGet("/invalid", () => TypedResults.ValidationProblem(new Dictionary<string, string[]>
         {
-            ["holder"] = ["A holder is required."],
-            ["lines[0].amount"] = ["Too much.", "Not whole."]
+            ["holder"] = ["required"],
+            ["lines[0].amount"] = ["too-much", "not-whole"]
         }));
         accounts.MapGet("/empty", () => Results.NoContent());
         accounts.MapGet("/coin", () => Results.Text("\"Gold\"", "application/json"));
@@ -127,30 +126,22 @@ public sealed class ApiDriverTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ARefusalWhoseCodeIsMappedIsItsExceptionAgainWithItsDetail()
+    public async Task ARefusalWhoseCodeIsMappedIsItsExceptionAgain()
     {
-        var driver = Driver().Refusal("refused", detail => new Refused(detail!));
+        var driver = Driver().Refusal("refused", () => new Refused("Refused by the API."));
 
         var refused = await Assert.ThrowsAsync<Refused>(() => driver.Execute(BankBehaviors.Open, "", Context));
 
-        Assert.Equal("A holder is required.", refused.Message);
+        Assert.Equal("Refused by the API.", refused.Message);
     }
 
     [Fact]
-    public async Task ARefusalWithAFixedMessageIsItsExceptionAgainWithoutTheDetail()
-    {
-        var driver = HolderAt("/accounts/closed").Refusal("closed", _ => new Closed());
-
-        await Assert.ThrowsAsync<Closed>(() => driver.Execute(BankBehaviors.Holder, new Nothing(), Context));
-    }
-
-    [Fact]
-    public async Task ARefusalWhoseCodeIsNotMappedFailsWithItsCodeAndDetail()
+    public async Task ARefusalWhoseCodeIsNotMappedFailsWithItsCode()
     {
         var failed = await Assert.ThrowsAsync<ApiRequestFailed>(() => Driver().Execute(BankBehaviors.Open, "", Context));
 
         Assert.Equal(
-            "\"Open\" failed at the API level with 422 UnprocessableEntity and the code refused, which the driver maps to no refusal: A holder is required.",
+            "\"Open\" failed at the API level with 422 UnprocessableEntity and the code refused, which the driver maps to no refusal: Business rule violated.",
             failed.Message);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, failed.StatusCode);
         Assert.Equal("refused", failed.Code);
@@ -174,7 +165,7 @@ public sealed class ApiDriverTests : IAsyncLifetime
         var failed = await Assert.ThrowsAsync<ApiRequestFailed>(() => HolderAt("/accounts/invalid").Execute(BankBehaviors.Holder, new Nothing(), Context));
 
         Assert.Equal(
-            "\"Holder\" failed at the API level with 400 BadRequest: One or more validation errors occurred. holder: A holder is required. lines[0].amount: Too much. Not whole.",
+            "\"Holder\" failed at the API level with 400 BadRequest: One or more validation errors occurred. holder: required; lines[0].amount: too-much, not-whole.",
             failed.Message);
         Assert.Equal(["holder", "lines[0].amount"], failed.Errors!.Keys);
     }
@@ -204,7 +195,7 @@ public sealed class ApiDriverTests : IAsyncLifetime
     [Fact]
     public async Task ARouteThatDoesNotExistFailsWithItsStatusAlsoWhenMissingResourcesAreMapped()
     {
-        var driver = HolderAt("/accounts/nowhere").NotFound(detail => new KeyNotFoundException(detail));
+        var driver = HolderAt("/accounts/nowhere").NotFound(() => new KeyNotFoundException("Not found by the API."));
 
         var failed = await Assert.ThrowsAsync<ApiRequestFailed>(() => driver.Execute(BankBehaviors.Holder, new Nothing(), Context));
 
@@ -212,13 +203,13 @@ public sealed class ApiDriverTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AMissingResourceIsTheExceptionOfNotFoundAgainWithItsDetail()
+    public async Task AMissingResourceIsTheExceptionOfNotFoundAgain()
     {
-        var driver = HolderAt("/accounts/missing").NotFound(detail => new KeyNotFoundException(detail));
+        var driver = HolderAt("/accounts/missing").NotFound(() => new KeyNotFoundException("Not found by the API."));
 
         var missing = await Assert.ThrowsAsync<KeyNotFoundException>(() => driver.Execute(BankBehaviors.Holder, new Nothing(), Context));
 
-        Assert.Equal("Account '7' was not found.", missing.Message);
+        Assert.Equal("Not found by the API.", missing.Message);
     }
 
     [Fact]
@@ -237,11 +228,11 @@ public sealed class ApiDriverTests : IAsyncLifetime
         Assert.Equal("The actor \"Clerk\" has credentials twice.",
             Assert.Throws<InvalidOperationException>(() => Driver().As(Clerk, _ => { })).Message);
         Assert.Equal("The refusal \"refused\" is mapped twice.",
-            Assert.Throws<InvalidOperationException>(() => Driver().Refusal("refused", _ => new Exception()).Refusal("refused", _ => new Exception())).Message);
+            Assert.Throws<InvalidOperationException>(() => Driver().Refusal("refused", () => new Exception()).Refusal("refused", () => new Exception())).Message);
         Assert.Equal("The invalid input is mapped twice.",
             Assert.Throws<InvalidOperationException>(() => Driver().InvalidInput(_ => new Exception()).InvalidInput(_ => new Exception())).Message);
         Assert.Equal("The missing resource is mapped twice.",
-            Assert.Throws<InvalidOperationException>(() => Driver().NotFound(_ => new Exception()).NotFound(_ => new Exception())).Message);
+            Assert.Throws<InvalidOperationException>(() => Driver().NotFound(() => new Exception()).NotFound(() => new Exception())).Message);
     }
 
     [Fact]
@@ -251,7 +242,7 @@ public sealed class ApiDriverTests : IAsyncLifetime
         await driver.Execute(BankBehaviors.Open, "Ann", Context);
 
         Assert.Equal("The driver is declared before its first step.",
-            Assert.Throws<InvalidOperationException>(() => driver.Refusal("refused", _ => new Exception())).Message);
+            Assert.Throws<InvalidOperationException>(() => driver.Refusal("refused", () => new Exception())).Message);
     }
 
     [Fact]

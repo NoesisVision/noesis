@@ -16,8 +16,23 @@ public sealed class InputValidationTests
         var refused = await Assert.ThrowsAsync<InputValidationException>(() => useCase(new Note("bad\ttext that is long")));
 
         Assert.Equal(["Text"], refused.Errors.Keys);
-        Assert.Equal(2, refused.Errors["Text"].Length);
+        Assert.Equal(["control-characters", "maximum-length"], refused.Errors["Text"]);
+        Assert.StartsWith("Input validation failed. Text: 'Text' must not contain control characters. Text: ", refused.Message);
         Assert.False(ran);
+    }
+
+    [Theory]
+    [InlineData("", "required")]
+    [InlineData("shout", "invalid")]
+    [InlineData("later", "too-late")]
+    [InlineData("never", "invalid")]
+    public async Task A_rule_has_its_own_code_or_that_of_its_kind(string text, string code)
+    {
+        var useCase = Validating((Note note) => Task.FromResult(note.Text), new CodeRules());
+
+        var refused = await Assert.ThrowsAsync<InputValidationException>(() => useCase(new Note(text)));
+
+        Assert.Equal([code], refused.Errors["Text"]);
     }
 
     [Fact]
@@ -42,6 +57,21 @@ public sealed class InputValidationTests
     private sealed class TextRules : AbstractValidator<Note>
     {
         public TextRules() => RuleFor(note => note.Text).NoControlCharacters();
+    }
+
+    private sealed class CodeRules : AbstractValidator<Note>
+    {
+        public CodeRules()
+        {
+            RuleFor(note => note.Text).NotEmpty();
+            RuleFor(note => note.Text).Must(text => text != "shout");
+            RuleFor(note => note.Text).NotEqual("later").WithErrorCode("too-late");
+            RuleFor(note => note).Custom((note, context) =>
+            {
+                if (note.Text == "never")
+                    context.AddFailure("Text", "Never is not a time.");
+            });
+        }
     }
 
     private sealed class LengthRules : AbstractValidator<Note>

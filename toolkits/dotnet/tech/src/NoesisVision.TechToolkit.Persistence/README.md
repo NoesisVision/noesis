@@ -68,7 +68,7 @@ A unit of work throws `CommitOutcomeUnknownException` when the connection breaks
 have been saved, so the answer has no `Retry-After` and tells the client to check before it repeats the request.
 
 The client never sees PostgreSQL's message. The 409 for a unique violation is a safety net: for a rule that the user can
-fix, such as an e-mail address already taken, check it and throw a `DomainError`.
+fix, such as an e-mail address already taken, check it and throw a `FixableDomainError`.
 
 ## Queries
 
