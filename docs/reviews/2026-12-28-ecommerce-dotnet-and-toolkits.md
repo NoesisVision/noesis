@@ -38,8 +38,8 @@ One item at a time: fixed, accepted by the owner, committed, then the next.
 | 2.5  | Smaller security items                                                           | done, `5cc6ef22`         |
 | 3.1  | The connection is held across external calls (fast path for read committed only) | done, `04f81836`         |
 | 3.2  | Smaller performance items                                                        | done, `142a3255`         |
-| 4.1  | Wiring mistakes pass `VerifyUseCases`                                            | fixed, awaits acceptance |
-| 4.2  | A red spec does not say why                                                      | pending                  |
+| 4.1  | Wiring mistakes pass `VerifyUseCases`                                            | done, `5355e624`         |
+| 4.2  | A red spec does not say why                                                      | fixed, awaits acceptance |
 | 4.5  | Smaller readability items                                                        | pending                  |
 | D9   | Analyzer: `default` of a value object struct                                     | pending                  |
 | D10  | `toolkits/dotnet/nuget.config` with `<clear/>` and source mapping                | pending                  |
@@ -409,7 +409,7 @@ besides its definition, and "find usages" returns nothing. Registering by method
 (`.AddBehavior(WholesaleOrderingService.PlaceWholesaleOrder)`) costs 10 lines for 2 and gives navigation and a
 compile error on rename. The BDD toolkit already takes behaviors this way.
 
-**Fixed (not committed).**
+**Fixed in `5355e624`.**
 
 - `VerifyUseCases` also reads the handlers of the mapped endpoints and stops the start when one asks for a use case that
   nobody registered. It names the endpoint, the use case and the way out: call `AddBehaviorsOf`, or use the output type of
@@ -441,6 +441,17 @@ return new ApiRequestFailed(behavior, response.StatusCode, code, exception ?? de
 //   orderPlaced.PlacedOn == Tomorrow is false.
 //     output of When "the client places the order": OrderPlaced { …, PlacedOn = 2026-01-01T00:00:00Z }
 ```
+
+**Fixed (not committed).**
+
+- Every failure of a scenario lists the steps with their outputs, also an output that the scenario does not take.
+  `OutputText` writes them, because the `ToString` of a record shows a list by the name of its type. It cuts long and
+  circular outputs and never throws. It runs only when a scenario fails.
+- `ApiRequestFailed` says the type and the message of the application's exception, and its stack trace comes before that
+  of the driver. They are in the response in Development only, which is the default of `WebApplicationFactory`.
+
+A condition itself still prints as text: C# gives the toolkit only its value `false`. What a rule scenario reads from its
+subject, such as `_order.IsPlaced`, is not shown either.
 
 ### 4.3 One state change is written twice, and SQL is linked by strings (re-run)
 

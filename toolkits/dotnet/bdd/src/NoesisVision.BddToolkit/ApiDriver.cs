@@ -129,30 +129,44 @@ public sealed class ApiDriver(HttpClient http, JsonSerializerOptions? json = nul
 
     private async Task<Exception> FailureOf(string behavior, HttpResponseMessage response, CancellationToken cancellationToken)
     {
-        var (type, code, title, detail, errors) = await ProblemOf(response, cancellationToken);
+        using var problem = await ProblemOf(response, cancellationToken);
+        var root = problem?.RootElement ?? default;
+        var (type, code, errors) = (StringOf(root, "type"), StringOf(root, "code"), ErrorsOf(root));
         if (code is not null && _refusals.TryGetValue(code, out var refusal))
             return refusal();
         if (response.StatusCode == HttpStatusCode.NotFound && type?.EndsWith("not-found", StringComparison.Ordinal) == true && _notFound is not null)
             return _notFound();
         if (response.StatusCode == HttpStatusCode.BadRequest && errors is not null && _invalidInput is not null)
             return _invalidInput(errors);
-        return new ApiRequestFailed(behavior, response.StatusCode, code, detail ?? title, errors);
+        var (error, stackTrace) = ApplicationErrorOf(root);
+        return new ApiRequestFailed(
+            behavior, response.StatusCode, code, StringOf(root, "detail") ?? StringOf(root, "title"), errors, error, stackTrace);
     }
 
-    private static async Task<(string? Type, string? Code, string? Title, string? Detail, IReadOnlyDictionary<string, string[]>? Errors)> ProblemOf(
-        HttpResponseMessage response, CancellationToken cancellationToken)
+    private static async Task<JsonDocument?> ProblemOf(HttpResponseMessage response, CancellationToken cancellationToken)
     {
-        if (!string.Equals(response.Content.Headers.ContentType?.MediaType, ProblemDetails, StringComparison.OrdinalIgnoreCase)) return default;
+        if (!string.Equals(response.Content.Headers.ContentType?.MediaType, ProblemDetails, StringComparison.OrdinalIgnoreCase)) return null;
         try
         {
-            using var problem = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
-            var root = problem.RootElement;
-            return (StringOf(root, "type"), StringOf(root, "code"), StringOf(root, "title"), StringOf(root, "detail"), ErrorsOf(root));
+            return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
         }
         catch (JsonException)
         {
-            return default;
+            return null;
         }
+    }
+
+    private static (string? Error, string? StackTrace) ApplicationErrorOf(JsonElement problem)
+    {
+        if (problem.ValueKind != JsonValueKind.Object || !problem.TryGetProperty("exception", out var exception))
+            return default;
+        if (StringOf(exception, "type") is not { } type)
+            return default;
+
+        var stackTrace = exception.TryGetProperty("stackTrace", out var lines) && lines.ValueKind == JsonValueKind.Array
+            ? string.Join('\n', lines.EnumerateArray().Select(line => $"   {line}"))
+            : null;
+        return ($"{type}: {StringOf(exception, "message")}", stackTrace);
     }
 
     private static IReadOnlyDictionary<string, string[]>? ErrorsOf(JsonElement problem) =>

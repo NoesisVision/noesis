@@ -6,7 +6,7 @@ namespace NoesisVision.BddToolkit;
 [Entity]
 internal class ScenarioRun(string title, Driver driver, CancellationToken cancellationToken)
 {
-    private readonly List<string> _steps = [];
+    private readonly List<Step> _steps = [];
     private Exception? _keptError;
     private string _lastWhen = "";
 
@@ -35,7 +35,7 @@ internal class ScenarioRun(string title, Driver driver, CancellationToken cancel
         Begin(keyword, text);
         try
         {
-            return Wait(() => driver.Execute(behavior, input, ContextOf(actor, text)));
+            return WithOutput(Wait(() => driver.Execute(behavior, input, ContextOf(actor, text))));
         }
         catch (Exception error)
         {
@@ -58,7 +58,7 @@ internal class ScenarioRun(string title, Driver driver, CancellationToken cancel
         _lastWhen = $"{keyword} {text}";
         try
         {
-            Wait(() => driver.Execute(behavior, input, ContextOf(actor, text)));
+            WithOutput(Wait(() => driver.Execute(behavior, input, ContextOf(actor, text))));
         }
         catch (LevelFailed error)
         {
@@ -89,7 +89,7 @@ internal class ScenarioRun(string title, Driver driver, CancellationToken cancel
     public void Throws<TException>(string text, Func<TException, bool>? matches, string condition)
         where TException : Exception
     {
-        _steps.Add($"Then {text}");
+        _steps.Add(new Step($"Then {text}"));
         var error = _keptError;
         var when = _lastWhen;
         _keptError = null;
@@ -116,16 +116,27 @@ internal class ScenarioRun(string title, Driver driver, CancellationToken cancel
 
     private void Begin(string keyword, string text)
     {
-        _steps.Add($"{keyword} {text}");
+        _steps.Add(new Step($"{keyword} {text}"));
         if (_keptError is { } error)
             throw Failed($"\"{_lastWhen}\" failed with {error.GetType().Name}: {error.Message}", error);
+    }
+
+    private TOutput WithOutput<TOutput>(TOutput output)
+    {
+        if (output is not Nothing)
+            _steps[^1] = _steps[^1] with { HasOutput = true, Output = output };
+        return output;
     }
 
     private ScenarioFailed Failed(string reason, Exception? error = null)
     {
         var message = new StringBuilder($"{title} failed: {reason}");
         for (var i = 0; i < _steps.Count; i++)
-            message.Append('\n').Append(i == _steps.Count - 1 ? ">>  " : "    ").Append(_steps[i]);
+        {
+            message.Append('\n').Append(i == _steps.Count - 1 ? ">>  " : "    ").Append(_steps[i].Text);
+            if (_steps[i].HasOutput) message.Append("\n        output: ").Append(OutputText.Of(_steps[i].Output));
+        }
+
         return new ScenarioFailed(message.ToString(), error);
     }
 
@@ -140,4 +151,6 @@ internal class ScenarioRun(string title, Driver driver, CancellationToken cancel
 
     private static bool CanWaitInline =>
         SynchronizationContext.Current is null && TaskScheduler.Current == TaskScheduler.Default;
+
+    private sealed record Step(string Text, bool HasOutput = false, object? Output = null);
 }

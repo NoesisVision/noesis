@@ -179,7 +179,31 @@ public sealed class ScenarioRunTests
                 Given ten on the account
                 And five more
                 When the holder withdraws four
+                    output: 11
             >>  Then ten are left
+            """.ReplaceLineEndings("\n"), failed.Message);
+    }
+
+    [Fact]
+    public void AFailureShowsTheOutputOfEveryStepAlsoOfOneThatTheScenarioDoesNotTake()
+    {
+        var failed = Fails(() => Bdd.Scenario()
+            .Rule(BalanceNeverGoesBelowZero).On(_account)
+            .Given("ten on the account", Deposit, 10)
+            .When("the holder withdraws four", 4)
+            .Then("the balance is six", GetBalance, out var balance)
+            .When("the holder withdraws one", 1)
+            .ThenThrows<Refused>("the withdrawal is refused"));
+
+        Assert.EndsWith("""
+                Given ten on the account
+                When the holder withdraws four
+                    output: 6
+                Then the balance is six
+                    output: 6
+                When the holder withdraws one
+                    output: 5
+            >>  Then the withdrawal is refused
             """.ReplaceLineEndings("\n"), failed.Message);
     }
 

@@ -160,6 +160,31 @@ public sealed class ApiDriverTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AnErrorOfAnApplicationInDevelopmentFailsWithItsExceptionAndWhereItWasThrown()
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
+        builder.WebHost.UseTestServer();
+        builder.Logging.ClearProviders();
+        builder.AddErrorHandling("urn:bank:problems:");
+        await using var app = builder.Build();
+        app.UseErrorHandling();
+        app.MapGet("/broken", BrokenVault);
+        await app.StartAsync(TestContext.Current.CancellationToken);
+        var driver = new ApiDriver(app.GetTestClient()).Map(BankBehaviors.Holder, _ => Get("/broken"));
+
+        var failed = await Assert.ThrowsAsync<ApiRequestFailed>(() => driver.Execute(BankBehaviors.Holder, new Nothing(), Context));
+
+        Assert.Equal(
+            "\"Holder\" failed at the API level with 500 InternalServerError: System.InvalidOperationException: The vault is broken.",
+            failed.Message);
+        Assert.Equal("System.InvalidOperationException: The vault is broken.", failed.ApplicationError);
+        Assert.Contains(nameof(BrokenVault), failed.StackTrace);
+        Assert.Contains(nameof(ApiDriver), failed.StackTrace);
+    }
+
+    private static IResult BrokenVault() => throw new InvalidOperationException("The vault is broken.");
+
+    [Fact]
     public async Task ARefusedInputFailsWithEachMessageByMember()
     {
         var failed = await Assert.ThrowsAsync<ApiRequestFailed>(() => HolderAt("/accounts/invalid").Execute(BankBehaviors.Holder, new Nothing(), Context));

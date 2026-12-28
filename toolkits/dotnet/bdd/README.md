@@ -58,6 +58,16 @@ public sealed class PriceConfirmation
   placed order are final". Give a name only when the identifier cannot say
   it: `Bdd.Actor("B2B client")`.
 
+A scenario that fails lists its steps with their outputs, and marks the
+failed one:
+
+```text
+Scenario "Placed order has a date" of manual process "Wholesale ordering" failed: placed.PlacedOn == Tomorrow is false.
+    When the client places the order
+        output: OrderPlaced { OrderId = OrderId { Value = 6f1b… }, PlacedOn = 2026-12-10T00:00:00Z }
+>>  Then the order is placed tomorrow
+```
+
 ## Behaviors
 
 A spec names a behavior by a field of a static class, one class for each
@@ -108,6 +118,12 @@ A failure of the level fails the scenario at once, even before a
 does not map. The message of a refusal stays in the log of the application,
 so a scenario that also runs at the API level checks the type of the
 exception, not its message.
+
+For an unexpected error of the application, `ApiRequestFailed` has the type,
+the message and the stack trace of its exception, not only `500`. They come
+from the `exception` of the problem details, which `AddErrorHandling` of the
+tech toolkit writes in Development, the default environment of
+`WebApplicationFactory`.
 
 A refused input, a 400 with `errors`, becomes the exception of
 `.InvalidInput(errors => new InputValidationException(errors))` (`NoesisVision.TechToolkit.Validation`), so one

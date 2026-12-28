@@ -10,8 +10,9 @@ namespace NoesisVision.BddToolkit;
 /// </summary>
 [ValueObject]
 public sealed class ApiRequestFailed(
-    string behavior, HttpStatusCode statusCode, string? code, string? detail, IReadOnlyDictionary<string, string[]>? errors = null)
-    : LevelFailed(behavior, DriverLevel.Api, MessageOf(behavior, statusCode, code, detail, errors))
+    string behavior, HttpStatusCode statusCode, string? code, string? detail, IReadOnlyDictionary<string, string[]>? errors = null,
+    string? applicationError = null, string? applicationStackTrace = null)
+    : LevelFailed(behavior, DriverLevel.Api, MessageOf(behavior, statusCode, code, applicationError ?? detail, errors))
 {
     public HttpStatusCode StatusCode { get; } = statusCode;
 
@@ -23,6 +24,17 @@ public sealed class ApiRequestFailed(
 
     /// <summary>The <c>errors</c> of a validation problem, the codes by member, if any.</summary>
     public IReadOnlyDictionary<string, string[]>? Errors { get; } = errors;
+
+    /// <summary>
+    /// The type and the message of the exception that the application threw, if its problem details have an
+    /// <c>exception</c>. <c>AddErrorHandling</c> of the tech toolkit writes it in Development only.
+    /// </summary>
+    public string? ApplicationError { get; } = applicationError;
+
+    /// <summary>The stack trace of the exception of the application, if any, and then that of the driver.</summary>
+    public override string? StackTrace => applicationStackTrace is null
+        ? base.StackTrace
+        : $"{applicationStackTrace}\n--- End of stack trace from the application ---\n{base.StackTrace}";
 
     private static string MessageOf(
         string behavior, HttpStatusCode statusCode, string? code, string? detail, IReadOnlyDictionary<string, string[]>? errors)
