@@ -208,12 +208,21 @@ public sealed class ScopeTransactionTests(Postgres postgres)
     }
 
     [Fact]
-    public async Task Registering_for_a_rollback_before_the_transaction_began_is_refused()
+    public async Task A_unit_of_work_that_throws_before_its_transaction_begins_is_reported_as_a_rollback()
     {
         await using var services = postgres.Services();
         await using var scope = services.CreateAsyncScope();
+        var transaction = scope.Get<TransactionProvider>();
+        var calls = 0;
 
-        Assert.Throws<InvalidOperationException>(() => scope.Get<TransactionProvider>().OnRollback(() => { }));
+        await scope.InUnitOfWork(() => Task.FromResult(transaction.OnRollback(() => calls += 10)));
+        await Assert.ThrowsAsync<InvalidTimeZoneException>(() => scope.InUnitOfWork(() =>
+        {
+            transaction.OnRollback(() => calls++);
+            throw new InvalidTimeZoneException();
+        }));
+
+        Assert.Equal(1, calls);
     }
 
     [Theory]

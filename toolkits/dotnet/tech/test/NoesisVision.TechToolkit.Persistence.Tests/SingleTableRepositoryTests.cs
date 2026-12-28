@@ -1,7 +1,10 @@
+using System.Data;
 using System.Data.Common;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using NoesisVision.TechToolkit.Persistence.Tests.Support;
+using NoesisVision.TechToolkit.Persistence.Transactions;
 
 namespace NoesisVision.TechToolkit.Persistence.Tests;
 
@@ -65,6 +68,70 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
 
         Assert.Equal(("Customer", id), (refused.Resource, refused.Id));
         Assert.Equal(new CustomerRow(id, "Changed in between", "ada@example.com", 2), await Stored(id));
+    }
+
+    [Theory]
+    [InlineData(IsolationLevel.ReadCommitted, 0)]
+    [InlineData(IsolationLevel.RepeatableRead, 1)]
+    [InlineData(IsolationLevel.Serializable, 1)]
+    public async Task A_load_begins_the_transaction_only_at_a_level_that_keeps_what_it_has_read(IsolationLevel level, int transactions)
+    {
+        var id = await Added();
+        var name = $"load-{Guid.NewGuid():N}";
+        await using var dataSource = postgres.NewDataSource(name);
+        await using var services = postgres.Services(services => services
+            .AddSingleton<DbDataSource>(dataSource)
+            .AddSingleton(Options.Create(new UnitOfWorkOptions { IsolationLevel = level }))
+            .AddScoped<CustomerRepository>());
+        await using var scope = services.CreateAsyncScope();
+        var customers = scope.Get<CustomerRepository>();
+
+        await scope.InUnitOfWork(async () =>
+        {
+            var customer = (await customers.Find(id))!;
+            Assert.Equal(transactions, await OpenTransactions(name));
+            customer.Name = "Grace";
+            await customers.Save(customer);
+            Assert.Equal(1, await OpenTransactions(name));
+        });
+
+        Assert.Equal("Grace", (await Stored(id))!.Name);
+    }
+
+    [Fact]
+    public async Task A_change_by_another_request_between_the_load_and_the_save_of_one_unit_of_work_is_a_concurrent_change()
+    {
+        var id = await Added();
+        await using var scope = _services.CreateAsyncScope();
+        var customers = scope.Get<CustomerRepository>();
+
+        await Assert.ThrowsAsync<ConcurrentChangeException>(() => scope.InUnitOfWork(async () =>
+        {
+            var customer = (await customers.Find(id))!;
+            await Rename(id, "Theirs");
+            customer.Name = "Mine";
+            await customers.Save(customer);
+        }));
+
+        Assert.Equal("Theirs", (await Stored(id))!.Name);
+    }
+
+    [Fact]
+    public async Task After_a_unit_of_work_that_only_loaded_and_threw_the_repository_forgets_what_it_loaded()
+    {
+        var id = await Added();
+        await using var scope = _services.CreateAsyncScope();
+        var customers = scope.Get<CustomerRepository>();
+        Customer customer = null!;
+
+        await Assert.ThrowsAsync<InvalidTimeZoneException>(() => scope.InUnitOfWork(async () =>
+        {
+            customer = (await customers.Find(id))!;
+            customer.Name = "Half done";
+            throw new InvalidTimeZoneException();
+        }));
+
+        await Assert.ThrowsAsync<DesignError>(() => scope.InUnitOfWork(() => customers.Save(customer)));
     }
 
     [Fact]
@@ -368,6 +435,10 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
             await customers.Save(customer);
         });
     }
+
+    private Task<int> OpenTransactions(string applicationName) => postgres.Scalar<int>(
+        "select count(*)::int from pg_stat_activity where application_name = @applicationName and state = 'idle in transaction'",
+        new { applicationName });
 
     private async Task<CustomerRow?> Stored(Guid id) =>
         (await postgres.Query<CustomerRow>("select id, name, email, version from customers where id = @id", new { id })).SingleOrDefault();

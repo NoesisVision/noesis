@@ -49,6 +49,15 @@ Each handler of an event is a unit of work of its own, so one that fails does no
 A nested call joins the running unit of work: an event handled in the scope of a running command commits or rolls
 back with that command.
 
+At the default isolation level, `ReadCommitted`, the transaction begins with the first write. A `TrackingRepository`
+that loads before it takes a connection from the pool and returns it right after the load, so a use case that loads,
+calls another system and then saves holds no connection during that call. The version check of the save finds a change
+made in between. After the first write, a load runs in the transaction and sees what it wrote. At `RepeatableRead` and
+`Serializable` the first load begins the transaction, because these levels promise one snapshot for all reads.
+
+A load that locks rows with `for update` needs the transaction from the start: call `TransactionProvider.GetCurrent()`
+before it, or the locks end with the load.
+
 The aggregate of a `TrackingRepository` is a `RootEntity<TId>` (`NoesisVision.TechToolkit.Domain`). For a
 `RootEntity<TId, TStateChange>`, use a [`StateChangeRepository`](#a-root-with-state-changes).
 
@@ -419,8 +428,8 @@ Full example: `Support/BasketRepository.cs` and `Support/BasketRows.cs` in the s
 - Every save that writes increments the version and applies only to the loaded version. Otherwise `ConcurrentChangeException` is
   thrown and nothing is written. `VersionOf(aggregate)` gives the loaded version, e.g. for an ETag: compare it with
   `If-Match` right after loading.
-- When the transaction ends without a commit, the repository tracks no aggregate any more. An aggregate inserted by
-  that transaction is new again, and its next `Save` inserts it. `Save` of any other one is refused with
+- When the unit of work ends without a commit, also before its first write, the repository tracks no aggregate any
+  more. An aggregate inserted by its transaction is new again, and its next `Save` inserts it. `Save` of any other one is refused with
   `DesignError`: load it again.
 - `Remove` deletes with the same version check; override `DeleteIfVersionMatches` to support it.
 

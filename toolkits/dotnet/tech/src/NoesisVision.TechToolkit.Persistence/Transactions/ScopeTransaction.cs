@@ -1,3 +1,4 @@
+using System.Data;
 using System.Data.Common;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -29,11 +30,20 @@ internal sealed class ScopeTransaction(
         return _transaction = await _connection.BeginTransactionAsync(options.Value.IsolationLevel, cancellation.Token);
     }
 
+    public async Task<TResult> Read<TResult>(Func<DbConnection, DbTransaction?, Task<TResult>> read)
+    {
+        if (_transaction is null && options.Value.IsolationLevel is IsolationLevel.ReadCommitted)
+        {
+            await using var connection = await dataSource.OpenConnectionAsync(cancellation.Token);
+            return await read(connection, null);
+        }
+
+        var transaction = await GetCurrent();
+        return await read(transaction.Connection!, transaction);
+    }
+
     public bool OnRollback(Action rolledBack)
     {
-        if (_transaction is null)
-            throw new InvalidOperationException("No transaction is running; call GetCurrent first.");
-
         _onRollback ??= [];
         if (_onRollback.Contains(rolledBack))
             return false;
@@ -52,11 +62,9 @@ internal sealed class ScopeTransaction(
         {
             var result = await work();
             if (_transaction is not null)
-            {
                 await _transaction.CommitOrReportUnknownOutcome();
-                _onRollback = null;
-            }
 
+            _onRollback = null;
             return result;
         }
         finally

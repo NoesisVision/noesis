@@ -26,24 +26,24 @@ Paths are relative to the repository root. `Sales/` means `examples/ecommerce-do
 
 One item at a time: fixed, accepted by the owner, committed, then the next.
 
-| Item | What                                                                             | Status           |
-| ---- | -------------------------------------------------------------------------------- | ---------------- |
-| 1.3  | A list of enum names is accepted for one enum                                    | done, `ed3fc5ff` |
-| 1.4  | Instants lose their last digit in the database                                   | done, `5d6dc1c4` |
-| 1.5  | `"required"` errors depend on the server's language (the list stays cut)         | done, `c80ff3c4` |
-| 1.6  | A `Then` written as a lambda asserts nothing                                     | done, `7ad04956` |
-| 2.2  | Unbounded input meets a quadratic path                                           | done, `7e4876b4` |
-| 2.3  | "Strict" JSON accepts unknown and duplicate members (decision: refuse both)      | done, `769b2f09` |
-| 2.4  | A C# value becomes a SQL literal without a sign                                  | done, `be6f9a66` |
-| 2.5  | Smaller security items                                                           | done             |
-| 3.1  | The connection is held across external calls (fast path for read committed only) | pending          |
-| 3.2  | Smaller performance items                                                        | pending          |
-| 4.1  | Wiring mistakes pass `VerifyUseCases`                                            | pending          |
-| 4.2  | A red spec does not say why                                                      | pending          |
-| 4.5  | Smaller readability items                                                        | pending          |
-| D9   | Analyzer: `default` of a value object struct                                     | pending          |
-| D10  | `toolkits/dotnet/nuget.config` with `<clear/>` and source mapping                | pending          |
-| 4.3  | Explain in more detail, after the fixes                                          | pending          |
+| Item | What                                                                             | Status                   |
+| ---- | -------------------------------------------------------------------------------- | ------------------------ |
+| 1.3  | A list of enum names is accepted for one enum                                    | done, `ed3fc5ff`         |
+| 1.4  | Instants lose their last digit in the database                                   | done, `5d6dc1c4`         |
+| 1.5  | `"required"` errors depend on the server's language (the list stays cut)         | done, `c80ff3c4`         |
+| 1.6  | A `Then` written as a lambda asserts nothing                                     | done, `7ad04956`         |
+| 2.2  | Unbounded input meets a quadratic path                                           | done, `7e4876b4`         |
+| 2.3  | "Strict" JSON accepts unknown and duplicate members (decision: refuse both)      | done, `769b2f09`         |
+| 2.4  | A C# value becomes a SQL literal without a sign                                  | done, `be6f9a66`         |
+| 2.5  | Smaller security items                                                           | done, `5cc6ef22`         |
+| 3.1  | The connection is held across external calls (fast path for read committed only) | fixed, awaits acceptance |
+| 3.2  | Smaller performance items                                                        | pending                  |
+| 4.1  | Wiring mistakes pass `VerifyUseCases`                                            | pending                  |
+| 4.2  | A red spec does not say why                                                      | pending                  |
+| 4.5  | Smaller readability items                                                        | pending                  |
+| D9   | Analyzer: `default` of a value object struct                                     | pending                  |
+| D10  | `toolkits/dotnet/nuget.config` with `<clear/>` and source mapping                | pending                  |
+| 4.3  | Explain in more detail, after the fixes                                          | pending                  |
 
 ---
 
@@ -279,7 +279,7 @@ not a compile-time constant.
 | `Location` is built from the `Host` header; no host filtering, forwarded headers, HSTS or rate limit in the exemplary host                | [Program.cs](../../examples/ecommerce-dotnet/Startup/Program.cs)                                                                                                                                                           | `AllowedHosts`, `UseForwardedHeaders`, `AddRateLimiter`, or a relative `Location`   | read  |
 | `NoControlCharacters` lets bidi overrides and zero-width characters into stored names                                                     | [Rules.cs:20](../../toolkits/dotnet/tech/src/NoesisVision.TechToolkit/Validation/Rules.cs#L20)                                                                                                                             | refuse Unicode category `Format` too (owner decides: ZWJ is needed by some scripts) | read  |
 
-**Fixed, in the toolkit.**
+**Fixed in `5cc6ef22`, in the toolkit.**
 
 - Log: the message of a refused request is cut after 500 characters, and its control, formatting and line-separating
   characters are logged as `�`. This holds for every handler that logs such a message, not only for a bad request.
@@ -323,6 +323,28 @@ public async Task<T> Read<T>(Func<DbConnection, DbTransaction?, Task<T>> read)
 The version check in the save already detects a concurrent change. Prototyped: 2453 ms → 319 ms, all 348
 persistence tests and 159 specs pass. Decision of the owner: the fast path is for read committed only; a higher isolation level keeps the load inside
 the transaction.
+
+**Fixed (not committed).** `TransactionProvider.Read` takes a connection of its own while no transaction has begun and
+the level is `ReadCommitted`. Otherwise it reads in the transaction. `TrackingRepository.Load` uses it, so the
+transaction begins with the first write. Two things differ from the sketch above:
+
+- At `RepeatableRead` and `Serializable` the first load begins the transaction, as before.
+- `OnRollback` no longer needs a transaction. A unit of work that only loaded and then threw is also reported, so the
+  repository still forgets the aggregates it loaded, which may be half changed.
+
+A load with `for update` must call `GetCurrent()` first, or its locks end with the load. The README and the doc
+comments say so. No repository in the example locks rows.
+
+Measured with a pool of 5 and 40 concurrent placements, before and after:
+
+| Exchange-rate call | Placements        | Failed with 503 | Slowest unrelated `GetOrder` |
+| ------------------ | ----------------- | --------------- | ---------------------------- |
+| 300 ms             | 2453 ms → 315 ms  | 0 → 0           | 2395 ms → 5 ms               |
+| 3000 ms            | 6007 ms → 3032 ms | 30 of 40 → 0    | 5018 ms → 3 ms               |
+
+A placement now takes a connection twice, once to load and once to save. Without a slow call, 40 concurrent placements
+on a pool of 5 take 25 to 26 ms instead of 20 to 23 ms (medians of 25 rounds, two runs each). On a pool of 100 the
+difference is within the noise.
 
 ### 3.2 Smaller items (all read; numbers are the reviewer's)
 

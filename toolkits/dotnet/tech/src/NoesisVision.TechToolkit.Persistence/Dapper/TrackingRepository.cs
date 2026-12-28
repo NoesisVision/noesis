@@ -120,15 +120,22 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
     /// A save by another request between two statements would mix old and new rows. The second version detects it, and
     /// the load is repeated.
     /// </para>
+    /// <para>
+    /// At the isolation level <c>ReadCommitted</c>, a load before the first write does not begin the transaction. To lock
+    /// the rows with <c>for update</c>, call <see cref="TransactionProvider.GetCurrent"/> first.
+    /// </para>
     /// </summary>
     protected async Task<TAggregate?> Load(string sql, object parameters, Func<SqlMapper.GridReader, Task<TRows?>> readRows)
     {
+        StopTrackingOnRollback();
         for (var attempt = 1; ; attempt++)
         {
-            var transaction = await Transaction();
-            await using var results = await transaction.QueryMultipleAsync(sql, parameters, Cancellation);
-            var rows = await readRows(results);
-            var versionAfter = await results.ReadSingleOrDefaultAsync<int?>();
+            var (rows, versionAfter) = await _transactionProvider.Read(async (connection, transaction) =>
+            {
+                await using var results = await connection.QueryMultipleAsync(
+                    new CommandDefinition(sql, parameters, transaction, cancellationToken: Cancellation));
+                return (await readRows(results), await results.ReadSingleOrDefaultAsync<int?>());
+            });
 
             if (rows is null)
                 return null;
@@ -238,10 +245,15 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
     private async ValueTask<DbTransaction> Transaction()
     {
         var transaction = await _transactionProvider.GetCurrent();
-        if (_transactionProvider.OnRollback(_stopTracking ??= StopTracking))
-            _currentTransaction = new object();
+        StopTrackingOnRollback();
 
         return transaction;
+    }
+
+    private void StopTrackingOnRollback()
+    {
+        if (_transactionProvider.OnRollback(_stopTracking ??= StopTracking))
+            _currentTransaction = new object();
     }
 
     private protected sealed record Tracked(TRows Rows, object? InsertedIn);
