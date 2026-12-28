@@ -115,7 +115,17 @@ The exchange rate is fetched twice in
 
 Fetch it once and pass it down. Each fetch is a remote call in production.
 
-## 7. Not decided
+## 7. Placing an online order is not idempotent (read)
+
+`POST /orders` ([OnlineOrderingEndpoints.cs:20](../../examples/ecommerce-dotnet/Sales/Sales/OnlineOrdering/OnlineOrderingEndpoints.cs#L20))
+creates the id in [Order.Factory.cs:32](../../examples/ecommerce-dotnet/Sales/Sales/Orders/Order.Factory.cs#L32), so five
+equal requests give five orders. When the outcome of a commit is unknown, the answer is a 503 that says to check
+before the request is repeated, but the client has no id to check.
+
+Fix: the client chooses the id, `PUT /orders/{orderId}`. A repeated request is then a 409, because the row exists, and
+the client can read the order by its id. The creation of a wholesale order has the same shape.
+
+## 8. Not decided
 
 - **Rounding policy** (section 2): two decimals for every currency, rounded per quote, away from zero?
 - **Notes and the invoicing setter** (section 3): give them a use case with specs, or delete them?

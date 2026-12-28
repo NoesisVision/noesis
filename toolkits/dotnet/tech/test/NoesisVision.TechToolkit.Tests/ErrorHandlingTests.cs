@@ -16,6 +16,7 @@ using NoesisVision.TechToolkit.Cancellation;
 using NoesisVision.TechToolkit.Domain;
 using NoesisVision.TechToolkit.Errors;
 using NoesisVision.TechToolkit.Json;
+using NoesisVision.TechToolkit.Validation;
 
 namespace NoesisVision.TechToolkit.Tests;
 
@@ -71,6 +72,34 @@ public sealed class ErrorHandlingTests
         Assert.Contains(
             (LogLevel.Information, "A request names a resource that does not exist: Order '7' was not found."),
             app.Services.GetRequiredService<LoggedMessages>());
+    }
+
+    [Theory]
+    [InlineData("/lost/")]
+    [InlineData("/closed/")]
+    [InlineData("/refused/")]
+    [InlineData("/invalid/")]
+    [InlineData("/numbered/")]
+    public async Task Text_of_the_client_starts_no_line_of_the_log(string path)
+    {
+        await using var app = await Started(Environments.Production);
+
+        await app.GetTestClient().GetAsync(path + "7%0Afail: forged%1B[31m%E2%80%AE", TestContext.Current.CancellationToken);
+
+        Assert.Contains("7�fail: forged�[31m�", Assert.Single(app.Services.GetRequiredService<LoggedMessages>(),
+            logged => IsOfTheToolkit(logged.Message)).Message);
+    }
+
+    [Fact]
+    public async Task Text_of_the_client_is_cut_in_the_log()
+    {
+        await using var app = await Started(Environments.Production);
+
+        await app.GetTestClient().GetAsync("/lost/" + new string('7', 5000), TestContext.Current.CancellationToken);
+
+        var logged = Assert.Single(app.Services.GetRequiredService<LoggedMessages>(), logged => IsOfTheToolkit(logged.Message));
+        Assert.EndsWith("777…", logged.Message);
+        Assert.InRange(logged.Message.Length, 500, 600);
     }
 
     [Theory]
@@ -173,6 +202,9 @@ public sealed class ErrorHandlingTests
         await ProblemOf(response, 500);
     }
 
+    private static bool IsOfTheToolkit(string message) =>
+        message.StartsWith("A request ") || message.StartsWith("The domain ") || message.StartsWith("The input ");
+
     private static async Task<WebApplication> Started(string environment, Action<WebApplicationBuilder>? configure = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
@@ -192,6 +224,12 @@ public sealed class ErrorHandlingTests
         app.MapGet("/closed", IResult () => throw new OrderClosed());
         app.MapGet("/missing", IResult () => throw new NotFoundException("Order", 7));
         app.MapGet("/missing/query", () => TypedResults.Problem(Problems.NotFound()));
+        app.MapGet("/lost/{id}", IResult (string id) => throw new NotFoundException("Order", id));
+        app.MapGet("/closed/{id}", IResult (string id) => throw new FixableDomainError($"Order {id} is closed.", code: "order-closed"));
+        app.MapGet("/refused/{id}", IResult (string id) => throw new UnfixableDomainError($"Order {id} is empty.", code: "order-empty"));
+        app.MapGet("/invalid/{id}", IResult (string id) =>
+            throw new InputValidationException(new Dictionary<string, string[]> { ["id"] = ["invalid"] }, $"{id} is no order."));
+        app.MapGet("/numbered/{id}", (int id) => id);
         app.MapGet("/overdrawn", () => TypedResults.Problem(type: "insufficient-funds", statusCode: 409));
         app.MapGet("/unexpected", IResult () => throw new InvalidOperationException("The till is closed."));
         app.MapGet("/cancelled", IResult () => throw new OperationCanceledException());

@@ -14,6 +14,8 @@ namespace NoesisVision.TechToolkit.Persistence.Tests;
 
 public sealed class PersistenceErrorHandlingTests(Postgres postgres)
 {
+    private readonly LoggedMessages _logged = new();
+
     [Fact]
     public async Task A_concurrent_change_is_a_409_that_says_to_repeat_the_request()
     {
@@ -39,6 +41,7 @@ public sealed class PersistenceErrorHandlingTests(Postgres postgres)
         Assert.Equal("urn:shop:problems:conflict", problem.GetProperty("type").GetString());
         Assert.Equal("The resource already exists.", problem.GetProperty("detail").GetString());
         Assert.DoesNotContain("customers", problem.GetRawText());
+        Assert.Contains((LogLevel.Information, "A request conflicts with a row that exists, by the constraint customers_pkey."), _logged);
     }
 
     [Fact]
@@ -84,11 +87,11 @@ public sealed class PersistenceErrorHandlingTests(Postgres postgres)
         Assert.DoesNotContain("no_such_table", problem.GetRawText());
     }
 
-    private static async Task<(HttpResponseMessage Response, JsonElement Problem)> AnswerTo(Func<Task> work)
+    private async Task<(HttpResponseMessage Response, JsonElement Problem)> AnswerTo(Func<Task> work)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
         builder.WebHost.UseTestServer();
-        builder.Logging.ClearProviders();
+        builder.Logging.ClearProviders().AddProvider(_logged);
         builder.AddErrorHandling("urn:shop:problems:");
         builder.AddPersistenceErrorHandling();
         await using var app = builder.Build();

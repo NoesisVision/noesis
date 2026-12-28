@@ -72,8 +72,8 @@ orders.MapPost<PlaceOrder, OrderPlaced>("/placements");
   only. `AddErrorHandling` answers its failures.
 - `EndpointResults` runs a handler or a use case as the last step of an
   endpoint of your own: `handler.NoContent(command)` answers 204, and
-  `handler.CreatedAtRoute(command, routeName, routeValues)` answers 201 with a
-  `Location`. A use case has `CreatedAtRoute` too.
+  `handler.CreatedAtRoute(command, routeName, routeValues)` answers 201 with
+  the path of the route as its `Location`, without a host. A use case has `CreatedAtRoute` too.
 
 ```csharp
 orders.MapPost("/", (PlaceOrder command, CommandHandler<PlaceOrder, OrderPlaced> handler) =>
@@ -137,6 +137,8 @@ Every failed request is answered with problem details (RFC 9457):
   warning, with its stack trace, because someone has to look at it. The message
   of a `FixableDomainError`, of a `NotFoundException`, of a
   `ConcurrentChangeException` and of a refused input is logged as information.
+  A message can quote the client, so its characters that nobody sees, line
+  breaks among them, are logged as `�`, and it is cut after 500 characters.
 - For an exception of your own, add an `IExceptionHandler` that answers with
   `problems.WriteProblem(httpContext, exception, problem)`. Do not add one that
   takes every exception: the middleware already answers those.
@@ -245,7 +247,8 @@ builder.Services
   reads it throws `InvalidOperationException`. A sender in C# passes `[]`.
 - `System.Text.Json` lets a `null` item of a list through, so `RuleForEach`
   starts with `NotNull()`.
-- `Rules.NoControlCharacters()` refuses text that PostgreSQL cannot store.
+- `Rules.NoControlCharacters()` refuses text that PostgreSQL cannot store, and
+  characters that nobody sees, such as a zero-width space.
 - Give every list and every text a limit: without one, only the size of the
   request body bounds the work of a use case. `Rules.MaximumCount(200)` refuses
   a longer list with `maximum-count`. Put the rules of the items in its

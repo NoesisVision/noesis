@@ -49,6 +49,17 @@ public sealed class OpenApiTests
     }
 
     [Fact]
+    public async Task An_endpoint_that_creates_is_described_with_201_and_the_body()
+    {
+        await using var shop = await Shop.Started();
+
+        var responses = (await Document(shop, "current"))["paths"]!["/api/orders/v2"]!["post"]!["responses"]!.AsObject();
+
+        Assert.Equal("#/components/schemas/NoesisVision.TechToolkit.Api.Tests.Support.OrderPlaced",
+            (string?)responses["201"]!["content"]!["application/json"]!["schema"]!["$ref"]);
+    }
+
+    [Fact]
     public async Task A_schema_does_not_say_that_no_member_will_be_added()
     {
         await using var shop = await Shop.Started();

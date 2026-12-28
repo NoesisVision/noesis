@@ -22,7 +22,7 @@ public sealed class OrderResourcesAtApiLevel(SalesAtApiLevel sales) : IClassFixt
         using var read = await Send(HttpMethod.Get, created.Headers.Location!.ToString());
         var order = await Read<Wholesale.OrderDetails>(read, HttpStatusCode.OK);
 
-        Assert.Equal($"/api/wholesale/orders/{orderCreated.OrderId.Value}/v1", created.Headers.Location.AbsolutePath);
+        Assert.Equal($"/api/wholesale/orders/{orderCreated.OrderId.Value}/v1", created.Headers.Location.OriginalString);
         Assert.Equal((orderCreated.OrderId, clientId, false), (order.OrderId, order.ClientId, order.IsPlaced));
     }
 
@@ -43,7 +43,7 @@ public sealed class OrderResourcesAtApiLevel(SalesAtApiLevel sales) : IClassFixt
         using var read = await Send(HttpMethod.Get, placed.Headers.Location!.ToString());
         var order = await Read<Online.OrderDetails>(read, HttpStatusCode.OK);
 
-        Assert.Equal($"/api/online/orders/{orderPlaced.OrderId.Value}/v1", placed.Headers.Location.AbsolutePath);
+        Assert.Equal($"/api/online/orders/{orderPlaced.OrderId.Value}/v1", placed.Headers.Location.OriginalString);
         Assert.Equal((orderPlaced.OrderId, cart.ClientId), (order.OrderId, order.ClientId));
         Assert.Equal(cart.Quotes, order.Quotes);
     }

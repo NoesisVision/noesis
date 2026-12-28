@@ -17,7 +17,7 @@ internal sealed partial class InputValidationExceptionHandler(
         if (exception is not InputValidationException validation)
             return false;
 
-        LogRefusedInput(logger, validation.Message);
+        LogRefusedInput(logger, LoggedText.Of(validation.Message));
         await problems.WriteProblem(httpContext, exception,
             new HttpValidationProblemDetails(validation.Errors.ToDictionary()) { Status = StatusCodes.Status400BadRequest });
         return true;

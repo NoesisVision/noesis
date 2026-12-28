@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 using NoesisVision.Annotations.Logical;
 using NoesisVision.TechToolkit.Errors;
@@ -9,7 +10,9 @@ using NoesisVision.TechToolkit.Errors;
 namespace NoesisVision.TechToolkit.Persistence.Errors;
 
 [InAdapter]
-internal sealed class PostgresExceptionHandler(IProblemDetailsService problems) : IExceptionHandler
+internal sealed partial class PostgresExceptionHandler(
+    IProblemDetailsService problems,
+    ILogger<PostgresExceptionHandler> logger) : IExceptionHandler
 {
     private const int RetryAfterSeconds = 5;
 
@@ -18,7 +21,8 @@ internal sealed class PostgresExceptionHandler(IProblemDetailsService problems) 
     {
         switch (exception)
         {
-            case PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }:
+            case PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } violation:
+                LogConflict(logger, violation.ConstraintName);
                 await problems.WriteProblem(httpContext, exception, new ProblemDetails
                 {
                     Type = ProblemTypes.Conflict,
@@ -48,4 +52,7 @@ internal sealed class PostgresExceptionHandler(IProblemDetailsService problems) 
                 return false;
         }
     }
+
+    [LoggerMessage(LogLevel.Information, "A request conflicts with a row that exists, by the constraint {Constraint}.")]
+    private static partial void LogConflict(ILogger logger, string? constraint);
 }

@@ -20,7 +20,7 @@ internal sealed partial class BadRequestExceptionHandler(
         if (exception is not BadHttpRequestException badRequest)
             return false;
 
-        LogUnreadableRequest(logger, ReasonOf(badRequest));
+        LogUnreadableRequest(logger, LoggedText.Of(ReasonOf(badRequest)));
         var errors = ErrorsOf(badRequest).ToDictionary(error => error.Member, error => new[] { error.Code });
         await problems.WriteProblem(httpContext, exception, errors.Count > 0
             ? new HttpValidationProblemDetails(errors) { Status = badRequest.StatusCode }

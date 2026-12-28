@@ -26,24 +26,24 @@ Paths are relative to the repository root. `Sales/` means `examples/ecommerce-do
 
 One item at a time: fixed, accepted by the owner, committed, then the next.
 
-| Item | What                                                                             | Status                   |
-| ---- | -------------------------------------------------------------------------------- | ------------------------ |
-| 1.3  | A list of enum names is accepted for one enum                                    | done, `ed3fc5ff`         |
-| 1.4  | Instants lose their last digit in the database                                   | done, `5d6dc1c4`         |
-| 1.5  | `"required"` errors depend on the server's language (the list stays cut)         | done, `c80ff3c4`         |
-| 1.6  | A `Then` written as a lambda asserts nothing                                     | done, `7ad04956`         |
-| 2.2  | Unbounded input meets a quadratic path                                           | done, `7e4876b4`         |
-| 2.3  | "Strict" JSON accepts unknown and duplicate members (decision: refuse both)      | done, `769b2f09`         |
-| 2.4  | A C# value becomes a SQL literal without a sign                                  | fixed, awaits acceptance |
-| 2.5  | Smaller security items                                                           | pending                  |
-| 3.1  | The connection is held across external calls (fast path for read committed only) | pending                  |
-| 3.2  | Smaller performance items                                                        | pending                  |
-| 4.1  | Wiring mistakes pass `VerifyUseCases`                                            | pending                  |
-| 4.2  | A red spec does not say why                                                      | pending                  |
-| 4.5  | Smaller readability items                                                        | pending                  |
-| D9   | Analyzer: `default` of a value object struct                                     | pending                  |
-| D10  | `toolkits/dotnet/nuget.config` with `<clear/>` and source mapping                | pending                  |
-| 4.3  | Explain in more detail, after the fixes                                          | pending                  |
+| Item | What                                                                             | Status           |
+| ---- | -------------------------------------------------------------------------------- | ---------------- |
+| 1.3  | A list of enum names is accepted for one enum                                    | done, `ed3fc5ff` |
+| 1.4  | Instants lose their last digit in the database                                   | done, `5d6dc1c4` |
+| 1.5  | `"required"` errors depend on the server's language (the list stays cut)         | done, `c80ff3c4` |
+| 1.6  | A `Then` written as a lambda asserts nothing                                     | done, `7ad04956` |
+| 2.2  | Unbounded input meets a quadratic path                                           | done, `7e4876b4` |
+| 2.3  | "Strict" JSON accepts unknown and duplicate members (decision: refuse both)      | done, `769b2f09` |
+| 2.4  | A C# value becomes a SQL literal without a sign                                  | done, `be6f9a66` |
+| 2.5  | Smaller security items                                                           | done             |
+| 3.1  | The connection is held across external calls (fast path for read committed only) | pending          |
+| 3.2  | Smaller performance items                                                        | pending          |
+| 4.1  | Wiring mistakes pass `VerifyUseCases`                                            | pending          |
+| 4.2  | A red spec does not say why                                                      | pending          |
+| 4.5  | Smaller readability items                                                        | pending          |
+| D9   | Analyzer: `default` of a value object struct                                     | pending          |
+| D10  | `toolkits/dotnet/nuget.config` with `<clear/>` and source mapping                | pending          |
+| 4.3  | Explain in more detail, after the fixes                                          | pending          |
 
 ---
 
@@ -260,7 +260,7 @@ example uses `Param` everywhere; the hazard is for the next developer.
 For the log leak: an analyzer in `Persistence.Generators` that reports the implicit conversion when the operand is
 not a compile-time constant.
 
-**Fixed (not committed).**
+**Fixed in `be6f9a66`.**
 
 - The analyzer `SQL102` refuses, as an error, a value that becomes a constant of the SQL and is not fixed in the code.
   `Literal(value)` is the sign that it is meant. The toolkit marks the operators and methods that take constants with
@@ -278,6 +278,20 @@ not a compile-time constant.
 | A unique violation answers 409 and logs nothing                                                                                           | [PostgresExceptionHandler.cs:21](../../toolkits/dotnet/tech/src/NoesisVision.TechToolkit.Persistence/Errors/PostgresExceptionHandler.cs#L21)                                                                               | log the constraint name at Information                                              | read  |
 | `Location` is built from the `Host` header; no host filtering, forwarded headers, HSTS or rate limit in the exemplary host                | [Program.cs](../../examples/ecommerce-dotnet/Startup/Program.cs)                                                                                                                                                           | `AllowedHosts`, `UseForwardedHeaders`, `AddRateLimiter`, or a relative `Location`   | read  |
 | `NoControlCharacters` lets bidi overrides and zero-width characters into stored names                                                     | [Rules.cs:20](../../toolkits/dotnet/tech/src/NoesisVision.TechToolkit/Validation/Rules.cs#L20)                                                                                                                             | refuse Unicode category `Format` too (owner decides: ZWJ is needed by some scripts) | read  |
+
+**Fixed, in the toolkit.**
+
+- Log: the message of a refused request is cut after 500 characters, and its control, formatting and line-separating
+  characters are logged as `�`. This holds for every handler that logs such a message, not only for a bad request.
+- 409: the name of the violated constraint is logged at Information.
+- `Location`: `CreatedAtRoute` answers with the path alone, so the `Host` header cannot change it and it is right behind
+  a proxy. Its result is now a `CreatedResource<T>` of the toolkit.
+- `NoControlCharacters` refuses the Unicode category `Format` and the line and paragraph separators too, except the
+  zero-width joiner and non-joiner, which Persian, the scripts of India and emoji need.
+
+The idempotent `PlaceOrder` changes the contract of the example, so the owner moved it to the
+[domain problems](2026-12-28-ecommerce-dotnet-domain-problems.md#7-placing-an-online-order-is-not-idempotent-read).
+Host filtering, forwarded headers, HSTS and rate limits belong to a deployment, so the example does not have them.
 
 ---
 

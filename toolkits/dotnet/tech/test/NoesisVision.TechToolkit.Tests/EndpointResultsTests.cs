@@ -32,7 +32,7 @@ public sealed class EndpointResultsTests
         var response = await app.GetTestClient().PostAsync(path, null, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        Assert.Equal("/parcels/7", response.Headers.Location?.AbsolutePath);
+        Assert.Equal("/parcels/7", response.Headers.Location?.OriginalString);
         Assert.Equal(new Packed(7), await response.Content.ReadFromJsonAsync<Packed>(TestContext.Current.CancellationToken));
     }
 

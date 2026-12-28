@@ -17,7 +17,7 @@ internal sealed partial class NotFoundExceptionHandler(
         if (exception is not NotFoundException notFound)
             return false;
 
-        LogMissingResource(logger, notFound.Message);
+        LogMissingResource(logger, LoggedText.Of(notFound.Message));
         await problems.WriteProblem(httpContext, exception, Problems.NotFound());
         return true;
     }

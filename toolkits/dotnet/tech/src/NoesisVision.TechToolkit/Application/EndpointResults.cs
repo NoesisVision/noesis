@@ -26,10 +26,10 @@ public static class EndpointResults
         where TCommand : Command
     {
         /// <summary>
-        /// Handles the command and answers 201 with the result as the body and a Location header that points to the
-        /// named route. The version segment of a versioned route comes from the current request.
+        /// Handles the command and answers 201 with the result as the body and the path of the named route as its
+        /// Location. The version segment of a versioned route comes from the current request.
         /// </summary>
-        public async Task<CreatedAtRoute<TResult>> CreatedAtRoute(
+        public async Task<CreatedResource<TResult>> CreatedAtRoute(
             TCommand command, string routeName, Func<TResult, object> routeValues) =>
             Created(await handler.Handle(command), routeName, routeValues);
     }
@@ -37,14 +37,14 @@ public static class EndpointResults
     extension<TInput, TOutput>(UseCase<TInput, TOutput> useCase)
     {
         /// <summary>
-        /// Runs the use case and answers 201 with the output as the body and a Location header that points to the
-        /// named route. The version segment of a versioned route comes from the current request.
+        /// Runs the use case and answers 201 with the output as the body and the path of the named route as its
+        /// Location. The version segment of a versioned route comes from the current request.
         /// </summary>
-        public async Task<CreatedAtRoute<TOutput>> CreatedAtRoute(
+        public async Task<CreatedResource<TOutput>> CreatedAtRoute(
             TInput input, string routeName, Func<TOutput, object> routeValues) =>
             Created(await useCase(input), routeName, routeValues);
     }
 
-    private static CreatedAtRoute<T> Created<T>(T created, string routeName, Func<T, object> routeValues) =>
-        TypedResults.CreatedAtRoute(created, routeName, routeValues(created));
+    private static CreatedResource<T> Created<T>(T created, string routeName, Func<T, object> routeValues) =>
+        new(created, routeName, routeValues(created));
 }

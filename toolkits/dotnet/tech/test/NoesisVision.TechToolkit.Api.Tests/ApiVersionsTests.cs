@@ -41,7 +41,7 @@ public sealed class ApiVersionsTests
         Assert.Equal(["2"], response.Headers.GetValues("api-supported-versions"));
         Assert.False(response.Headers.Contains("Deprecation"));
         Assert.False(response.Headers.Contains("Sunset"));
-        Assert.Matches("^/api/orders/[0-9a-f-]{36}/v1$", response.Headers.Location?.AbsolutePath);
+        Assert.Matches("^/api/orders/[0-9a-f-]{36}/v1$", response.Headers.Location?.OriginalString);
         var created = await shop.Client().GetAsync(response.Headers.Location, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, created.StatusCode);
     }

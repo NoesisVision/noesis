@@ -36,6 +36,26 @@ public sealed class InputValidationTests
         Assert.Equal([code], refused.Errors["Text"]);
     }
 
+    [Theory]
+    [InlineData("a\u0000b")]
+    [InlineData("a\nb")]
+    [InlineData("a\u0085b")]
+    [InlineData("a\u2028b")]
+    [InlineData("a\u202Eb")]
+    [InlineData("a\u200Bb")]
+    [InlineData("a\uFEFFb")]
+    [InlineData("a\U000E0041b")]
+    public void Text_with_a_character_that_nobody_sees_is_refused(string text) =>
+        Assert.Equal("control-characters", Assert.Single(new TextRules().Validate(new Note(text)).Errors).ErrorCode);
+
+    [Theory]
+    [InlineData("Zażółć gęślą jaźń 漢字 «ok»")]
+    [InlineData("\u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645")]
+    [InlineData("\U0001F469\u200D\U0001F4BB")]
+    [InlineData("a\u00A0b")]
+    public void Text_of_any_script_and_emoji_is_accepted(string text) =>
+        Assert.True(new TextRules().Validate(new Note(text)).IsValid);
+
     [Fact]
     public async Task An_input_without_validators_reaches_the_use_case()
     {

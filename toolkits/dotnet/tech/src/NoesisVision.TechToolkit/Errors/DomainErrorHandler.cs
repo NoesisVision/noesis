@@ -16,13 +16,13 @@ internal sealed partial class DomainErrorHandler(IProblemDetailsService problems
         switch (exception)
         {
             case FixableDomainError fixable:
-                LogFixable(logger, fixable.Code, fixable.Message);
+                LogFixable(logger, fixable.Code, LoggedText.Of(fixable.Message));
                 await problems.WriteProblem(httpContext, exception,
                     ProblemOf(fixable, ProblemTypes.BusinessRule, "Business rule violated"));
                 return true;
 
             case UnfixableDomainError unfixable:
-                LogUnfixable(logger, unfixable, unfixable.Code, unfixable.Message);
+                LogUnfixable(logger, unfixable, unfixable.Code, LoggedText.Of(unfixable.Message));
                 await problems.WriteProblem(httpContext, exception,
                     ProblemOf(unfixable, ProblemTypes.UnfixableDomainError, "Request cannot be processed"));
                 return true;

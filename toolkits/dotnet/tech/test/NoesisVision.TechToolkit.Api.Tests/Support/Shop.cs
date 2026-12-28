@@ -94,6 +94,6 @@ public sealed class Shop : IAsyncDisposable
         orders.MapGet(1, "/{orderId:guid}", (Guid orderId) => new OrderPlaced(orderId)).WithName("GetOrder");
     }
 
-    private static Task<CreatedAtRoute<OrderPlaced>> Place(PlaceOrder command, CommandHandler<PlaceOrder, OrderPlaced> handler) =>
+    private static Task<CreatedResource<OrderPlaced>> Place(PlaceOrder command, CommandHandler<PlaceOrder, OrderPlaced> handler) =>
         handler.CreatedAtRoute(command, "GetOrder", placed => new { orderId = placed.OrderId, version = "1" });
 }
