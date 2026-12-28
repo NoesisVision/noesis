@@ -44,7 +44,7 @@ public sealed class SqlOrderRepositoryTests(SalesAtApiLevel sales) : IClassFixtu
         await Assert.ThrowsAsync<ConcurrentChangeException>(() => InUnitOfWork(async orders =>
         {
             var (stale, _) = await orders.GetWithClientBy(id, SalesChannel.Wholesale);
-            await ChangeOrder(id, order => order.Add(FiveBoxesOfPens));
+            await ChangeOrder(id, order => order.Add(TenBoxesOfPaper));
             await stale.Place(Today);
             await orders.Save(stale);
             return stale;
