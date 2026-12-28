@@ -36,8 +36,7 @@ public sealed class Placing
         .Rule(EmptyOrderIsNotPlaced).On(_order)
         .Given("an order with no products", () => { })
         .When("the client places the order", Today, RoundExchangeRates)
-        .ThenThrows<DomainError>("placing the order is refused",
-            refusal => refusal.Message == "An order without products cannot be placed.")
+        .ThenThrows<OrderWithoutProducts>("placing the order is refused")
         .And("the order is not placed", !_order.WasPlaced());
 
     [Fact]

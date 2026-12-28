@@ -1,5 +1,6 @@
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
+using MyCompany.ECommerce.Sales.Pricing.PriceLists;
 using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.SalesChannels;
 using MyCompany.ECommerce.Sales.Specs.Support;
@@ -50,8 +51,7 @@ public sealed class PriceCalculation
             () => _priceList.Set(BoxOf(Paper), Pln(100)))
         .When("the client asks for the price of five boxes of pens",
             TheClient, SalesChannel.Wholesale, FiveBoxesOfPens, Currency.PLN)
-        .ThenThrows<DomainError>("pricing is refused",
-            refusal => refusal.Message == "A product has no base price in the requested unit.");
+        .ThenThrows<BasePriceMissing>("pricing is refused");
 
     [Fact]
     public Task UnitMissingFromThePriceListIsNotPriced() => Bdd.Scenario()
@@ -60,6 +60,5 @@ public sealed class PriceCalculation
             () => _priceList.Set(BoxOf(Paper), Pln(100)))
         .When("the client asks for the price of a pallet of paper",
             TheClient, SalesChannel.Wholesale, Pallets(Paper, 1), Currency.PLN)
-        .ThenThrows<DomainError>("pricing is refused",
-            refusal => refusal.Message == "A product has no base price in the requested unit.");
+        .ThenThrows<BasePriceMissing>("pricing is refused");
 }

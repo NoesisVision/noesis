@@ -110,13 +110,13 @@ internal sealed partial class Order : RootEntity<OrderId, Order.StateChanged>
         if (IsPlaced)
             throw new OrderAlreadyPlaced("The prices of a placed order are final.");
         if (!offer.ProductAmounts.All(HasMatchingItemFor))
-            throw new DomainError("The offer has a product or an amount that is not in the order.");
+            throw new OfferDoesNotMatchOrder();
         if (!offer.ProductAmounts.All(CanChangePriceFor))
-            throw new DomainError("The offer has a product whose price is final.");
+            throw new PriceAlreadyFinal();
         if (_items.Any(item => item.PriceAgreement.Price is Money price && price.Currency != offer.Currency))
-            throw new DomainError("The prices of an order are agreed in one currency.");
+            throw new OrderInAnotherCurrency();
         if (!priceChangesPolicy.CanChangePrices(QuotesValidOn(now), offer.Quotes))
-            throw new DomainError("The new prices cannot replace the confirmed ones, which are still valid.");
+            throw new ConfirmedPricesStillValid();
         if (TotalPriceAfterConfirming(offer) > MaxTotalCostIn(exchangeRate))
             throw new MaximumTotalCostExceeded("At these prices the order would cost more than it may.");
 
@@ -175,7 +175,7 @@ internal sealed partial class Order : RootEntity<OrderId, Order.StateChanged>
         if (IsPlaced)
             return [];
         if (_items.Count == 0)
-            throw new DomainError("An order without products cannot be placed.");
+            throw new OrderWithoutProducts();
         if (!AllItemsHaveValidPriceAgreementOn(now))
             throw new PricesNotConfirmed();
 

@@ -20,7 +20,9 @@ internal sealed partial class Order
         public Order NewWith(Money maxTotalCost)
         {
             if (maxTotalCost.Currency != Currency.PLN)
-                throw new DomainError("The maximum total cost of an order is in zlotys.");
+                throw new UnfixableDomainError(
+                    "The maximum total cost of an order is in zlotys.",
+                    code: "maximum-total-cost-not-in-zlotys");
 
             var order = new Order(OrderId.New());
             order.Record(new Created(order.Id, maxTotalCost));

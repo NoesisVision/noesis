@@ -42,8 +42,8 @@ internal sealed class CartPage : IStartupFilter
           const body = await response.json();
           if (!response.ok) {
             const refusal = document.getElementById('refusal');
-            refusal.dataset.status = response.status;
-            refusal.textContent = body.detail ?? body.title;
+            refusal.dataset.code = body.code ?? '';
+            refusal.textContent = body.code === 'amount-not-positive' ? 'The amount must be above zero.' : body.title;
             return;
           }
           document.querySelector('#quotes tbody').innerHTML = body.quotes.map(quote =>

@@ -8,14 +8,14 @@ namespace MyCompany.ECommerce.Sales.Specs.InputValidation;
 /// <summary>
 /// A request is refused with 400 before any use case runs, and the problem names the member or the parameter as the
 /// client sent it: a value that its value object refuses, an enum by a name it does not have or by a number, and a
-/// member left out. In JSON a refused value comes with the message of the domain.
+/// member left out. Each refusal has a code; why, in words, is only in the log.
 /// </summary>
 public sealed class InputValidationAtApiLevel(SalesAtApiLevel sales) : IClassFixture<SalesAtApiLevel>
 {
     [Fact]
-    public Task EmptyIdIsRefusedWithTheMessageOfTheDomain() => AssertRefused(
+    public Task EmptyIdIsRefused() => AssertRefused(
         Post("/api/wholesale/orders/placements/v1", $$"""{ "orderId": "{{Guid.Empty}}" }"""),
-        "orderId", "An order id cannot be empty.");
+        "orderId", "empty-id");
 
     [Fact]
     public Task EmptyIdInAListIsRefusedAtItsPlaceInTheList() => AssertRefused(
@@ -28,36 +28,36 @@ public sealed class InputValidationAtApiLevel(SalesAtApiLevel sales) : IClassFix
               "cartItems": [{ "productId": "{{Guid.Empty}}", "amount": 2 }]
             }
             """),
-        "cartItems[0].productId", "A product id cannot be empty.");
+        "cartItems[0].productId", "empty-id");
 
     [Fact]
     public Task CurrencyTheDomainDoesNotKnowIsRefused() => AssertRefused(
         Post("/api/online/cart-pricings/v1", $$"""{ "clientId": "{{Guid.NewGuid()}}", "currency": "GBP", "cartItems": [] }"""),
-        "currency", "The value cannot be read.");
+        "currency", "unreadable");
 
     [Fact]
     public Task IdLeftOutIsRequired() => AssertRefused(
         Post("/api/wholesale/orders/placements/v1", "{}"),
-        "orderId", "A value is required.");
+        "orderId", "required");
 
     [Theory]
     [InlineData(
         """{ "clientId": "5f0c4f6e-6f0e-4a3c-9d57-0f3f6f1f8f11", "currency": "PLN" }""",
-        "cartItems", "A value is required.")]
+        "cartItems", "required")]
     [InlineData(
         """{ "clientId": "5f0c4f6e-6f0e-4a3c-9d57-0f3f6f1f8f11", "currency": "PLN", "cartItems": null }""",
-        "cartItems", "The value cannot be read.")]
+        "cartItems", "unreadable")]
     [InlineData(
         """{ "clientId": "5f0c4f6e-6f0e-4a3c-9d57-0f3f6f1f8f11", "currency": "PLN", "cartItems": [null] }""",
-        "cartItems[0]", "'Cart Items' must not be empty.")]
-    public Task ListLeftOutOrWithNothingInItIsRefused(string json, string member, string message) => AssertRefused(
+        "cartItems[0]", "required")]
+    public Task ListLeftOutOrWithNothingInItIsRefused(string json, string member, string code) => AssertRefused(
         Post("/api/online/cart-pricings/v1", json),
-        member, message);
+        member, code);
 
     [Fact]
     public Task EmptyIdInTheRouteIsRefused() => AssertRefused(
         new HttpRequestMessage(HttpMethod.Get, $"/api/wholesale/orders/{Guid.Empty}/v1"),
-        "orderId", "The value cannot be read.");
+        "orderId", "unreadable");
 
     [Theory]
     [InlineData("pln")]
@@ -65,9 +65,9 @@ public sealed class InputValidationAtApiLevel(SalesAtApiLevel sales) : IClassFix
     [InlineData("7")]
     public Task CurrencyInTheQueryOnlyByTheNameOfItsMember(string currency) => AssertRefused(
         new HttpRequestMessage(HttpMethod.Get, $"/api/wholesale/orders/{Guid.NewGuid()}/offer/v1?currency={currency}"),
-        "currency", "The value cannot be read.");
+        "currency", "unreadable");
 
-    private async Task AssertRefused(HttpRequestMessage request, string member, string message)
+    private async Task AssertRefused(HttpRequestMessage request, string member, string code)
     {
         using var http = sales.CreateClient();
         using var response = await http.SendAsync(request, TestContext.Current.CancellationToken);
@@ -75,7 +75,7 @@ public sealed class InputValidationAtApiLevel(SalesAtApiLevel sales) : IClassFix
             TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("urn:mycommerce:problems:validation", problem?.Type);
-        Assert.Equal(new Dictionary<string, string[]> { [member] = [message] }, problem?.Errors);
+        Assert.Equal(new Dictionary<string, string[]> { [member] = [code] }, problem?.Errors);
     }
 
     private static HttpRequestMessage Post(string path, string json) =>

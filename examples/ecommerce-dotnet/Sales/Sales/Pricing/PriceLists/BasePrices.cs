@@ -19,5 +19,5 @@ internal readonly struct BasePrices
     public Money GetFor(ProductAmount productAmount) =>
         _prices.TryGetValue(productAmount.ProductUnit, out var price)
             ? price * productAmount.Amount.Value
-            : throw new DomainError("A product has no base price in the requested unit.");
+            : throw new BasePriceMissing();
 }

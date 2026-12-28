@@ -62,8 +62,7 @@ public sealed class PriceGuarantee
             () => _order.ConfirmPrices(StandardOffer, ZlotyRate, ForVipClient, Today, Tomorrow))
         .When("the client confirms 1100 PLN for the paper, valid until tomorrow",
             OfferFor(TenBoxesOfPaper, 1100), ZlotyRate, ForVipClient, Today, Tomorrow)
-        .ThenThrows<DomainError>("the confirmation is refused",
-            refusal => refusal.Message == "The new prices cannot replace the confirmed ones, which are still valid.")
+        .ThenThrows<ConfirmedPricesStillValid>("the confirmation is refused")
         .And("the paper is not agreed at 1100 PLN",
             !_order.NewStateChanges.Contains(PriceAgreed(BoxOf(Paper), Pln(1100), Tomorrow)));
 
@@ -110,8 +109,7 @@ public sealed class PriceGuarantee
             () => _order.ConfirmPrices(PaperAndPensOffer, ZlotyRate, ForVipClient, Today, Tomorrow))
         .When("the client confirms 1100 PLN for the paper alone, valid until tomorrow",
             OfferFor(TenBoxesOfPaper, 1100), ZlotyRate, ForVipClient, Today, Tomorrow)
-        .ThenThrows<DomainError>("the confirmation is refused, as the order would cost 1350 PLN in total",
-            refusal => refusal.Message == "The new prices cannot replace the confirmed ones, which are still valid.");
+        .ThenThrows<ConfirmedPricesStillValid>("the confirmation is refused, as the order would cost 1350 PLN in total");
 
     [Fact]
     public Task VipClientHasThePriceGuarantee() => Bdd.Scenario()

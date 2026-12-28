@@ -15,7 +15,9 @@ internal readonly record struct ExchangeRate
     public ExchangeRate(Currency currency, decimal value)
     {
         if (!IsValid(currency, value))
-            throw new DomainError("An exchange rate is above zero, and the rate of the zloty is 1.");
+            throw new UnfixableDomainError(
+                $"An exchange rate is above zero, and the rate of the zloty is 1, not {value} for {currency}.",
+                code: "impossible-exchange-rate");
 
         Currency = currency;
         Value = value;
@@ -31,7 +33,9 @@ internal readonly record struct ExchangeRate
     public Money ConvertFromZlotys(Money price)
     {
         if (price.Currency != Currency.PLN)
-            throw new DomainError($"Only a price in zlotys can be converted, not a price in {price.Currency}.");
+            throw new UnfixableDomainError(
+                $"Only a price in zlotys can be converted, not a price in {price.Currency}.",
+                code: "price-not-in-zlotys");
 
         return new Money(price.Value / Value, Currency);
     }

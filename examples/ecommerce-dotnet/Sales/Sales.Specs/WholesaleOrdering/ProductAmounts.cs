@@ -29,6 +29,5 @@ public sealed class ProductAmounts(SalesAtApplicationServiceLevel sales) : IClas
             WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .When($"the sales representative adds {boxes} boxes of paper to it",
             new AddToOrder(order.OrderId, Paper, boxes, AmountUnit.Box))
-        .ThenThrows<DomainError>("adding the paper is refused",
-            refusal => refusal.Message == "An amount is above zero.");
+        .ThenThrows<AmountNotPositive>("adding the paper is refused");
 }

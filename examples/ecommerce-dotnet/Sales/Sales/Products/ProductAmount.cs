@@ -24,6 +24,8 @@ internal readonly record struct ProductAmount(ProductId ProductId, Amount Amount
     private static void CheckProductId(ProductAmount x, ProductAmount y)
     {
         if (x.ProductId != y.ProductId)
-            throw new DomainError("Amounts of different products cannot be added or subtracted.");
+            throw new UnfixableDomainError(
+                "Amounts of different products cannot be added or subtracted.",
+                code: "different-products");
     }
 }

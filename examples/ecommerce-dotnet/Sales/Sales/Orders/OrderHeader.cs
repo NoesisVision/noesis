@@ -100,5 +100,5 @@ internal sealed partial class OrderHeader : RootEntity<OrderId, OrderHeader.Stat
 
     private OrderNote GetNote(OrderNoteId noteId) =>
         _notes.SingleOrDefault(note => note.Id == noteId) ??
-        throw new DomainError("The order has no such note.");
+        throw new FixableDomainError("The order has no such note.", code: "note-not-in-order");
 }

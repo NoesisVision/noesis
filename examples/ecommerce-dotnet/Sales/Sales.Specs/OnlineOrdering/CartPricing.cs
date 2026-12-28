@@ -1,6 +1,8 @@
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.OnlineOrdering;
+using MyCompany.ECommerce.Sales.Pricing;
+using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.Specs.Support;
 using NoesisVision.TechToolkit.Validation;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
@@ -36,15 +38,13 @@ public abstract class CartPricing(Driver driver)
         .Rule(ZeroOrNegativeAmountsInACartAreRefused).Via(driver, TestContext.Current.CancellationToken)
         .When($"the client prices a cart with {amount} units of paper",
             new PriceCart(ClientId.New(), Currency.PLN, [new CartItemDto(Paper, amount)]))
-        .ThenThrows<DomainError>("pricing the cart is refused",
-            refusal => refusal.Message == "An amount is above zero.");
+        .ThenThrows<AmountNotPositive>("pricing the cart is refused");
 
     [Fact]
     public Task CartWithoutProductsIsNotPriced() => Bdd.Scenario()
         .Rule(EmptyCartIsNotPriced).Via(driver, TestContext.Current.CancellationToken)
         .When("the client prices an empty cart", new PriceCart(ClientId.New(), Currency.PLN, []))
-        .ThenThrows<DomainError>("pricing the cart is refused",
-            refusal => refusal.Message == "An offer has at least one product.");
+        .ThenThrows<OfferWithoutProducts>("pricing the cart is refused");
 
     [Fact]
     public Task CartItemWithoutAProductIsRefused() => Bdd.Scenario()

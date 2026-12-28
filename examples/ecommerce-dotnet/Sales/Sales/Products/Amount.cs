@@ -10,7 +10,7 @@ internal readonly record struct Amount
     public Amount(int value, AmountUnit unit)
     {
         if (value <= 0)
-            throw new DomainError("An amount is above zero.");
+            throw new AmountNotPositive();
 
         Value = value;
         Unit = unit;
@@ -31,6 +31,8 @@ internal readonly record struct Amount
     private static void CheckUnits(Amount x, Amount y)
     {
         if (x.Unit != y.Unit)
-            throw new DomainError($"Amounts in {x.Unit} and {y.Unit} cannot be added or subtracted.");
+            throw new UnfixableDomainError(
+                $"Amounts in {x.Unit} and {y.Unit} cannot be added or subtracted.",
+                code: "different-units");
     }
 }

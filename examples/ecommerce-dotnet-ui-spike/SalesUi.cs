@@ -4,7 +4,6 @@ using MyCompany.ECommerce.Sales.OnlineOrdering;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.Specs.OnlineOrdering;
 using NoesisVision.BddToolkit;
-using NoesisVision.TechToolkit;
 using Xunit;
 
 namespace MyCompany.ECommerce.Sales.UiSpike;
@@ -47,7 +46,9 @@ public sealed class SalesUi : IAsyncLifetime
         await page.Locator("#quotes tr, #refusal:not(:empty)").First.WaitForAsync();
         var alert = page.GetByRole(AriaRole.Alert);
         if (await alert.TextContentAsync() is { Length: > 0 } refusal)
-            throw await alert.GetAttributeAsync("data-status") == "422" ? new DomainError(refusal) : new InvalidOperationException(refusal);
+            throw await alert.GetAttributeAsync("data-code") == "amount-not-positive"
+                ? new AmountNotPositive()
+                : new InvalidOperationException(refusal);
         var quotes = page.Locator("#quotes tr");
         var shown = await quotes.EvaluateAllAsync<QuoteShown[]>(
             "rows => rows.map(row => ({ productId: row.dataset.product, amount: Number(row.querySelector('.amount').textContent), price: Number(row.querySelector('.price').textContent), currency: row.querySelector('.currency').textContent }))");

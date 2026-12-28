@@ -27,9 +27,9 @@ internal readonly record struct Offer
             .GroupBy(quote => quote.ProductAmount.ProductUnit)
             .ToImmutableDictionary(sameUnit => sameUnit.Key, sameUnit => Sum(sameUnit));
         if (items.Count == 0)
-            throw new DomainError("An offer has at least one product.");
+            throw new OfferWithoutProducts();
         if (items.Values.Any(quote => quote.Price.Currency != currency))
-            throw new DomainError("All prices of an offer are in the currency of the offer.");
+            throw new OfferInMixedCurrencies();
 
         _items = items;
         Currency = currency;
