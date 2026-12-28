@@ -49,6 +49,16 @@ public sealed class OpenApiTests
     }
 
     [Fact]
+    public async Task A_schema_does_not_say_that_no_member_will_be_added()
+    {
+        await using var shop = await Shop.Started();
+
+        var schemas = (await Document(shop, "current"))["components"]!["schemas"]!;
+
+        Assert.Null(schemas["NoesisVision.TechToolkit.Api.Tests.Support.OrderPlaced"]!["additionalProperties"]);
+    }
+
+    [Fact]
     public async Task An_enum_is_the_names_of_its_members()
     {
         await using var shop = await Shop.Started(app =>

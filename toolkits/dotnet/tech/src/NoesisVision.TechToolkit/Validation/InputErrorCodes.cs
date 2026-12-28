@@ -15,6 +15,12 @@ public static class InputErrorCodes
     /// <summary>The value is not of the type that the API expects, such as text or <c>null</c> for a number.</summary>
     public const string Unreadable = "unreadable";
 
+    /// <summary>The input has no member of this name.</summary>
+    public const string Unknown = "unknown";
+
+    /// <summary>The member is sent more than once.</summary>
+    public const string Duplicate = "duplicate";
+
     /// <summary>A validation rule of the application's own, written without <c>WithErrorCode</c>, refuses the value.</summary>
     public const string Invalid = "invalid";
 

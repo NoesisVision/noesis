@@ -32,8 +32,8 @@ One item at a time: fixed, accepted by the owner, committed, then the next.
 | 1.4  | Instants lose their last digit in the database                                   | done, `5d6dc1c4`         |
 | 1.5  | `"required"` errors depend on the server's language (the list stays cut)         | done, `c80ff3c4`         |
 | 1.6  | A `Then` written as a lambda asserts nothing                                     | done, `7ad04956`         |
-| 2.2  | Unbounded input meets a quadratic path                                           | fixed, awaits acceptance |
-| 2.3  | "Strict" JSON accepts unknown and duplicate members (decision: refuse both)      | pending                  |
+| 2.2  | Unbounded input meets a quadratic path                                           | done, `7e4876b4`         |
+| 2.3  | "Strict" JSON accepts unknown and duplicate members (decision: refuse both)      | fixed, awaits acceptance |
 | 2.4  | A C# value becomes a SQL literal without a sign                                  | pending                  |
 | 2.5  | Smaller security items                                                           | pending                  |
 | 3.1  | The connection is held across external calls (fast path for read committed only) | pending                  |
@@ -196,7 +196,7 @@ Also bound `TaxId` and the `text` columns. On the rows side, the toolkit's `Repl
 list per change by design; see [4.3](#43-one-state-change-is-written-twice-and-sql-is-linked-by-strings-re-run)
 for the option that removes it. With the index and keyed rows, confirming 5000 items went from 655 ms to 62 ms.
 
-**Fixed (not committed).**
+**Fixed in `7e4876b4`.**
 
 - The toolkit has a new rule, `MaximumCount(200)`, with the code `maximum-count`. The rules of the items stand in its
   `DependentRules`, so the items of a refused list are not checked.
@@ -226,6 +226,14 @@ options.SerializerOptions.AllowDuplicateProperties = false;
 ```
 
 Not tried against the suite. Refusing unknown members is a contract decision: see [Decisions](#7-decisions-for-the-owner).
+
+**Fixed (not committed).** `AddStrictJson` refuses both, in every type of the input and in the keys of a dictionary.
+
+- `errors` names the member with a new code, `unknown` or `duplicate`; `unreadable` would send the client to look at
+  the value. The codes are read from the message of `System.Text.Json`; if a later .NET changes it, the answer is
+  still a 400, with `unreadable`.
+- `UnmappedMemberHandling` also writes `additionalProperties: false` into every OpenAPI schema, also of a response, so
+  that a new member of a response would break a client that checks it. The documents leave it out.
 
 ### 2.4 A C# value becomes a SQL literal without a sign (re-run for the escape; read for the log)
 

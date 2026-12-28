@@ -93,6 +93,10 @@ orders.MapGet(1, "/{orderId:guid}", …).WithName("GetOrder");
 - a member of the constructor that the body leaves out, of a class and of a struct with one public constructor:
   `"required"` under each member. When many are left out, `System.Text.Json` names only the first of them, about 60
   characters of names;
+- a member that the type does not have: `"unknown"`. To let them through for one type, give it
+  `[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Skip)]`. The schema does not say that such a member is
+  refused, because a type can also be a response, which has to stay open for new members;
+- a member sent twice, also in another case, and a key of a dictionary sent twice: `"duplicate"`;
 - `null` for a member that is not nullable.
 
 A `null` item of a list still gets through, because `System.Text.Json` does not read the nullability of list items: a

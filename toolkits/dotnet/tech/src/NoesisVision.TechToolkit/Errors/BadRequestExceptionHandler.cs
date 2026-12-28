@@ -47,8 +47,14 @@ internal sealed partial class BadRequestExceptionHandler(
         var missing = MissingMembers().Match(json.Message);
         return missing.Success
             ? missing.Groups["member"].Captures.Select(member => (Within(at, member.Value), InputErrorCodes.Required))
-            : [(at, json.InnerException is DomainError refusal ? refusal.Code : InputErrorCodes.Unreadable)];
+            : [(at, CodeOf(json))];
     }
+
+    private static string CodeOf(JsonException json) =>
+        json.InnerException is DomainError refusal ? refusal.Code
+        : UnknownMember().IsMatch(json.Message) ? InputErrorCodes.Unknown
+        : DuplicateMember().IsMatch(json.Message) ? InputErrorCodes.Duplicate
+        : InputErrorCodes.Unreadable;
 
     private static string MemberAt(string? path) => path is null or "$" ? "" : path.TrimStart('$').TrimStart('.');
 
@@ -66,4 +72,10 @@ internal sealed partial class BadRequestExceptionHandler(
 
     [GeneratedRegex("""^JSON deserialization for type '[^']+' was missing required properties including: (?:'(?<member>[^']+)'[^']*)+$""")]
     private static partial Regex MissingMembers();
+
+    [GeneratedRegex(@"^The JSON property '.*' could not be mapped to any \.NET member", RegexOptions.Singleline)]
+    private static partial Regex UnknownMember();
+
+    [GeneratedRegex("^Duplicate propert(?:y|ies) ")]
+    private static partial Regex DuplicateMember();
 }

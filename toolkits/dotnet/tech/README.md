@@ -122,6 +122,8 @@ Every failed request is answered with problem details (RFC 9457):
   - `required`: the value is left out, or a validation rule finds it null or
     empty;
   - `unreadable`: the value is not of the type that the API expects;
+  - `unknown`: the input has no member of this name, and `duplicate`: the member
+    is sent more than once, both with `AddStrictJson` of the Api package;
   - the `Code` of the `DomainError` of a value object that refuses its value,
     when it is read from JSON;
   - the code of a validation rule. `WithErrorCode("mixed-currencies")` sets it.

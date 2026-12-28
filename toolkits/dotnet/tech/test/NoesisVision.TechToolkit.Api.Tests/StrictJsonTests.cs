@@ -46,6 +46,47 @@ public sealed class StrictJsonTests
     }
 
     [Theory]
+    [InlineData("""{ "delivery": "Express", "delivrey": "Standard" }""", """{"delivrey":["unknown"]}""")]
+    [InlineData("""{ "delivrey": "Standard" }""", """{"delivrey":["unknown"]}""")]
+    [InlineData("""{ "delivery": "Express", "delivery": "Standard" }""", """{"delivery":["duplicate"]}""")]
+    [InlineData("""{ "delivery": "Express", "DELIVERY": "Standard" }""", """{"delivery":["duplicate"]}""")]
+    public async Task A_member_the_input_does_not_have_and_one_sent_twice_are_a_400_that_names_it(string body, string errors)
+    {
+        await using var shop = await Shop.Started(app => app.MapPost(1, "/deliveries", (Shipping shipping) => shipping));
+
+        var response = await shop.Client().PostAsync("/deliveries/v1", Shop.Json(body), TestContext.Current.CancellationToken);
+
+        Assert.Equal(errors, (await Shop.Problem(response, 400))["errors"]!.ToJsonString());
+    }
+
+    [Theory]
+    [InlineData("\"color\": \"red\"", "unknown", "color")]
+    [InlineData("\"sku\": \"ink\"", "duplicate", "sku")]
+    public async Task Such_a_member_is_named_with_its_item_of_a_list(string added, string code, string member)
+    {
+        await using var shop = await Shop.Started();
+
+        var response = await shop.Client().PostAsync("/api/orders/v2", Shop.Json(
+                $$"""{ "customerId": "{{Guid.NewGuid()}}", "lines": [{ "sku": "paper", "quantity": 1, "currency": "EUR", {{added}} }] }"""),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal($$"""{"lines[0].{{member}}":["{{code}}"]}""", (await Shop.Problem(response, 400))["errors"]!.ToJsonString());
+        Assert.Empty(shop.Orders);
+    }
+
+    [Fact]
+    public async Task A_key_of_a_dictionary_sent_twice_is_a_400()
+    {
+        await using var shop = await Shop.Started(app =>
+            app.MapPost(1, "/stocks", (Dictionary<string, int> stocks) => stocks));
+
+        var response = await shop.Client().PostAsync("/stocks/v1", Shop.Json("""{ "paper": 1, "paper": 2 }"""),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("""{"paper":["duplicate"]}""", (await Shop.Problem(response, 400))["errors"]!.ToJsonString());
+    }
+
+    [Theory]
     [InlineData("\"Express\"", 200)]
     [InlineData("\"express\"", 200)]
     [InlineData("\"Teleport\"", 400)]
