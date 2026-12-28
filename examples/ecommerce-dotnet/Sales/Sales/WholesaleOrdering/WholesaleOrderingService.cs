@@ -1,4 +1,3 @@
-using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.ExchangeRates;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Orders.PriceChanges;
@@ -39,8 +38,7 @@ internal static class WholesaleOrderingService
         OrderEventsOutbox eventsOutbox) => async command =>
     {
         var productAmount = ProductAmount.Of(command.ProductId, command.Amount, command.Unit);
-        var clientId = await GetClientOfWholesaleOrder(command.OrderId, orders);
-        var order = await orders.GetBy(command.OrderId);
+        var (order, clientId) = await orders.GetWithClientBy(command.OrderId, SalesChannel.Wholesale);
         await order.Add(productAmount, clientId, SalesChannel.Wholesale, calculatePrices, exchangeRates);
         await orders.Save(order);
         var addedToOrder = new AddedToOrder(
@@ -57,8 +55,7 @@ internal static class WholesaleOrderingService
         Order.Repository orders,
         CalculatePrices calculatePrices) => async query =>
     {
-        var clientId = await GetClientOfWholesaleOrder(query.OrderId, orders);
-        var order = await orders.GetBy(query.OrderId);
+        var (order, clientId) = await orders.GetWithClientBy(query.OrderId, SalesChannel.Wholesale);
         var offer = await order.CalculateOffer(clientId, SalesChannel.Wholesale, query.Currency, calculatePrices);
         return new OfferCalculated(query.OrderId, [.. offer.Quotes.Select(QuoteDto.From)]);
     };
@@ -86,8 +83,7 @@ internal static class WholesaleOrderingService
         Clock clock) => async command =>
     {
         var offer = Offer.FromQuotes(command.Currency, command.Quotes.Select(quote => quote.ToQuote()));
-        var clientId = await GetClientOfWholesaleOrder(command.OrderId, orders);
-        var order = await orders.GetBy(command.OrderId);
+        var (order, clientId) = await orders.GetWithClientBy(command.OrderId, SalesChannel.Wholesale);
         var currentOffer = await calculatePrices.For(
             clientId,
             SalesChannel.Wholesale,
@@ -118,8 +114,7 @@ internal static class WholesaleOrderingService
         Clock clock,
         OrderEventsOutbox eventsOutbox) => async command =>
     {
-        var clientId = await GetClientOfWholesaleOrder(command.OrderId, orders);
-        var order = await orders.GetBy(command.OrderId);
+        var (order, clientId) = await orders.GetWithClientBy(command.OrderId, SalesChannel.Wholesale);
         var stateChanges = await order.Place(clock.Now(), exchangeRates);
         await orders.Save(order);
         var placedOn = order.PlacedOn ?? throw new DesignError("A placed order has the time of its placing.");
@@ -128,10 +123,4 @@ internal static class WholesaleOrderingService
             eventsOutbox.Add(orderPlaced);
         return orderPlaced;
     };
-
-    private static async Task<ClientId> GetClientOfWholesaleOrder(OrderId orderId, Order.Repository orders)
-    {
-        var orderHeader = await orders.GetHeaderBy(orderId, SalesChannel.Wholesale);
-        return orderHeader.ClientId;
-    }
 }

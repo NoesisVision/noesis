@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
+using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.SalesChannels;
 
@@ -10,8 +11,11 @@ internal sealed class InMemoryOrders : Order.Repository
     private readonly ConcurrentDictionary<OrderId, Order> _orders = [];
     private readonly ConcurrentDictionary<OrderId, OrderHeader> _headers = [];
 
-    public Task<Order> GetBy(OrderId id) =>
-        _orders.TryGetValue(id, out var order) ? Task.FromResult(order) : throw new NotFoundException("Order", id.Value);
+    public async Task<(Order Order, ClientId ClientId)> GetWithClientBy(OrderId id, SalesChannel salesChannel)
+    {
+        var header = await GetHeaderBy(id, salesChannel);
+        return (_orders[id], header.ClientId);
+    }
 
     public Task Save(Order order)
     {

@@ -36,8 +36,8 @@ One item at a time: fixed, accepted by the owner, committed, then the next.
 | 2.3  | "Strict" JSON accepts unknown and duplicate members (decision: refuse both)      | done, `769b2f09`         |
 | 2.4  | A C# value becomes a SQL literal without a sign                                  | done, `be6f9a66`         |
 | 2.5  | Smaller security items                                                           | done, `5cc6ef22`         |
-| 3.1  | The connection is held across external calls (fast path for read committed only) | fixed, awaits acceptance |
-| 3.2  | Smaller performance items                                                        | pending                  |
+| 3.1  | The connection is held across external calls (fast path for read committed only) | done, `04f81836`         |
+| 3.2  | Smaller performance items                                                        | fixed, awaits acceptance |
 | 4.1  | Wiring mistakes pass `VerifyUseCases`                                            | pending                  |
 | 4.2  | A red spec does not say why                                                      | pending                  |
 | 4.5  | Smaller readability items                                                        | pending                  |
@@ -324,7 +324,7 @@ The version check in the save already detects a concurrent change. Prototyped: 2
 persistence tests and 159 specs pass. Decision of the owner: the fast path is for read committed only; a higher isolation level keeps the load inside
 the transaction.
 
-**Fixed (not committed).** `TransactionProvider.Read` takes a connection of its own while no transaction has begun and
+**Fixed in `04f81836`.** `TransactionProvider.Read` takes a connection of its own while no transaction has begun and
 the level is `ReadCommitted`. Otherwise it reads in the transaction. `TrackingRepository.Load` uses it, so the
 transaction begins with the first write. Two things differ from the sketch above:
 
@@ -354,6 +354,29 @@ difference is within the noise.
 | The CTE save is planned on every execution and is used for root-only changes, against the persistence README (`:355`) | [SqlOrderRepository.Orders.cs:54](../../examples/ecommerce-dotnet/Sales/Sales/Orders/SqlOrderRepository.Orders.cs#L54)            | `changes.IsEmpty ? Execute(UpdateRootOnly, …) : …`                                                | 0.41 → 0.09 ms of database time per placement     |
 | Pool default 100 equals PostgreSQL's `max_connections`: a burst gets `53300` and 503 instead of queueing              | [Transactions/DI.cs:87](../../toolkits/dotnet/tech/src/NoesisVision.TechToolkit.Persistence/Transactions/DI.cs#L87)               | default `MaxPoolSize` about 30 unless the connection string sets it; state the rule in the README | 256 clients: 0 instead of about 19 errors per 4 s |
 | Random UUID v4 as leading key of the largest index                                                                    | [OrderId.cs:19](../../examples/ecommerce-dotnet/Sales/Sales/Orders/OrderId.cs#L19)                                                | `Guid.CreateVersion7()`                                                                           | bulk insert 2029 → 1172 ms, WAL 96 → 51 MB        |
+
+**Fixed (not committed).** All four:
+
+- `Order.Repository.GetWithClientBy` loads the order and its client in one round trip and replaces `GetBy`. The client is
+  not a part of `Order`, so the method returns both.
+- `SqlOrderRepository` runs the plain root update when no item and no note changed. The README shows the lines.
+- `AddTransactions` limits the pool to 30 connections, unless the connection string sets `Maximum Pool Size`. A higher
+  `Minimum Pool Size` raises the limit. The README has the rule for several instances.
+- `OrderId.New` creates version 7 ids. `OrderNoteId` stays random, because the index of the notes starts with the order.
+
+`SqlOrderRepositoryTests` in the example saves and loads both aggregates with and without changed child rows. It is
+now the only caller of `GetHeaderBy`, because no use case changes a header.
+
+| Measured, orders of 10 items            | Before        | After         |
+| --------------------------------------- | ------------- | ------------- |
+| Round trips of a wholesale command      | 3 + commit    | 2 + commit    |
+| `GetOffer`, median of two runs          | 1.11, 1.20 ms | 0.85, 0.87 ms |
+| `ConfirmOffer`                          | 2.50, 2.58 ms | 1.67, 1.62 ms |
+| `AddToOrder` of a product in the order  | 2.51, 2.88 ms | 1.96, 1.67 ms |
+| 503 responses, 256 clients, four rounds | 52 of 8701    | 0 of 16057    |
+| Flows per second, 256 clients           | 428 to 568    | 598 to 1250   |
+
+The gain of version 7 ids in the table above is the reviewer's number and was not measured again.
 
 ---
 

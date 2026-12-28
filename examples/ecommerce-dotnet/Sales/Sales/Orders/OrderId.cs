@@ -16,7 +16,7 @@ internal readonly record struct OrderId : ValueObject<Guid>
 
     public OrderId(Guid value) => Value = value;
 
-    public static OrderId New() => new(Guid.NewGuid());
+    public static OrderId New() => new(Guid.CreateVersion7());
 
     public static bool TryParse(string? text, out OrderId id) => ValueObjects.TryParse<OrderId, Guid>(text, out id);
 }

@@ -1,4 +1,6 @@
 using Dapper;
+using MyCompany.ECommerce.Sales.Clients;
+using MyCompany.ECommerce.Sales.SalesChannels;
 using NoesisVision.TechToolkit.Cancellation;
 using NoesisVision.TechToolkit.Persistence;
 using NoesisVision.TechToolkit.Persistence.Dapper;
@@ -16,6 +18,7 @@ internal sealed partial class SqlOrderRepository
     {
         private static readonly OrderRow.Table StoredOrders = new();
         private static readonly OrderItemRow.Table StoredItems = new();
+        private static readonly OrderHeaderRow.Table StoredHeaders = new();
         private static readonly OrderRow.Columns Row = OrderRow.Parameters;
 
         private static readonly Statement LoadOrder = Batch(
@@ -23,14 +26,34 @@ internal sealed partial class SqlOrderRepository
             Select(StoredItems.Row).From(StoredItems).Where(StoredItems.OrderId == Row.Id)
                 .OrderBy(StoredItems.ProductId, StoredItems.Unit));
 
+        private static readonly Statement LoadOrderWithClient = Batch(
+            LoadOrder,
+            Select(StoredHeaders.ClientId).From(StoredHeaders)
+                .Where(StoredHeaders.Id == Row.Id && StoredHeaders.SalesChannel == OrderHeaderRow.Parameters.SalesChannel),
+            Select(StoredOrders.Version).From(StoredOrders).Where(StoredOrders.Id == Row.Id));
+
         private static readonly Statement InsertOrder = BuildInsert();
+        private static readonly DataChange UpdateRoot = BuildRootUpdate();
         private static readonly Statement UpdateOrder = BuildUpdate();
 
         protected override string RootTable => "orders";
 
         protected override string LoadSql => LoadOrder;
 
-        public Task<Order?> Find(OrderId id) => LoadById(id);
+        public async Task<(Order Order, ClientId ClientId)?> FindWithClient(OrderId id, SalesChannel salesChannel)
+        {
+            Guid? clientId = null;
+            var order = await Load(
+                LoadOrderWithClient,
+                new { Id = id.Value, SalesChannel = salesChannel.ToStoredName() },
+                async results =>
+                {
+                    var rows = await ReadRows(results);
+                    clientId = await results.ReadSingleOrDefaultAsync<Guid?>();
+                    return rows;
+                });
+            return order is not null && clientId is Guid client ? (order, new ClientId(client)) : null;
+        }
 
         protected override object IdParameter(OrderId id) => id.Value;
 
@@ -54,6 +77,9 @@ internal sealed partial class SqlOrderRepository
         protected override async Task<bool> UpdateIfVersionMatches(OrderRows tracked, OrderRows current)
         {
             var changes = CollectionChanges.Between(tracked.Items, current.Items, item => (item.ProductId, item.Unit));
+            if (changes.IsEmpty)
+                return await Execute(UpdateRoot, current.Root) == 1;
+
             return await ExecuteScalar<int>(UpdateOrder, new DynamicParameters(current.Root).WithChanges("Items", changes)) == 1;
         }
 
@@ -65,13 +91,14 @@ internal sealed partial class SqlOrderRepository
                 InsertInto(StoredItems, StoredItems.Row).Select(Select(item.Columns).From(item)));
         }
 
+        private static DataChange BuildRootUpdate() => Update(StoredOrders)
+            .Set(StoredOrders.PlacedOn, Row.PlacedOn)
+            .Set(StoredOrders.Version, Row.Version)
+            .Where(StoredOrders.Id == Row.Id && StoredOrders.Version == Row.Version - 1);
+
         private static Statement BuildUpdate()
         {
-            var root = Cte("root", Update(StoredOrders)
-                .Set(StoredOrders.PlacedOn, Row.PlacedOn)
-                .Set(StoredOrders.Version, Row.Version)
-                .Where(StoredOrders.Id == Row.Id && StoredOrders.Version == Row.Version - 1)
-                .Returning(new { StoredOrders.Id }));
+            var root = Cte("root", UpdateRoot.Returning(new { StoredOrders.Id }));
 
             var changedItem = StoredItems.Unnest("ChangedItems", "changed_item");
             var changed = Cte("changed", Update(StoredItems)

@@ -24,6 +24,7 @@ internal sealed partial class SqlOrderRepository
                 .OrderBy(StoredNotes.AddedOn, StoredNotes.Id));
 
         private static readonly Statement InsertHeader = BuildInsert();
+        private static readonly DataChange UpdateRoot = BuildRootUpdate();
         private static readonly Statement UpdateHeader = BuildUpdate();
 
         protected override string RootTable => "order_headers";
@@ -55,6 +56,9 @@ internal sealed partial class SqlOrderRepository
         protected override async Task<bool> UpdateIfVersionMatches(OrderHeaderRows tracked, OrderHeaderRows current)
         {
             var changes = CollectionChanges.Between(tracked.Notes, current.Notes, note => note.Id);
+            if (changes.IsEmpty)
+                return await Execute(UpdateRoot, current.Root) == 1;
+
             return await ExecuteScalar<int>(UpdateHeader, new DynamicParameters(current.Root).WithChanges("Notes", changes)) == 1;
         }
 
@@ -66,14 +70,15 @@ internal sealed partial class SqlOrderRepository
                 InsertInto(StoredNotes, StoredNotes.Row).Select(Select(note.Columns).From(note)));
         }
 
+        private static DataChange BuildRootUpdate() => Update(StoredHeaders)
+            .Set(StoredHeaders.TaxId, Row.TaxId)
+            .Set(StoredHeaders.InvoicedName, Row.InvoicedName)
+            .Set(StoredHeaders.Version, Row.Version)
+            .Where(StoredHeaders.Id == Row.Id && StoredHeaders.Version == Row.Version - 1);
+
         private static Statement BuildUpdate()
         {
-            var root = Cte("root", Update(StoredHeaders)
-                .Set(StoredHeaders.TaxId, Row.TaxId)
-                .Set(StoredHeaders.InvoicedName, Row.InvoicedName)
-                .Set(StoredHeaders.Version, Row.Version)
-                .Where(StoredHeaders.Id == Row.Id && StoredHeaders.Version == Row.Version - 1)
-                .Returning(new { StoredHeaders.Id }));
+            var root = Cte("root", UpdateRoot.Returning(new { StoredHeaders.Id }));
 
             var removedNotes = ArrayParams<OrderNoteRow>("RemovedNotes");
             var removed = Cte("removed", DeleteFrom(StoredNotes).Using(root)

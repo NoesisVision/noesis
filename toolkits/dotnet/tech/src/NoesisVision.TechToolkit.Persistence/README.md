@@ -35,6 +35,10 @@ services.AddUnitOfWork(); // whoever opens a scope may bind its token: scope.Ser
 services.AddOptions<UnitOfWorkOptions>().BindConfiguration("Transactions");             // optional
 ```
 
+`AddTransactions` limits the pool to 30 connections, and the connection string changes that with `Maximum Pool Size`.
+Keep instances × pool size below PostgreSQL's `max_connections`, which is 100 by default. A request that finds no free
+connection in the pool waits for one, but a connection that PostgreSQL refuses (`53300`) fails the request.
+
 Run writes inside `UnitOfWork.Execute(work)`, e.g. from a decorator:
 
 ```csharp
@@ -369,7 +373,16 @@ select count(*)::int from root;
 ```
 
 When no child row changed, run the root update alone. PostgreSQL plans the CTE statement again on every execution,
-so for a root-only save the plain update is faster.
+so for a root-only save the plain update is faster:
+
+```csharp
+if (changes.IsEmpty)
+    return await Execute("update documents set title = @Title, version = @Version where id = @Id and version = @Version - 1", current.Document) == 1;
+```
+
+Create the id of a root with `Guid.CreateVersion7()`. Its values grow with time, so new rows go to the end of the
+indexes that start with it, also in child tables. Values of `Guid.NewGuid()` are random and touch pages all over them.
+A version 7 id shows its time of creation to whoever sees it.
 
 Full examples: `test/NoesisVision.TechToolkit.Persistence.Tests/Support` (`CustomerRepository.cs`,
 `DocumentRepository.cs` and their rows).

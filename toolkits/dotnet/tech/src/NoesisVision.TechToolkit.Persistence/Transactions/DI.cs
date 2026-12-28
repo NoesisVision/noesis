@@ -19,10 +19,17 @@ public static class DI
     /// <summary>How many statements a connection keeps prepared, unless the connection string sets it.</summary>
     internal const int DefaultMaxAutoPrepare = 100;
 
+    /// <summary>
+    /// How many connections the pool opens, unless the connection string sets it. PostgreSQL accepts 100 by default, so
+    /// three instances fit. Npgsql's default is 100.
+    /// </summary>
+    internal const int DefaultMaxPoolSize = 30;
+
     extension(WebApplicationBuilder builder)
     {
         /// <summary>
-        /// Registers the unit of work and a PostgreSQL data source for <see cref="ConnectionStrings.Database"/>.
+        /// Registers the unit of work and a PostgreSQL data source for <see cref="ConnectionStrings.Database"/>. The pool
+        /// opens at most 30 connections, unless the connection string sets <c>Maximum Pool Size</c>.
         /// </summary>
         /// <param name="dataSourceName">Names the connection pool in telemetry.</param>
         /// <param name="configure">Maps more types, e.g. <c>dataSource =&gt; dataSource.MapNodaTime()</c>.</param>
@@ -38,7 +45,7 @@ public static class DI
                 var connectionString = provider.GetRequiredService<IOptions<ConnectionStrings>>().Value.Database;
                 var dataSource = new NpgsqlDataSourceBuilder(connectionString) { Name = dataSourceName };
 
-                SetAutoPrepareDefaults(dataSource.ConnectionStringBuilder, connectionString);
+                SetConnectionDefaults(dataSource.ConnectionStringBuilder, connectionString);
                 configure?.Invoke(dataSource);
 
                 return dataSource
@@ -81,10 +88,10 @@ public static class DI
     }
 
     /// <summary>
-    /// Turns on Npgsql's automatic prepared statements, unless the connection string sets them. PgBouncer in transaction
+    /// Limits the pool and turns on Npgsql's automatic prepared statements, unless the connection string sets them. PgBouncer in transaction
     /// mode supports them from 1.21 (<c>max_prepared_statements</c>). With an older one, set <c>Max Auto Prepare=0</c>.
     /// </summary>
-    internal static void SetAutoPrepareDefaults(NpgsqlConnectionStringBuilder settings, string connectionString)
+    internal static void SetConnectionDefaults(NpgsqlConnectionStringBuilder settings, string connectionString)
     {
         var keywords = new DbConnectionStringBuilder { ConnectionString = connectionString }.Keys
             .Cast<string>()
@@ -95,5 +102,7 @@ public static class DI
             settings.MaxAutoPrepare = DefaultMaxAutoPrepare;
         if (!keywords.Contains("AutoPrepareMinUsages"))
             settings.AutoPrepareMinUsages = 2;
+        if (!keywords.Contains("MaximumPoolSize") && !keywords.Contains("MaxPoolSize"))
+            settings.MaxPoolSize = Math.Max(DefaultMaxPoolSize, settings.MinPoolSize);
     }
 }

@@ -1,3 +1,4 @@
+using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.SalesChannels;
 using NoesisVision.TechToolkit.Cancellation;
 using NoesisVision.TechToolkit.Persistence.Transactions;
@@ -13,8 +14,8 @@ internal sealed partial class SqlOrderRepository(TransactionProvider transaction
     private readonly Orders _orders = new(transaction, cancellation);
     private readonly Headers _headers = new(transaction, cancellation);
 
-    public async Task<Order> GetBy(OrderId id) =>
-        await _orders.Find(id) ?? throw new NotFoundException("Order", id.Value);
+    public async Task<(Order Order, ClientId ClientId)> GetWithClientBy(OrderId id, SalesChannel salesChannel) =>
+        await _orders.FindWithClient(id, salesChannel) ?? throw new NotFoundException("Order", id.Value);
 
     public Task Save(Order order) => _orders.Save(order);
 
