@@ -10,19 +10,23 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Pricing;
 
+using CalculatePriceRule = Rule<
+    (ClientId, SalesChannel, ProductAmount, Currency),
+    Quote>;
+
 /// <summary>Special offers in force for everyone, as the business turns them on and off.</summary>
 public class SpecialOffers
 {
-    private static readonly Rule<(ClientId, SalesChannel, ProductAmount, Currency), Quote> WithThreeForTwoTheClientPaysForTwoOfEveryThree =
+    private static readonly CalculatePriceRule WithThreeForTwoTheClientPaysForTwoOfEveryThree =
         Bdd.Rule(RuleKind.Computation).For(CalculatePricesBehaviors.CalculatePrice);
 
-    private static readonly Rule<(ClientId, SalesChannel, ProductAmount, Currency), Quote> WithEverySecondBoxForHalfPriceEverySecondBoxCostsHalf =
+    private static readonly CalculatePriceRule WithEverySecondBoxForHalfPriceEverySecondBoxCostsHalf =
         Bdd.Rule(RuleKind.Computation).For(CalculatePricesBehaviors.CalculatePrice);
 
-    private static readonly Rule<(ClientId, SalesChannel, ProductAmount, Currency), Quote> SpecialOfferReplacesDiscounts =
+    private static readonly CalculatePriceRule SpecialOfferReplacesDiscounts =
         Bdd.Rule(RuleKind.Computation).For(CalculatePricesBehaviors.CalculatePrice);
 
-    private static readonly Rule<(ClientId, SalesChannel, ProductAmount, Currency), Quote> WhenBothSpecialOffersAreInForceOnlyThreeForTwoApplies =
+    private static readonly CalculatePriceRule WhenBothSpecialOffersAreInForceOnlyThreeForTwoApplies =
         Bdd.Rule(RuleKind.Computation).For(CalculatePricesBehaviors.CalculatePrice);
 
     private static readonly ClientId TheClient = ClientId.New();

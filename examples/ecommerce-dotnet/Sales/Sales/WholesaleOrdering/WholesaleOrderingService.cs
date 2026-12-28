@@ -99,12 +99,14 @@ public static class WholesaleOrderingService
         var offer = Offer.FromQuotes(command.Currency, command.Quotes.Select(quote => quote.ToDomainModel()));
         var clientId = await ClientOfWholesaleOrder(command.OrderId, orders);
         var order = await orders.GetBy(command.OrderId);
-        var currentOffer = await calculatePrices.For(clientId,
+        var currentOffer = await calculatePrices.For(
+            clientId,
             SalesChannel.Wholesale,
             offer.ProductAmounts,
             offer.Currency);
-        if (!offer.Equals(currentOffer))
-            throw new DomainError();
+        if (offer != currentOffer)
+            throw new DomainError("The offer is not at the current prices.");
+
         var priceChangesPolicy = await priceChangesPolicies.ChooseFor(clientId);
         var exchangeRate = await exchangeRates.GetFor(offer.Currency);
         var now = clock.Now();
@@ -126,7 +128,7 @@ public static class WholesaleOrderingService
         var order = await orders.GetBy(command.OrderId);
         var stateChanges = await order.Place(clock.Now(), exchangeRates);
         await orders.Save(order);
-        var orderPlaced = new OrderPlaced(order.Id, clientId, order.PlacingTime()!.Value);
+        var orderPlaced = new OrderPlaced(order.Id, clientId, order.PlacedOn!.Value);
         if (stateChanges.Any(stateChange => stateChange is Order.Placed))
             eventsOutbox.Add(orderPlaced);
         return orderPlaced;

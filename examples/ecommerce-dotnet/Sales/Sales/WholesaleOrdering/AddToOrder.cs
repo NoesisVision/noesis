@@ -12,8 +12,7 @@ public readonly record struct AddToOrder(
     OrderId OrderId,
     ProductId ProductId,
     int Amount,
-    AmountUnit Unit)
-    : Command
+    AmountUnit Unit) : Command
 {
     [TechnicalService]
     public sealed class Validator : AbstractValidator<AddToOrder>

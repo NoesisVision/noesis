@@ -11,7 +11,11 @@ public partial class OrderHeader
     public readonly union StateChanged(Created, InvoicingDetailsChanged, NoteAdded, NoteEdited, NoteRemoved) : StateChange;
 
     [Event]
-    public readonly record struct Created(OrderId Id, ClientId ClientId, SalesChannel SalesChannel, InvoicingDetails? InvoicingDetails);
+    public readonly record struct Created(
+        OrderId Id,
+        ClientId ClientId,
+        SalesChannel SalesChannel,
+        InvoicingDetails? InvoicingDetails);
 
     [Event]
     public readonly record struct InvoicingDetailsChanged(InvoicingDetails? InvoicingDetails);

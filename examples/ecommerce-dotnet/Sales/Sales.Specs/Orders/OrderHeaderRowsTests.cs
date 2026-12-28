@@ -40,13 +40,16 @@ public class OrderHeaderRowsTests
             switch (random.Next(4))
             {
                 case 0: header.AddNote(Guid.NewGuid(), $"Note {step}", Today); break;
-                case 1: header.InvoicingDetails = random.Next(3) == 0 ? null : Invoicing with { TaxId = new TaxId($"PL{step}") }; break;
+                case 1: header.InvoicingDetails = AnyInvoicing(step); break;
                 case 2 when header.Notes.Count > 0: header.EditNote(AnyNoteOf(header), $"Edited {step}", Tomorrow); break;
                 case 3 when header.Notes.Count > 0: header.RemoveNote(AnyNoteOf(header)); break;
             }
         }
 
         return header;
+
+        InvoicingDetails? AnyInvoicing(int step) =>
+            random.Next(3) == 0 ? null : Invoicing with { TaxId = new TaxId($"PL{step}") };
 
         OrderNoteId AnyNoteOf(OrderHeader changed) => changed.Notes[random.Next(changed.Notes.Count)].Id;
     }

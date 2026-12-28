@@ -11,7 +11,9 @@ public readonly record struct TaxId : ValueObject<string>
     public string Value
     {
         get;
-        init => field = IsLettersAndDigits(value) ? value : throw new DomainError("A tax id consists of letters and digits only.");
+        init => field = IsLettersAndDigits(value)
+            ? value
+            : throw new DomainError("A tax id consists of letters and digits only.");
     }
 
     public TaxId(string value) => Value = value;

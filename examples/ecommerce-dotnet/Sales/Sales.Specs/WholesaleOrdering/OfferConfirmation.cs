@@ -21,10 +21,13 @@ public sealed class OfferConfirmation(SalesAtApplicationServiceLevel sales) : IC
     [Fact]
     public Task OfferAtCurrentPricesIsConfirmed() => Bdd.Scenario()
         .Rule(OfferIsConfirmedOnlyAtCurrentPrices).Via(sales.Driver, TestContext.Current.CancellationToken)
-        .Given("an order of a client", WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
+        .Given("an order of a client",
+            WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .And("ten boxes of paper in it",
-            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper, 10, AmountUnit.Box))
-        .And("an offer for the order", WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, Currency.PLN), out var offer)
+            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder,
+            new AddToOrder(order.OrderId, Paper, 10, AmountUnit.Box))
+        .And("an offer for the order",
+            WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, Currency.PLN), out var offer)
         .When("the client confirms the offer", new ConfirmOffer(order.OrderId, Currency.PLN, offer.Quotes))
         .Then("the order can be placed",
             WholesaleOrderingServiceBehaviors.PlaceWholesaleOrder, new PlaceOrder(order.OrderId));
@@ -34,21 +37,29 @@ public sealed class OfferConfirmation(SalesAtApplicationServiceLevel sales) : IC
     [InlineData("higher", 1)]
     public Task OfferAtOtherPricesIsRefused(string direction, int difference) => Bdd.Scenario()
         .Rule(OfferIsConfirmedOnlyAtCurrentPrices).Via(sales.Driver, TestContext.Current.CancellationToken)
-        .Given("an order of a client", WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
+        .Given("an order of a client",
+            WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .And("ten boxes of paper in it",
-            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper, 10, AmountUnit.Box))
-        .And("an offer for the order", WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, Currency.PLN), out var offer)
+            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder,
+            new AddToOrder(order.OrderId, Paper, 10, AmountUnit.Box))
+        .And("an offer for the order",
+            WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, Currency.PLN), out var offer)
         .When($"the client confirms the offer with a price 1 PLN {direction} than the current one",
-            new ConfirmOffer(order.OrderId, Currency.PLN, [.. offer.Quotes.Select(quote => quote with { Price = quote.Price + Pln(difference) })]))
+            new ConfirmOffer(
+                order.OrderId,
+                Currency.PLN,
+                [.. offer.Quotes.Select(quote => quote with { Price = quote.Price + Pln(difference) })]))
         .ThenThrows<DomainError>("the confirmation is refused");
 
     [Fact]
     public Task OfferInEurosIsConfirmedInEuros() => Bdd.Scenario()
         .Rule(OfferIsConfirmedInTheCurrencyTheClientChose).Via(sales.Driver, TestContext.Current.CancellationToken)
         .Given("1 EUR costs 4 PLN", ExchangeRateBehaviors.ExchangeRateIs, Currency.EUR, 4m)
-        .And("an order of a client", WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
+        .And("an order of a client",
+            WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .And("ten boxes of paper in it",
-            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper, 10, AmountUnit.Box))
+            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder,
+            new AddToOrder(order.OrderId, Paper, 10, AmountUnit.Box))
         .And("an offer in euros for the order",
             WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, Currency.EUR), out var offer)
         .When("the client confirms the offer", new ConfirmOffer(order.OrderId, Currency.EUR, offer.Quotes), out var confirmed)

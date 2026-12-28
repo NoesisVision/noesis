@@ -35,10 +35,13 @@ public abstract class OrderPlacing(Driver driver)
     [Fact]
     public Task OrderWithConfirmedPricesIsPlaced() => Bdd.Scenario()
         .Rule(OrderIsPlacedOnlyWithConfirmedPrices).Via(driver, TestContext.Current.CancellationToken)
-        .Given("an order of a client", WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
+        .Given("an order of a client",
+            WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .And("ten boxes of paper in it",
-            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper, 10, AmountUnit.Box))
-        .And("an offer for the order", WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, Currency.PLN), out var offer)
+            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder,
+            new AddToOrder(order.OrderId, Paper, 10, AmountUnit.Box))
+        .And("an offer for the order",
+            WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, Currency.PLN), out var offer)
         .And("the offer confirmed by the client",
             WholesaleOrderingServiceBehaviors.ConfirmOffer, new ConfirmOffer(order.OrderId, Currency.PLN, offer.Quotes))
         .When("the client places the order", new PlaceOrder(order.OrderId), out var orderPlaced)
@@ -47,9 +50,11 @@ public abstract class OrderPlacing(Driver driver)
     [Fact]
     public Task OrderWithoutConfirmedPricesIsNotPlaced() => Bdd.Scenario()
         .Rule(OrderIsPlacedOnlyWithConfirmedPrices).Via(driver, TestContext.Current.CancellationToken)
-        .Given("an order of a client", WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
+        .Given("an order of a client",
+            WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .And("ten boxes of paper in it",
-            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper, 10, AmountUnit.Box))
+            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder,
+            new AddToOrder(order.OrderId, Paper, 10, AmountUnit.Box))
         .When("the client places the order", new PlaceOrder(order.OrderId))
         .ThenThrows<DomainError>("placing the order is refused")
         .And("the client can still ask for an offer",
@@ -61,10 +66,13 @@ public abstract class OrderPlacing(Driver driver)
     [Fact]
     public Task OrderWithAProductAddedAfterTheConfirmationIsNotPlaced() => Bdd.Scenario()
         .Rule(OrderIsPlacedOnlyWithConfirmedPrices).Via(driver, TestContext.Current.CancellationToken)
-        .Given("an order of a client", WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
+        .Given("an order of a client",
+            WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .And("ten boxes of paper in it",
-            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper, 10, AmountUnit.Box))
-        .And("an offer for the order", WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, Currency.PLN), out var offer)
+            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder,
+            new AddToOrder(order.OrderId, Paper, 10, AmountUnit.Box))
+        .And("an offer for the order",
+            WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, Currency.PLN), out var offer)
         .And("the offer confirmed by the client",
             WholesaleOrderingServiceBehaviors.ConfirmOffer, new ConfirmOffer(order.OrderId, Currency.PLN, offer.Quotes))
         .And("five boxes of pens added to the order afterwards",

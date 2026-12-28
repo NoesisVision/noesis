@@ -8,20 +8,24 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Orders;
 
+using PlaceRule = Rule<
+    (DateTime, ExchangeRateProvider),
+    IReadOnlyList<Order.StateChanged>>;
+
 public class Placing
 {
-    private static readonly Rule<(DateTime, ExchangeRateProvider), IReadOnlyList<Order.StateChanged>> EveryProductOfAPlacedOrderHasAConfirmedPrice =
+    private static readonly PlaceRule EveryProductOfAPlacedOrderHasAConfirmedPrice =
         Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.Place);
 
-    private static readonly Rule<(DateTime, ExchangeRateProvider), IReadOnlyList<Order.StateChanged>> EmptyOrderIsNotPlaced =
+    private static readonly PlaceRule EmptyOrderIsNotPlaced =
         Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.Place);
 
-    private static readonly Rule<(DateTime, ExchangeRateProvider), IReadOnlyList<Order.StateChanged>> PlacingAPlacedOrderAgainChangesNothing =
+    private static readonly PlaceRule PlacingAPlacedOrderAgainChangesNothing =
         Bdd.Rule(RuleKind.StateChange).For(OrderBehaviors.Place);
 
     private static readonly DateTime NineInTheMorning = Today.AddHours(9);
 
-    private readonly Order _order = OrderWith();
+    private readonly Order _order = EmptyOrder();
 
     [Fact]
     public Task OrderWithPricesConfirmedOnlyForSomeProductsIsNotPlaced() => Bdd.Scenario()
@@ -49,7 +53,8 @@ public class Placing
         .And("the client confirmed 1000 PLN for the paper, valid until tomorrow",
             () => _order.ConfirmPrices(StandardOffer, ZlotyRate, new AllowAnyPriceChanges(), Today, Tomorrow))
         .And("the client placed the order at 9:00", () => _order.Place(NineInTheMorning))
-        .When("the client places the order again at 10:00", NineInTheMorning.AddHours(1), RoundExchangeRates, out var stateChanges)
+        .When("the client places the order again at 10:00",
+            NineInTheMorning.AddHours(1), RoundExchangeRates, out var stateChanges)
         .Then("placing it again changes nothing", stateChanges.Count == 0)
         .And("the order stays placed at 9:00, as it was placed once",
             _order.NewStateChanges.Count(stateChange => stateChange is Order.Placed) == 1 &&

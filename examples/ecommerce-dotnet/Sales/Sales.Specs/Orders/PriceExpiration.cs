@@ -8,14 +8,18 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Orders;
 
+using PlaceRule = Rule<
+    (DateTime, ExchangeRateProvider),
+    IReadOnlyList<Order.StateChanged>>;
+
 public class PriceExpiration
 {
-    private static readonly Rule<(DateTime, ExchangeRateProvider), IReadOnlyList<Order.StateChanged>> OrderIsPlacedOnlyWhileItsConfirmedPricesAreValid =
+    private static readonly PlaceRule OrderIsPlacedOnlyWhileItsConfirmedPricesAreValid =
         Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.Place);
 
     private static readonly DateTime Noon = Today.AddHours(12);
 
-    private readonly Order _order = OrderWith();
+    private readonly Order _order = EmptyOrder();
 
     [Theory]
     [InlineData(11)]

@@ -10,9 +10,13 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Pricing;
 
+using CalculatePriceRule = Rule<
+    (ClientId, SalesChannel, ProductAmount, Currency),
+    Quote>;
+
 public class Currencies
 {
-    private static readonly Rule<(ClientId, SalesChannel, ProductAmount, Currency), Quote> PricesInOtherCurrenciesAreConvertedFromZlotysAtTheExchangeRate =
+    private static readonly CalculatePriceRule PricesInOtherCurrenciesAreConvertedFromZlotysAtTheExchangeRate =
         Bdd.Rule(RuleKind.Computation).For(CalculatePricesBehaviors.CalculatePrice);
 
     private static readonly ClientId TheClient = ClientId.New();
@@ -22,7 +26,7 @@ public class Currencies
     private readonly CalculatePrices _prices;
 
     public Currencies() =>
-        _prices = new CalculatePrices(_priceList, new OfferModifiers(new NoDiscounts(), new SampleSpecialOffers()), _exchangeRates);
+        _prices = PricesFrom(_priceList, _exchangeRates);
 
     [Fact]
     public Task PriceInEurosIsThePriceInZlotysDividedByTheExchangeRate() => Bdd.Scenario()

@@ -19,11 +19,18 @@ public static class OnlineOrderingEndpoints
         var online = api.MapGroup("/online")
             .WithTags("Online ordering");
         online.MapPost<PriceCart, CartPriced>(1, "/cart-pricings");
-        online.MapPost(1, "/orders",
+        online.MapPost(
+            1,
+            "/orders",
             (PlaceOrder command, UseCase<PlaceOrder, OrderPlaced> placeOrder) =>
-                placeOrder.CreatedAtRoute(command, OrderRoute, placed => new { orderId = placed.OrderId.Value, version = "1" }));
-        online.MapGet(1, "/orders/{orderId:guid}",
-                (OrderId orderId, UseCase<GetOrder, OrderDetails> getOrder) => getOrder(new GetOrder(orderId)))
+                placeOrder.CreatedAtRoute(
+                    command,
+                    OrderRoute,
+                    placed => new { orderId = placed.OrderId.Value, version = "1" }));
+        online.MapGet(
+            1,
+            "/orders/{orderId:guid}",
+            (OrderId orderId, UseCase<GetOrder, OrderDetails> getOrder) => getOrder(new GetOrder(orderId)))
             .WithName(OrderRoute)
             .ProducesProblem(StatusCodes.Status404NotFound);
         return api;

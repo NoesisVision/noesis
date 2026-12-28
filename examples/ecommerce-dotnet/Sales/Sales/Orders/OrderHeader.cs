@@ -18,7 +18,9 @@ public partial class OrderHeader : RootEntity<OrderId, OrderHeader.StateChanged>
         get => _invoicingDetails;
         set
         {
-            if (_invoicingDetails == value) return;
+            if (_invoicingDetails == value)
+                return;
+
             Record(new InvoicingDetailsChanged(value));
         }
     }
@@ -42,7 +44,12 @@ public partial class OrderHeader : RootEntity<OrderId, OrderHeader.StateChanged>
         InvoicingDetails? invoicingDetails,
         IEnumerable<OrderNote> notes)
     {
-        var header = new OrderHeader(id) { ClientId = clientId, SalesChannel = salesChannel, _invoicingDetails = invoicingDetails };
+        var header = new OrderHeader(id)
+        {
+            ClientId = clientId,
+            SalesChannel = salesChannel,
+            _invoicingDetails = invoicingDetails
+        };
         header._notes.AddRange(notes);
         return header;
     }
@@ -64,12 +71,20 @@ public partial class OrderHeader : RootEntity<OrderId, OrderHeader.StateChanged>
                 _invoicingDetails = created.InvoicingDetails;
                 break;
             case InvoicingDetailsChanged changed: _invoicingDetails = changed.InvoicingDetails; break;
-            case NoteAdded added: _notes.Add(new OrderNote(added.NoteId, Id, added.AuthorId, added.AddedOn, modifiedOn: null, added.Text)); break;
+            case NoteAdded added: _notes.Add(NoteOf(added)); break;
             case NoteEdited edited: NoteBy(edited.NoteId).Edit(edited.Text, edited.ModifiedOn); break;
             case NoteRemoved removed: _notes.Remove(NoteBy(removed.NoteId)); break;
             default: throw new DesignError($"{stateChange} is not applied to an order header.");
         }
     }
+
+    private OrderNote NoteOf(NoteAdded added) => new(
+        added.NoteId,
+        Id,
+        added.AuthorId,
+        added.AddedOn,
+        modifiedOn: null,
+        added.Text);
 
     public NoteAdded AddNote(Guid authorId, string text, DateTime now)
     {

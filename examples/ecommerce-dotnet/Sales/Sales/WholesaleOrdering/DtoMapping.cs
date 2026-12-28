@@ -6,7 +6,7 @@ using NoesisVision.Annotations.Logical;
 namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 
 [Layer("Application")]
-internal static class DtoExtensions
+internal static class DtoMapping
 {
     internal static Quote ToDomainModel(this QuoteDto quoteDto) => new(
         ProductAmount.Of(quoteDto.ProductId, quoteDto.Amount, quoteDto.Unit),

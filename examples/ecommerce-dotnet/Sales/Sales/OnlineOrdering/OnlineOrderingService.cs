@@ -33,22 +33,25 @@ public static class OnlineOrderingService
     [Behavior("Place online order")]
     public static UseCase<PlaceOrder, OrderPlaced> PlaceOnlineOrder(
         CalculatePrices calculatePrices,
-        Order.Repository repository,
-        Order.Factory factory,
+        Order.Repository orders,
+        Order.Factory orderFactory,
         OrderEventsOutbox eventsOutbox,
         Clock clock) => async command =>
     {
         var offer = Offer.FromQuotes(command.Currency, command.Quotes.Select(quote => quote.ToDomainModel()));
-        var currentOffer = await calculatePrices.For(command.ClientId,
+        var currentOffer = await calculatePrices.For(
+            command.ClientId,
             SalesChannel.OnlineSale,
             offer.ProductAmounts,
             offer.Currency);
-        if (!offer.Equals(currentOffer)) throw new DomainError();
+        if (offer != currentOffer)
+            throw new DomainError("The offer is not at the current prices.");
+
         var now = clock.Now();
-        var order = factory.ImmediatelyPlacedBasedOn(offer, now);
+        var order = orderFactory.ImmediatelyPlacedBasedOn(offer, now);
         var orderHeader = OrderHeader.New(order.Id, command.ClientId, SalesChannel.OnlineSale, command.InvoicingDetails);
-        await repository.Save(order);
-        await repository.Save(orderHeader);
+        await orders.Save(order);
+        await orders.Save(orderHeader);
         var orderPlaced = new OrderPlaced(order.Id, command.ClientId, now);
         eventsOutbox.Add(orderPlaced);
         return orderPlaced;

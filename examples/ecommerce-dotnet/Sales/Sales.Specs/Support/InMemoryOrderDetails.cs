@@ -16,13 +16,17 @@ internal sealed class InMemoryOrderDetails(InMemoryOrders orders) : WholesaleOrd
     Task<AllOrderDetails?> WholesaleOrderDetailsFinder.Find(OrderId id) =>
         Task.FromResult(DetailsOf(id, SalesChannel.Wholesale));
 
-    Task<OrderDetails?> OnlineOrderDetailsFinder.Find(OrderId id) => Task.FromResult(
-        DetailsOf(id, SalesChannel.OnlineSale) is { } details
-            ? new OrderDetails(
-                details.Id,
-                details.ClientId,
-                [.. details.Items.Select(item => new Quote(item.ProductAmount, item.PriceAgreement.Price!.Value).ToDto())])
-            : (OrderDetails?)null);
+    Task<OrderDetails?> OnlineOrderDetailsFinder.Find(OrderId id)
+    {
+        if (DetailsOf(id, SalesChannel.OnlineSale) is not { } details)
+            return Task.FromResult<OrderDetails?>(null);
+
+        var quotes = details.Items.Select(item => new Quote(item.ProductAmount, item.PriceAgreement.Price!.Value));
+        return Task.FromResult<OrderDetails?>(new OrderDetails(
+            details.Id,
+            details.ClientId,
+            [.. quotes.Select(quote => quote.ToDto())]));
+    }
 
     private AllOrderDetails? DetailsOf(OrderId id, SalesChannel salesChannel) =>
         orders.DetailsOf(id) is { } details && details.SalesChannel == salesChannel ? details : null;

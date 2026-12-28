@@ -8,7 +8,7 @@ namespace MyCompany.ECommerce.Sales.Orders;
 public partial class Order
 {
     [Entity]
-    public class Item(ProductAmount productAmount, Order.PriceAgreement priceAgreement) : IEquatable<Item>
+    public class Item(ProductAmount productAmount, Order.PriceAgreement priceAgreement)
     {
         public ProductUnit Id => ProductAmount.ProductUnit;
         public ProductAmount ProductAmount { get; private set; } = productAmount;
@@ -19,11 +19,5 @@ public partial class Order
         internal void Increase(ProductAmount by) => ProductAmount += by;
 
         internal void Set(PriceAgreement priceAgreement) => PriceAgreement = priceAgreement;
-
-        public bool HasSameDataAs(Item other) =>
-            ProductAmount.Equals(other.ProductAmount) &&
-            PriceAgreement.Equals(other.PriceAgreement);
-
-        public bool Equals(Item? other) => other is not null && Id.Equals(other.Id);
     }
 }

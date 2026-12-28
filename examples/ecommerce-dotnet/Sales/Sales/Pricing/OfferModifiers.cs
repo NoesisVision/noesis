@@ -23,7 +23,7 @@ public class OfferModifiers(DiscountsRepository discountsRepository, SpecialOffe
 
     private static bool CanApplyIndividualSalesConditions(OfferRequest offerRequest) =>
         offerRequest.SalesChannel == SalesChannel.Wholesale;
-        
+
     private async Task<OfferModifier> GetIndividualSalesConditions(OfferRequest offerRequest)
     {
         var (clientLevelDiscounts, productLevelDiscounts) = await (
@@ -33,6 +33,6 @@ public class OfferModifiers(DiscountsRepository discountsRepository, SpecialOffe
         return new IndividualSalesConditions(clientLevelDiscounts, productLevelDiscounts);
     }
 
-    private Task<ProductLevelDiscounts> GetProductLevelDiscounts(OfferRequest offerRequest) => 
+    private Task<ProductLevelDiscounts> GetProductLevelDiscounts(OfferRequest offerRequest) =>
         discountsRepository.GetFor(offerRequest.ProductAmounts);
 }

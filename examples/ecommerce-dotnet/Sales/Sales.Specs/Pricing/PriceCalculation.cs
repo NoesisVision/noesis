@@ -11,16 +11,20 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Pricing;
 
+using CalculatePriceRule = Rule<
+    (ClientId, SalesChannel, ProductAmount, Currency),
+    Quote>;
+
 /// <summary>Rules about the price before discounts: there are no discounts here.</summary>
 public class PriceCalculation
 {
-    private static readonly Rule<(ClientId, SalesChannel, ProductAmount, Currency), Quote> PriceBeforeDiscountsIsTheBasePriceTimesTheAmount =
+    private static readonly CalculatePriceRule PriceBeforeDiscountsIsTheBasePriceTimesTheAmount =
         Bdd.Rule(RuleKind.Computation).For(CalculatePricesBehaviors.CalculatePrice);
 
-    private static readonly Rule<(ClientId, SalesChannel, ProductAmount, Currency), Quote> BoxAndPalletOfAProductEachHaveTheirOwnBasePrice =
+    private static readonly CalculatePriceRule BoxAndPalletOfAProductEachHaveTheirOwnBasePrice =
         Bdd.Rule(RuleKind.Computation).For(CalculatePricesBehaviors.CalculatePrice);
 
-    private static readonly Rule<(ClientId, SalesChannel, ProductAmount, Currency), Quote> ProductWithoutABasePriceIsNotPriced =
+    private static readonly CalculatePriceRule ProductWithoutABasePriceIsNotPriced =
         Bdd.Rule(RuleKind.Validation).For(CalculatePricesBehaviors.CalculatePrice);
 
     private static readonly ClientId TheClient = ClientId.New();
@@ -28,7 +32,7 @@ public class PriceCalculation
     private readonly SamplePriceList _priceList = new();
     private readonly CalculatePrices _prices;
 
-    public PriceCalculation() => _prices = new CalculatePrices(_priceList, new OfferModifiers(new NoDiscounts(), new SampleSpecialOffers()), new SampleExchangeRates());
+    public PriceCalculation() => _prices = PricesFrom(_priceList, RoundExchangeRates);
 
     [Fact]
     public Task TenBoxesCostTenTimesTheBasePriceOfABox() => Bdd.Scenario()

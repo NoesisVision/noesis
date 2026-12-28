@@ -54,7 +54,8 @@ public abstract class OnlineOrderInWholesaleOrdering(Driver driver)
             OnlineOrderingServiceBehaviors.PlaceOnlineOrder,
             new Online.PlaceOrder(cart.ClientId, cart.Currency, cart.Quotes, Invoicing),
             out var orderPlaced)
-        .When("the client asks for an offer for the online order as a wholesale one", new GetOffer(orderPlaced.OrderId, Currency.PLN))
+        .When("the client asks for an offer for the online order as a wholesale one",
+            new GetOffer(orderPlaced.OrderId, Currency.PLN))
         .ThenThrows<NotFoundException>("the order is not found");
 
     [Fact]

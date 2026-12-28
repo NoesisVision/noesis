@@ -13,9 +13,6 @@ public readonly record struct GetOffer(OrderId OrderId, Currency Currency) : Que
     [TechnicalService]
     public sealed class Validator : AbstractValidator<GetOffer>
     {
-        public Validator()
-        {
-            RuleFor(query => query.OrderId).NotEmpty();
-        }
+        public Validator() => RuleFor(query => query.OrderId).NotEmpty();
     }
 }

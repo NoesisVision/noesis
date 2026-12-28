@@ -14,16 +14,26 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Orders;
 
+using AddProductRule = Rule<
+    (ProductAmount, ClientId, SalesChannel, CalculatePrices, ExchangeRateProvider),
+    IReadOnlyList<Order.StateChanged>>;
+using ConfirmPricesRule = Rule<
+    (Offer, ExchangeRate, PriceChangesPolicy, DateTime, DateTime),
+    IReadOnlyList<Order.StateChanged>>;
+using PlaceRule = Rule<
+    (DateTime, ExchangeRateProvider),
+    IReadOnlyList<Order.StateChanged>>;
+
 /// <summary>Risk Management gives each wholesale order the most it may cost when the order is created.</summary>
 public class MaximumTotalCost
 {
-    private static readonly Rule<(ProductAmount, ClientId, SalesChannel, CalculatePrices, ExchangeRateProvider), IReadOnlyList<Order.StateChanged>> ProductIsAddedOnlyIfTheOrderThenCostsNoMoreThanItsMaximum =
+    private static readonly AddProductRule ProductIsAddedOnlyIfTheOrderThenCostsNoMoreThanItsMaximum =
         Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.AddProduct);
 
-    private static readonly Rule<(Offer, ExchangeRate, PriceChangesPolicy, DateTime, DateTime), IReadOnlyList<Order.StateChanged>> PricesAreConfirmedOnlyIfTheOrderThenCostsNoMoreThanItsMaximum =
+    private static readonly ConfirmPricesRule PricesAreConfirmedOnlyIfTheOrderThenCostsNoMoreThanItsMaximum =
         Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.ConfirmPrices);
 
-    private static readonly Rule<(DateTime, ExchangeRateProvider), IReadOnlyList<Order.StateChanged>> OrderIsPlacedOnlyIfItCostsNoMoreThanItsMaximum =
+    private static readonly PlaceRule OrderIsPlacedOnlyIfItCostsNoMoreThanItsMaximum =
         Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.Place);
 
     private readonly Order _order = OrderUpTo(Pln(1500));
@@ -86,7 +96,8 @@ public class MaximumTotalCost
         .Given("an order that may cost at most 1500 PLN, with ten boxes of paper and five boxes of pens",
             async () => { await _order.Add(TenBoxesOfPaper); await _order.Add(FiveBoxesOfPens); })
         .When("the client confirms 1000 PLN for the paper and 500 PLN for the pens, valid until tomorrow",
-            OfferFor(QuoteFor(TenBoxesOfPaper, 1000), QuoteFor(FiveBoxesOfPens, 500)), ZlotyRate, new AllowAnyPriceChanges(), Today, Tomorrow,
+            OfferFor(QuoteFor(TenBoxesOfPaper, 1000), QuoteFor(FiveBoxesOfPens, 500)),
+            ZlotyRate, new AllowAnyPriceChanges(), Today, Tomorrow,
             out var stateChanges)
         .Then("the paper is agreed at 1000 PLN and the pens at 500 PLN",
             stateChanges.Are(PriceAgreed(BoxOf(Paper), Pln(1000), Tomorrow), PriceAgreed(BoxOf(Pens), Pln(500), Tomorrow)));
@@ -97,7 +108,8 @@ public class MaximumTotalCost
         .Given("an order that may cost at most 1500 PLN, with ten boxes of paper and five boxes of pens",
             async () => { await _order.Add(TenBoxesOfPaper); await _order.Add(FiveBoxesOfPens); })
         .When("the client confirms 1000 PLN for the paper and 600 PLN for the pens, valid until tomorrow",
-            OfferFor(QuoteFor(TenBoxesOfPaper, 1000), QuoteFor(FiveBoxesOfPens, 600)), ZlotyRate, new AllowAnyPriceChanges(), Today, Tomorrow)
+            OfferFor(QuoteFor(TenBoxesOfPaper, 1000), QuoteFor(FiveBoxesOfPens, 600)),
+            ZlotyRate, new AllowAnyPriceChanges(), Today, Tomorrow)
         .ThenThrows<DomainError>("the confirmation is refused");
 
     [Fact]
@@ -125,7 +137,8 @@ public class MaximumTotalCost
         .Given("an order that may cost at most 1500 PLN, with ten boxes of paper", () => _order.Add(TenBoxesOfPaper))
         .When("the client confirms 300 EUR for the paper, valid until tomorrow, when 1 EUR costs 4 PLN",
             EuroOfferFor(TenBoxesOfPaper, 300), EuroRate, new AllowAnyPriceChanges(), Today, Tomorrow, out var stateChanges)
-        .Then("the paper is agreed at 300 EUR, which is 1200 PLN", stateChanges.Are(PriceAgreed(BoxOf(Paper), Eur(300), Tomorrow)));
+        .Then("the paper is agreed at 300 EUR, which is 1200 PLN",
+            stateChanges.Are(PriceAgreed(BoxOf(Paper), Eur(300), Tomorrow)));
 
     [Fact]
     public Task OrderInEurosIsNotPlacedWhenTheEuroGrewAboveTheMaximum() => Bdd.Scenario()

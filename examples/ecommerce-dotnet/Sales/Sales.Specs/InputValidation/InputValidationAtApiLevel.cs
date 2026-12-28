@@ -20,8 +20,15 @@ public sealed class InputValidationAtApiLevel(SalesAtApiLevel sales) : IClassFix
 
     [Fact]
     public Task EmptyIdInAListIsRefusedAtItsPlaceInTheList() => AssertRefused(
-        Post("/api/online/cart-pricings/v1",
-            $$"""{ "clientId": "{{Guid.NewGuid()}}", "currency": "PLN", "cartItems": [{ "productId": "{{Guid.Empty}}", "amount": 2 }] }"""),
+        Post(
+            "/api/online/cart-pricings/v1",
+            $$"""
+            {
+              "clientId": "{{Guid.NewGuid()}}",
+              "currency": "PLN",
+              "cartItems": [{ "productId": "{{Guid.Empty}}", "amount": 2 }]
+            }
+            """),
         "cartItems[0].productId", "A product id cannot be empty.");
 
     [Fact]
@@ -51,7 +58,8 @@ public sealed class InputValidationAtApiLevel(SalesAtApiLevel sales) : IClassFix
     {
         using var http = sales.CreateClient();
         using var response = await http.SendAsync(request, TestContext.Current.CancellationToken);
-        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(TestContext.Current.CancellationToken);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(
+            TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("urn:mycommerce:problems:validation", problem?.Type);
         Assert.Equal(new Dictionary<string, string[]> { [member] = [message] }, problem?.Errors);

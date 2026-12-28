@@ -33,7 +33,10 @@ public sealed class OnlineOrderPlacing(SalesAtApplicationServiceLevel sales) : I
             OnlineOrderingServiceBehaviors.PriceCart, new PriceCart(ClientId.New(), Currency.PLN, [new CartItemDto(Paper, 2)]),
             out var cart)
         .When($"the client places an order for the cart with a price 1 PLN {direction} than the current one",
-            new PlaceOrder(cart.ClientId, cart.Currency,
-                [.. cart.Quotes.Select(quote => quote with { Price = quote.Price + Pln(difference) })], Invoicing))
+            new PlaceOrder(
+                cart.ClientId,
+                cart.Currency,
+                [.. cart.Quotes.Select(quote => quote with { Price = quote.Price + Pln(difference) })],
+                Invoicing))
         .ThenThrows<DomainError>("placing the order is refused");
 }

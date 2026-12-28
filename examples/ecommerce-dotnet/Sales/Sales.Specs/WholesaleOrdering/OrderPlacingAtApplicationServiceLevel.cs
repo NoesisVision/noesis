@@ -3,4 +3,5 @@ using Xunit;
 
 namespace MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
 
-public sealed class OrderPlacingAtApplicationServiceLevel(SalesAtApplicationServiceLevel sales) : OrderPlacing(sales.Driver), IClassFixture<SalesAtApplicationServiceLevel>;
+public sealed class OrderPlacingAtApplicationServiceLevel(SalesAtApplicationServiceLevel sales)
+    : OrderPlacing(sales.Driver), IClassFixture<SalesAtApplicationServiceLevel>;

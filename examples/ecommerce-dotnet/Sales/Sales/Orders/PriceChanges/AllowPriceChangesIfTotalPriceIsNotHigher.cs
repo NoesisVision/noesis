@@ -16,7 +16,9 @@ public class AllowPriceChangesIfTotalPriceIsNotHigher : PriceChangesPolicy
         var confirmedBefore = oldQuotes
             .Where(oldQuote => newQuotes.Any(newQuote => newQuote.ProductAmount == oldQuote.ProductAmount))
             .ToImmutableArray();
-        if (confirmedBefore.IsEmpty) return true;
+        if (confirmedBefore.IsEmpty)
+            return true;
+
         var confirmedAgain = newQuotes
             .Where(newQuote => confirmedBefore.Any(oldQuote => oldQuote.ProductAmount == newQuote.ProductAmount));
         return GetTotalPrice(confirmedAgain) <= GetTotalPrice(confirmedBefore);

@@ -54,31 +54,36 @@ public partial class SqlOrderRepository
             """,
             new DynamicParameters(rows.Root).WithColumns("Notes", rows.Notes));
 
-        protected override async Task<bool> UpdateIfVersionMatches(OrderHeaderRows tracked, OrderHeaderRows current) => await ExecuteScalar<int>(
-            """
-            with root as (
-                update order_headers set tax_id = @TaxId, invoiced_name = @InvoicedName, version = @Version
-                where id = @Id and version = @Version - 1
-                returning id
-            ),
-            removed as (
-                delete from order_notes as stored using root
-                where stored.order_id = root.id and stored.id = any(@RemovedNotesId)
-            ),
-            changed as (
-                update order_notes as stored set modified_on = note.modified_on, text = note.text
-                from root, unnest(@ChangedNotesId, @ChangedNotesModifiedOn, @ChangedNotesText) as note (id, modified_on, text)
-                where stored.order_id = root.id and stored.id = note.id
-            ),
-            added as (
-                insert into order_notes (order_id, id, author_id, added_on, modified_on, text)
-                select root.id, note.*
-                from root, unnest(@AddedNotesId, @AddedNotesAuthorId, @AddedNotesAddedOn, @AddedNotesModifiedOn, @AddedNotesText) as note
-            )
-            select count(*)::int from root;
-            """,
-            new DynamicParameters(current.Root).WithChanges(
-                "Notes",
-                CollectionChanges.Between(tracked.Notes, current.Notes, note => note.Id))) == 1;
+        protected override async Task<bool> UpdateIfVersionMatches(OrderHeaderRows tracked, OrderHeaderRows current)
+        {
+            var updatedRoots = await ExecuteScalar<int>(
+                """
+                with root as (
+                    update order_headers set tax_id = @TaxId, invoiced_name = @InvoicedName, version = @Version
+                    where id = @Id and version = @Version - 1
+                    returning id
+                ),
+                removed as (
+                    delete from order_notes as stored using root
+                    where stored.order_id = root.id and stored.id = any(@RemovedNotesId)
+                ),
+                changed as (
+                    update order_notes as stored set modified_on = note.modified_on, text = note.text
+                    from root, unnest(@ChangedNotesId, @ChangedNotesModifiedOn, @ChangedNotesText) as note (id, modified_on, text)
+                    where stored.order_id = root.id and stored.id = note.id
+                ),
+                added as (
+                    insert into order_notes (order_id, id, author_id, added_on, modified_on, text)
+                    select root.id, note.*
+                    from root, unnest(@AddedNotesId, @AddedNotesAuthorId, @AddedNotesAddedOn,
+                                      @AddedNotesModifiedOn, @AddedNotesText) as note
+                )
+                select count(*)::int from root;
+                """,
+                new DynamicParameters(current.Root).WithChanges(
+                    "Notes",
+                    CollectionChanges.Between(tracked.Notes, current.Notes, note => note.Id)));
+            return updatedRoots == 1;
+        }
     }
 }

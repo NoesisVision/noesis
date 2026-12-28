@@ -9,5 +9,4 @@ namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 public readonly record struct OrderPlaced(
     OrderId OrderId,
     ClientId ClientId,
-    DateTime PlacedOn)
-    : OrderEvent;
+    DateTime PlacedOn) : OrderEvent;

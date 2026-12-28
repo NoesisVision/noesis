@@ -27,7 +27,8 @@ public sealed class EmptyIds
     public void ProductIdIsNeverEmpty() => Assert.Throws<DomainError>(() => new ProductId(Guid.Empty));
 
     [Fact]
-    public void IdCopiedWithAnEmptyValueIsRefused() => Assert.Throws<DomainError>(() => OrderId.New() with { Value = Guid.Empty });
+    public void IdCopiedWithAnEmptyValueIsRefused() =>
+        Assert.Throws<DomainError>(() => OrderId.New() with { Value = Guid.Empty });
 
     [Fact]
     public void IdReadFromJsonWithAnEmptyValueIsRefused() => Assert.IsType<DomainError>(Assert.Throws<JsonException>(() =>

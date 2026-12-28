@@ -14,7 +14,7 @@ public readonly record struct OfferRequest(
     ImmutableArray<ProductAmount> ProductAmounts)
 {
     public bool Equals(OfferRequest other) =>
-        (ClientId, SalesChannel).Equals((other.ClientId, other.SalesChannel)) &&
+        (ClientId, SalesChannel) == (other.ClientId, other.SalesChannel) &&
         ProductAmounts.SequenceEqual(other.ProductAmounts);
 
     public override int GetHashCode() => (ClientId, SalesChannel).GetHashCode();

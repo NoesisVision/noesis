@@ -12,18 +12,22 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Orders;
 
+using AddProductRule = Rule<
+    (ProductAmount, ClientId, SalesChannel, CalculatePrices, ExchangeRateProvider),
+    IReadOnlyList<Order.StateChanged>>;
+
 public class AddingProducts
 {
-    private static readonly Rule<(ProductAmount, ClientId, SalesChannel, CalculatePrices, ExchangeRateProvider), IReadOnlyList<Order.StateChanged>> ProductsCanNotBeAddedToPlacedOrder =
+    private static readonly AddProductRule ProductsCanNotBeAddedToPlacedOrder =
         Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.AddProduct);
 
-    private static readonly Rule<(ProductAmount, ClientId, SalesChannel, CalculatePrices, ExchangeRateProvider), IReadOnlyList<Order.StateChanged>> AmountsOfTheSameProductInTheSameUnitAddUp =
+    private static readonly AddProductRule AmountsOfTheSameProductInTheSameUnitAddUp =
         Bdd.Rule(RuleKind.StateChange).For(OrderBehaviors.AddProduct);
 
-    private static readonly Rule<(ProductAmount, ClientId, SalesChannel, CalculatePrices, ExchangeRateProvider), IReadOnlyList<Order.StateChanged>> MoreOfAProductInTheSameUnitNeedsItsPriceConfirmedAgain =
+    private static readonly AddProductRule MoreOfAProductInTheSameUnitNeedsItsPriceConfirmedAgain =
         Bdd.Rule(RuleKind.StateChange).For(OrderBehaviors.AddProduct);
 
-    private readonly Order _order = OrderWith();
+    private readonly Order _order = EmptyOrder();
 
     [Fact]
     public Task ProductsCanBeAddedBeforeOrderIsPlaced() => Bdd.Scenario()

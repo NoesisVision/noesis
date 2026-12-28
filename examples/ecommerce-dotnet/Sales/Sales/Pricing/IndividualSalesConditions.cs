@@ -10,13 +10,13 @@ internal class IndividualSalesConditions(
     ProductLevelDiscounts productLevelDiscounts)
     : OfferModifier, QuoteModifier
 {
-    public Offer ApplyOn(Offer offer) => offer.Apply((QuoteModifier)this);
+    public Offer ApplyOn(Offer offer) => offer.ApplyToEachQuote(this);
 
     public Quote ApplyOn(Quote quote)
     {
-        var quote1 =clientLevelDiscounts.ApplyOn(quote);
-        var quote2 = productLevelDiscounts.ApplyOn(quote);
+        var withClientDiscount = clientLevelDiscounts.ApplyOn(quote);
+        var withProductDiscount = productLevelDiscounts.ApplyOn(quote);
 
-        return quote1.Price < quote2.Price ? quote1 : quote2;
+        return withClientDiscount.Price < withProductDiscount.Price ? withClientDiscount : withProductDiscount;
     }
 }

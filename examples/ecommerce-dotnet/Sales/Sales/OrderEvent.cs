@@ -8,5 +8,5 @@ namespace MyCompany.ECommerce.Sales;
 [Event]
 public interface OrderEvent : Event
 {
-    public OrderId OrderId { get; }
+    OrderId OrderId { get; }
 }

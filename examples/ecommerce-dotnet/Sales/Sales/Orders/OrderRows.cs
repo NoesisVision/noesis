@@ -75,7 +75,9 @@ public sealed record OrderRows(OrderRow Root, IReadOnlyList<OrderItemRow> Items)
 
     private static Order.PriceAgreement ToAgreement(OrderItemRow row)
     {
-        if (row.AgreedPrice is not { } price) return new Order.NoAgreement();
+        if (row.AgreedPrice is not { } price)
+            return new Order.NoAgreement();
+
         var agreedPrice = MoneyOf(price, row.AgreedCurrency!);
         return row.AgreementExpiresOn is { } expiresOn
             ? new Order.TemporaryAgreement(agreedPrice, expiresOn)

@@ -17,7 +17,7 @@ public readonly record struct ProductAmount(ProductId ProductId, Amount Amount)
         CheckProductId(x, y);
         return new(x.ProductId, x.Amount + y.Amount);
     }
-        
+
     public static ProductAmount operator -(ProductAmount x, ProductAmount y)
     {
         CheckProductId(x, y);
@@ -26,6 +26,7 @@ public readonly record struct ProductAmount(ProductId ProductId, Amount Amount)
 
     private static void CheckProductId(ProductAmount x, ProductAmount y)
     {
-        if (!x.ProductId.Equals(y.ProductId)) throw new DomainError();
+        if (x.ProductId != y.ProductId)
+            throw new DomainError("Amounts of different products cannot be added or subtracted.");
     }
 }

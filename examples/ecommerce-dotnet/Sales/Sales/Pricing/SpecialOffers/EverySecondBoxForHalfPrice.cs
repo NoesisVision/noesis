@@ -16,9 +16,13 @@ public class EverySecondBoxForHalfPrice : SpecialOffer
 
     public override Quote ApplyOn(Quote quote)
     {
-        if (quote.ProductAmount.Amount.Unit != AmountUnit.Box) return quote;
+        if (quote.ProductAmount.Amount.Unit != AmountUnit.Box)
+            return quote;
+
         var boxes = quote.ProductAmount.Amount.Value;
         var halfPricedBoxes = boxes / 2;
-        return quote.ChangePrice(quote.Price * (2 * boxes - halfPricedBoxes) / (2 * boxes));
+        var allHalves = 2 * boxes;
+        var paidHalves = allHalves - halfPricedBoxes;
+        return quote.ChangePrice(quote.Price * paidHalves / allHalves);
     }
 }

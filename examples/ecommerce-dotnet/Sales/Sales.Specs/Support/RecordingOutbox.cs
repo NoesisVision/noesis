@@ -11,7 +11,8 @@ public sealed class RecordingOutbox : OrderEventsOutbox
 
     public void Add(OrderEvent orderEvent) => _events.Enqueue(orderEvent);
 
-    public IReadOnlyList<OrderEvent> AnnouncedAbout(OrderId orderId) => [.. _events.Where(orderEvent => orderEvent.OrderId == orderId)];
+    public IReadOnlyList<OrderEvent> AnnouncedAbout(OrderId orderId) =>
+        [.. _events.Where(orderEvent => orderEvent.OrderId == orderId)];
 }
 
 /// <summary>Events the application announced, as a scenario run Via a driver sees them.</summary>

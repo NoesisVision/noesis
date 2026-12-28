@@ -14,8 +14,7 @@ public readonly record struct PlaceOrder(
     ClientId ClientId,
     Currency Currency,
     IReadOnlyList<QuoteDto> Quotes,
-    InvoicingDetails InvoicingDetails)
-    : Command
+    InvoicingDetails InvoicingDetails) : Command
 {
     [TechnicalService]
     public sealed class Validator : AbstractValidator<PlaceOrder>

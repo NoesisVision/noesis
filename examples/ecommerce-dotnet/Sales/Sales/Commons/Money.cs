@@ -11,6 +11,14 @@ public readonly record struct Money(decimal Value, Currency Currency)
 {
     public static Money Zero(Currency currency) => new(0, currency);
 
+    public static Money Sum(Currency currency, IEnumerable<Money> amounts)
+    {
+        var sum = Zero(currency);
+        foreach (var amount in amounts)
+            sum += amount;
+        return sum;
+    }
+
     public static Money Max(Money x, Money y) => x > y ? x : y;
 
     public static Money operator +(Money x, Money y) => Calculate(x, y, (a, b) => a + b);
@@ -35,7 +43,7 @@ public readonly record struct Money(decimal Value, Currency Currency)
     public static Percentage operator /(Money x, Money y)
     {
         CheckCurrencies(x, y);
-        return new Percentage((int) Math.Round((x.Value / y.Value) * 100, 0));
+        return new Percentage((int)Math.Round((x.Value / y.Value) * 100, 0));
     }
 
     public static bool operator >(Money x, Money y) => Compare(x, y, (a, b) => a > b);
@@ -53,7 +61,7 @@ public readonly record struct Money(decimal Value, Currency Currency)
     private static void CheckCurrencies(Money x, Money y)
     {
         if (x.Currency != y.Currency)
-            throw new DomainError();
+            throw new DomainError($"Prices in {x.Currency} and {y.Currency} cannot be combined or compared.");
     }
 
     public override string ToString() =>

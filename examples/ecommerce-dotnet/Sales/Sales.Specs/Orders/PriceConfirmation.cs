@@ -10,6 +10,10 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Orders;
 
+using ConfirmPricesRule = Rule<
+    (Offer, ExchangeRate, PriceChangesPolicy, DateTime, DateTime),
+    IReadOnlyList<Order.StateChanged>>;
+
 /// <summary>
 /// Rules about a behavior of a building block the test creates itself: here, an aggregate.
 /// <para>
@@ -21,16 +25,16 @@ namespace MyCompany.ECommerce.Sales.Specs.Orders;
 /// </summary>
 public class PriceConfirmation
 {
-    private static readonly Rule<(Offer, ExchangeRate, PriceChangesPolicy, DateTime, DateTime), IReadOnlyList<Order.StateChanged>> PricesOfPlacedOrderAreFinal =
+    private static readonly ConfirmPricesRule PricesOfPlacedOrderAreFinal =
         Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.ConfirmPrices);
 
-    private static readonly Rule<(Offer, ExchangeRate, PriceChangesPolicy, DateTime, DateTime), IReadOnlyList<Order.StateChanged>> OfferMustBeForProductsOfTheOrderInTheOrderedAmounts =
+    private static readonly ConfirmPricesRule OfferMustBeForProductsOfTheOrderInTheOrderedAmounts =
         Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.ConfirmPrices);
 
-    private static readonly Rule<(Offer, ExchangeRate, PriceChangesPolicy, DateTime, DateTime), IReadOnlyList<Order.StateChanged>> PricesOfAnOrderAreAgreedInOneCurrency =
+    private static readonly ConfirmPricesRule PricesOfAnOrderAreAgreedInOneCurrency =
         Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.ConfirmPrices);
 
-    private readonly Order _order = OrderWith();
+    private readonly Order _order = EmptyOrder();
 
     [Fact]
     public Task PricesCanBeConfirmedBeforeOrderIsPlaced() => Bdd.Scenario()
@@ -60,7 +64,8 @@ public class PriceConfirmation
         .When("the client confirms 900 PLN for the paper, valid until tomorrow",
             BetterOffer, ZlotyRate, new AllowAnyPriceChanges(), Today, Tomorrow)
         .ThenThrows<DomainError>("the confirmation is refused")
-        .And("the paper is not agreed at 900 PLN", !_order.NewStateChanges.Contains(PriceAgreed(BoxOf(Paper), Pln(900), Tomorrow)));
+        .And("the paper is not agreed at 900 PLN",
+            !_order.NewStateChanges.Contains(PriceAgreed(BoxOf(Paper), Pln(900), Tomorrow)));
 
     [Theory]
     [InlineData(10, 5)]

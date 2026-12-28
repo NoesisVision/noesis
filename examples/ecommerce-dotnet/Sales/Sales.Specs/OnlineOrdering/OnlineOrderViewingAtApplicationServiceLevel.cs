@@ -3,4 +3,5 @@ using Xunit;
 
 namespace MyCompany.ECommerce.Sales.Specs.OnlineOrdering;
 
-public sealed class OnlineOrderViewingAtApplicationServiceLevel(SalesAtApplicationServiceLevel sales) : OnlineOrderViewing(sales.Driver), IClassFixture<SalesAtApplicationServiceLevel>;
+public sealed class OnlineOrderViewingAtApplicationServiceLevel(SalesAtApplicationServiceLevel sales)
+    : OnlineOrderViewing(sales.Driver), IClassFixture<SalesAtApplicationServiceLevel>;

@@ -6,15 +6,18 @@ namespace MyCompany.ECommerce.Sales.Pricing.Discounts;
 
 [Layer("Domain")]
 [DomainService]
-public class ClientLevelDiscounts(PercentageDiscount baseDiscountValue, 
+public class ClientLevelDiscounts(
+    PercentageDiscount baseDiscountValue,
     IEnumerable<ProductDiscount> productDiscounts) : OfferModifier, QuoteModifier
 {
     private readonly PercentageDiscount _baseDiscount = baseDiscountValue;
 
-    private readonly ImmutableDictionary<ProductUnit, Discount> _productDiscounts = productDiscounts.ToImmutableDictionary(
-            d => d.ProductUnit, d => d.Discount);
+    private readonly ImmutableDictionary<ProductUnit, Discount> _productDiscounts =
+        productDiscounts.ToImmutableDictionary(
+            discount => discount.ProductUnit,
+            discount => discount.Discount);
 
-    public Offer ApplyOn(Offer offer) => offer.Apply((QuoteModifier) this);
+    public Offer ApplyOn(Offer offer) => offer.ApplyToEachQuote(this);
 
     public Quote ApplyOn(Quote quote)
     {

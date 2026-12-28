@@ -15,7 +15,7 @@ public abstract class SpecialOffer : OfferModifier, QuoteModifier
         _otherwise = otherwise;
     }
 
-    public Offer ApplyOn(Offer offer) => _applies ? offer.Apply((QuoteModifier)this) : _otherwise.ApplyOn(offer);
+    public Offer ApplyOn(Offer offer) => _applies ? offer.ApplyToEachQuote(this) : _otherwise.ApplyOn(offer);
 
     public abstract Quote ApplyOn(Quote quote);
 }

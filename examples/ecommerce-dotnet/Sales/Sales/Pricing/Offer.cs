@@ -10,7 +10,7 @@ namespace MyCompany.ECommerce.Sales.Pricing;
 
 [Layer("Domain")]
 [ValueObject]
-public readonly struct Offer : IEquatable<Offer>
+public readonly record struct Offer
 {
     public Currency Currency { get; }
 
@@ -22,17 +22,18 @@ public readonly struct Offer : IEquatable<Offer>
 
     public ImmutableArray<ProductAmount> ProductAmounts => [.. _items.Values.Select(quote => quote.ProductAmount)];
 
-    public Money TotalPrice => Quotes.Aggregate(Money.Zero(Currency), (sum, current) => sum + current.Price);
+    public Money TotalPrice => Money.Sum(Currency, Quotes.Select(quote => quote.Price));
 
     private Offer(Currency currency, IEnumerable<Quote> quotes)
     {
         var items = quotes
             .GroupBy(quote => quote.ProductAmount.ProductUnit)
-            .Select(grouping => grouping
-                .Aggregate((sum, current) => sum + current))
-            .ToImmutableDictionary(quote => quote.ProductAmount.ProductUnit);
-        if (items.Count == 0) throw new DomainError();
-        if (items.Values.Any(quote => quote.Price.Currency != currency)) throw new DomainError();
+            .ToImmutableDictionary(sameUnit => sameUnit.Key, sameUnit => SumOf(sameUnit));
+        if (items.Count == 0)
+            throw new DomainError("An offer has at least one product.");
+        if (items.Values.Any(quote => quote.Price.Currency != currency))
+            throw new DomainError("All prices of an offer are in the currency of the offer.");
+
         _items = items;
         Currency = currency;
     }
@@ -41,26 +42,31 @@ public readonly struct Offer : IEquatable<Offer>
     public static Offer FromQuotes(Currency currency, IEnumerable<Quote> quotes) => new(currency, quotes);
 
     internal static Offer WithBasePrices(ImmutableArray<ProductAmount> productAmounts, BasePrices basePrices) =>
-        FromQuotes(Currency.PLN, productAmounts.Select(productAmount =>
-            new Quote(productAmount, basePrices.GetFor(productAmount))));
+        FromQuotes(
+            Currency.PLN,
+            productAmounts.Select(productAmount => new Quote(productAmount, basePrices.GetFor(productAmount))));
+
+    private static Quote SumOf(IEnumerable<Quote> quotes) => quotes.Aggregate((sum, quote) => sum + quote);
+
+    /// <summary>The price of a product in a unit, or null when the offer does not have it.</summary>
+    public Money? PriceOf(ProductUnit productUnit) =>
+        _items.TryGetValue(productUnit, out var quote) ? quote.Price : null;
 
     internal Offer Apply(OfferModifier offerModifier) => offerModifier.ApplyOn(this);
 
-    internal Offer Apply(QuoteModifier quoteModifier) =>
+    internal Offer ApplyToEachQuote(QuoteModifier quoteModifier) =>
         FromQuotes(Currency, Quotes.Select(quote => quote.Apply(quoteModifier)));
 
     internal Offer Apply(ExchangeRate exchangeRate) =>
-        FromQuotes(exchangeRate.Currency,
+        FromQuotes(
+            exchangeRate.Currency,
             Quotes.Select(quote => quote.ChangePrice(exchangeRate.ConvertFromZlotys(quote.Price))));
-
-    public bool Compare(Offer other, Percentage accuracy) => TotalPrice / other.TotalPrice > accuracy;
 
     public bool Equals(Offer other) =>
         Currency == other.Currency &&
         Count == other.Count &&
-        _items.All(item => other._items.TryGetValue(item.Key, out var quote) && quote.Equals(item.Value));
+        _items.All(item => other._items.TryGetValue(item.Key, out var quote) && quote == item.Value);
 
-    public override bool Equals(object? obj) => obj is Offer other && Equals(other);
     public override int GetHashCode() => HashCode.Combine(Currency, Count, TotalPrice);
 
     public override string ToString() => $"Offer with total price: {TotalPrice}";

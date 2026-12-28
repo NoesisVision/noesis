@@ -35,8 +35,10 @@ public static class Sample
     /// <summary>Prices in which every product is free, for rules in which the cost of an order does not matter.</summary>
     public static readonly CalculatePrices FreePrices = PricesFrom(new FreePriceList(), RoundExchangeRates);
 
+    public static ProductAmount Units(ProductId product, int amount) => ProductAmount.Of(product, amount, AmountUnit.Unit);
     public static ProductAmount Boxes(ProductId product, int amount) => ProductAmount.Of(product, amount, AmountUnit.Box);
     public static ProductAmount Pallets(ProductId product, int amount) => ProductAmount.Of(product, amount, AmountUnit.Pallet);
+    public static ProductUnit UnitOf(ProductId product) => new(product, AmountUnit.Unit);
     public static ProductUnit BoxOf(ProductId product) => new(product, AmountUnit.Box);
     public static ProductUnit PalletOf(ProductId product) => new(product, AmountUnit.Pallet);
 
@@ -45,7 +47,8 @@ public static class Sample
 
     public static Quote QuoteFor(ProductAmount productAmount, decimal totalPrice) => new(productAmount, Pln(totalPrice));
 
-    public static Offer OfferFor(ProductAmount productAmount, decimal totalPrice) => OfferFor(QuoteFor(productAmount, totalPrice));
+    public static Offer OfferFor(ProductAmount productAmount, decimal totalPrice) =>
+        OfferFor(QuoteFor(productAmount, totalPrice));
 
     public static Offer OfferFor(params Quote[] quotes) => Offer.FromQuotes(Currency.PLN, quotes);
 
@@ -56,11 +59,14 @@ public static class Sample
     public static CalculatePrices PricesFrom(PriceListRepository priceList, ExchangeRateProvider exchangeRates) =>
         new(priceList, new OfferModifiers(new NoDiscounts(), new SampleSpecialOffers()), exchangeRates);
 
-    public static Order OrderWith() => OrderUpTo(Pln(10_000));
+    public static Order EmptyOrder() => OrderUpTo(Pln(10_000));
 
     public static Order OrderUpTo(Money maxTotalCost) => new Order.Factory(new SampleRiskLimits()).NewWith(maxTotalCost);
 
-    /// <summary>Adds a product to the wholesale order of <see cref="AClient"/>, for a rule in which the cost of the order does not matter.</summary>
+    /// <summary>
+    /// Adds a product to the wholesale order of <see cref="AClient"/>, for a rule in which the cost of the order does
+    /// not matter.
+    /// </summary>
     public static Task<IReadOnlyList<Order.StateChanged>> Add(this Order order, ProductAmount productAmount) =>
         order.Add(productAmount, AClient, SalesChannel.Wholesale, FreePrices, RoundExchangeRates);
 
@@ -79,7 +85,4 @@ public static class Sample
     /// <summary>Whether the order was placed since it was created.</summary>
     public static bool WasPlaced(this Order order) =>
         order.NewStateChanges.Any(stateChange => stateChange is Order.Placed);
-
-    public static ProductAmount Units(ProductId product, int amount) => ProductAmount.Of(product, amount, AmountUnit.Unit);
-    public static ProductUnit UnitOf(ProductId product) => new(product, AmountUnit.Unit);
 }

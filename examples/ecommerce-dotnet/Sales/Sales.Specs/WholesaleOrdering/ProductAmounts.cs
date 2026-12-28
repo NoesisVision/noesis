@@ -17,8 +17,10 @@ public sealed class ProductAmounts(SalesAtApplicationServiceLevel sales) : IClas
     [Fact]
     public Task OneBoxOfPaperIsAdded() => Bdd.Scenario()
         .Rule(ZeroOrNegativeAmountsAreRefused).Via(sales.Driver, TestContext.Current.CancellationToken)
-        .Given("an order of a client", WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
-        .When("the sales representative adds a box of paper to it", new AddToOrder(order.OrderId, Paper, 1, AmountUnit.Box), out var added)
+        .Given("an order of a client",
+            WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
+        .When("the sales representative adds a box of paper to it",
+            new AddToOrder(order.OrderId, Paper, 1, AmountUnit.Box), out var added)
         .Then("a box of paper is added", added is { Amount: 1, Unit: AmountUnit.Box });
 
     [Theory]
@@ -26,7 +28,9 @@ public sealed class ProductAmounts(SalesAtApplicationServiceLevel sales) : IClas
     [InlineData(-5)]
     public Task ZeroOrNegativeAmountOfBoxesIsRefused(int boxes) => Bdd.Scenario()
         .Rule(ZeroOrNegativeAmountsAreRefused).Via(sales.Driver, TestContext.Current.CancellationToken)
-        .Given("an order of a client", WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
-        .When($"the sales representative adds {boxes} boxes of paper to it", new AddToOrder(order.OrderId, Paper, boxes, AmountUnit.Box))
+        .Given("an order of a client",
+            WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
+        .When($"the sales representative adds {boxes} boxes of paper to it",
+            new AddToOrder(order.OrderId, Paper, boxes, AmountUnit.Box))
         .ThenThrows<DomainError>("adding the paper is refused");
 }

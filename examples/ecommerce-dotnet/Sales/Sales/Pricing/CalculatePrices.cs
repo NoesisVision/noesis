@@ -16,16 +16,28 @@ public class CalculatePrices(
     OfferModifiers offerModifiers,
     ExchangeRateProvider exchangeRates)
 {
-    public async Task<Quote> For(ClientId clientId, SalesChannel salesChannel, ProductAmount productAmount,
-        Currency currency) =>
-        (await For(clientId, salesChannel, [productAmount], currency)).Quotes.Single();
+    public async Task<Quote> For(
+        ClientId clientId,
+        SalesChannel salesChannel,
+        ProductAmount productAmount,
+        Currency currency)
+    {
+        var offer = await For(clientId, salesChannel, [productAmount], currency);
+        return offer.Quotes.Single();
+    }
 
-    public Task<Offer> For(ClientId clientId, SalesChannel salesChannel, IEnumerable<ProductAmount> productAmounts,
+    public Task<Offer> For(
+        ClientId clientId,
+        SalesChannel salesChannel,
+        IEnumerable<ProductAmount> productAmounts,
         Currency currency) =>
         For(clientId, salesChannel, [.. productAmounts], currency);
 
-    public async Task<Offer> For(ClientId clientId, SalesChannel salesChannel,
-        ImmutableArray<ProductAmount> productAmounts, Currency currency)
+    public async Task<Offer> For(
+        ClientId clientId,
+        SalesChannel salesChannel,
+        ImmutableArray<ProductAmount> productAmounts,
+        Currency currency)
     {
         var offerRequest = new OfferRequest(clientId, salesChannel, productAmounts);
         var (basePrices, offerModifier, exchangeRate) = await (

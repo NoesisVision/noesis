@@ -34,11 +34,15 @@ public sealed class OrderResourcesAtApiLevel(SalesAtApiLevel sales) : IClassFixt
     [Fact]
     public async Task OnlineOrderIsReadAtTheLocationItWasPlacedAt()
     {
-        using var priced = await Send(HttpMethod.Post, "/api/online/cart-pricings/v1",
+        using var priced = await Send(
+            HttpMethod.Post,
+            "/api/online/cart-pricings/v1",
             new Online.PriceCart(ClientId.New(), Currency.PLN, [new Online.CartItemDto(Paper, 2)]));
         var cart = await Read<Online.CartPriced>(priced, HttpStatusCode.OK);
 
-        using var placed = await Send(HttpMethod.Post, "/api/online/orders/v1",
+        using var placed = await Send(
+            HttpMethod.Post,
+            "/api/online/orders/v1",
             new Online.PlaceOrder(cart.ClientId, cart.Currency, cart.Quotes, Invoicing));
         var orderPlaced = await Read<Online.OrderPlaced>(placed, HttpStatusCode.Created);
         using var read = await Send(HttpMethod.Get, placed.Headers.Location!.ToString());
@@ -49,10 +53,13 @@ public sealed class OrderResourcesAtApiLevel(SalesAtApiLevel sales) : IClassFixt
         Assert.Equal(cart.Quotes, order.Quotes);
     }
 
-    private Task<HttpResponseMessage> Send(HttpMethod method, string location, object? body = null) =>
-        _http.SendAsync(
-            new HttpRequestMessage(method, location) { Content = body is null ? null : JsonContent.Create(body, options: SalesJson.Options) },
-            TestContext.Current.CancellationToken);
+    private Task<HttpResponseMessage> Send(HttpMethod method, string location, object? body = null)
+    {
+        var request = new HttpRequestMessage(method, location);
+        if (body is not null)
+            request.Content = JsonContent.Create(body, options: SalesJson.Options);
+        return _http.SendAsync(request, TestContext.Current.CancellationToken);
+    }
 
     private static async Task<T> Read<T>(HttpResponseMessage response, HttpStatusCode expected)
     {

@@ -17,10 +17,12 @@ public partial class Order
             var maxTotalCost = await riskManagement.GetMaxOrderTotalCostFor(clientId);
             return NewWith(maxTotalCost);
         }
-        
+
         public Order NewWith(Money maxTotalCost)
         {
-            if (maxTotalCost.Currency != Currency.PLN) throw new DomainError();
+            if (maxTotalCost.Currency != Currency.PLN)
+                throw new DomainError("The maximum total cost of an order is in zlotys.");
+
             var order = new Order(OrderId.New());
             order.Record(new Created(order.Id, maxTotalCost));
             return order;

@@ -54,32 +54,37 @@ public partial class SqlOrderRepository
             """,
             new DynamicParameters(rows.Root).WithColumns("Items", rows.Items));
 
-        protected override async Task<bool> UpdateIfVersionMatches(OrderRows tracked, OrderRows current) => await ExecuteScalar<int>(
-            """
-            with root as (
-                update orders set placed_on = @PlacedOn, version = @Version
-                where id = @Id and version = @Version - 1
-                returning id
-            ),
-            changed as (
-                update order_items as stored
-                set amount = item.amount, agreed_price = item.agreed_price, agreed_currency = item.agreed_currency,
-                    agreement_expires_on = item.agreement_expires_on
-                from root, unnest(@ChangedItemsProductId, @ChangedItemsUnit, @ChangedItemsAmount,
-                                  @ChangedItemsAgreedPrice, @ChangedItemsAgreedCurrency, @ChangedItemsAgreementExpiresOn)
-                           as item (product_id, unit, amount, agreed_price, agreed_currency, agreement_expires_on)
-                where stored.order_id = root.id and stored.product_id = item.product_id and stored.unit = item.unit
-            ),
-            added as (
-                insert into order_items (order_id, product_id, unit, amount, agreed_price, agreed_currency, agreement_expires_on)
-                select root.id, item.*
-                from root, unnest(@AddedItemsProductId, @AddedItemsUnit, @AddedItemsAmount,
-                                  @AddedItemsAgreedPrice, @AddedItemsAgreedCurrency, @AddedItemsAgreementExpiresOn) as item
-            )
-            select count(*)::int from root;
-            """,
-            new DynamicParameters(current.Root).WithChanges(
-                "Items",
-                CollectionChanges.Between(tracked.Items, current.Items, item => (item.ProductId, item.Unit)))) == 1;
+        protected override async Task<bool> UpdateIfVersionMatches(OrderRows tracked, OrderRows current)
+        {
+            var updatedRoots = await ExecuteScalar<int>(
+                """
+                with root as (
+                    update orders set placed_on = @PlacedOn, version = @Version
+                    where id = @Id and version = @Version - 1
+                    returning id
+                ),
+                changed as (
+                    update order_items as stored
+                    set amount = item.amount, agreed_price = item.agreed_price, agreed_currency = item.agreed_currency,
+                        agreement_expires_on = item.agreement_expires_on
+                    from root, unnest(@ChangedItemsProductId, @ChangedItemsUnit, @ChangedItemsAmount,
+                                      @ChangedItemsAgreedPrice, @ChangedItemsAgreedCurrency, @ChangedItemsAgreementExpiresOn)
+                               as item (product_id, unit, amount, agreed_price, agreed_currency, agreement_expires_on)
+                    where stored.order_id = root.id and stored.product_id = item.product_id and stored.unit = item.unit
+                ),
+                added as (
+                    insert into order_items
+                        (order_id, product_id, unit, amount, agreed_price, agreed_currency, agreement_expires_on)
+                    select root.id, item.*
+                    from root, unnest(@AddedItemsProductId, @AddedItemsUnit, @AddedItemsAmount,
+                                      @AddedItemsAgreedPrice, @AddedItemsAgreedCurrency, @AddedItemsAgreementExpiresOn) as item
+                )
+                select count(*)::int from root;
+                """,
+                new DynamicParameters(current.Root).WithChanges(
+                    "Items",
+                    CollectionChanges.Between(tracked.Items, current.Items, item => (item.ProductId, item.Unit))));
+            return updatedRoots == 1;
+        }
     }
 }

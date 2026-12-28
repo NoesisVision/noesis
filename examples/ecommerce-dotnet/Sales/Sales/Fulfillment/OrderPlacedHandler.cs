@@ -1,16 +1,17 @@
 using MyCompany.ECommerce.Sales.OnlineOrdering;
-using NoesisVision.TechToolkit.Application;
+using NoesisVision.Annotations;
+using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Fulfillment;
 
+// Inside the namespace, so that EventHandler is the one of the toolkit and not System.EventHandler.
+using NoesisVision.TechToolkit.Application;
 using OnlineOrderPlaced = OrderPlaced;
 using WholesaleOrderPlaced = WholesaleOrdering.OrderPlaced;
-using NoesisVision.Annotations.Logical;
-using NoesisVision.Annotations;
 
 [Layer("Application")]
 [ApplicationService]
-public class OrderPlacedHandler : NoesisVision.TechToolkit.Application.EventHandler<OnlineOrderPlaced>, NoesisVision.TechToolkit.Application.EventHandler<WholesaleOrderPlaced>
+public class OrderPlacedHandler : EventHandler<OnlineOrderPlaced>, EventHandler<WholesaleOrderPlaced>
 {
     [ExcludeFromScan]
     public Task Handle(Message message) => message switch

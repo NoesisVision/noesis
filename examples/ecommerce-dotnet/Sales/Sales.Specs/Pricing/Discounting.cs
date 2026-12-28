@@ -10,21 +10,25 @@ using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Pricing;
 
+using CalculatePriceRule = Rule<
+    (ClientId, SalesChannel, ProductAmount, Currency),
+    Quote>;
+
 public class Discounting
 {
-    private static readonly Rule<(ClientId, SalesChannel, ProductAmount, Currency), Quote> InWholesaleTheBiggerOfTheClientDiscountAndTheProductDiscountApplies =
+    private static readonly CalculatePriceRule InWholesaleTheBiggerOfTheClientDiscountAndTheProductDiscountApplies =
         Bdd.Rule(RuleKind.Computation).For(CalculatePricesBehaviors.CalculatePrice);
 
-    private static readonly Rule<(ClientId, SalesChannel, ProductAmount, Currency), Quote> InOnlineSalesOnlyProductDiscountsApply =
+    private static readonly CalculatePriceRule InOnlineSalesOnlyProductDiscountsApply =
         Bdd.Rule(RuleKind.Computation).For(CalculatePricesBehaviors.CalculatePrice);
 
-    private static readonly Rule<(ClientId, SalesChannel, ProductAmount, Currency), Quote> ClientDiscountOnAProductReplacesTheGeneralClientDiscount =
+    private static readonly CalculatePriceRule ClientDiscountOnAProductReplacesTheGeneralClientDiscount =
         Bdd.Rule(RuleKind.Computation).For(CalculatePricesBehaviors.CalculatePrice);
 
-    private static readonly Rule<(ClientId, SalesChannel, ProductAmount, Currency), Quote> DiscountInMoneyIsTakenOffThePriceOfTheWholeAmount =
+    private static readonly CalculatePriceRule DiscountInMoneyIsTakenOffThePriceOfTheWholeAmount =
         Bdd.Rule(RuleKind.Computation).For(CalculatePricesBehaviors.CalculatePrice);
 
-    private static readonly Rule<(ClientId, SalesChannel, ProductAmount, Currency), Quote> DiscountCanMakeAProductFreeButItsPriceNeverGoesBelowZero =
+    private static readonly CalculatePriceRule DiscountCanMakeAProductFreeButItsPriceNeverGoesBelowZero =
         Bdd.Rule(RuleKind.Computation).For(CalculatePricesBehaviors.CalculatePrice);
 
     private static readonly ClientId TheClient = ClientId.New();
@@ -33,7 +37,11 @@ public class Discounting
     private readonly SampleDiscounts _discounts = new();
     private readonly CalculatePrices _prices;
 
-    public Discounting() => _prices = new CalculatePrices(_priceList, new OfferModifiers(_discounts, new SampleSpecialOffers()), new SampleExchangeRates());
+    public Discounting() =>
+        _prices = new CalculatePrices(
+            _priceList,
+            new OfferModifiers(_discounts, new SampleSpecialOffers()),
+            new SampleExchangeRates());
 
     [Theory]
     [InlineData(10, 20, 800)]
@@ -42,7 +50,8 @@ public class Discounting
     public Task TheBiggerDiscountApplies(int clientDiscount, int productDiscount, int price) => Bdd.Scenario()
         .Rule(InWholesaleTheBiggerOfTheClientDiscountAndTheProductDiscountApplies).On(_prices)
         .Given("a box of paper costs 100 PLN in the price list", () => _priceList.Set(BoxOf(Paper), Pln(100)))
-        .And($"the client has a client discount of {clientDiscount}%", () => _discounts.GiveClient(new Percentage(clientDiscount)))
+        .And($"the client has a client discount of {clientDiscount}%",
+            () => _discounts.GiveClient(new Percentage(clientDiscount)))
         .And($"boxes of paper have a product discount of {productDiscount}%",
             () => _discounts.Give(new Percentage(productDiscount), BoxOf(Paper)))
         .When("the client asks for the wholesale price of ten boxes of paper",

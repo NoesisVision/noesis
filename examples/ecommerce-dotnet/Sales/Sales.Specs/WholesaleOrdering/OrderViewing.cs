@@ -23,9 +23,11 @@ public abstract class OrderViewing(Driver driver)
     [Fact]
     public Task CreatedOrderIsShown() => Bdd.Scenario()
         .Rule(OnlyAnExistingOrderIsShown).Via(driver, TestContext.Current.CancellationToken)
-        .Given("an order of a client", WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(AClient), out var order)
+        .Given("an order of a client",
+            WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(AClient), out var order)
         .And("ten boxes of paper in it",
-            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Paper, 10, AmountUnit.Box))
+            WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder,
+            new AddToOrder(order.OrderId, Paper, 10, AmountUnit.Box))
         .When("the sales representative looks at the order", new GetOrder(order.OrderId), out var shown)
         .Then("the order of the client is not placed, and has ten boxes of paper without an agreed price",
             shown.OrderId == order.OrderId && shown.ClientId == AClient && shown is
