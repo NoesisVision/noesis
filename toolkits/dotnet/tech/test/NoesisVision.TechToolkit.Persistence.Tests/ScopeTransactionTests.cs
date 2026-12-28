@@ -137,8 +137,8 @@ public sealed class ScopeTransactionTests(Postgres postgres)
         await Assert.ThrowsAsync<InvalidTimeZoneException>(() => scope.InUnitOfWork(async () =>
         {
             await transaction.GetCurrent();
-            transaction.OnRollback(rolledBack);
-            transaction.OnRollback(rolledBack);
+            Assert.True(transaction.OnRollback(rolledBack));
+            Assert.False(transaction.OnRollback(rolledBack));
             transaction.OnRollback(() => otherCalls++);
             throw new InvalidTimeZoneException();
         }));

@@ -15,5 +15,9 @@ public interface TransactionProvider
     /// Calls <paramref name="rolledBack"/> once if the current transaction ends without a commit. Call
     /// <see cref="GetCurrent"/> first. Adding the same delegate again has no effect.
     /// </summary>
-    void OnRollback(Action rolledBack);
+    /// <returns>
+    /// <c>true</c> when the current transaction did not have the delegate yet. Tell transactions apart by this, not by the
+    /// <see cref="DbTransaction"/>: Npgsql uses the same object again for a later transaction on the same connection.
+    /// </returns>
+    bool OnRollback(Action rolledBack);
 }

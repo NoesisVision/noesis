@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using NoesisVision.TechToolkit.Persistence.Tests.Support;
@@ -262,7 +263,11 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
     public async Task An_entity_added_in_a_committed_transaction_is_not_inserted_again_after_a_later_rollback()
     {
         var customer = NewCustomer();
-        await using var scope = _services.CreateAsyncScope();
+        await using var oneConnection = postgres.NewDataSource("one connection", maxPoolSize: 1);
+        await using var services = postgres.Services(services => services
+            .AddSingleton<DbDataSource>(oneConnection)
+            .AddScoped<CustomerRepository>());
+        await using var scope = services.CreateAsyncScope();
         var customers = scope.Get<CustomerRepository>();
         await scope.InUnitOfWork(() => customers.Save(customer));
         await Assert.ThrowsAsync<InvalidTimeZoneException>(() => scope.InUnitOfWork(async () =>

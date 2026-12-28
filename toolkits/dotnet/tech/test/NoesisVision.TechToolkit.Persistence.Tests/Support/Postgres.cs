@@ -49,8 +49,12 @@ public sealed class Postgres : IAsyncLifetime
     }
 
     /// <summary>A separate connection pool, e.g. to count its connections.</summary>
-    public NpgsqlDataSource NewDataSource(string applicationName) =>
-        NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { ApplicationName = applicationName }.ConnectionString);
+    public NpgsqlDataSource NewDataSource(string applicationName, int maxPoolSize = 100) =>
+        NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(_container.GetConnectionString())
+        {
+            ApplicationName = applicationName,
+            MaxPoolSize = maxPoolSize,
+        }.ConnectionString);
 
     public async Task Execute(string sql, object? parameters = null)
     {

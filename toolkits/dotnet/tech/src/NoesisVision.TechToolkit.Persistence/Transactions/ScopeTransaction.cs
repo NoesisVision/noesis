@@ -29,14 +29,17 @@ internal sealed class ScopeTransaction(
         return _transaction = await _connection.BeginTransactionAsync(options.Value.IsolationLevel, cancellation.Token);
     }
 
-    public void OnRollback(Action rolledBack)
+    public bool OnRollback(Action rolledBack)
     {
         if (_transaction is null)
             throw new InvalidOperationException("No transaction is running; call GetCurrent first.");
 
         _onRollback ??= [];
-        if (!_onRollback.Contains(rolledBack))
-            _onRollback.Add(rolledBack);
+        if (_onRollback.Contains(rolledBack))
+            return false;
+
+        _onRollback.Add(rolledBack);
+        return true;
     }
 
     public async Task<TResult> Execute<TResult>(Func<Task<TResult>> work)

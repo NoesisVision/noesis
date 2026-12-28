@@ -52,7 +52,7 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
 
     private string? _loadByIdSql;
 
-    private DbTransaction? _transaction;
+    private object? _currentTransaction;
 
     /// <summary>Pass it to every command you run yourself.</summary>
     protected CancellationToken Cancellation => _cancellation.Token;
@@ -67,7 +67,7 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
 
             var rows = ToRows(aggregate, FirstVersion);
             await Insert(rows);
-            TrackSaved(aggregate, rows, insertedIn: _transaction);
+            TrackSaved(aggregate, rows, insertedIn: _currentTransaction);
             return;
         }
 
@@ -201,7 +201,7 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
 
     private protected virtual void Track(TAggregate aggregate, Tracked tracked) => _tracked.AddOrUpdate(aggregate, tracked);
 
-    private void TrackSaved(TAggregate aggregate, TRows rows, DbTransaction? insertedIn)
+    private void TrackSaved(TAggregate aggregate, TRows rows, object? insertedIn)
     {
         Track(aggregate, new Tracked(rows, insertedIn));
         _savedVersions[rows.Id] = rows.Version;
@@ -227,7 +227,7 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
     {
         foreach (var (aggregate, tracked) in _tracked)
         {
-            if (tracked.InsertedIn is null || tracked.InsertedIn != _transaction)
+            if (tracked.InsertedIn is null || tracked.InsertedIn != _currentTransaction)
                 _untracked.AddOrUpdate(aggregate, tracked);
         }
 
@@ -237,11 +237,12 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
 
     private async ValueTask<DbTransaction> Transaction()
     {
-        _transaction = await _transactionProvider.GetCurrent();
-        _transactionProvider.OnRollback(_stopTracking ??= StopTracking);
+        var transaction = await _transactionProvider.GetCurrent();
+        if (_transactionProvider.OnRollback(_stopTracking ??= StopTracking))
+            _currentTransaction = new object();
 
-        return _transaction;
+        return transaction;
     }
 
-    private protected sealed record Tracked(TRows Rows, DbTransaction? InsertedIn);
+    private protected sealed record Tracked(TRows Rows, object? InsertedIn);
 }
