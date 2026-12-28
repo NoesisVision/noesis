@@ -172,41 +172,49 @@ public static partial class Sql
         SqlExpression<T13> value13, SqlExpression<T14> value14, SqlExpression<T15> value15, SqlExpression<T16> value16) =>
         new(value1, value2, value3, value4, value5, value6, value7, value8, value9, value10, value11, value12, value13, value14, value15, value16);
 
+    [ConstantsOnly]
     public static SqlRow<(T1, T2)> Row<T1, T2>(T1 value1, T2 value2)
         where T1 : IEquatable<T1> where T2 : IEquatable<T2> =>
         new(Literals.Of(value1), Literals.Of(value2));
 
+    [ConstantsOnly]
     public static SqlRow<(T1, T2, T3)> Row<T1, T2, T3>(T1 value1, T2 value2, T3 value3)
         where T1 : IEquatable<T1> where T2 : IEquatable<T2> where T3 : IEquatable<T3> =>
         new(Literals.Of(value1), Literals.Of(value2), Literals.Of(value3));
 
+    [ConstantsOnly]
     public static SqlRow<(T1, T2, T3, T4)> Row<T1, T2, T3, T4>(T1 value1, T2 value2, T3 value3, T4 value4)
         where T1 : IEquatable<T1> where T2 : IEquatable<T2> where T3 : IEquatable<T3> where T4 : IEquatable<T4> =>
         new(Literals.Of(value1), Literals.Of(value2), Literals.Of(value3), Literals.Of(value4));
 
+    [ConstantsOnly]
     public static SqlRow<(T1, T2, T3, T4, T5)> Row<T1, T2, T3, T4, T5>(T1 value1, T2 value2, T3 value3, T4 value4, T5 value5)
         where T1 : IEquatable<T1> where T2 : IEquatable<T2> where T3 : IEquatable<T3> where T4 : IEquatable<T4>
         where T5 : IEquatable<T5> =>
         new(Literals.Of(value1), Literals.Of(value2), Literals.Of(value3), Literals.Of(value4), Literals.Of(value5));
 
+    [ConstantsOnly]
     public static SqlRow<(T1, T2, T3, T4, T5, T6)> Row<T1, T2, T3, T4, T5, T6>(T1 value1, T2 value2, T3 value3, T4 value4, T5 value5, T6 value6)
         where T1 : IEquatable<T1> where T2 : IEquatable<T2> where T3 : IEquatable<T3> where T4 : IEquatable<T4>
         where T5 : IEquatable<T5> where T6 : IEquatable<T6> =>
         new(Literals.Of(value1), Literals.Of(value2), Literals.Of(value3), Literals.Of(value4), Literals.Of(value5),
             Literals.Of(value6));
 
+    [ConstantsOnly]
     public static SqlRow<(T1, T2, T3, T4, T5, T6, T7)> Row<T1, T2, T3, T4, T5, T6, T7>(T1 value1, T2 value2, T3 value3, T4 value4, T5 value5, T6 value6, T7 value7)
         where T1 : IEquatable<T1> where T2 : IEquatable<T2> where T3 : IEquatable<T3> where T4 : IEquatable<T4>
         where T5 : IEquatable<T5> where T6 : IEquatable<T6> where T7 : IEquatable<T7> =>
         new(Literals.Of(value1), Literals.Of(value2), Literals.Of(value3), Literals.Of(value4), Literals.Of(value5),
             Literals.Of(value6), Literals.Of(value7));
 
+    [ConstantsOnly]
     public static SqlRow<(T1, T2, T3, T4, T5, T6, T7, T8)> Row<T1, T2, T3, T4, T5, T6, T7, T8>(T1 value1, T2 value2, T3 value3, T4 value4, T5 value5, T6 value6, T7 value7, T8 value8)
         where T1 : IEquatable<T1> where T2 : IEquatable<T2> where T3 : IEquatable<T3> where T4 : IEquatable<T4>
         where T5 : IEquatable<T5> where T6 : IEquatable<T6> where T7 : IEquatable<T7> where T8 : IEquatable<T8> =>
         new(Literals.Of(value1), Literals.Of(value2), Literals.Of(value3), Literals.Of(value4), Literals.Of(value5),
             Literals.Of(value6), Literals.Of(value7), Literals.Of(value8));
 
+    [ConstantsOnly]
     public static SqlRow<(T1, T2, T3, T4, T5, T6, T7, T8, T9)> Row<T1, T2, T3, T4, T5, T6, T7, T8, T9>(T1 value1, T2 value2, T3 value3, T4 value4, T5 value5, T6 value6, T7 value7, T8 value8, T9 value9)
         where T1 : IEquatable<T1> where T2 : IEquatable<T2> where T3 : IEquatable<T3> where T4 : IEquatable<T4>
         where T5 : IEquatable<T5> where T6 : IEquatable<T6> where T7 : IEquatable<T7> where T8 : IEquatable<T8>
@@ -214,6 +222,7 @@ public static partial class Sql
         new(Literals.Of(value1), Literals.Of(value2), Literals.Of(value3), Literals.Of(value4), Literals.Of(value5),
             Literals.Of(value6), Literals.Of(value7), Literals.Of(value8), Literals.Of(value9));
 
+    [ConstantsOnly]
     public static SqlRow<(T1, T2, T3, T4, T5, T6, T7, T8, T9, T10)> Row<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10>(T1 value1, T2 value2, T3 value3, T4 value4, T5 value5, T6 value6, T7 value7, T8 value8, T9 value9, T10 value10)
         where T1 : IEquatable<T1> where T2 : IEquatable<T2> where T3 : IEquatable<T3> where T4 : IEquatable<T4>
         where T5 : IEquatable<T5> where T6 : IEquatable<T6> where T7 : IEquatable<T7> where T8 : IEquatable<T8>
@@ -221,6 +230,7 @@ public static partial class Sql
         new(Literals.Of(value1), Literals.Of(value2), Literals.Of(value3), Literals.Of(value4), Literals.Of(value5),
             Literals.Of(value6), Literals.Of(value7), Literals.Of(value8), Literals.Of(value9), Literals.Of(value10));
 
+    [ConstantsOnly]
     public static SqlRow<(T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11)> Row<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11>(T1 value1, T2 value2, T3 value3, T4 value4, T5 value5, T6 value6, T7 value7, T8 value8, T9 value9, T10 value10, T11 value11)
         where T1 : IEquatable<T1> where T2 : IEquatable<T2> where T3 : IEquatable<T3> where T4 : IEquatable<T4>
         where T5 : IEquatable<T5> where T6 : IEquatable<T6> where T7 : IEquatable<T7> where T8 : IEquatable<T8>
@@ -229,6 +239,7 @@ public static partial class Sql
             Literals.Of(value6), Literals.Of(value7), Literals.Of(value8), Literals.Of(value9), Literals.Of(value10),
             Literals.Of(value11));
 
+    [ConstantsOnly]
     public static SqlRow<(T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12)> Row<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12>(T1 value1, T2 value2, T3 value3, T4 value4, T5 value5, T6 value6, T7 value7, T8 value8, T9 value9, T10 value10, T11 value11, T12 value12)
         where T1 : IEquatable<T1> where T2 : IEquatable<T2> where T3 : IEquatable<T3> where T4 : IEquatable<T4>
         where T5 : IEquatable<T5> where T6 : IEquatable<T6> where T7 : IEquatable<T7> where T8 : IEquatable<T8>
@@ -237,6 +248,7 @@ public static partial class Sql
             Literals.Of(value6), Literals.Of(value7), Literals.Of(value8), Literals.Of(value9), Literals.Of(value10),
             Literals.Of(value11), Literals.Of(value12));
 
+    [ConstantsOnly]
     public static SqlRow<(T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13)> Row<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13>(T1 value1, T2 value2, T3 value3, T4 value4, T5 value5, T6 value6, T7 value7, T8 value8, T9 value9, T10 value10, T11 value11, T12 value12, T13 value13)
         where T1 : IEquatable<T1> where T2 : IEquatable<T2> where T3 : IEquatable<T3> where T4 : IEquatable<T4>
         where T5 : IEquatable<T5> where T6 : IEquatable<T6> where T7 : IEquatable<T7> where T8 : IEquatable<T8>
@@ -246,6 +258,7 @@ public static partial class Sql
             Literals.Of(value6), Literals.Of(value7), Literals.Of(value8), Literals.Of(value9), Literals.Of(value10),
             Literals.Of(value11), Literals.Of(value12), Literals.Of(value13));
 
+    [ConstantsOnly]
     public static SqlRow<(T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14)> Row<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14>(T1 value1, T2 value2, T3 value3, T4 value4, T5 value5, T6 value6, T7 value7, T8 value8, T9 value9, T10 value10, T11 value11, T12 value12, T13 value13, T14 value14)
         where T1 : IEquatable<T1> where T2 : IEquatable<T2> where T3 : IEquatable<T3> where T4 : IEquatable<T4>
         where T5 : IEquatable<T5> where T6 : IEquatable<T6> where T7 : IEquatable<T7> where T8 : IEquatable<T8>
@@ -255,6 +268,7 @@ public static partial class Sql
             Literals.Of(value6), Literals.Of(value7), Literals.Of(value8), Literals.Of(value9), Literals.Of(value10),
             Literals.Of(value11), Literals.Of(value12), Literals.Of(value13), Literals.Of(value14));
 
+    [ConstantsOnly]
     public static SqlRow<(T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15)> Row<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15>(T1 value1, T2 value2, T3 value3, T4 value4, T5 value5, T6 value6, T7 value7, T8 value8, T9 value9, T10 value10, T11 value11, T12 value12, T13 value13, T14 value14, T15 value15)
         where T1 : IEquatable<T1> where T2 : IEquatable<T2> where T3 : IEquatable<T3> where T4 : IEquatable<T4>
         where T5 : IEquatable<T5> where T6 : IEquatable<T6> where T7 : IEquatable<T7> where T8 : IEquatable<T8>
@@ -264,6 +278,7 @@ public static partial class Sql
             Literals.Of(value6), Literals.Of(value7), Literals.Of(value8), Literals.Of(value9), Literals.Of(value10),
             Literals.Of(value11), Literals.Of(value12), Literals.Of(value13), Literals.Of(value14), Literals.Of(value15));
 
+    [ConstantsOnly]
     public static SqlRow<(T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16)> Row<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16>(T1 value1, T2 value2, T3 value3, T4 value4, T5 value5, T6 value6, T7 value7, T8 value8, T9 value9, T10 value10, T11 value11, T12 value12, T13 value13, T14 value14, T15 value15, T16 value16)
         where T1 : IEquatable<T1> where T2 : IEquatable<T2> where T3 : IEquatable<T3> where T4 : IEquatable<T4>
         where T5 : IEquatable<T5> where T6 : IEquatable<T6> where T7 : IEquatable<T7> where T8 : IEquatable<T8>

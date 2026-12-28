@@ -13,9 +13,11 @@ public static partial class Sql
         Start.Select(distinct, columns);
 
     /// <summary><c>select 1</c></summary>
+    [ConstantsOnly]
     public static AfterSelect<int> Select(int value) => Start.Select(value);
 
     /// <summary><c>select 'text'</c></summary>
+    [ConstantsOnly]
     public static AfterSelect<string> Select(string value) => Start.Select(value);
 
     [Obsolete("To select every column of a table, write Select(o.All).", error: true)]

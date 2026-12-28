@@ -21,9 +21,11 @@ public abstract partial class StatementStart
         new($"{_with}select {distinct.Text} {Shapes.SelectListOf(columns)}");
 
     /// <summary><c>select 1</c></summary>
+    [ConstantsOnly]
     public AfterSelect<int> Select(int value) => Select(Literals.Of(value));
 
     /// <summary><c>select 'text'</c></summary>
+    [ConstantsOnly]
     public AfterSelect<string> Select(string value) => Select(Literals.Of(value));
 
     [Obsolete("To select every column of a table, write Select(o.All).", error: true)]

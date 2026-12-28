@@ -180,6 +180,10 @@ the compiler refuses it.
   is `@AddedItemsSku`, which `WithChanges("Items", changes)` fills.
 - **A C# value is a constant of the SQL,** quoted: `o.Status == "placed"`. Where C# does not see that a constant is meant,
   write `Literal(1)`.
+- `SQL102` is the compiler error for a constant that the code does not fix, such as `o.TaxId == command.TaxId`: a value in the
+  text of a statement is logged with it, and PostgreSQL plans each text anew. Constants, `static readonly` fields, and what
+  constructors, static methods and operators make of them, such as `TimeSpan.FromDays(7)`, are fixed. Write `Param` for any
+  other value, or `Literal(value)` when it may stand in the text. `Limit` and `Offset` take any number.
 - `T` of a `Column<T>` is never nullable, also when the column is. Ask with `IsNull()`, and set `Null`.
 
 ### NodaTime

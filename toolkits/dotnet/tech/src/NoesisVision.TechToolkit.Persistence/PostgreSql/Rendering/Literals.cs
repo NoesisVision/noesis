@@ -21,7 +21,9 @@ internal static class Literals
     public static string Quoted(string text) =>
         text.Contains('\0')
             ? throw new DesignError("PostgreSQL cannot store the character NUL in a text.")
-            : $"'{text.Replace("'", "''")}'";
+            : text.Contains('\\')
+                ? $"E'{text.Replace(@"\", @"\\").Replace("'", "''")}'"
+                : $"'{text.Replace("'", "''")}'";
 
     private static (string Text, string? Type) Written(object? value) => value switch
     {
@@ -48,7 +50,7 @@ internal static class Literals
         LocalTime time => ($"'{Time.Format(time)}'", "time"),
         Period period => ($"'{Units(period)}'", "interval"),
         Duration duration => ($"'{TotalHours.Format(duration)}'", "interval"),
-        byte[] bytes => ($"'\\x{Convert.ToHexStringLower(bytes)}'", "bytea"),
+        byte[] bytes => (Quoted($@"\x{Convert.ToHexStringLower(bytes)}"), "bytea"),
         Jsonb jsonb => (Quoted(jsonb.Json), "jsonb"),
         Array array => ($"array[{string.Join(", ", array.Cast<object?>().Select(Element))}]", PostgresTypes.NameOf(array.GetType())),
         _ => throw new DesignError($"{value.GetType().Name} cannot be a constant in SQL. Pass it as a parameter: Param<…>(\"…\")."),

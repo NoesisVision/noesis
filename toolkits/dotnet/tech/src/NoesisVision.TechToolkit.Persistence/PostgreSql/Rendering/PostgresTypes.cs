@@ -45,6 +45,11 @@ internal static partial class PostgresTypes
     public static string Checked(string type) =>
         TypeName().IsMatch(type) ? type : throw new DesignError($"'{type}' is not the name of a PostgreSQL type.");
 
-    [GeneratedRegex("""\A(\w+|"[^"\0]+")([. ](\w+|"[^"\0]+"))*(\(\d+(, ?-?\d+)?\))?( \w+)*(\[\])*\z""")]
+    private const string FurtherWords =
+        "( (character|varying|precision|with|without|time|zone|year|month|day|hour|minute|second|to))*";
+
+    [GeneratedRegex(
+        $"""\A(\w+|"[^"\0]+")(\.(\w+|"[^"\0]+"))*{FurtherWords}(\(\d+(, ?-?\d+)?\))?{FurtherWords}(\[\])*\z""",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex TypeName();
 }

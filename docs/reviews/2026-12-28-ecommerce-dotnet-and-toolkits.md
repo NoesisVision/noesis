@@ -33,8 +33,8 @@ One item at a time: fixed, accepted by the owner, committed, then the next.
 | 1.5  | `"required"` errors depend on the server's language (the list stays cut)         | done, `c80ff3c4`         |
 | 1.6  | A `Then` written as a lambda asserts nothing                                     | done, `7ad04956`         |
 | 2.2  | Unbounded input meets a quadratic path                                           | done, `7e4876b4`         |
-| 2.3  | "Strict" JSON accepts unknown and duplicate members (decision: refuse both)      | fixed, awaits acceptance |
-| 2.4  | A C# value becomes a SQL literal without a sign                                  | pending                  |
+| 2.3  | "Strict" JSON accepts unknown and duplicate members (decision: refuse both)      | done, `769b2f09`         |
+| 2.4  | A C# value becomes a SQL literal without a sign                                  | fixed, awaits acceptance |
 | 2.5  | Smaller security items                                                           | pending                  |
 | 3.1  | The connection is held across external calls (fast path for read committed only) | pending                  |
 | 3.2  | Smaller performance items                                                        | pending                  |
@@ -227,7 +227,7 @@ options.SerializerOptions.AllowDuplicateProperties = false;
 
 Not tried against the suite. Refusing unknown members is a contract decision: see [Decisions](#7-decisions-for-the-owner).
 
-**Fixed (not committed).** `AddStrictJson` refuses both, in every type of the input and in the keys of a dictionary.
+**Fixed in `769b2f09`.** `AddStrictJson` refuses both, in every type of the input and in the keys of a dictionary.
 
 - `errors` names the member with a new code, `unknown` or `duplicate`; `unreadable` would send the client to look at
   the value. The codes are read from the message of `System.Text.Json`; if a later .NET changes it, the answer is
@@ -259,6 +259,15 @@ example uses `Param` everywhere; the hazard is for the next developer.
 
 For the log leak: an analyzer in `Persistence.Generators` that reports the implicit conversion when the operand is
 not a compile-time constant.
+
+**Fixed (not committed).**
+
+- The analyzer `SQL102` refuses, as an error, a value that becomes a constant of the SQL and is not fixed in the code.
+  `Literal(value)` is the sign that it is meant. The toolkit marks the operators and methods that take constants with
+  `[ConstantsOnly]`, and the analyzer reads the mark. `Limit` and `Offset` are not marked: a page size is no secret.
+- A text with a backslash, and a `bytea`, is written as `E'…'`.
+- After the name of a type, `Cast` takes only the words that PostgreSQL has there, such as `varying` or `with time zone`.
+  The dotted part of the old pattern also let any words through, so the fix proposed above was not enough.
 
 ### 2.5 Smaller items
 

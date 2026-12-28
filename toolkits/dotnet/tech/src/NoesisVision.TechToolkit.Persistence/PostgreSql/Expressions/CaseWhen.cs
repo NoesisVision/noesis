@@ -12,5 +12,6 @@ public readonly struct CaseWhen<TWhen>
 
     public CaseThen<TWhen, T> Then<T>(SqlExpression<T> value) => new($"{_text} then {value.Text}");
 
+    [ConstantsOnly]
     public CaseThen<TWhen, T> Then<T>(T value) where T : IEquatable<T> => Then(Literals.Of(value));
 }

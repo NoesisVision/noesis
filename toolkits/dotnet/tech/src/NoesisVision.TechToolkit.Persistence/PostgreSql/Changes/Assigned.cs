@@ -14,6 +14,7 @@ public readonly struct Assigned<T>
 
     public static implicit operator Assigned<T>(SqlExpression<T> expression) => new(expression.Untyped.Text);
 
+    [ConstantsOnly]
     public static implicit operator Assigned<T>(T value) => new(Literals.Of(value).Untyped.Text);
 
     public static implicit operator Assigned<T>(Query<T> query) => new(query.InParentheses);

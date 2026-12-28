@@ -4,7 +4,8 @@ namespace NoesisVision.TechToolkit.Persistence.PostgreSql;
 
 /// <summary>
 /// An expression whose value has the .NET type <typeparamref name="T"/>. A <typeparamref name="T"/> becomes a constant of
-/// the SQL, properly quoted. A value that changes between executions is a parameter: <c>Param&lt;Guid&gt;("Id")</c>.
+/// the SQL, properly quoted. A value that changes between executions is a parameter: <c>Param&lt;Guid&gt;("Id")</c>, and
+/// one that the code does not fix is a compiler error, <c>SQL102</c>, unless <c>Literal(value)</c> says it is meant.
 /// <para>
 /// Any expression can be <c>null</c> in the database, so <typeparamref name="T"/> does not tell: a nullable column of
 /// numbers is a <c>Column&lt;decimal&gt;</c>.
@@ -17,6 +18,7 @@ public class SqlExpression<T> : SqlExpression
 
     internal override Type ValueType => typeof(T);
 
+    [ConstantsOnly]
     public static implicit operator SqlExpression<T>(T value) => Literals.Of(value);
 
     public static implicit operator SqlExpression<T>(NullKeyword _) => new("null");

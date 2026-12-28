@@ -101,11 +101,33 @@ public sealed class ExpressionTests(Postgres postgres) : SqlTests(postgres)
             new DateTime(2026, 3, 31, 12, 15, 30, 250), await Value(Literal(Noon).AtTimeZone("UTC").Cast<DateTime>("timestamp without time zone")));
     }
 
+    [Theory]
+    [InlineData("numeric(10, 2)")]
+    [InlineData("character varying(10)")]
+    [InlineData("TIMESTAMP(3) WITH TIME ZONE")]
+    [InlineData("double precision[]")]
+    [InlineData("interval day to second(3)")]
+    [InlineData("shop.\"Order status\"[]")]
+    public void A_type_is_written_as_PostgreSQL_names_it(string type) =>
+        Assert.Equal($"select 5::{type}", Select(Literal(5).Cast<int>(type)).Text);
+
+    [Theory]
+    [InlineData("int; drop table orders")]
+    [InlineData("int union select 2")]
+    [InlineData("int from orders")]
+    [InlineData("int(4) or true")]
+    public void What_is_not_a_type_is_refused(string type) =>
+        Assert.Throws<DesignError>(() => Literal(5).Cast<int>(type));
+
     [Fact]
-    public void What_is_not_a_type_is_refused()
-    {
-        Assert.Throws<DesignError>(() => Literal(5).Cast<int>("int; drop table orders"));
+    public void A_type_of_NET_that_PostgreSQL_does_not_have_is_refused() =>
         Assert.Throws<DesignError>(() => Literal(5).Cast<Uri>());
+
+    [Fact]
+    public void A_backslash_does_not_escape_the_quote_whatever_the_settings_of_the_server()
+    {
+        Assert.Equal(@"select E'\\'' or true --'", Select(@"\' or true --").Text);
+        Assert.Equal(@"select E'\\x01ff'::bytea", Select(Literal(new byte[] { 1, 255 })).Text);
     }
 
     [Fact]

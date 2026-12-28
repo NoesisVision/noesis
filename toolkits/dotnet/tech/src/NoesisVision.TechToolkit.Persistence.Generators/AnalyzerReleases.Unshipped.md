@@ -6,3 +6,4 @@
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 SQL101 | NoesisVision.TechToolkit.Persistence | Error | TableGenerator
+SQL102 | NoesisVision.TechToolkit.Persistence | Error | ConstantsAnalyzer

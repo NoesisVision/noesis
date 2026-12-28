@@ -45,7 +45,10 @@ public static partial class Sql
     /// </summary>
     public static ArrayParameters<TRow> ArrayParams<TRow>(string prefix) => new(prefix);
 
-    /// <summary>A constant, where C# does not see that one is meant: <c>Select(new { Level = Literal(1) })</c>.</summary>
+    /// <summary>
+    /// A constant, where C# does not see that one is meant: <c>Select(new { Level = Literal(1) })</c>. It takes any value,
+    /// which becomes a part of the SQL text and is logged with it.
+    /// </summary>
     public static SqlExpression<T> Literal<T>(T value) => Literals.Of(value);
 
     /// <summary>A query of one value, where C# does not see that a value is meant.</summary>

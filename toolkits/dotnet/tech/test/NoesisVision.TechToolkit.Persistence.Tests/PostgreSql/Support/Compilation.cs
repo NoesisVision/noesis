@@ -1,5 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
+using NoesisVision.TechToolkit.Persistence.Generators;
 
 namespace NoesisVision.TechToolkit.Persistence.Tests.PostgreSql.Support;
 
@@ -13,16 +15,30 @@ internal static class Compilation
 
     public static string[] ErrorsOf(string expression) =>
     [
-        .. CSharpCompilation.Create(
-                "Statements",
-                [CSharpSyntaxTree.ParseText(Program(expression), new CSharpParseOptions(LanguageVersion.CSharp14), cancellationToken: TestContext.Current.CancellationToken)],
-                References,
-                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable))
+        .. Of(expression)
             .GetDiagnostics(TestContext.Current.CancellationToken)
             .Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning)
             .Select(diagnostic => diagnostic.Id)
             .Distinct(),
     ];
+
+    /// <summary>What the analyzer reports, each with the text it stands at.</summary>
+    public static async Task<string[]> ProblemsOf(string expression)
+    {
+        Assert.Empty(ErrorsOf(expression));
+        var problems = await Of(expression)
+            .WithAnalyzers([new ConstantsAnalyzer()])
+            .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+
+        return [.. problems.Select(problem =>
+            $"{problem.Id} at {problem.Location.SourceTree!.ToString()[problem.Location.SourceSpan.Start..problem.Location.SourceSpan.End]}")];
+    }
+
+    private static CSharpCompilation Of(string expression) => CSharpCompilation.Create(
+        "Statements",
+        [CSharpSyntaxTree.ParseText(Program(expression), new CSharpParseOptions(LanguageVersion.CSharp14), cancellationToken: TestContext.Current.CancellationToken)],
+        References,
+        new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
     private static string Program(string expression) => $$"""
         using System;

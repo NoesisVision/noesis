@@ -17,6 +17,7 @@ public static partial class Sql
     public static SqlExpression<DateOnly> CurrentDate { get; } = new("current_date");
 
     /// <summary><c>interval '1 month'</c>. A <c>TimeSpan</c> is an interval too, but knows no months.</summary>
+    [ConstantsOnly]
     public static SqlExpression<TimeSpan> Interval(string interval) => new($"interval {Literals.Quoted(interval)}");
 
     public static SqlExpression<DateTime> DateTrunc(DatePart part, SqlExpression<DateTime> time) =>
