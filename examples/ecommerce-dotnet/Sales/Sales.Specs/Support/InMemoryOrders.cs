@@ -35,20 +35,24 @@ internal sealed class InMemoryOrders : Order.Repository
     }
 
     /// <summary>
-    /// The order read from the rows that SqlOrderRepository would store. An order kept here is never loaded again, so
-    /// its new state changes are all its changes, and its rows are those changes applied.
+    /// The rows that SqlOrderRepository would store for the order, and its header. An order kept here is never loaded
+    /// again, so its new state changes are all its changes, and its rows are those changes applied.
     /// </summary>
-    public bool TryGetDetails(OrderId id, [NotNullWhen(true)] out AllOrderDetails? details)
+    public bool TryGetStored(
+        OrderId id,
+        SalesChannel salesChannel,
+        [NotNullWhen(true)] out OrderRows? rows,
+        [NotNullWhen(true)] out OrderHeader? header)
     {
-        details = null;
-        if (!_orders.TryGetValue(id, out var order) || !_headers.TryGetValue(id, out var header))
+        rows = null;
+        if (!_headers.TryGetValue(id, out header) || header.SalesChannel != salesChannel)
+            return false;
+        if (!_orders.TryGetValue(id, out var order))
             return false;
 
-        OrderRows? rows = null;
         foreach (var stateChange in order.NewStateChanges)
             rows = OrderRows.Apply(rows, stateChange);
 
-        details = rows?.ToDetails(header);
-        return details is not null;
+        return rows is not null;
     }
 }

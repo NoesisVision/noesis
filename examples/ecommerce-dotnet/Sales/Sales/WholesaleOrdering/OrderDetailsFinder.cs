@@ -6,5 +6,5 @@ namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 [Repository]
 internal interface OrderDetailsFinder
 {
-    Task<AllOrderDetails?> Find(OrderId id);
+    Task<OrderDetails?> Find(OrderId id);
 }

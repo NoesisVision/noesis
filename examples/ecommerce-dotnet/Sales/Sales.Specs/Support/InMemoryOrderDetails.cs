@@ -1,10 +1,7 @@
-using System.Diagnostics.CodeAnalysis;
-using MyCompany.ECommerce.Sales.OnlineOrdering;
 using MyCompany.ECommerce.Sales.Orders;
-using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.SalesChannels;
-using OnlineOrderDetailsFinder = MyCompany.ECommerce.Sales.OnlineOrdering.OrderDetailsFinder;
-using WholesaleOrderDetailsFinder = MyCompany.ECommerce.Sales.WholesaleOrdering.OrderDetailsFinder;
+using Online = MyCompany.ECommerce.Sales.OnlineOrdering;
+using Wholesale = MyCompany.ECommerce.Sales.WholesaleOrdering;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
@@ -12,22 +9,30 @@ namespace MyCompany.ECommerce.Sales.Specs.Support;
 /// The details of the orders that <see cref="InMemoryOrders"/> keeps, as each way of ordering reads them: only the
 /// orders of its own sales channel.
 /// </summary>
-internal sealed class InMemoryOrderDetails(InMemoryOrders orders) : WholesaleOrderDetailsFinder, OnlineOrderDetailsFinder
+internal sealed class InMemoryOrderDetails(InMemoryOrders orders) : Wholesale.OrderDetailsFinder, Online.OrderDetailsFinder
 {
-    Task<AllOrderDetails?> WholesaleOrderDetailsFinder.Find(OrderId id) => Task.FromResult(
-        TryGetDetails(id, SalesChannel.Wholesale, out var details) ? details : null);
+    Task<Wholesale.OrderDetails?> Wholesale.OrderDetailsFinder.Find(OrderId id) => Task.FromResult(
+        orders.TryGetStored(id, SalesChannel.Wholesale, out var rows, out var header)
+            ? new Wholesale.OrderDetails(
+                id,
+                header.ClientId,
+                IsPlaced: rows.Root.PlacedOn is not null,
+                [.. rows.Items.Select(row => ToWholesaleItem(row.ToItem()))])
+            : null);
 
-    Task<OrderDetails?> OnlineOrderDetailsFinder.Find(OrderId id) => Task.FromResult(
-        TryGetDetails(id, SalesChannel.OnlineSale, out var details) ? ToOnlineDetails(details) : null);
+    private static Wholesale.OrderItemDto ToWholesaleItem(Order.Item item) => new(
+        item.ProductAmount.ProductId,
+        item.ProductAmount.Amount.Value,
+        item.ProductAmount.Amount.Unit,
+        item.PriceAgreement.Price);
 
-    private bool TryGetDetails(OrderId id, SalesChannel salesChannel, [NotNullWhen(true)] out AllOrderDetails? details) =>
-        orders.TryGetDetails(id, out details) && details.SalesChannel == salesChannel;
+    Task<Online.OrderDetails?> Online.OrderDetailsFinder.Find(OrderId id) => Task.FromResult(
+        orders.TryGetStored(id, SalesChannel.OnlineSale, out var rows, out var header)
+            ? new Online.OrderDetails(id, header.ClientId, [.. rows.Items.Select(row => ToOnlineQuote(row.ToItem()))])
+            : null);
 
-    private static OrderDetails ToOnlineDetails(AllOrderDetails details)
-    {
-        var quotes = details.Items.Select(item => new Quote(
-            item.ProductAmount,
-            item.PriceAgreement.Price ?? throw new DesignError("Every item of an online order has its price.")));
-        return new OrderDetails(details.Id, details.ClientId, [.. quotes.Select(QuoteDto.From)]);
-    }
+    private static Online.QuoteDto ToOnlineQuote(Order.Item item) => new(
+        item.ProductAmount.ProductId,
+        item.ProductAmount.Amount.Value,
+        item.PriceAgreement.Price ?? throw new DesignError("Every item of an online order has its price."));
 }

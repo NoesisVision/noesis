@@ -38,14 +38,4 @@ internal sealed record OrderRows(OrderRow Root, IReadOnlyList<OrderItemRow> Item
         Root.GetMaxTotalCost(),
         Root.PlacedOn,
         Items.Select(item => item.ToItem()));
-
-    public AllOrderDetails ToDetails(OrderHeader header) => new(
-        Id,
-        header.ClientId,
-        header.SalesChannel,
-        Root.GetMaxTotalCost(),
-        IsPlaced: Root.PlacedOn is not null,
-        [.. Items.Select(item => OrderItemDetails.From(item.ToItem()))],
-        header.InvoicingDetails,
-        [.. header.Notes]);
 }
