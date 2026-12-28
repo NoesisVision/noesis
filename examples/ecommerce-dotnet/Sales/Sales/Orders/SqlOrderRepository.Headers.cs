@@ -2,7 +2,9 @@ using Dapper;
 using NoesisVision.TechToolkit.Cancellation;
 using NoesisVision.TechToolkit.Persistence;
 using NoesisVision.TechToolkit.Persistence.Dapper;
+using NoesisVision.TechToolkit.Persistence.PostgreSql;
 using NoesisVision.TechToolkit.Persistence.Transactions;
+using static NoesisVision.TechToolkit.Persistence.PostgreSql.Sql;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
@@ -12,16 +14,21 @@ internal sealed partial class SqlOrderRepository
     private sealed class Headers(TransactionProvider transaction, CancellationProvider cancellation)
         : StateChangeRepository<OrderHeader, OrderId, OrderHeader.StateChanged, OrderHeaderRows>(transaction, cancellation)
     {
+        private static readonly OrderHeaderRow.Table StoredHeaders = new();
+        private static readonly OrderNoteRow.Table StoredNotes = new();
+        private static readonly OrderHeaderRow.Columns Row = OrderHeaderRow.Parameters;
+
+        private static readonly Statement LoadHeader = Batch(
+            Select(StoredHeaders.Row).From(StoredHeaders).Where(StoredHeaders.Id == Row.Id),
+            Select(StoredNotes.Row).From(StoredNotes).Where(StoredNotes.OrderId == Row.Id)
+                .OrderBy(StoredNotes.AddedOn, StoredNotes.Id));
+
+        private static readonly Statement InsertHeader = BuildInsert();
+        private static readonly Statement UpdateHeader = BuildUpdate();
+
         protected override string RootTable => "order_headers";
 
-        protected override string LoadSql => """
-            select id, client_id as ClientId, sales_channel as SalesChannel, tax_id as TaxId, invoiced_name as InvoicedName,
-                   version
-            from order_headers where id = @Id;
-
-            select id, author_id as AuthorId, added_on as AddedOn, modified_on as ModifiedOn, text
-            from order_notes where order_id = @Id order by added_on, id;
-            """;
+        protected override string LoadSql => LoadHeader;
 
         public Task<OrderHeader?> Find(OrderId id) => LoadById(id);
 
@@ -42,47 +49,48 @@ internal sealed partial class SqlOrderRepository
         protected override OrderHeaderRows WithVersion(OrderHeaderRows rows, int version) =>
             rows with { Root = rows.Root with { Version = version } };
 
-        protected override Task Insert(OrderHeaderRows rows) => Execute(
-            """
-            insert into order_headers (id, client_id, sales_channel, tax_id, invoiced_name, version)
-            values (@Id, @ClientId, @SalesChannel, @TaxId, @InvoicedName, @Version);
-
-            insert into order_notes (order_id, id, author_id, added_on, modified_on, text)
-            select @Id, note.*
-            from unnest(@NotesId, @NotesAuthorId, @NotesAddedOn, @NotesModifiedOn, @NotesText) as note;
-            """,
-            new DynamicParameters(rows.Root).WithColumns("Notes", rows.Notes));
+        protected override Task Insert(OrderHeaderRows rows) =>
+            Execute(InsertHeader, new DynamicParameters(rows.Root).WithColumns("Notes", rows.Notes));
 
         protected override async Task<bool> UpdateIfVersionMatches(OrderHeaderRows tracked, OrderHeaderRows current)
         {
-            var updatedRoots = await ExecuteScalar<int>(
-                """
-                with root as (
-                    update order_headers set tax_id = @TaxId, invoiced_name = @InvoicedName, version = @Version
-                    where id = @Id and version = @Version - 1
-                    returning id
-                ),
-                removed as (
-                    delete from order_notes as stored using root
-                    where stored.order_id = root.id and stored.id = any(@RemovedNotesId)
-                ),
-                changed as (
-                    update order_notes as stored set modified_on = note.modified_on, text = note.text
-                    from root, unnest(@ChangedNotesId, @ChangedNotesModifiedOn, @ChangedNotesText) as note (id, modified_on, text)
-                    where stored.order_id = root.id and stored.id = note.id
-                ),
-                added as (
-                    insert into order_notes (order_id, id, author_id, added_on, modified_on, text)
-                    select root.id, note.*
-                    from root, unnest(@AddedNotesId, @AddedNotesAuthorId, @AddedNotesAddedOn,
-                                      @AddedNotesModifiedOn, @AddedNotesText) as note
-                )
-                select count(*)::int from root;
-                """,
-                new DynamicParameters(current.Root).WithChanges(
-                    "Notes",
-                    CollectionChanges.Between(tracked.Notes, current.Notes, note => note.Id)));
-            return updatedRoots == 1;
+            var changes = CollectionChanges.Between(tracked.Notes, current.Notes, note => note.Id);
+            return await ExecuteScalar<int>(UpdateHeader, new DynamicParameters(current.Root).WithChanges("Notes", changes)) == 1;
+        }
+
+        private static Statement BuildInsert()
+        {
+            var note = StoredNotes.Unnest("Notes", "note");
+            return Batch(
+                InsertInto(StoredHeaders, StoredHeaders.Row).Values(Row),
+                InsertInto(StoredNotes, StoredNotes.Row).Select(Select(note.Columns).From(note)));
+        }
+
+        private static Statement BuildUpdate()
+        {
+            var root = Cte("root", Update(StoredHeaders)
+                .Set(StoredHeaders.TaxId, Row.TaxId)
+                .Set(StoredHeaders.InvoicedName, Row.InvoicedName)
+                .Set(StoredHeaders.Version, Row.Version)
+                .Where(StoredHeaders.Id == Row.Id && StoredHeaders.Version == Row.Version - 1)
+                .Returning(new { StoredHeaders.Id }));
+
+            var removedNotes = ArrayParams<OrderNoteRow>("RemovedNotes");
+            var removed = Cte("removed", DeleteFrom(StoredNotes).Using(root)
+                .Where(StoredNotes.OrderId == root.Columns.Id && StoredNotes.Id == Any(removedNotes.Of(note => note.Id))));
+
+            var changedNote = StoredNotes.Unnest("ChangedNotes", "changed_note");
+            var changed = Cte("changed", Update(StoredNotes)
+                .Set(StoredNotes.ModifiedOn, changedNote.Columns.ModifiedOn)
+                .Set(StoredNotes.Text, changedNote.Columns.Text)
+                .From(root, changedNote)
+                .Where(StoredNotes.OrderId == root.Columns.Id && StoredNotes.Id == changedNote.Columns.Id));
+
+            var addedNote = StoredNotes.Unnest("AddedNotes", "added_note");
+            var added = Cte("added", InsertInto(StoredNotes, StoredNotes.Row)
+                .Select(Select(addedNote.Columns).From(root, addedNote)));
+
+            return With(root, removed, changed, added).Select(Count().Cast<int>()).From(root);
         }
     }
 }

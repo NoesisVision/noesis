@@ -68,3 +68,6 @@ dotnet_diagnostic.VSTHRD200.severity = none
 
 # A method of an injected factory or service stays an instance method, even when it uses no state.
 dotnet_diagnostic.CA1822.severity = none
+
+# A method that builds a SQL statement returns Statement, not the type of the last clause.
+dotnet_diagnostic.CA1859.severity = none

@@ -1,10 +1,12 @@
 using MyCompany.ECommerce.Sales.Commons;
+using NoesisVision.TechToolkit.Persistence.PostgreSql;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
 [Layer("Adapters")]
 [Dto]
-internal sealed record OrderHeaderRow(
+[Table("order_headers")]
+internal sealed partial record OrderHeaderRow(
     Guid Id,
     Guid ClientId,
     string SalesChannel,

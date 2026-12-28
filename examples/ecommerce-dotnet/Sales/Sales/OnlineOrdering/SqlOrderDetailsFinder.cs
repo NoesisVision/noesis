@@ -5,7 +5,9 @@ using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.SalesChannels;
 using NoesisVision.TechToolkit.Persistence.Dapper;
+using NoesisVision.TechToolkit.Persistence.PostgreSql;
 using NoesisVision.TechToolkit.Persistence.Transactions;
+using static NoesisVision.TechToolkit.Persistence.PostgreSql.Sql;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 
@@ -14,13 +16,17 @@ namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 [ConnectsTo("SalesDB")]
 internal sealed class SqlOrderDetailsFinder(DatabaseConnections connections) : OrderDetailsFinder
 {
-    public Task<OrderDetails?> Find(OrderId id) => connections.QueryMultiple(
-        """
-        select client_id from order_headers where id = @Id and sales_channel = @SalesChannel;
+    private static readonly OrderHeaderRow.Table Headers = new();
+    private static readonly OrderItemRow.Table Items = new();
 
-        select product_id as ProductId, amount, agreed_price as Price, agreed_currency as Currency
-        from order_items where order_id = @Id order by product_id, unit;
-        """,
+    private static readonly Statement FindOrder = Batch(
+        Select(Headers.ClientId).From(Headers)
+            .Where(Headers.Id == Param<Guid>("Id") && Headers.SalesChannel == Param<string>("SalesChannel")),
+        Select(new { Items.ProductId, Items.Amount, Price = Items.AgreedPrice, Currency = Items.AgreedCurrency })
+            .From(Items).Where(Items.OrderId == Param<Guid>("Id")).OrderBy(Items.ProductId, Items.Unit));
+
+    public Task<OrderDetails?> Find(OrderId id) => connections.QueryMultiple(
+        FindOrder,
         new { Id = id.Value, SalesChannel = SalesChannel.OnlineSale.ToStoredName() },
         async results =>
         {

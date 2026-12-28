@@ -18,7 +18,7 @@ internal sealed record OrderHeaderRows(OrderHeaderRow Root, IReadOnlyList<OrderN
         OrderHeader.Created created => new OrderHeaderRows(OrderHeaderRow.From(created), Notes: []),
         _ when rows is null => throw new DesignError("A new order header starts with Created."),
         OrderHeader.InvoicingDetailsChanged changed => rows with { Root = rows.Root.WithInvoicing(changed.InvoicingDetails) },
-        OrderHeader.NoteAdded added => rows with { Notes = [.. rows.Notes, OrderNoteRow.From(added)] },
+        OrderHeader.NoteAdded added => rows with { Notes = [.. rows.Notes, OrderNoteRow.From(rows.Id, added)] },
         OrderHeader.NoteEdited edited => rows with
         {
             Notes = rows.Notes.ReplaceSingle(
@@ -33,5 +33,5 @@ internal sealed record OrderHeaderRows(OrderHeaderRow Root, IReadOnlyList<OrderN
         new ClientId(Root.ClientId),
         Root.SalesChannel.FromStoredName<SalesChannel>(),
         Root.GetInvoicingDetails(),
-        Notes.Select(note => note.ToNote(Id)));
+        Notes.Select(note => note.ToNote()));
 }

@@ -1,13 +1,16 @@
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Products;
 using NodaTime;
+using NoesisVision.TechToolkit.Persistence.PostgreSql;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
 /// <summary>No agreed price: the last three are null. A price without an expiry date is final.</summary>
 [Layer("Adapters")]
 [Dto]
-internal sealed record OrderItemRow(
+[Table("order_items")]
+internal sealed partial record OrderItemRow(
+    Guid OrderId,
     Guid ProductId,
     string Unit,
     int Amount,
@@ -15,7 +18,8 @@ internal sealed record OrderItemRow(
     string? AgreedCurrency = null,
     Instant? AgreementExpiresOn = null)
 {
-    public static OrderItemRow From(ProductAmount productAmount) => new(
+    public static OrderItemRow From(OrderId orderId, ProductAmount productAmount) => new(
+        orderId.Value,
         productAmount.ProductId.Value,
         productAmount.Amount.Unit.ToStoredName(),
         productAmount.Amount.Value);

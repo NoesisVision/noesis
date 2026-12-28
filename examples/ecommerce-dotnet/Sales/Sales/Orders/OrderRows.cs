@@ -16,7 +16,7 @@ internal sealed record OrderRows(OrderRow Root, IReadOnlyList<OrderItemRow> Item
     {
         Order.Created created => new OrderRows(OrderRow.From(created), Items: []),
         _ when rows is null => throw new DesignError("A new order starts with Created."),
-        Order.ProductAdded added => rows with { Items = [.. rows.Items, OrderItemRow.From(added.ProductAmount)] },
+        Order.ProductAdded added => rows with { Items = [.. rows.Items, OrderItemRow.From(rows.Id, added.ProductAmount)] },
         Order.ProductAmountIncreased increased => rows.ChangeItem(
             increased.By.ProductUnit,
             item => item with { Amount = item.Amount + increased.By.Amount.Value }),
