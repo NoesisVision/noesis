@@ -49,8 +49,10 @@ public sealed class StrictJsonTests
     [InlineData("\"Express\"", 200)]
     [InlineData("\"express\"", 200)]
     [InlineData("\"Teleport\"", 400)]
+    [InlineData("\"Standard, Express\"", 400)]
+    [InlineData("\" Express\"", 400)]
     [InlineData("1", 400)]
-    public async Task An_enum_is_read_from_the_name_of_its_member_in_any_case(string delivery, int status)
+    public async Task An_enum_is_read_from_the_name_of_one_member_in_any_case(string delivery, int status)
     {
         await using var shop = await Shop.Started(app => app.MapPost(1, "/deliveries", (Shipping shipping) => shipping));
 
@@ -60,21 +62,49 @@ public sealed class StrictJsonTests
         Assert.Equal(status, (int)response.StatusCode);
         if (status == 200)
             Assert.Equal("""{"delivery":"Express"}""", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        else
+            Assert.Equal("""{"delivery":["unreadable"]}""", (await Shop.Problem(response, 400))["errors"]!.ToJsonString());
+    }
+
+    [Theory]
+    [InlineData("null", 200)]
+    [InlineData("\"Standard, Express\"", 400)]
+    public async Task An_enum_that_can_be_left_out_is_read_as_strictly(string delivery, int status)
+    {
+        await using var shop = await Shop.Started(app => app.MapPost(1, "/deliveries", (OptionalShipping shipping) => shipping));
+
+        var response = await shop.Client().PostAsync("/deliveries/v1", Shop.Json($$"""{ "delivery": {{delivery}} }"""),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(status, (int)response.StatusCode);
     }
 
     [Fact]
-    public async Task An_enum_in_the_query_string_is_read_from_the_exact_name_of_its_member_only()
+    public async Task An_enum_in_the_query_string_is_read_from_the_exact_name_of_one_member_only()
     {
         await using var shop = await Shop.Started(app => app.MapGet(1, "/deliveries", (Delivery delivery) => delivery));
         using var client = shop.Client();
 
         Assert.Equal("\"Express\"", await client.GetStringAsync("/deliveries/v1?delivery=Express", TestContext.Current.CancellationToken));
-        foreach (var refused in new[] { "express", "1", "7", "Teleport" })
+        foreach (var refused in new[]
+                 { "express", "1", "7", "Teleport", "Standard,Express", "%20Express", "Express%20", "Standard&delivery=Express" })
         {
             var response = await client.GetAsync($"/deliveries/v1?delivery={refused}", TestContext.Current.CancellationToken);
 
             Assert.Equal("""{"delivery":["unreadable"]}""", (await Shop.Problem(response, 400))["errors"]!.ToJsonString());
         }
+    }
+
+    [Fact]
+    public async Task Each_enum_of_a_list_in_the_query_string_is_the_exact_name_of_one_member()
+    {
+        await using var shop = await Shop.Started(app => app.MapGet(1, "/deliveries", (Delivery[] deliveries) => deliveries));
+        using var client = shop.Client();
+
+        Assert.Equal("""["Standard","Express"]""",
+            await client.GetStringAsync("/deliveries/v1?deliveries=Standard&deliveries=Express", TestContext.Current.CancellationToken));
+        var response = await client.GetAsync("/deliveries/v1?deliveries=Standard,Express", TestContext.Current.CancellationToken);
+        Assert.Equal("""{"deliveries":["unreadable"]}""", (await Shop.Problem(response, 400))["errors"]!.ToJsonString());
     }
 
     [Fact]
@@ -119,4 +149,6 @@ public sealed class StrictJsonTests
     }
 
     public sealed record Shipping(Delivery Delivery);
+
+    public sealed record OptionalShipping(Delivery? Delivery);
 }

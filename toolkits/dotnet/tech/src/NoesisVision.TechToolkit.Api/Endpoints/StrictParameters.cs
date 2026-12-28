@@ -1,6 +1,7 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.Extensions.Primitives;
 using NoesisVision.Annotations.Logical;
 using NoesisVision.TechToolkit.Validation;
 
@@ -9,7 +10,7 @@ namespace NoesisVision.TechToolkit.Api.Endpoints;
 [InAdapter]
 internal static class StrictParameters
 {
-    public static EndpointFilterDelegate RefuseNumbersForEnums(EndpointFilterFactoryContext context, EndpointFilterDelegate next)
+    public static EndpointFilterDelegate RequireMemberNamesForEnums(EndpointFilterFactoryContext context, EndpointFilterDelegate next)
     {
         var enums = context.MethodInfo.GetParameters().SelectMany(EnumsOf).ToArray();
         if (enums.Length == 0)
@@ -17,11 +18,11 @@ internal static class StrictParameters
 
         return invocation =>
         {
-            var numbers = enums.Where(parameter => TextOf(invocation.HttpContext, parameter).Any(IsNumber)).ToArray();
-            if (numbers.Length > 0)
+            var refused = enums.Where(parameter => !parameter.Reads(TextOf(invocation.HttpContext, parameter))).ToArray();
+            if (refused.Length > 0)
                 throw new InputValidationException(
-                    numbers.ToDictionary(parameter => parameter.Name, _ => new[] { InputErrorCodes.Unreadable }),
-                    "An enum is read by the name of its member, not by a number.");
+                    refused.ToDictionary(parameter => parameter.Name, _ => new[] { InputErrorCodes.Unreadable }),
+                    "An enum is read by the exact name of one member.");
 
             return next(invocation);
         };
@@ -30,7 +31,7 @@ internal static class StrictParameters
     private static IEnumerable<EnumParameter> EnumsOf(ParameterInfo parameter)
     {
         if (parameter.GetCustomAttribute<AsParametersAttribute>() is null)
-            return IsEnum(parameter.ParameterType) ? [EnumParameter.Of(parameter.Name!, parameter)] : [];
+            return IsEnum(parameter.ParameterType) ? [EnumParameter.Of(parameter.Name!, parameter.ParameterType, parameter)] : [];
 
         var constructorParameters = parameter.ParameterType.GetConstructors()
             .SelectMany(constructor => constructor.GetParameters())
@@ -38,13 +39,16 @@ internal static class StrictParameters
 
         return parameter.ParameterType.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(property => IsEnum(property.PropertyType))
-            .Select(property => EnumParameter.Of(property.Name, AttributedOf(property, constructorParameters[property.Name])));
+            .Select(property => EnumParameter.Of(
+                property.Name, property.PropertyType, AttributedOf(property, constructorParameters[property.Name])));
     }
 
-    private static bool IsEnum(Type type)
+    private static bool IsEnum(Type type) => EnumOf(type).IsEnum;
+
+    private static Type EnumOf(Type type)
     {
         var single = type.IsArray ? type.GetElementType()! : type;
-        return (Nullable.GetUnderlyingType(single) ?? single).IsEnum;
+        return Nullable.GetUnderlyingType(single) ?? single;
     }
 
     private static ICustomAttributeProvider AttributedOf(PropertyInfo property, IEnumerable<ParameterInfo> constructorParameters) =>
@@ -56,31 +60,33 @@ internal static class StrictParameters
     private static bool IsSource(object attribute) =>
         attribute is IFromRouteMetadata or IFromQueryMetadata or IFromHeaderMetadata or IFromBodyMetadata or IFromServiceMetadata;
 
-    private static IEnumerable<string?> TextOf(HttpContext http, EnumParameter parameter) => parameter.Source switch
+    private static StringValues TextOf(HttpContext http, EnumParameter parameter) => parameter.Source switch
     {
-        Source.Route => [http.Request.RouteValues.GetValueOrDefault(parameter.Key)?.ToString()],
+        Source.Route => http.Request.RouteValues.GetValueOrDefault(parameter.Key)?.ToString(),
         Source.Query => http.Request.Query[parameter.Key],
         Source.Header => http.Request.Headers[parameter.Key],
         Source.RouteOrQuery => http.Request.RouteValues.TryGetValue(parameter.Key, out var route)
-            ? [route?.ToString()]
+            ? route?.ToString()
             : http.Request.Query[parameter.Key],
-        _ => []
+        _ => StringValues.Empty
     };
-
-    private static bool IsNumber(string? text) => text?.TrimStart() is [>= '0' and <= '9' or '-' or '+', ..];
 
     private enum Source { RouteOrQuery, Route, Query, Header, Other }
 
-    private sealed record EnumParameter(string Name, string Key, Source Source)
+    private sealed record EnumParameter(string Name, Type Type, string Key, Source Source)
     {
-        public static EnumParameter Of(string name, ICustomAttributeProvider member)
+        public static EnumParameter Of(string name, Type type, ICustomAttributeProvider member)
         {
             var attributes = member.GetCustomAttributes(true);
-            return attributes.OfType<IFromRouteMetadata>().FirstOrDefault() is { } route ? new(name, route.Name ?? name, Source.Route)
-                : attributes.OfType<IFromQueryMetadata>().FirstOrDefault() is { } query ? new(name, query.Name ?? name, Source.Query)
-                : attributes.OfType<IFromHeaderMetadata>().FirstOrDefault() is { } header ? new(name, header.Name ?? name, Source.Header)
-                : attributes.Any(IsSource) ? new(name, name, Source.Other)
-                : new(name, name, Source.RouteOrQuery);
+            return attributes.OfType<IFromRouteMetadata>().FirstOrDefault() is { } route ? new(name, type, route.Name ?? name, Source.Route)
+                : attributes.OfType<IFromQueryMetadata>().FirstOrDefault() is { } query ? new(name, type, query.Name ?? name, Source.Query)
+                : attributes.OfType<IFromHeaderMetadata>().FirstOrDefault() is { } header ? new(name, type, header.Name ?? name, Source.Header)
+                : attributes.Any(IsSource) ? new(name, type, name, Source.Other)
+                : new(name, type, name, Source.RouteOrQuery);
         }
+
+        public bool Reads(StringValues text) => Type.IsArray ? text.All(IsMemberOrNothing) : IsMemberOrNothing(text.ToString());
+
+        private bool IsMemberOrNothing(string? text) => string.IsNullOrEmpty(text) || Enum.IsDefined(EnumOf(Type), text);
     }
 }

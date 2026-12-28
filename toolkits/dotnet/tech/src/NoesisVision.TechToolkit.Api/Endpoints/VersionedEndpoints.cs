@@ -82,7 +82,7 @@ public static class VersionedEndpoints
                 .MapMethods(pattern.TrimEnd('/') + VersionSegment, [method], handler)
                 .WithApiVersionSet(set)
                 .MapToApiVersion(apiVersion)
-                .AddEndpointFilterFactory(StrictParameters.RefuseNumbersForEnums);
+                .AddEndpointFilterFactory(StrictParameters.RequireMemberNamesForEnums);
 
             if (deprecated is not { } from)
             {

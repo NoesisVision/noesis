@@ -58,6 +58,7 @@ public sealed class InputValidationAtApiLevel(SalesAtApiLevel sales) : IClassFix
     [InlineData("pln")]
     [InlineData("0")]
     [InlineData("7")]
+    [InlineData("PLN,EUR")]
     public Task CurrencyInTheQueryOnlyByTheNameOfItsMember(string currency) => AssertRefused(
         new HttpRequestMessage(HttpMethod.Get, $"/api/wholesale/orders/{Guid.NewGuid()}/offer/v1?currency={currency}"),
         "currency", "unreadable");

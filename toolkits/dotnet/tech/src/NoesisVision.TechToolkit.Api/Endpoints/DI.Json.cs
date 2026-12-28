@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
 using NoesisVision.TechToolkit.Json;
 
@@ -15,7 +16,8 @@ public static partial class DI
         /// <c>null</c> for a member that is not nullable are refused with 400 before any code of the application runs.
         /// A value object is written as its value and read through its constructor, so that a value it refuses is a 400
         /// too, with the code of its <c>DomainError</c>. An enum is written as the name of its member and read from
-        /// it in any case; a number or an unknown name is a 400.
+        /// the name of one member, in any case; a number, an unknown name and a list of names are a 400. Every OpenAPI
+        /// document describes an enum by the names of its members.
         /// A struct with one public constructor needs every parameter of it without a default value, as a class does,
         /// although System.Text.Json creates the struct with its parameterless constructor. A <c>null</c> item of a list
         /// is still let through: a validator refuses it.
@@ -30,8 +32,10 @@ public static partial class DI
                 options.SerializerOptions.TypeInfoResolver = (options.SerializerOptions.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver())
                     .WithAddedModifier(RequiredStructMembers.RequireTheParametersOfItsConstructor);
                 options.SerializerOptions.Converters.Add(new ValueObjectJsonConverterFactory());
-                options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+                options.SerializerOptions.Converters.Add(new EnumMemberJsonConverterFactory());
             });
+
+            builder.Services.ConfigureAll<OpenApiOptions>(options => options.AddSchemaTransformer<EnumSchemas>());
 
             return builder;
         }

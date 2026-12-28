@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using NoesisVision.TechToolkit.Api.Endpoints;
 using NoesisVision.TechToolkit.Api.Tests.Support;
 
 namespace NoesisVision.TechToolkit.Api.Tests;
@@ -45,6 +46,33 @@ public sealed class OpenApiTests
             (string?)schemas["NoesisVision.TechToolkit.Api.Tests.Support.PlaceOrder"]!["properties"]!["customerId"]!["$ref"]);
         Assert.Equal("""{"type":"string","format":"uuid"}""", schemas["NoesisVision.TechToolkit.Api.Tests.Support.CustomerId"]!.ToJsonString());
         Assert.Equal("An order as the customer places it.", (string?)schemas["NoesisVision.TechToolkit.Api.Tests.Support.PlaceOrder"]!["description"]);
+    }
+
+    [Fact]
+    public async Task An_enum_is_the_names_of_its_members()
+    {
+        await using var shop = await Shop.Started(app =>
+            app.MapPost(1, "/deliveries", (StrictJsonTests.Shipping shipping) => shipping));
+
+        var schemas = (await Document(shop, "current"))["components"]!["schemas"]!;
+
+        Assert.Equal("""{"enum":["Standard","Express"]}""",
+            schemas["NoesisVision.TechToolkit.Api.Tests.StrictJsonTests.Delivery"]!.ToJsonString());
+    }
+
+    [Fact]
+    public async Task An_enum_that_can_be_left_out_is_the_names_of_its_members_or_null()
+    {
+        await using var shop = await Shop.Started(app =>
+            app.MapPost(1, "/deliveries", (StrictJsonTests.OptionalShipping shipping) => shipping));
+
+        var schemas = (await Document(shop, "current"))["components"]!["schemas"]!;
+
+        Assert.Equal("""{"enum":["Standard","Express"]}""",
+            schemas["NoesisVision.TechToolkit.Api.Tests.StrictJsonTests.Delivery"]!.ToJsonString());
+        Assert.Equal(
+            """{"oneOf":[{"type":"null"},{"$ref":"#/components/schemas/NoesisVision.TechToolkit.Api.Tests.StrictJsonTests.Delivery"}]}""",
+            schemas["NoesisVision.TechToolkit.Api.Tests.StrictJsonTests.OptionalShipping"]!["properties"]!["delivery"]!.ToJsonString());
     }
 
     private static async Task<JsonObject> Document(Shop shop, string name) =>
