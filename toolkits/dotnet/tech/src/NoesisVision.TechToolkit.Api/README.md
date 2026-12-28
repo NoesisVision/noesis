@@ -91,7 +91,8 @@ orders.MapGet(1, "/{orderId:guid}", …).WithName("GetOrder");
 - a number, a name of no member, or a list of names such as `"Box, Pallet"`, for an enum, which is written as the
   name of its member and read from the name of one member, in any case; the schema lists the names;
 - a member of the constructor that the body leaves out, of a class and of a struct with one public constructor:
-  `"required"` under each member;
+  `"required"` under each member. When many are left out, `System.Text.Json` names only the first of them, about 60
+  characters of names;
 - `null` for a member that is not nullable.
 
 A `null` item of a list still gets through, because `System.Text.Json` does not read the nullability of list items: a

@@ -64,6 +64,6 @@ internal sealed partial class BadRequestExceptionHandler(
         RegexOptions.Singleline)]
     private static partial Regex ParameterBinding();
 
-    [GeneratedRegex("""^JSON deserialization for type '[^']+' was missing required properties including: (?:'(?<member>[^']+)'(?:, )?)+\.""")]
+    [GeneratedRegex("""^JSON deserialization for type '[^']+' was missing required properties including: (?:'(?<member>[^']+)'[^']*)+$""")]
     private static partial Regex MissingMembers();
 }

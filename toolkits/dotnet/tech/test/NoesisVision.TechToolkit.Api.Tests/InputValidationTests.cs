@@ -1,6 +1,9 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using FluentValidation;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using NoesisVision.TechToolkit.Api.Endpoints;
 using NoesisVision.TechToolkit.Api.Tests.Support;
 using NoesisVision.TechToolkit.Application;
 using NoesisVision.TechToolkit.Validation;
@@ -47,6 +50,35 @@ public sealed class InputValidationTests
 
         Assert.Equal(["customerId", "lines"], errors.Select(error => error.Key).Order(StringComparer.Ordinal));
         Assert.All(errors, error => Assert.Equal("""["required"]""", error.Value!.ToJsonString()));
+    }
+
+    [Fact]
+    public async Task Members_left_out_are_required_whatever_the_culture_of_the_server()
+    {
+        var semicolons = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        semicolons.TextInfo.ListSeparator = ";";
+        await using var shop = await Shop.Started(app => ((IApplicationBuilder)app).Use((http, next) =>
+        {
+            CultureInfo.CurrentUICulture = semicolons;
+            return next(http);
+        }));
+
+        var response = await shop.Client().PostAsync("/api/orders/v2", Shop.Json("{}"), TestContext.Current.CancellationToken);
+
+        Assert.Equal("""{"customerId":["required"],"lines":["required"]}""",
+            (await Shop.Problem(response, 400))["errors"]!.ToJsonString());
+    }
+
+    [Fact]
+    public async Task Of_many_members_left_out_the_first_are_required()
+    {
+        await using var shop = await Shop.Started(app => app.MapPost(1, "/registrations", (Registration registration) => registration));
+
+        var response = await shop.Client().PostAsync("/registrations/v1", Shop.Json("{}"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            """{"companyRegistrationNumber":["required"],"invoicingAddressStreet":["required"],"invoicingAddressCity":["required"]}""",
+            (await Shop.Problem(response, 400))["errors"]!.ToJsonString());
     }
 
     [Fact]
@@ -137,4 +169,11 @@ public sealed class InputValidationTests
 
         return problem["errors"]!.AsObject();
     }
+
+    public sealed record Registration(
+        string CompanyRegistrationNumber,
+        string InvoicingAddressStreet,
+        string InvoicingAddressCity,
+        string ShippingAddressStreet,
+        string ShippingAddressCity);
 }

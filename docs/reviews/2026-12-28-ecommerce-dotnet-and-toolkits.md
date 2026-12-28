@@ -29,8 +29,8 @@ One item at a time: fixed, accepted by the owner, committed, then the next.
 | Item | What                                                                             | Status                   |
 | ---- | -------------------------------------------------------------------------------- | ------------------------ |
 | 1.3  | A list of enum names is accepted for one enum                                    | done, `ed3fc5ff`         |
-| 1.4  | Instants lose their last digit in the database                                   | fixed, awaits acceptance |
-| 1.5  | `"required"` errors depend on the server's language (complete fix)               | pending                  |
+| 1.4  | Instants lose their last digit in the database                                   | done, `5d6dc1c4`         |
+| 1.5  | `"required"` errors depend on the server's language (the list stays cut)         | fixed, awaits acceptance |
 | 1.6  | A `Then` written as a lambda asserts nothing                                     | pending                  |
 | 2.2  | Unbounded input meets a quadratic path                                           | pending                  |
 | 2.3  | "Strict" JSON accepts unknown and duplicate members (decision: refuse both)      | pending                  |
@@ -101,7 +101,7 @@ public Instant Now()
 }
 ```
 
-**Fixed (not committed).** `Clock` and `SystemClock` moved from the example to the toolkit
+**Fixed in `5d6dc1c4`.** `Clock` and `SystemClock` moved from the example to the toolkit
 (`NoesisVision.TechToolkit.Time`), as the owner decided. `SystemClock.Now()` cuts the time to microseconds. The
 example registers the toolkit's clock and has none of its own. `NodaTimeTests` sends 20 readings of the clock
 through PostgreSQL and expects each back unchanged; it is red without the cut. The core package now depends on
@@ -119,6 +119,14 @@ list separator of `CurrentUICulture` and stops after about 60 characters.
 
 Short fix: accept any separator (`'(?<member>[^']+)'[^']*`). Complete fix: find the missing members without the
 message, with a `JsonTypeInfo` modifier that records which constructor parameters were read.
+
+**Fixed (not committed).** The names are read with any separator between them, so the culture no longer matters.
+The list stays cut after about 60 characters of names, and the README says so. A complete list was built and dropped:
+
+- Keeping the body to compare it with the contract (`EnableBuffering`) works, but every valid request pays for it, and
+  a body over 30 KB goes through a temporary file. A missing member is a bug of the client's code, which the first
+  names show well enough.
+- Tracking the assigned members through `JsonTypeInfo` skips constructors, loses default values and misses structs.
 
 ### 1.6 A `Then` written as a lambda asserts nothing (re-run)
 
