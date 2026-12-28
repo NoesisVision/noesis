@@ -1,5 +1,5 @@
-using MyCompany.ECommerce.Sales.Time;
 using NodaTime;
+using NoesisVision.TechToolkit.Time;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 

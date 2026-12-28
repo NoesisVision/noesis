@@ -1,7 +1,7 @@
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.SalesChannels;
-using MyCompany.ECommerce.Sales.Time;
+using NoesisVision.TechToolkit.Time;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 

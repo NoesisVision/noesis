@@ -208,6 +208,9 @@ Select(o.Id).From(o).Where(o.PlacedOn > Now().ToInstant() - Interval("1 month") 
 
 - **Rows then hold types of NodaTime only.** Npgsql returns an `Instant` for each `timestamptz`, so Dapper no longer reads a
   row with a `DateTime`. A `DateTime` parameter still works.
+- PostgreSQL keeps microseconds, and the clock of .NET gives tenths of them. Take the time from `SystemClock`
+  (`NoesisVision.TechToolkit.Time`), which cuts it to microseconds. Otherwise an `Instant` comes back from the database
+  as another one than was saved.
 - An `interval` with months is a `Period`. Reading it as a `Duration` throws.
 - Npgsql normalizes each `Period` that it reads: a stored `24 hours` comes back as 1 day. For an exact length of time, use
   a `Duration`.

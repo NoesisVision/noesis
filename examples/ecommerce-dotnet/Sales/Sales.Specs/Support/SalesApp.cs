@@ -11,7 +11,7 @@ using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Pricing.Discounts;
 using MyCompany.ECommerce.Sales.Pricing.PriceLists;
 using MyCompany.ECommerce.Sales.Pricing.SpecialOffers;
-using MyCompany.ECommerce.Sales.Time;
+using NoesisVision.TechToolkit.Time;
 using OnlineOrderDetailsFinder = MyCompany.ECommerce.Sales.OnlineOrdering.OrderDetailsFinder;
 using WholesaleOrderDetailsFinder = MyCompany.ECommerce.Sales.WholesaleOrdering.OrderDetailsFinder;
 

@@ -7,12 +7,13 @@ package, which needs the framework reference `Microsoft.AspNetCore.App`.
 dotnet add package NoesisVision.TechToolkit
 ```
 
-Seven namespaces: `NoesisVision.TechToolkit.Application`, for use cases,
+Eight namespaces: `NoesisVision.TechToolkit.Application`, for use cases,
 command handlers and the messages they take, `NoesisVision.TechToolkit.Domain`,
 for value objects, root entities and state changes,
 `NoesisVision.TechToolkit.Validation`, for the validation of their inputs,
 `NoesisVision.TechToolkit.Json`, for value objects in JSON,
 `NoesisVision.TechToolkit.Cancellation`, for the scope's cancellation token,
+`NoesisVision.TechToolkit.Time`, for the clock,
 `NoesisVision.TechToolkit.Configuration`, for validated options, and
 `NoesisVision.TechToolkit.Errors`, for the answers to failed requests. `DomainError`, `DesignError` and
 `ToDomainModel` stay in `NoesisVision.TechToolkit`.
@@ -376,6 +377,17 @@ and `app.UseRequestCancellation()` cancels it when the client disconnects. It is
 also cancelled when the host stops, after `Cancellation:ShutdownGracePeriod`.
 Outside a web application, call `services.AddScopeCancellation()` and bind a
 token with `ScopeCancellation.CancelWhen(token)`.
+
+## Time
+
+`Clock` tells the time: `clock.Now()` is an `Instant` of NodaTime. A behavior
+takes a `Clock`, and a spec replaces it with a clock it sets. `SystemClock`
+tells the time of the system in microseconds. PostgreSQL keeps no more, so an
+instant comes back from the database as it was saved.
+
+```csharp
+services.AddSingleton<Clock, SystemClock>();
+```
 
 ## Configuration
 

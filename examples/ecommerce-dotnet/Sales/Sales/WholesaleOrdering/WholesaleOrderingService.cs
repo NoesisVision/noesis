@@ -5,8 +5,8 @@ using MyCompany.ECommerce.Sales.Orders.PriceChanges;
 using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.SalesChannels;
-using MyCompany.ECommerce.Sales.Time;
 using NodaTime;
+using NoesisVision.TechToolkit.Time;
 
 namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 

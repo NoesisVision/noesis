@@ -28,8 +28,8 @@ One item at a time: fixed, accepted by the owner, committed, then the next.
 
 | Item | What                                                                             | Status                   |
 | ---- | -------------------------------------------------------------------------------- | ------------------------ |
-| 1.3  | A list of enum names is accepted for one enum                                    | fixed, awaits acceptance |
-| 1.4  | Instants lose their last digit in the database                                   | pending                  |
+| 1.3  | A list of enum names is accepted for one enum                                    | done, `ed3fc5ff`         |
+| 1.4  | Instants lose their last digit in the database                                   | fixed, awaits acceptance |
 | 1.5  | `"required"` errors depend on the server's language (complete fix)               | pending                  |
 | 1.6  | A `Then` written as a lambda asserts nothing                                     | pending                  |
 | 2.2  | Unbounded input meets a quadratic path                                           | pending                  |
@@ -76,7 +76,7 @@ The README promises "a name of no member … a 400". Fix: accept exactly one mem
 For the body, replace `JsonStringEnumConverter` with a converter that looks the text up in a dictionary of member
 names (ignoring case, as documented) and throws `JsonException` otherwise.
 
-**Fixed (not committed).** An enum is now read from the name of exactly one member.
+**Fixed in `ed3fc5ff`.** An enum is now read from the name of exactly one member.
 
 - Route, query string, header: `StrictParameters.RequireMemberNamesForEnums` compares the text with the member
   names (`Enum.IsDefined`), so a number, a list, padding spaces and a parameter given twice are a 400.
@@ -100,6 +100,12 @@ public Instant Now()
     return Instant.FromUnixTimeTicks(now.ToUnixTimeTicks() / 10 * 10);   // what PostgreSQL can keep
 }
 ```
+
+**Fixed (not committed).** `Clock` and `SystemClock` moved from the example to the toolkit
+(`NoesisVision.TechToolkit.Time`), as the owner decided. `SystemClock.Now()` cuts the time to microseconds. The
+example registers the toolkit's clock and has none of its own. `NodaTimeTests` sends 20 readings of the clock
+through PostgreSQL and expects each back unchanged; it is red without the cut. The core package now depends on
+NodaTime.
 
 ### 1.5 `"required"` errors depend on the server's language (re-run for the culture case)
 

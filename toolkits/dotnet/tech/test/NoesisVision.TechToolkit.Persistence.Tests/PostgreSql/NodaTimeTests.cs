@@ -278,6 +278,14 @@ public sealed class NodaTimeTests(Postgres postgres) : SqlTests(postgres)
 
     private static Instant[] InUtc(LocalDateTime[] times) => [.. times.Select(time => time.InUtc().ToInstant())];
 
+    [Fact]
+    public async Task Every_time_of_the_system_clock_is_kept_as_it_is()
+    {
+        var clock = new Time.SystemClock();
+        for (var reading = 0; reading < 20; reading++)
+            await IsKept(clock.Now(), "timestamp with time zone");
+    }
+
     private async Task IsKept<T>(T value, string type)
     {
         Assert.Equal(value, await Value(Literal(value)));

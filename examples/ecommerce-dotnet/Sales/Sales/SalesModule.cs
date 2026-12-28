@@ -11,9 +11,9 @@ using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.Pricing.Discounts;
 using MyCompany.ECommerce.Sales.Pricing.PriceLists;
 using MyCompany.ECommerce.Sales.Pricing.SpecialOffers;
-using MyCompany.ECommerce.Sales.Time;
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
 using NoesisVision.TechToolkit.Persistence.Transactions;
+using NoesisVision.TechToolkit.Time;
 using NoesisVision.TechToolkit.Validation;
 
 namespace MyCompany.ECommerce.Sales;
