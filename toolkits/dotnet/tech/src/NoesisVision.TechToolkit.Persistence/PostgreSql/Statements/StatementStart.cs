@@ -35,6 +35,11 @@ public abstract partial class StatementStart
     public AfterSelect<AnyRow> Select(DistinctClause distinct, Selectable column, params Selectable[] columns) =>
         SelectRow<AnyRow>(distinct, [column, .. columns]);
 
+    /// <summary>Inserts columns with names: <c>InsertInto(items, items.Row)</c>, for a table made by <see cref="TableAttribute"/>.</summary>
+    [OverloadResolutionPriority(-1)]
+    public InsertTarget<Named<TColumns>> InsertInto<TColumns>(TargetTable table, TColumns columns) where TColumns : class =>
+        new(InsertText(table, Shapes.TableColumnsOf(columns)));
+
     /// <summary>Inserts more than 16 columns.</summary>
     public WideInsertTarget InsertInto(TargetTable table, params Column[] columns) => new(InsertText(table, columns), columns);
 

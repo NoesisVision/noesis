@@ -5,7 +5,7 @@ namespace NoesisVision.TechToolkit.Persistence.Tests.PostgreSql.Support;
 
 internal static class Compilation
 {
-    private static readonly MetadataReference[] References =
+    public static readonly MetadataReference[] References =
     [
         .. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Select(path => MetadataReference.CreateFromFile(path)),

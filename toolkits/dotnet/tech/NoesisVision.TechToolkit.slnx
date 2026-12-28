@@ -3,6 +3,7 @@
     <Project Path="src/NoesisVision.TechToolkit/NoesisVision.TechToolkit.csproj" />
     <Project Path="src/NoesisVision.TechToolkit.Api/NoesisVision.TechToolkit.Api.csproj" />
     <Project Path="src/NoesisVision.TechToolkit.Persistence/NoesisVision.TechToolkit.Persistence.csproj" />
+    <Project Path="src/NoesisVision.TechToolkit.Persistence.Generators/NoesisVision.TechToolkit.Persistence.Generators.csproj" />
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/NoesisVision.TechToolkit.Api.Tests/NoesisVision.TechToolkit.Api.Tests.csproj" />

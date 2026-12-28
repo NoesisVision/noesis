@@ -11,6 +11,9 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/NoesisVision.TechToolkit.Persistence/NoesisVision.TechToolkit.Persistence.csproj" />
+    <!-- Runs on the rows of the tests, and is a library that they call. -->
+    <ProjectReference Include="../../src/NoesisVision.TechToolkit.Persistence.Generators/NoesisVision.TechToolkit.Persistence.Generators.csproj"
+                      OutputItemType="Analyzer" />
   </ItemGroup>
 
   <ItemGroup>

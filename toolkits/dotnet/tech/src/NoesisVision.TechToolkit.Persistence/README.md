@@ -127,6 +127,40 @@ limit 10
 A `Statement` converts to a `string`, so it goes wherever SQL goes: `DatabaseConnections`, `LoadSql`, `Execute` of a
 repository, Dapper. It needs C# 14, the default of .NET 10.
 
+### Tables from row types
+
+`[Table]` on a row record makes the table class from it, so the columns are written once:
+
+```csharp
+[Table("sections")]
+public sealed partial record SectionRow(Guid DocumentId, int Number, string Heading);
+```
+
+A source generator in the package adds these members to the record:
+
+| Member                                    | What it is                                                                              |
+| ----------------------------------------- | --------------------------------------------------------------------------------------- |
+| `SectionRow.Table`                        | The table, with a column for each parameter of the primary constructor                  |
+| `Row` of the table                        | All its columns, for `select` and `insert`                                              |
+| `Unnest("AddedSections", …)` of the table | The arrays of `WithColumns` and `WithChanges` as rows of `from`. For at most 16 columns |
+| `SectionRow.Parameters`                   | The parameters that a passed row gives: `@DocumentId`, `@Number`, `@Heading`            |
+
+```csharp
+private static readonly SectionRow.Table Sections = new();
+
+Select(Sections.Row).From(Sections).Where(Sections.DocumentId == Param<Guid>("Id")).OrderBy(Sections.Number)
+InsertInto(Sections, Sections.Row).Values(SectionRow.Parameters)
+
+var section = Sections.Unnest("Sections", "section");
+InsertInto(Sections, Sections.Row).Select(Select(section.Columns).From(section))
+```
+
+- The column of `DocumentId` is `document_id`, and the column of an `int?` is a `Column<int>`.
+- Renaming a property renames the column in the SQL.
+- `SQL101` is the compiler error for a type that is not a partial record with a primary constructor, or that is nested in a
+  type that is not partial.
+- For a table in a schema, or a column with a name of its own, write the table class by hand.
+
 ### Build a statement once
 
 The text is written when the statement is built, so keep the statement for the lifetime of the application:
@@ -243,7 +277,7 @@ A recursive query reads its own rows: `Cte("tree", first).UnionAll(tree => next)
 
 - That a column belongs to a table in `from`, and that a query with `group by` selects only what it groups.
 - That the database has the declared tables and columns, and that the passed object has every parameter.
-- More than 16 columns: `InsertInto` then checks the number and the types of the values when the statement is built.
+- More than 16 columns listed one by one: `InsertInto` then checks the number and the types of the values when the statement is built.
 
 A statement with such a mistake fails on its first run, so run each one once in a test.
 

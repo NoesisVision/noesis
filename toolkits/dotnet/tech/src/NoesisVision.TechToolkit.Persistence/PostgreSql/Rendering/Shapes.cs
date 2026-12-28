@@ -11,6 +11,15 @@ internal static class Shapes
     public static string SelectListOf<TColumns>(TColumns columns) => string.Join(", ", PropertiesOf(typeof(TColumns))
         .Select(property => WithName((SqlExpression)property.GetValue(columns)!, property.Name)));
 
+    public static Column[] TableColumnsOf<TColumns>(TColumns columns) =>
+    [
+        .. PropertiesOf(typeof(TColumns)).Select(property => property.GetValue(columns) as Column
+            ?? throw new DesignError($"An insert names columns of its table, and {property.Name} is another expression."))
+    ];
+
+    public static string ValuesOf<TColumns>(TColumns values) =>
+        string.Join(", ", PropertiesOf(typeof(TColumns)).Select(property => ((SqlExpression)property.GetValue(values)!).Untyped.Text));
+
     public static TColumns ColumnsOf<TColumns>(string? qualifier) => (TColumns)Activator.CreateInstance(
         typeof(TColumns),
         [.. PropertiesOf(typeof(TColumns)).Select(property => ColumnOf(property, qualifier))])!;

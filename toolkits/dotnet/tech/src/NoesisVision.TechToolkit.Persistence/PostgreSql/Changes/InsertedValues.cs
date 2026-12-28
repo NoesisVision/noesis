@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using NoesisVision.Annotations.Logical;
 
 namespace NoesisVision.TechToolkit.Persistence.PostgreSql;
@@ -6,6 +7,13 @@ namespace NoesisVision.TechToolkit.Persistence.PostgreSql;
 [TechnicalService]
 public static class InsertedValues
 {
+    extension<TColumns, TNext>(TakesValues<Named<TColumns>, TNext> insert)
+    {
+        /// <summary>A value for each named column: <c>InsertInto(items, items.Row).Values(OrderItemRow.Parameters)</c>.</summary>
+        [OverloadResolutionPriority(1)]
+        public TNext Values(TColumns values) => insert.Add($"({Shapes.ValuesOf(values)})");
+    }
+
     extension<T1, TNext>(TakesValues<T1, TNext> insert)
     {
         public TNext Values(Assigned<T1> value1) => insert.Add($"({value1.Text})");
