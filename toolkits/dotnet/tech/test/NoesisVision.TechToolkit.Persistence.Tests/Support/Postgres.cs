@@ -2,6 +2,7 @@ using System.Data.Common;
 using Dapper;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using NoesisVision.TechToolkit.Persistence.Tests.PostgreSql.Support;
 using NoesisVision.TechToolkit.Persistence.Tests.Support;
 using NoesisVision.TechToolkit.Persistence.Transactions;
 using Testcontainers.PostgreSql;
@@ -28,6 +29,7 @@ public sealed class Postgres : IAsyncLifetime
         await _container.StartAsync();
         _dataSource = NpgsqlDataSource.Create(_container.GetConnectionString());
         await Execute(Schema.Sql);
+        await Execute(ShopSchema.Sql);
     }
 
     public async ValueTask DisposeAsync()

@@ -237,7 +237,7 @@ startup when invalid, and
 `NoesisVision.TechToolkit.Persistence`, a package of its own, so that the
 use cases alone need no Dapper or Npgsql: a unit of work bound to a
 DI scope, Dapper repositories of root entities with optimistic locking on
-PostgreSQL, and the decorators `TransactionalUseCase`,
+PostgreSQL, SQL written in C# that the compiler checks, and the decorators `TransactionalUseCase`,
 `TransactionalCommandHandler` and `TransactionalEventHandler`. See
 `src/NoesisVision.TechToolkit.Persistence/README.md`. Its tests
 run PostgreSQL in a container and need Docker.

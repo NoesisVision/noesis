@@ -4,7 +4,7 @@
   <PropertyGroup>
     <RootNamespace>NoesisVision.TechToolkit.Persistence</RootNamespace>
     <IsPackable>true</IsPackable>
-    <Description>Persistence patterns that Noesis skills write .NET code with: a unit of work bound to a DI scope, Dapper repositories of root entities with optimistic locking on PostgreSQL, and decorators that make a use case, a command handler or an event handler a unit of work.</Description>
+    <Description>Persistence patterns that Noesis skills write .NET code with: a unit of work bound to a DI scope, Dapper repositories of root entities with optimistic locking on PostgreSQL, SQL for PostgreSQL written in C# that the compiler checks, and decorators that make a use case, a command handler or an event handler a unit of work.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>

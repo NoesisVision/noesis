@@ -1,7 +1,7 @@
 # Persistence
 
-Persistence building blocks for any .NET 10 application on ADO.NET and Dapper. SQL is written by hand, and the
-library adds no ORM between it and the database.
+Persistence building blocks for any .NET 10 application on ADO.NET and Dapper. SQL is written by hand, as text or in C#
+that the compiler checks, and the library adds no ORM between it and the database.
 
 - **Unit of work bound to a DI scope** (`NoesisVision.TechToolkit.Persistence.Transactions`). It works the same for a request, a message or a
   job. The connection opens on first use. Commit happens in one place; everything else rolls back. Rollbacks are
@@ -11,6 +11,9 @@ library adds no ORM between it and the database.
   differ. One `Save` inserts and updates.
 - **Repositories of roots with state changes** (`NoesisVision.TechToolkit.Persistence.Dapper.StateChangeRepository<TAggregate, TId, TStateChange, TRows>`),
   a `TrackingRepository` that applies the root's state changes to the loaded rows, so the root need not show its state.
+- **SQL in C#** (`NoesisVision.TechToolkit.Persistence.PostgreSql`). PostgreSQL's `select`, `insert`, `update`, `delete`
+  and `merge`, written as in SQL, with names, types and the order of clauses checked by the compiler. See
+  [SQL in C#](#sql-in-c).
 - **Change detection** (`NoesisVision.TechToolkit.Persistence.CollectionChanges`). It finds the child rows to insert, update and delete, in
   linear time.
 
@@ -65,6 +68,136 @@ public static UseCase<FindOrder, OrderDetails?> FindOrder(DatabaseConnections co
 - The `select`s of one `QueryMultiple` can see different data when another request saves in between. When they must
   match, run them in one transaction:
   `connections.InTransaction(transaction => ..., IsolationLevel.RepeatableRead)`.
+
+## SQL in C#
+
+```csharp
+using NoesisVision.TechToolkit.Persistence.PostgreSql;
+using static NoesisVision.TechToolkit.Persistence.PostgreSql.Sql;
+
+public sealed class Orders() : Table<Orders>("orders")
+{
+    public Column<Guid> Id => Column<Guid>();
+    public Column<Guid> ClientId => Column<Guid>();
+    public Column<decimal> Total => Column<decimal>();
+    public Column<DateTime> PlacedOn => Column<DateTime>(); // placed_on
+}
+```
+
+```csharp
+private static readonly Orders o = new Orders().As("o");
+
+private static readonly Statement LatestOrders =
+    Select(new { o.Id, o.PlacedOn, o.Total })
+        .From(o)
+        .Where(o.ClientId == Param<Guid>("ClientId") && o.Total > 100)
+        .OrderBy(o.PlacedOn.Desc())
+        .Limit(10);
+
+public Task<IReadOnlyList<OrderRow>> LatestOf(Guid clientId) =>
+    connections.Query<OrderRow>(LatestOrders, new { ClientId = clientId });
+```
+
+```sql
+select o.id, o.placed_on as PlacedOn, o.total
+from orders as o
+where o.client_id = @ClientId and o.total > 100
+order by o.placed_on desc
+limit 10
+```
+
+A `Statement` converts to a `string`, so it goes wherever SQL goes: `DatabaseConnections`, `LoadSql`, `Execute` of a
+repository, Dapper. It needs C# 14, the default of .NET 10.
+
+### Build a statement once
+
+The text is written when the statement is built, so keep the statement for the lifetime of the application:
+
+- in a `static readonly` field, below the fields of its tables, because C# sets static fields from top to bottom, or
+- in place, with `Cached(static () => Select(…)…)`. It builds on the first call. After that it finds the statement by the
+  lambda and allocates nothing.
+
+`Cached(sortOrder, static order => …)` keeps one statement for each of a few variants. A variant stays in memory, so it is
+never what a user has typed. A lambda that uses a variable from around it is refused with `DesignError`; with `static`,
+the compiler refuses it.
+
+### Values
+
+- **A value that changes is a parameter:** `Param<Guid>("Id")` is `@Id`. With `var row = Params<OrderRow>()`,
+  `row.Of(r => r.PlacedOn)` takes the name and the type from the row. `ArrayParams<ItemRow>("AddedItems").Of(i => i.Sku)`
+  is `@AddedItemsSku`, which `WithChanges("Items", changes)` fills.
+- **A C# value is a constant of the SQL,** quoted: `o.Status == "placed"`. Where C# does not see that a constant is meant,
+  write `Literal(1)`.
+- `T` of a `Column<T>` is never nullable, also when the column is. Ask with `IsNull()`, and set `Null`.
+
+### SQL and C#
+
+| SQL                                             | C#                                                             |
+| ----------------------------------------------- | -------------------------------------------------------------- |
+| `a = b and not (c or d)`                        | `a == b && !(c \|\| d)`                                        |
+| `a is null`, `a is distinct from b`             | `a.IsNull()`, `a.IsDistinctFrom(b)`                            |
+| `a in (1, 2)`, `a in (select …)`                | `a.In(1, 2)`, `a.In(Select(…)…)`                               |
+| `a = any(@Ids)`                                 | `a == Any(Param<Guid[]>("Ids"))`                               |
+| `(a, b) > (@A, @B)`                             | `Row(a, b) > Row(Param<int>("A"), Param<int>("B"))`            |
+| `a::int`, `a::numeric(10, 2)`                   | `a.Cast<int>()`, `a.Cast<decimal>("numeric(10, 2)")`           |
+| `a \|\| b`                                      | `a.Concat(b)`                                                  |
+| `case when a then 1 else 2 end`                 | `Case().When(a).Then(1).Else(2).End()`                         |
+| `count(distinct a) filter (where b)`            | `Count(Distinct, a).FilterWhere(b)`                            |
+| `row_number() over (partition by a order by b)` | `RowNumber().Over(PartitionBy(a).OrderBy(b))`                  |
+| `data -> 'a' ->> 'b'`, `data @> '{}'`           | `data.Get("a").GetText("b")`, `data.Contains(new Jsonb("{}"))` |
+| `now() - interval '1 month'`                    | `Now() - Interval("1 month")`                                  |
+| `select distinct on (a) a, b`                   | `Select(DistinctOn(a), a, b)`                                  |
+| `left join lateral (…) as t on true`            | `.LeftJoin(Lateral(t)).On(true)`                               |
+| `for update of o skip locked`                   | `.ForUpdate().Of(o).SkipLocked()`                              |
+| `insert into t (a, b) values (1, default)`      | `InsertInto(t, t.A, t.B).Values(1, Default)`                   |
+| `on conflict (a) do update set b = excluded.b`  | `.OnConflict(t.A).DoUpdate().Set(t.B, Excluded(t.B))`          |
+| `update t set a = 1, b = 2 from s where …`      | `Update(t).Set(t.A, 1).Set(t.B, 2).From(s).Where(…)`           |
+| `delete from t using s where … returning a`     | `DeleteFrom(t).Using(s).Where(…).Returning(t.A)`               |
+| `when matched then update set a = 1`            | `.WhenMatched().ThenUpdate().Set(t.A, 1)`                      |
+
+For the rest, write the SQL by hand in one place: `Raw<int>($"width_bucket({o.Total}, 0, 100, 5)")`, and
+`RawRows<(int, string)>($"my_function({o.Id})")` in `from`. A hole takes only what the DSL has written, so a value of the
+application cannot become SQL.
+
+The DSL has no DDL: tables are created by migrations.
+
+### Queries in `from` and in `with`
+
+A query that names its columns with an anonymous type can be read by another one. Its columns are in `Columns`:
+
+```csharp
+var totals = Select(new { i.OrderId, Total = Sum(i.Price * i.Quantity) }).From(i).GroupBy(i.OrderId).As("totals");
+
+Select(o.Id, totals.Columns.Total).From(o).Join(totals).On(totals.Columns.OrderId == o.Id)
+```
+
+`Cte("totals", query)` is the same for `with`, and takes a change with `Returning(new { … })` too. The save of an
+aggregate with one child table (see [below](#an-aggregate-with-child-tables)):
+
+```csharp
+var added = ArrayParams<SectionRow>("AddedSections");
+var section = Unnest(added.Of(s => s.Number), added.Of(s => s.Heading)).As("section", (Number, Heading) => new { Number, Heading });
+
+var root = Cte("root", Update(d)
+    .Set(d.Title, document.Of(row => row.Title))
+    .Set(d.Version, document.Of(row => row.Version))
+    .Where(d.Id == document.Of(row => row.Id) && d.Version == document.Of(row => row.Version) - 1)
+    .Returning(new { d.Id }));
+var addedSections = Cte("added_sections", InsertInto(s, s.DocumentId, s.Number, s.Heading)
+    .Select(Select(root.Columns.Id, section.Columns.Number, section.Columns.Heading).From(root, section)));
+
+return With(root, addedSections).Select(Count().Cast<int>()).From(root);
+```
+
+A recursive query reads its own rows: `Cte("tree", first).UnionAll(tree => next)`, passed to `WithRecursive`.
+
+### What the compiler does not check
+
+- That a column belongs to a table in `from`, and that a query with `group by` selects only what it groups.
+- That the database has the declared tables and columns, and that the passed object has every parameter.
+- More than 16 columns: `InsertInto` then checks the number and the types of the values when the statement is built.
+
+A statement with such a mistake fails on its first run, so run each one once in a test.
 
 ## A single-table entity
 
