@@ -2,15 +2,14 @@ using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Integrations.RiskManagement;
 using MyCompany.ECommerce.Sales.Pricing;
-using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit;
+using NodaTime;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
-public partial class Order
+internal sealed partial class Order
 {
     [Factory]
-    public class Factory(RiskManagementIntegration riskManagement)
+    public sealed class Factory(RiskManagementIntegration riskManagement)
     {
         public async Task<Order> NewWithMaxTotalCostFor(ClientId clientId)
         {
@@ -28,7 +27,7 @@ public partial class Order
             return order;
         }
 
-        public Order ImmediatelyPlacedBasedOn(Offer offer, DateTime now)
+        public Order ImmediatelyPlacedBasedOn(Offer offer, Instant now)
         {
             var order = new Order(OrderId.New());
             List<StateChanged> changes = [new Created(order.Id, offer.TotalPrice)];

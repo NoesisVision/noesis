@@ -2,7 +2,6 @@ using System.Net;
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Specs.Support;
-using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 using Online = MyCompany.ECommerce.Sales.OnlineOrdering;
 using Wholesale = MyCompany.ECommerce.Sales.WholesaleOrdering;

@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Globalization;
 using System.Reflection;
+using NodaTime;
+using NodaTime.Text;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
@@ -11,7 +13,7 @@ internal static class PrivateState
     {
         null => "null",
         string text => text,
-        DateTime time => time.ToString("O", CultureInfo.InvariantCulture),
+        Instant time => InstantPattern.ExtendedIso.Format(time),
         IFormattable simple => simple.ToString(null, CultureInfo.InvariantCulture),
         IEnumerable items => $"[{string.Join(", ", items.Cast<object?>().Select(Of))}]",
         _ => $"{value.GetType().Name}({string.Join(", ", FieldsOf(value.GetType()).Select(field => Of(field.GetValue(value))))})",

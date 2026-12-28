@@ -1,10 +1,8 @@
-using NoesisVision.Annotations.Logical;
-
 namespace MyCompany.ECommerce.Sales.Orders;
 
 [Layer("Adapters")]
 [Dto]
-public sealed record OrderHeaderRow(
+internal sealed record OrderHeaderRow(
     Guid Id,
     Guid ClientId,
     string SalesChannel,

@@ -1,31 +1,31 @@
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.SalesChannels;
-using NoesisVision.Annotations.Logical;
+using NodaTime;
 using NoesisVision.TechToolkit.Domain;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
-public partial class OrderHeader
+internal sealed partial class OrderHeader
 {
     [Event]
     public readonly union StateChanged(Created, InvoicingDetailsChanged, NoteAdded, NoteEdited, NoteRemoved) : StateChange;
 
     [Event]
-    public readonly record struct Created(
+    public sealed record Created(
         OrderId Id,
         ClientId ClientId,
         SalesChannel SalesChannel,
         InvoicingDetails? InvoicingDetails);
 
     [Event]
-    public readonly record struct InvoicingDetailsChanged(InvoicingDetails? InvoicingDetails);
+    public sealed record InvoicingDetailsChanged(InvoicingDetails? InvoicingDetails);
 
     [Event]
-    public readonly record struct NoteAdded(OrderNoteId NoteId, Guid AuthorId, string Text, DateTime AddedOn);
+    public sealed record NoteAdded(OrderNoteId NoteId, Guid AuthorId, string Text, Instant AddedOn);
 
     [Event]
-    public readonly record struct NoteEdited(OrderNoteId NoteId, string Text, DateTime ModifiedOn);
+    public sealed record NoteEdited(OrderNoteId NoteId, string Text, Instant ModifiedOn);
 
     [Event]
-    public readonly record struct NoteRemoved(OrderNoteId NoteId);
+    public sealed record NoteRemoved(OrderNoteId NoteId);
 }

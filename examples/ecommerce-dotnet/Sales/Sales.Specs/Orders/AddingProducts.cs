@@ -1,22 +1,11 @@
-using MyCompany.ECommerce.Sales.Clients;
-using MyCompany.ECommerce.Sales.ExchangeRates;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Orders.PriceChanges;
-using MyCompany.ECommerce.Sales.Pricing;
-using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.SalesChannels;
-using NoesisVision.BddToolkit;
-using NoesisVision.TechToolkit;
-using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Orders;
 
-using AddProductRule = Rule<
-    (ProductAmount, ClientId, SalesChannel, CalculatePrices, ExchangeRateProvider),
-    IReadOnlyList<Order.StateChanged>>;
-
-public class AddingProducts
+public sealed class AddingProducts
 {
     private static readonly AddProductRule ProductsCanNotBeAddedToPlacedOrder =
         Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.AddProduct);
@@ -46,7 +35,7 @@ public class AddingProducts
         .And("the order was placed", () => _order.Place(Today))
         .When("five boxes of pens are added to the order",
             FiveBoxesOfPens, AClient, SalesChannel.Wholesale, FreePrices, RoundExchangeRates)
-        .ThenThrows<DomainError>("adding the pens is refused")
+        .ThenThrows<OrderAlreadyPlaced>("adding the pens is refused")
         .And("the pens are not added", !_order.NewStateChanges.Contains(new Order.ProductAdded(FiveBoxesOfPens)));
 
     [Fact]

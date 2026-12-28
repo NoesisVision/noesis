@@ -1,12 +1,11 @@
 using MyCompany.ECommerce.Sales.Orders;
-using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Integrations.ProductsDelivery;
 
 [Layer("Adapters")]
 [OutAdapter]
 [ConnectsTo("Products Delivery")]
-public class ProductsDeliveryModuleAdapter : ProductsDeliveryModule
+internal sealed class ProductsDeliveryModuleAdapter : ProductsDeliveryModule
 {
     public void AddDeliveryRequestFor(AllOrderDetails orderDetails) => throw new NotImplementedException();
 }

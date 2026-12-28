@@ -1,14 +1,11 @@
-using System.Collections.Immutable;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Products;
-using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit;
 
 namespace MyCompany.ECommerce.Sales.Pricing.PriceLists;
 
 [Layer("Domain")]
 [ValueObject]
-public readonly struct BasePrices
+internal readonly struct BasePrices
 {
     private readonly ImmutableDictionary<ProductUnit, Money> _prices;
 

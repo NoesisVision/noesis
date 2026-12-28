@@ -1,17 +1,15 @@
 using FluentValidation;
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
-using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit.Application;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 
 [Layer("Application")]
 [Command]
-public readonly record struct PriceCart(
+internal sealed record PriceCart(
     ClientId ClientId,
     Currency Currency,
-    IReadOnlyList<CartItemDto> CartItems) : Command
+    ImmutableArray<CartItemDto> CartItems) : Command
 {
     [TechnicalService]
     public sealed class Validator : AbstractValidator<PriceCart>
@@ -19,8 +17,7 @@ public readonly record struct PriceCart(
         public Validator()
         {
             RuleFor(command => command.ClientId).NotEmpty();
-            RuleFor(command => command.CartItems).NotNull();
-            RuleForEach(command => command.CartItems).SetValidator(new CartItemDto.Validator());
+            RuleForEach(command => command.CartItems).NotNull().SetValidator(new CartItemDto.Validator());
         }
     }
 }

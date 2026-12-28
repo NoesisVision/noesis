@@ -5,9 +5,7 @@ using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Products;
-using NoesisVision.Annotations.Logical;
 using NoesisVision.TechToolkit.Api.Endpoints;
-using NoesisVision.TechToolkit.Application;
 
 namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 
@@ -22,7 +20,7 @@ public static class WholesaleOrderingEndpoints
         var wholesale = api.MapGroup("/wholesale")
             .WithTags("Wholesale ordering");
         wholesale.MapPost(
-            1,
+            version: 1,
             "/orders",
             (CreateOrder command, UseCase<CreateOrder, OrderCreated> createOrder) =>
                 createOrder.CreatedAtRoute(
@@ -30,25 +28,25 @@ public static class WholesaleOrderingEndpoints
                     OrderRoute,
                     created => new { orderId = created.OrderId.Value, version = "1" }));
         wholesale.MapGet(
-            1,
+            version: 1,
             "/orders/{orderId:guid}",
             (OrderId orderId, UseCase<GetOrder, OrderDetails> getOrder) => getOrder(new GetOrder(orderId)))
             .WithName(OrderRoute)
             .ProducesProblem(StatusCodes.Status404NotFound);
-        wholesale.MapPost<AddToOrder, AddedToOrder>(1, "/orders/items")
+        wholesale.MapPost<AddToOrder, AddedToOrder>(version: 1, "/orders/items")
             .ProducesProblem(StatusCodes.Status404NotFound);
         wholesale.MapGet(
-            1,
+            version: 1,
             "/orders/{orderId:guid}/offer",
             (OrderId orderId, Currency currency, UseCase<GetOffer, OfferCalculated> calculateOffer) =>
                 calculateOffer(new GetOffer(orderId, currency)))
             .ProducesProblem(StatusCodes.Status404NotFound);
-        wholesale.MapPost<ConfirmOffer, OfferConfirmed>(1, "/orders/offer-confirmations")
+        wholesale.MapPost<ConfirmOffer, OfferConfirmed>(version: 1, "/orders/offer-confirmations")
             .ProducesProblem(StatusCodes.Status404NotFound);
-        wholesale.MapPost<PlaceOrder, OrderPlaced>(1, "/orders/placements")
+        wholesale.MapPost<PlaceOrder, OrderPlaced>(version: 1, "/orders/placements")
             .ProducesProblem(StatusCodes.Status404NotFound);
         wholesale.MapGet(
-            1,
+            version: 1,
             "/quick-quotes",
             (
                 ClientId clientId,

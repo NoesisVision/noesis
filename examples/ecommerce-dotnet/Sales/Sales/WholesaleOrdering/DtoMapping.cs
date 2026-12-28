@@ -1,24 +1,23 @@
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.Products;
-using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 
 [Layer("Application")]
 internal static class DtoMapping
 {
-    internal static Quote ToDomainModel(this QuoteDto quoteDto) => new(
+    public static Quote ToDomainModel(this QuoteDto quoteDto) => new(
         ProductAmount.Of(quoteDto.ProductId, quoteDto.Amount, quoteDto.Unit),
         quoteDto.Price);
 
-    internal static QuoteDto ToDto(this Quote quote) => new(
+    public static QuoteDto ToDto(this Quote quote) => new(
         quote.ProductAmount.ProductId,
         quote.ProductAmount.Amount.Value,
         quote.ProductAmount.Amount.Unit,
         quote.Price);
 
-    internal static OrderDetails ToDto(this AllOrderDetails details) => new(
+    public static OrderDetails ToDto(this AllOrderDetails details) => new(
         details.Id,
         details.ClientId,
         details.IsPlaced,

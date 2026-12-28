@@ -16,6 +16,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Sales.UiSpike" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\Startup\Startup.csproj" />
   </ItemGroup>
 

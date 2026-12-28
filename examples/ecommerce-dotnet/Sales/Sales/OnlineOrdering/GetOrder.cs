@@ -1,13 +1,11 @@
 using FluentValidation;
 using MyCompany.ECommerce.Sales.Orders;
-using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit.Application;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 
 [Layer("Application")]
 [Query]
-public readonly record struct GetOrder(OrderId OrderId) : Query
+internal sealed record GetOrder(OrderId OrderId) : Query
 {
     [TechnicalService]
     public sealed class Validator : AbstractValidator<GetOrder>

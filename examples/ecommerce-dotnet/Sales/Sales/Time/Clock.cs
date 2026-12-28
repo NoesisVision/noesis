@@ -1,10 +1,10 @@
-using NoesisVision.Annotations.Logical;
+using NodaTime;
 
 namespace MyCompany.ECommerce.Sales.Time;
 
 [Layer("Domain")]
 [Provider]
-public interface Clock
+internal interface Clock
 {
-    DateTime Now();
+    Instant Now();
 }

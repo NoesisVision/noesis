@@ -1,11 +1,9 @@
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
+using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.Specs.Support;
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
-using NoesisVision.BddToolkit;
-using NoesisVision.TechToolkit;
-using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
@@ -49,7 +47,7 @@ public sealed class MaximumOrderCost(SalesAtApplicationServiceLevel sales) : ICl
             new AddToOrder(order.OrderId, Paper, 10, AmountUnit.Box))
         .When("the sales representative adds six boxes of pens, for 600 PLN",
             new AddToOrder(order.OrderId, Pens, 6, AmountUnit.Box))
-        .ThenThrows<DomainError>("adding the pens is refused, as the order would cost 1600 PLN")
+        .ThenThrows<MaximumTotalCostExceeded>("adding the pens is refused, as the order would cost 1600 PLN")
         .And("the client asks for an offer",
             WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, Currency.PLN), out var offer)
         .And("the offer is only for ten boxes of paper", offer.Quotes is [{ Amount: 10, Unit: AmountUnit.Box }]);

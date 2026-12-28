@@ -1,10 +1,8 @@
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
+using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
-using NoesisVision.BddToolkit;
-using NoesisVision.TechToolkit;
-using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Actors;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
@@ -68,7 +66,7 @@ public abstract class WholesaleOrderingProcess(Driver driver)
             new AddToOrder(order.OrderId, Paper, 10, AmountUnit.Box))
         .When("the client places the order",
             Client, WholesaleOrderingServiceBehaviors.PlaceWholesaleOrder, new PlaceOrder(order.OrderId))
-        .ThenThrows<DomainError>("placing the order is refused")
+        .ThenThrows<PricesNotConfirmed>("placing the order is refused")
         .Then("the client can still ask for an offer",
             Client, WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, Currency.PLN), out var offer)
         .And("the offer is for ten boxes of paper", offer.Quotes is [{ Amount: 10, Unit: AmountUnit.Box }]);

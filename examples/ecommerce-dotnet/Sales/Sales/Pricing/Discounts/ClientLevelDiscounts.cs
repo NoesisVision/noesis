@@ -1,17 +1,13 @@
-using System.Collections.Immutable;
 using MyCompany.ECommerce.Sales.Products;
-using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Pricing.Discounts;
 
 [Layer("Domain")]
 [DomainService]
-public class ClientLevelDiscounts(
-    PercentageDiscount baseDiscountValue,
+internal sealed class ClientLevelDiscounts(
+    PercentageDiscount baseDiscount,
     IEnumerable<ProductDiscount> productDiscounts) : OfferModifier, QuoteModifier
 {
-    private readonly PercentageDiscount _baseDiscount = baseDiscountValue;
-
     private readonly ImmutableDictionary<ProductUnit, Discount> _productDiscounts =
         productDiscounts.ToImmutableDictionary(
             discount => discount.ProductUnit,
@@ -24,6 +20,6 @@ public class ClientLevelDiscounts(
         var productAmount = quote.ProductAmount;
         return _productDiscounts.TryGetValue(productAmount.ProductUnit, out var discount)
             ? quote.Apply(discount)
-            : quote.Apply(_baseDiscount);
+            : quote.Apply(baseDiscount);
     }
 }

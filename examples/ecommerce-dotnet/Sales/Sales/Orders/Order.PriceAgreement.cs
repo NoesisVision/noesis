@@ -1,9 +1,9 @@
 using MyCompany.ECommerce.Sales.Commons;
-using NoesisVision.Annotations.Logical;
+using NodaTime;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
-public partial class Order
+internal sealed partial class Order
 {
     [ValueObject]
     public readonly union PriceAgreement(NoAgreement, TemporaryAgreement, FinalAgreement)
@@ -22,7 +22,7 @@ public partial class Order
             FinalAgreement => false,
         };
 
-        public bool IsValidOn(DateTime date) => this switch
+        public bool IsValidOn(Instant date) => this switch
         {
             NoAgreement => false,
             TemporaryAgreement temporary => temporary.ExpiresOn >= date,
@@ -31,11 +31,11 @@ public partial class Order
     }
 
     [ValueObject]
-    public record NoAgreement;
+    public sealed record NoAgreement;
 
     [ValueObject]
-    public record TemporaryAgreement(Money Price, DateTime ExpiresOn);
+    public sealed record TemporaryAgreement(Money Price, Instant ExpiresOn);
 
     [ValueObject]
-    public record FinalAgreement(Money Price);
+    public sealed record FinalAgreement(Money Price);
 }

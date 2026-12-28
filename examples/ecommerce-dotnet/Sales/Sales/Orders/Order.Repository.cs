@@ -1,9 +1,8 @@
 using MyCompany.ECommerce.Sales.SalesChannels;
-using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
-public partial class Order
+internal sealed partial class Order
 {
     [Repository]
     public interface Repository

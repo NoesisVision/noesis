@@ -1,7 +1,6 @@
 using Dapper;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.SalesChannels;
-using NoesisVision.Annotations.Logical;
 using NoesisVision.TechToolkit.Persistence.Dapper;
 using NoesisVision.TechToolkit.Persistence.Transactions;
 
@@ -10,7 +9,7 @@ namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 [Layer("Adapters")]
 [OutAdapter]
 [ConnectsTo("SalesDB")]
-public class SqlOrderDetailsFinder(DatabaseConnections connections) : OrderDetailsFinder
+internal sealed class SqlOrderDetailsFinder(DatabaseConnections connections) : OrderDetailsFinder
 {
     public Task<AllOrderDetails?> Find(OrderId id) => connections.QueryMultiple(
         """
@@ -28,7 +27,7 @@ public class SqlOrderDetailsFinder(DatabaseConnections connections) : OrderDetai
         select id, author_id as AuthorId, added_on as AddedOn, modified_on as ModifiedOn, text
         from order_notes where order_id = @Id order by added_on, id;
         """,
-        new { Id = id.Value, SalesChannel = nameof(SalesChannel.Wholesale) },
+        new { Id = id.Value, SalesChannel = SalesChannel.Wholesale.ToStoredName() },
         async results =>
         {
             var order = await results.ReadSingleOrDefaultAsync<OrderRow>();

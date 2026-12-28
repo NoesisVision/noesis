@@ -1,21 +1,14 @@
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Pricing;
-using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.SalesChannels;
 using MyCompany.ECommerce.Sales.Specs.Support;
-using NoesisVision.BddToolkit;
-using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Pricing;
 
-using CalculatePriceRule = Rule<
-    (ClientId, SalesChannel, ProductAmount, Currency),
-    Quote>;
-
 /// <summary>Special offers in force for everyone, as the business turns them on and off.</summary>
-public class SpecialOffers
+public sealed class SpecialOffers
 {
     private static readonly CalculatePriceRule WithThreeForTwoTheClientPaysForTwoOfEveryThree =
         Bdd.Rule(RuleKind.Computation).For(CalculatePricesBehaviors.CalculatePrice);

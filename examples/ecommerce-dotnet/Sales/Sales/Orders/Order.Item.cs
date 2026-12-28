@@ -1,18 +1,21 @@
-using System.Diagnostics.CodeAnalysis;
-using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Products;
-using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
-public partial class Order
+internal sealed partial class Order
 {
     [Entity]
-    public class Item(ProductAmount productAmount, Order.PriceAgreement priceAgreement)
+    public sealed class Item
     {
         public ProductUnit Id => ProductAmount.ProductUnit;
-        public ProductAmount ProductAmount { get; private set; } = productAmount;
-        public PriceAgreement PriceAgreement { get; private set; } = priceAgreement;
+        public ProductAmount ProductAmount { get; private set; }
+        public PriceAgreement PriceAgreement { get; private set; }
+
+        public Item(ProductAmount productAmount, PriceAgreement priceAgreement)
+        {
+            ProductAmount = productAmount;
+            PriceAgreement = priceAgreement;
+        }
 
         public static Item For(ProductAmount productAmount) => new(productAmount, new NoAgreement());
 

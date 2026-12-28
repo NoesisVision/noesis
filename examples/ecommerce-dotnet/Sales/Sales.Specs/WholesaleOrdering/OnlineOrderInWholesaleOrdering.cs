@@ -3,9 +3,6 @@ using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.Specs.OnlineOrdering;
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
-using NoesisVision.BddToolkit;
-using NoesisVision.TechToolkit.Application;
-using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 using Online = MyCompany.ECommerce.Sales.OnlineOrdering;
 

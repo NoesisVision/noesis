@@ -1,18 +1,11 @@
-using MyCompany.ECommerce.Sales.ExchangeRates;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Orders.PriceChanges;
-using NoesisVision.BddToolkit;
-using NoesisVision.TechToolkit;
-using Xunit;
+using NodaTime;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Orders;
 
-using PlaceRule = Rule<
-    (DateTime, ExchangeRateProvider),
-    IReadOnlyList<Order.StateChanged>>;
-
-public class Placing
+public sealed class Placing
 {
     private static readonly PlaceRule EveryProductOfAPlacedOrderHasAConfirmedPrice =
         Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.Place);
@@ -23,7 +16,7 @@ public class Placing
     private static readonly PlaceRule PlacingAPlacedOrderAgainChangesNothing =
         Bdd.Rule(RuleKind.StateChange).For(OrderBehaviors.Place);
 
-    private static readonly DateTime NineInTheMorning = Today.AddHours(9);
+    private static readonly Instant NineInTheMorning = Today + Duration.FromHours(9);
 
     private readonly Order _order = EmptyOrder();
 
@@ -35,7 +28,7 @@ public class Placing
         .And("the client confirmed 1000 PLN for the paper, valid until tomorrow, but no price for the pens",
             () => _order.ConfirmPrices(StandardOffer, ZlotyRate, new AllowAnyPriceChanges(), Today, Tomorrow))
         .When("the client places the order", Today, RoundExchangeRates)
-        .ThenThrows<DomainError>("placing the order is refused")
+        .ThenThrows<PricesNotConfirmed>("placing the order is refused")
         .And("the order is not placed", !_order.WasPlaced());
 
     [Fact]
@@ -43,7 +36,8 @@ public class Placing
         .Rule(EmptyOrderIsNotPlaced).On(_order)
         .Given("an order with no products", () => { })
         .When("the client places the order", Today, RoundExchangeRates)
-        .ThenThrows<DomainError>("placing the order is refused")
+        .ThenThrows<DomainError>("placing the order is refused",
+            refusal => refusal.Message == "An order without products cannot be placed.")
         .And("the order is not placed", !_order.WasPlaced());
 
     [Fact]
@@ -54,7 +48,7 @@ public class Placing
             () => _order.ConfirmPrices(StandardOffer, ZlotyRate, new AllowAnyPriceChanges(), Today, Tomorrow))
         .And("the client placed the order at 9:00", () => _order.Place(NineInTheMorning))
         .When("the client places the order again at 10:00",
-            NineInTheMorning.AddHours(1), RoundExchangeRates, out var stateChanges)
+            NineInTheMorning + Duration.FromHours(1), RoundExchangeRates, out var stateChanges)
         .Then("placing it again changes nothing", stateChanges.Count == 0)
         .And("the order stays placed at 9:00, as it was placed once",
             _order.NewStateChanges.Count(stateChange => stateChange is Order.Placed) == 1 &&

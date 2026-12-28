@@ -1,8 +1,6 @@
 using MyCompany.ECommerce.Sales.Specs.Support;
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
-using NoesisVision.BddToolkit;
 using NoesisVision.TechToolkit.Validation;
-using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
@@ -25,7 +23,7 @@ public abstract class OrderCreation(Driver driver)
     [Fact]
     public Task OrderWithoutAClientIsRefused() => Bdd.Scenario()
         .Rule(OrderIsCreatedOnlyForAClient).Via(driver, TestContext.Current.CancellationToken)
-        .When("the sales representative creates an order without saying for which client", new CreateOrder())
+        .When("the sales representative creates an order without saying for which client", new CreateOrder(ClientId: default))
         .ThenThrows<InputValidationException>("creating the order is refused, for want of the client",
             refusal => refusal.IsOnlyAbout("clientId"));
 }

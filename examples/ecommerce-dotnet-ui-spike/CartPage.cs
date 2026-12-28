@@ -30,7 +30,7 @@ internal sealed class CartPage : IStartupFilter
         document.getElementById('cart').addEventListener('submit', async event => {
           event.preventDefault();
           const form = new FormData(event.target);
-          const response = await fetch('/online/cart-pricings', {
+          const response = await fetch('/api/online/cart-pricings/v1', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -48,7 +48,7 @@ internal sealed class CartPage : IStartupFilter
           }
           document.querySelector('#quotes tbody').innerHTML = body.quotes.map(quote =>
             `<tr data-product="${quote.productId}"><td class="amount">${quote.amount}</td>` +
-            `<td class="price">${quote.price}</td><td class="currency">${quote.currencyCode}</td></tr>`).join('');
+            `<td class="price">${quote.price.value}</td><td class="currency">${quote.price.currency}</td></tr>`).join('');
         });
         </script>
         </body>

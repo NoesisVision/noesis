@@ -3,8 +3,7 @@ using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.Specs.Support;
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
-using NoesisVision.BddToolkit;
-using Xunit;
+using NodaTime;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
@@ -14,7 +13,7 @@ public sealed class PlacingAgain(SalesAtApplicationServiceLevel sales) : IClassF
     private static readonly Rule<PlaceOrder, OrderPlaced> PlacingOfAnOrderIsAnnouncedOnlyOnce =
         Bdd.Rule(RuleKind.Post).For(WholesaleOrderingServiceBehaviors.PlaceWholesaleOrder);
 
-    private static readonly DateTime NineInTheMorning = Today.AddHours(9);
+    private static readonly Instant NineInTheMorning = Today + Duration.FromHours(9);
 
     [Fact]
     public Task OrderPlacedAgainIsNotAnnouncedAgain() => Bdd.Scenario()
@@ -31,7 +30,7 @@ public sealed class PlacingAgain(SalesAtApplicationServiceLevel sales) : IClassF
             WholesaleOrderingServiceBehaviors.ConfirmOffer, new ConfirmOffer(order.OrderId, Currency.PLN, offer.Quotes))
         .And("the order placed by the client at 9:00",
             WholesaleOrderingServiceBehaviors.PlaceWholesaleOrder, new PlaceOrder(order.OrderId))
-        .And("an hour passed", TimeBehaviors.TimePasses, TimeSpan.FromHours(1))
+        .And("an hour passed", TimeBehaviors.TimePasses, Duration.FromHours(1))
         .When("the client places the order again", new PlaceOrder(order.OrderId), out var orderPlaced)
         .Then("the order is still placed at 9:00", orderPlaced.PlacedOn == NineInTheMorning)
         .And("the announcements about the order", AnnouncementBehaviors.AnnouncementsAbout, order.OrderId, out var announcements)

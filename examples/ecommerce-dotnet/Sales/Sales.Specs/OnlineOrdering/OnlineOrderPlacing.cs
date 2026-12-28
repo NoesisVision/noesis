@@ -1,10 +1,8 @@
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.OnlineOrdering;
+using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.Specs.Support;
-using NoesisVision.BddToolkit;
-using NoesisVision.TechToolkit;
-using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.OnlineOrdering;
@@ -38,5 +36,5 @@ public sealed class OnlineOrderPlacing(SalesAtApplicationServiceLevel sales) : I
                 cart.Currency,
                 [.. cart.Quotes.Select(quote => quote with { Price = quote.Price + Pln(difference) })],
                 Invoicing))
-        .ThenThrows<DomainError>("placing the order is refused");
+        .ThenThrows<OfferOutdated>("placing the order is refused");
 }

@@ -3,7 +3,6 @@ using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.SalesChannels;
-using NoesisVision.BddToolkit;
 
 namespace MyCompany.ECommerce.Sales.Specs.Pricing;
 
@@ -12,7 +11,7 @@ using CalculatePriceBehavior = Behavior<
     Quote>;
 
 /// <summary>The behaviors of the <see cref="CalculatePrices"/> domain service that specs name.</summary>
-public static class CalculatePricesBehaviors
+internal static class CalculatePricesBehaviors
 {
     public static readonly CalculatePriceBehavior CalculatePrice =
         Bdd.Behavior((

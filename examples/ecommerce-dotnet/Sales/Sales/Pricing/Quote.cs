@@ -1,12 +1,11 @@
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Products;
-using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Pricing;
 
 [Layer("Domain")]
 [ValueObject]
-public readonly record struct Quote(ProductAmount ProductAmount, Money Price)
+internal readonly record struct Quote(ProductAmount ProductAmount, Money Price)
 {
     internal Quote Apply<TPriceModifier>(TPriceModifier priceModifier)
         where TPriceModifier : struct, PriceModifier => new(ProductAmount, priceModifier.ApplyOn(Price));

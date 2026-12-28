@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Integrations.RiskManagement;
-using NoesisVision.BddToolkit;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
@@ -10,7 +9,7 @@ namespace MyCompany.ECommerce.Sales.Specs.Support;
 /// Risk Management as the specs see it: an order of a client may cost at most 1 000 000 PLN,
 /// unless a scenario gives the client a lower maximum.
 /// </summary>
-public sealed class SampleRiskLimits : RiskManagementIntegration
+internal sealed class SampleRiskLimits : RiskManagementIntegration
 {
     private readonly ConcurrentDictionary<ClientId, Money> _maxOrderTotalCosts = [];
 
@@ -21,7 +20,7 @@ public sealed class SampleRiskLimits : RiskManagementIntegration
 }
 
 /// <summary>Risk Management, as a scenario run Via a driver reaches it.</summary>
-public static class RiskManagementBehaviors
+internal static class RiskManagementBehaviors
 {
     public static readonly Behavior<(ClientId, Money), Nothing> AllowOrdersUpTo =
         Bdd.Behavior((SampleRiskLimits riskManagement, ClientId clientId, Money maxOrderTotalCost) =>

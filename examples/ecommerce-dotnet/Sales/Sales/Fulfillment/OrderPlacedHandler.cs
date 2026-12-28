@@ -1,6 +1,5 @@
 using MyCompany.ECommerce.Sales.OnlineOrdering;
 using NoesisVision.Annotations;
-using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Fulfillment;
 
@@ -11,7 +10,7 @@ using WholesaleOrderPlaced = WholesaleOrdering.OrderPlaced;
 
 [Layer("Application")]
 [ApplicationService]
-public class OrderPlacedHandler : EventHandler<OnlineOrderPlaced>, EventHandler<WholesaleOrderPlaced>
+internal sealed class OrderPlacedHandler : EventHandler<OnlineOrderPlaced>, EventHandler<WholesaleOrderPlaced>
 {
     [ExcludeFromScan]
     public Task Handle(Message message) => message switch

@@ -1,7 +1,7 @@
-using NoesisVision.Annotations.Logical;
+using NodaTime;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
 [Layer("Adapters")]
 [Dto]
-public sealed record OrderNoteRow(Guid Id, Guid AuthorId, DateTime AddedOn, DateTime? ModifiedOn, string Text);
+internal sealed record OrderNoteRow(Guid Id, Guid AuthorId, Instant AddedOn, Instant? ModifiedOn, string Text);

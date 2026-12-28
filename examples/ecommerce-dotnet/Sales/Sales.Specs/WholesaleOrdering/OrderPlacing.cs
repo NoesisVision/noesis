@@ -4,11 +4,7 @@ using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.Specs.Support;
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
-using NoesisVision.BddToolkit;
-using NoesisVision.TechToolkit;
-using NoesisVision.TechToolkit.Application;
 using NoesisVision.TechToolkit.Validation;
-using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
@@ -56,12 +52,12 @@ public abstract class OrderPlacing(Driver driver)
             WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder,
             new AddToOrder(order.OrderId, Paper, 10, AmountUnit.Box))
         .When("the client places the order", new PlaceOrder(order.OrderId))
-        .ThenThrows<DomainError>("placing the order is refused")
+        .ThenThrows<PricesNotConfirmed>("placing the order is refused")
         .And("the client can still ask for an offer",
             WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, Currency.PLN), out var offer)
         .And("the offer is for ten boxes of paper", offer.Quotes is [{ Amount: 10, Unit: AmountUnit.Box }])
         .When("the client places the order again", new PlaceOrder(order.OrderId))
-        .ThenThrows<DomainError>("placing the order is refused again");
+        .ThenThrows<PricesNotConfirmed>("placing the order is refused again");
 
     [Fact]
     public Task OrderWithAProductAddedAfterTheConfirmationIsNotPlaced() => Bdd.Scenario()
@@ -78,12 +74,12 @@ public abstract class OrderPlacing(Driver driver)
         .And("five boxes of pens added to the order afterwards",
             WholesaleOrderingServiceBehaviors.AddProductToWholesaleOrder, new AddToOrder(order.OrderId, Pens, 5, AmountUnit.Box))
         .When("the client places the order", new PlaceOrder(order.OrderId))
-        .ThenThrows<DomainError>("placing the order is refused, as the price of the pens is not confirmed");
+        .ThenThrows<PricesNotConfirmed>("placing the order is refused, as the price of the pens is not confirmed");
 
     [Fact]
     public Task OrderWithoutItsIdIsRefused() => Bdd.Scenario()
         .Rule(OnlyAnExistingOrderIsPlaced).Via(driver, TestContext.Current.CancellationToken)
-        .When("the client places an order without saying which", new PlaceOrder())
+        .When("the client places an order without saying which", new PlaceOrder(OrderId: default))
         .ThenThrows<InputValidationException>("placing the order is refused, for want of its id",
             refusal => refusal.IsOnlyAbout("orderId"));
 

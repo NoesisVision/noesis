@@ -1,8 +1,5 @@
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
-using MyCompany.ECommerce.Sales.SalesChannels;
-using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit;
 using NoesisVision.TechToolkit.Persistence;
 
 namespace MyCompany.ECommerce.Sales.Orders;
@@ -10,7 +7,7 @@ namespace MyCompany.ECommerce.Sales.Orders;
 /// <summary>An order header as it is stored.</summary>
 [Layer("Adapters")]
 [Dto]
-public sealed record OrderHeaderRows(OrderHeaderRow Root, IReadOnlyList<OrderNoteRow> Notes) : AggregateRows<OrderId>
+internal sealed record OrderHeaderRows(OrderHeaderRow Root, IReadOnlyList<OrderNoteRow> Notes) : AggregateRows<OrderId>
 {
     public OrderId Id => new(Root.Id);
     public int Version => Root.Version;
@@ -18,10 +15,10 @@ public sealed record OrderHeaderRows(OrderHeaderRow Root, IReadOnlyList<OrderNot
     /// <summary>Must agree with how <see cref="OrderHeader"/> applies the same change; OrderHeaderRowsTests checks it.</summary>
     public static OrderHeaderRows Apply(OrderHeaderRows? rows, OrderHeader.StateChanged stateChange) => stateChange switch
     {
-        OrderHeader.Created created => RowsOf(created),
+        OrderHeader.Created created => ToRows(created),
         _ when rows is null => throw new DesignError("A new order header starts with Created."),
         OrderHeader.InvoicingDetailsChanged changed => rows with { Root = WithInvoicing(rows.Root, changed.InvoicingDetails) },
-        OrderHeader.NoteAdded added => rows with { Notes = [.. rows.Notes, RowOf(added)] },
+        OrderHeader.NoteAdded added => rows with { Notes = [.. rows.Notes, ToRow(added)] },
         OrderHeader.NoteEdited edited => rows with
         {
             Notes = rows.Notes.ReplaceSingle(
@@ -31,12 +28,12 @@ public sealed record OrderHeaderRows(OrderHeaderRow Root, IReadOnlyList<OrderNot
         OrderHeader.NoteRemoved removed => rows with { Notes = [.. rows.Notes.Where(note => note.Id != removed.NoteId.Value)] },
     };
 
-    private static OrderHeaderRows RowsOf(OrderHeader.Created created)
+    private static OrderHeaderRows ToRows(OrderHeader.Created created)
     {
         var root = new OrderHeaderRow(
             created.Id.Value,
             created.ClientId.Value,
-            created.SalesChannel.ToString(),
+            created.SalesChannel.ToStoredName(),
             created.InvoicingDetails?.TaxId.Value,
             created.InvoicingDetails?.Name,
             Version: 0);
@@ -49,7 +46,7 @@ public sealed record OrderHeaderRows(OrderHeaderRow Root, IReadOnlyList<OrderNot
         InvoicedName = invoicingDetails?.Name
     };
 
-    private static OrderNoteRow RowOf(OrderHeader.NoteAdded added) => new(
+    private static OrderNoteRow ToRow(OrderHeader.NoteAdded added) => new(
         added.NoteId.Value,
         added.AuthorId,
         added.AddedOn,
@@ -59,9 +56,18 @@ public sealed record OrderHeaderRows(OrderHeaderRow Root, IReadOnlyList<OrderNot
     public OrderHeader ToHeader() => OrderHeader.RestoreFrom(
         Id,
         new ClientId(Root.ClientId),
-        Enum.Parse<SalesChannel>(Root.SalesChannel),
-        Root.TaxId is null ? null : new InvoicingDetails(new TaxId(Root.TaxId), Root.InvoicedName!),
+        StoredNames.ToSalesChannel(Root.SalesChannel),
+        ToInvoicingDetails(Root),
         Notes.Select(ToNote));
+
+    private static InvoicingDetails? ToInvoicingDetails(OrderHeaderRow root)
+    {
+        if (root.TaxId is null)
+            return null;
+
+        var name = root.InvoicedName ?? throw new DesignError("Invoicing details have a name next to the tax id.");
+        return new InvoicingDetails(new TaxId(root.TaxId), name);
+    }
 
     private OrderNote ToNote(OrderNoteRow row) => new(
         new OrderNoteId(row.Id),

@@ -1,9 +1,7 @@
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.OnlineOrdering;
-using NoesisVision.BddToolkit;
-using NoesisVision.TechToolkit;
-using Xunit;
+using MyCompany.ECommerce.Sales.Pricing;
 using static MyCompany.ECommerce.Sales.Specs.Actors;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
@@ -49,5 +47,5 @@ public abstract class OnlineOrderingProcess(Driver driver)
                 cart.Currency,
                 [.. cart.Quotes.Select(quote => quote with { Price = quote.Price - Pln(1) })],
                 Invoicing))
-        .ThenThrows<DomainError>("placing the order is refused");
+        .ThenThrows<OfferOutdated>("placing the order is refused");
 }

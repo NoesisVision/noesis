@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using MyCompany.ECommerce.Sales.OnlineOrdering;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Pricing;
@@ -13,21 +14,20 @@ namespace MyCompany.ECommerce.Sales.Specs.Support;
 /// </summary>
 internal sealed class InMemoryOrderDetails(InMemoryOrders orders) : WholesaleOrderDetailsFinder, OnlineOrderDetailsFinder
 {
-    Task<AllOrderDetails?> WholesaleOrderDetailsFinder.Find(OrderId id) =>
-        Task.FromResult(DetailsOf(id, SalesChannel.Wholesale));
+    Task<AllOrderDetails?> WholesaleOrderDetailsFinder.Find(OrderId id) => Task.FromResult(
+        TryGetDetails(id, SalesChannel.Wholesale, out var details) ? details : null);
 
-    Task<OrderDetails?> OnlineOrderDetailsFinder.Find(OrderId id)
+    Task<OrderDetails?> OnlineOrderDetailsFinder.Find(OrderId id) => Task.FromResult(
+        TryGetDetails(id, SalesChannel.OnlineSale, out var details) ? ToOnlineDetails(details) : null);
+
+    private bool TryGetDetails(OrderId id, SalesChannel salesChannel, [NotNullWhen(true)] out AllOrderDetails? details) =>
+        orders.TryGetDetails(id, out details) && details.SalesChannel == salesChannel;
+
+    private static OrderDetails ToOnlineDetails(AllOrderDetails details)
     {
-        if (DetailsOf(id, SalesChannel.OnlineSale) is not { } details)
-            return Task.FromResult<OrderDetails?>(null);
-
-        var quotes = details.Items.Select(item => new Quote(item.ProductAmount, item.PriceAgreement.Price!.Value));
-        return Task.FromResult<OrderDetails?>(new OrderDetails(
-            details.Id,
-            details.ClientId,
-            [.. quotes.Select(quote => quote.ToDto())]));
+        var quotes = details.Items.Select(item => new Quote(
+            item.ProductAmount,
+            item.PriceAgreement.Price ?? throw new DesignError("Every item of an online order has its price.")));
+        return new OrderDetails(details.Id, details.ClientId, [.. quotes.Select(quote => quote.ToDto())]);
     }
-
-    private AllOrderDetails? DetailsOf(OrderId id, SalesChannel salesChannel) =>
-        orders.DetailsOf(id) is { } details && details.SalesChannel == salesChannel ? details : null;
 }

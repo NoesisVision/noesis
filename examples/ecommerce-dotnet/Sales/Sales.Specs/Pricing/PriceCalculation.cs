@@ -1,22 +1,14 @@
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Pricing;
-using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.SalesChannels;
 using MyCompany.ECommerce.Sales.Specs.Support;
-using NoesisVision.BddToolkit;
-using NoesisVision.TechToolkit;
-using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Pricing;
 
-using CalculatePriceRule = Rule<
-    (ClientId, SalesChannel, ProductAmount, Currency),
-    Quote>;
-
 /// <summary>Rules about the price before discounts: there are no discounts here.</summary>
-public class PriceCalculation
+public sealed class PriceCalculation
 {
     private static readonly CalculatePriceRule PriceBeforeDiscountsIsTheBasePriceTimesTheAmount =
         Bdd.Rule(RuleKind.Computation).For(CalculatePricesBehaviors.CalculatePrice);
@@ -58,7 +50,8 @@ public class PriceCalculation
             () => _priceList.Set(BoxOf(Paper), Pln(100)))
         .When("the client asks for the price of five boxes of pens",
             TheClient, SalesChannel.Wholesale, FiveBoxesOfPens, Currency.PLN)
-        .ThenThrows<DomainError>("pricing is refused");
+        .ThenThrows<DomainError>("pricing is refused",
+            refusal => refusal.Message == "A product has no base price in the requested unit.");
 
     [Fact]
     public Task UnitMissingFromThePriceListIsNotPriced() => Bdd.Scenario()
@@ -67,5 +60,6 @@ public class PriceCalculation
             () => _priceList.Set(BoxOf(Paper), Pln(100)))
         .When("the client asks for the price of a pallet of paper",
             TheClient, SalesChannel.Wholesale, Pallets(Paper, 1), Currency.PLN)
-        .ThenThrows<DomainError>("pricing is refused");
+        .ThenThrows<DomainError>("pricing is refused",
+            refusal => refusal.Message == "A product has no base price in the requested unit.");
 }

@@ -1,11 +1,10 @@
 using MyCompany.ECommerce.Sales.Commons;
-using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Pricing.Discounts;
 
 [Layer("Domain")]
 [ValueObject]
-public readonly union Discount(PercentageDiscount, ValueDiscount) : PriceModifier
+internal readonly union Discount(PercentageDiscount, ValueDiscount) : PriceModifier
 {
     public Money ApplyOn(Money price) => this switch
     {

@@ -2,9 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using MyCompany.ECommerce.Sales.Orders;
-using NoesisVision.Annotations.Logical;
 using NoesisVision.TechToolkit.Api.Endpoints;
-using NoesisVision.TechToolkit.Application;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 
@@ -18,9 +16,9 @@ public static class OnlineOrderingEndpoints
     {
         var online = api.MapGroup("/online")
             .WithTags("Online ordering");
-        online.MapPost<PriceCart, CartPriced>(1, "/cart-pricings");
+        online.MapPost<PriceCart, CartPriced>(version: 1, "/cart-pricings");
         online.MapPost(
-            1,
+            version: 1,
             "/orders",
             (PlaceOrder command, UseCase<PlaceOrder, OrderPlaced> placeOrder) =>
                 placeOrder.CreatedAtRoute(
@@ -28,7 +26,7 @@ public static class OnlineOrderingEndpoints
                     OrderRoute,
                     placed => new { orderId = placed.OrderId.Value, version = "1" }));
         online.MapGet(
-            1,
+            version: 1,
             "/orders/{orderId:guid}",
             (OrderId orderId, UseCase<GetOrder, OrderDetails> getOrder) => getOrder(new GetOrder(orderId)))
             .WithName(OrderRoute)

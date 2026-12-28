@@ -2,7 +2,6 @@ using System.Net;
 using System.Text;
 using Microsoft.AspNetCore.Http;
 using MyCompany.ECommerce.Sales.Specs.Support;
-using Xunit;
 
 namespace MyCompany.ECommerce.Sales.Specs.InputValidation;
 
@@ -40,6 +39,20 @@ public sealed class InputValidationAtApiLevel(SalesAtApiLevel sales) : IClassFix
     public Task IdLeftOutIsRequired() => AssertRefused(
         Post("/api/wholesale/orders/placements/v1", "{}"),
         "orderId", "A value is required.");
+
+    [Theory]
+    [InlineData(
+        """{ "clientId": "5f0c4f6e-6f0e-4a3c-9d57-0f3f6f1f8f11", "currency": "PLN" }""",
+        "cartItems", "A value is required.")]
+    [InlineData(
+        """{ "clientId": "5f0c4f6e-6f0e-4a3c-9d57-0f3f6f1f8f11", "currency": "PLN", "cartItems": null }""",
+        "cartItems", "The value cannot be read.")]
+    [InlineData(
+        """{ "clientId": "5f0c4f6e-6f0e-4a3c-9d57-0f3f6f1f8f11", "currency": "PLN", "cartItems": [null] }""",
+        "cartItems[0]", "'Cart Items' must not be empty.")]
+    public Task ListLeftOutOrWithNothingInItIsRefused(string json, string member, string message) => AssertRefused(
+        Post("/api/online/cart-pricings/v1", json),
+        member, message);
 
     [Fact]
     public Task EmptyIdInTheRouteIsRefused() => AssertRefused(

@@ -1,14 +1,12 @@
-using System.Collections.Immutable;
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.SalesChannels;
-using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Pricing;
 
 [Layer("Domain")]
 [ValueObject]
-public readonly record struct OfferRequest(
+internal readonly record struct OfferRequest(
     ClientId ClientId,
     SalesChannel SalesChannel,
     ImmutableArray<ProductAmount> ProductAmounts)

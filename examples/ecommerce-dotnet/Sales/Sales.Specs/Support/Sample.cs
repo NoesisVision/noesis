@@ -6,14 +6,15 @@ using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.Pricing.PriceLists;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.SalesChannels;
+using NodaTime;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
 /// <summary>Named sample data, so scenarios say "ten boxes of paper" and not a list of constructor calls.</summary>
-public static class Sample
+internal static class Sample
 {
-    public static readonly DateTime Today = new(2026, 12, 10);
-    public static readonly DateTime Tomorrow = Today.AddDays(1);
+    public static readonly Instant Today = Instant.FromUtc(2026, 12, 10, 0, 0);
+    public static readonly Instant Tomorrow = Today + Duration.FromDays(1);
     public static readonly ProductId Paper = ProductId.New();
     public static readonly ProductId Pens = ProductId.New();
     public static readonly ProductAmount TenBoxesOfPaper = Boxes(Paper, 10);
@@ -71,11 +72,11 @@ public static class Sample
         order.Add(productAmount, AClient, SalesChannel.Wholesale, FreePrices, RoundExchangeRates);
 
     /// <summary>Places an order at the round exchange rates.</summary>
-    public static Task<IReadOnlyList<Order.StateChanged>> Place(this Order order, DateTime now) =>
+    public static Task<IReadOnlyList<Order.StateChanged>> Place(this Order order, Instant now) =>
         order.Place(now, RoundExchangeRates);
 
     /// <summary>The price of a product of an order agreed until a time, as the order records it.</summary>
-    public static Order.StateChanged PriceAgreed(ProductUnit productUnit, Money price, DateTime expiresOn) =>
+    public static Order.StateChanged PriceAgreed(ProductUnit productUnit, Money price, Instant expiresOn) =>
         new Order.PriceAgreementSet(productUnit, new Order.TemporaryAgreement(price, expiresOn));
 
     /// <summary>Whether the state changes are exactly these, in this order.</summary>

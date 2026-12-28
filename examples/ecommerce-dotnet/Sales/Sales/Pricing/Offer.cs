@@ -1,16 +1,13 @@
-using System.Collections.Immutable;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.ExchangeRates;
 using MyCompany.ECommerce.Sales.Pricing.PriceLists;
 using MyCompany.ECommerce.Sales.Products;
-using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit;
 
 namespace MyCompany.ECommerce.Sales.Pricing;
 
 [Layer("Domain")]
 [ValueObject]
-public readonly record struct Offer
+internal readonly record struct Offer
 {
     public Currency Currency { get; }
 
@@ -28,7 +25,7 @@ public readonly record struct Offer
     {
         var items = quotes
             .GroupBy(quote => quote.ProductAmount.ProductUnit)
-            .ToImmutableDictionary(sameUnit => sameUnit.Key, sameUnit => SumOf(sameUnit));
+            .ToImmutableDictionary(sameUnit => sameUnit.Key, sameUnit => Sum(sameUnit));
         if (items.Count == 0)
             throw new DomainError("An offer has at least one product.");
         if (items.Values.Any(quote => quote.Price.Currency != currency))
@@ -46,11 +43,14 @@ public readonly record struct Offer
             Currency.PLN,
             productAmounts.Select(productAmount => new Quote(productAmount, basePrices.GetFor(productAmount))));
 
-    private static Quote SumOf(IEnumerable<Quote> quotes) => quotes.Aggregate((sum, quote) => sum + quote);
+    private static Quote Sum(IEnumerable<Quote> quotes) => quotes.Aggregate((sum, quote) => sum + quote);
 
-    /// <summary>The price of a product in a unit, or null when the offer does not have it.</summary>
-    public Money? PriceOf(ProductUnit productUnit) =>
-        _items.TryGetValue(productUnit, out var quote) ? quote.Price : null;
+    public bool TryGetPrice(ProductUnit productUnit, out Money price)
+    {
+        var isInTheOffer = _items.TryGetValue(productUnit, out var quote);
+        price = quote.Price;
+        return isInTheOffer;
+    }
 
     internal Offer Apply(OfferModifier offerModifier) => offerModifier.ApplyOn(this);
 

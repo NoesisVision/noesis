@@ -3,8 +3,6 @@ using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.Specs.Support;
-using NoesisVision.TechToolkit;
-using Xunit;
 
 namespace MyCompany.ECommerce.Sales.Specs;
 

@@ -1,5 +1,4 @@
 using MyCompany.ECommerce.Sales.Specs.Support;
-using Xunit;
 
 namespace MyCompany.ECommerce.Sales.Specs.OnlineOrdering;
 

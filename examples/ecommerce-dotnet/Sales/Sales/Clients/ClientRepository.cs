@@ -1,10 +1,8 @@
-using NoesisVision.Annotations.Logical;
-
 namespace MyCompany.ECommerce.Sales.Clients;
 
 [Layer("Domain")]
 [Repository]
-public interface ClientRepository
+internal interface ClientRepository
 {
     Task<ClientStatus> GetStatusFor(ClientId clientId);
 }

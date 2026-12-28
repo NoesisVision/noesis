@@ -1,25 +1,35 @@
-using NoesisVision.Annotations.Logical;
+using NodaTime;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
 [Layer("Domain")]
 [Entity]
-public class OrderNote(
-    OrderNoteId id,
-    OrderId orderId,
-    Guid authorId,
-    DateTime addedOn,
-    DateTime? modifiedOn,
-    string text)
+internal sealed class OrderNote
 {
-    public OrderNoteId Id { get; } = id;
-    public OrderId OrderId { get; } = orderId;
-    public Guid AuthorId { get; } = authorId;
-    public DateTime AddedOn { get; } = addedOn;
-    public DateTime? ModifiedOn { get; private set; } = modifiedOn;
-    public string Text { get; private set; } = text;
+    public OrderNoteId Id { get; }
+    public OrderId OrderId { get; }
+    public Guid AuthorId { get; }
+    public Instant AddedOn { get; }
+    public Instant? ModifiedOn { get; private set; }
+    public string Text { get; private set; }
 
-    internal void Edit(string text, DateTime now)
+    public OrderNote(
+        OrderNoteId id,
+        OrderId orderId,
+        Guid authorId,
+        Instant addedOn,
+        Instant? modifiedOn,
+        string text)
+    {
+        Id = id;
+        OrderId = orderId;
+        AuthorId = authorId;
+        AddedOn = addedOn;
+        ModifiedOn = modifiedOn;
+        Text = text;
+    }
+
+    internal void Edit(string text, Instant now)
     {
         Text = text;
         ModifiedOn = now;

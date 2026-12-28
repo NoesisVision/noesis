@@ -1,14 +1,13 @@
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.SalesChannels;
-using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit;
+using NodaTime;
 using NoesisVision.TechToolkit.Domain;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
 [Layer("Domain")]
 [Entity]
-public partial class OrderHeader : RootEntity<OrderId, OrderHeader.StateChanged>
+internal sealed partial class OrderHeader : RootEntity<OrderId, OrderHeader.StateChanged>
 {
     public ClientId ClientId { get; private set; }
     public SalesChannel SalesChannel { get; private set; }
@@ -71,14 +70,14 @@ public partial class OrderHeader : RootEntity<OrderId, OrderHeader.StateChanged>
                 _invoicingDetails = created.InvoicingDetails;
                 break;
             case InvoicingDetailsChanged changed: _invoicingDetails = changed.InvoicingDetails; break;
-            case NoteAdded added: _notes.Add(NoteOf(added)); break;
-            case NoteEdited edited: NoteBy(edited.NoteId).Edit(edited.Text, edited.ModifiedOn); break;
-            case NoteRemoved removed: _notes.Remove(NoteBy(removed.NoteId)); break;
+            case NoteAdded added: _notes.Add(ToNote(added)); break;
+            case NoteEdited edited: GetNote(edited.NoteId).Edit(edited.Text, edited.ModifiedOn); break;
+            case NoteRemoved removed: _notes.Remove(GetNote(removed.NoteId)); break;
             default: throw new DesignError($"{stateChange} is not applied to an order header.");
         }
     }
 
-    private OrderNote NoteOf(NoteAdded added) => new(
+    private OrderNote ToNote(NoteAdded added) => new(
         added.NoteId,
         Id,
         added.AuthorId,
@@ -86,28 +85,28 @@ public partial class OrderHeader : RootEntity<OrderId, OrderHeader.StateChanged>
         modifiedOn: null,
         added.Text);
 
-    public NoteAdded AddNote(Guid authorId, string text, DateTime now)
+    public NoteAdded AddNote(Guid authorId, string text, Instant now)
     {
         var noteAdded = new NoteAdded(OrderNoteId.New(), authorId, text, now);
         Record(noteAdded);
         return noteAdded;
     }
 
-    public NoteEdited EditNote(OrderNoteId noteId, string text, DateTime now)
+    public NoteEdited EditNote(OrderNoteId noteId, string text, Instant now)
     {
-        var noteEdited = new NoteEdited(NoteBy(noteId).Id, text, now);
+        var noteEdited = new NoteEdited(GetNote(noteId).Id, text, now);
         Record(noteEdited);
         return noteEdited;
     }
 
     public NoteRemoved RemoveNote(OrderNoteId noteId)
     {
-        var noteRemoved = new NoteRemoved(NoteBy(noteId).Id);
+        var noteRemoved = new NoteRemoved(GetNote(noteId).Id);
         Record(noteRemoved);
         return noteRemoved;
     }
 
-    private OrderNote NoteBy(OrderNoteId noteId) =>
+    private OrderNote GetNote(OrderNoteId noteId) =>
         _notes.SingleOrDefault(note => note.Id == noteId) ??
         throw new DomainError("The order has no such note.");
 }

@@ -1,11 +1,10 @@
-using NoesisVision.Annotations.Logical;
 using NoesisVision.TechToolkit.Domain;
 
 namespace MyCompany.ECommerce.Sales.Commons;
 
 [Layer("Domain")]
 [ValueObject]
-public readonly record struct Percentage(int Value) : ValueObject<int>
+internal readonly record struct Percentage(int Value) : ValueObject<int>
 {
     public decimal Fraction => (decimal)Value / 100;
 

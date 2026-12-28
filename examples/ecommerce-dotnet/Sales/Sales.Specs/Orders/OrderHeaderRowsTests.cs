@@ -2,13 +2,12 @@ using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.SalesChannels;
 using MyCompany.ECommerce.Sales.Specs.Support;
-using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Orders;
 
 /// <summary>The header and its rows apply the same state changes, each in its own way, and must not drift apart.</summary>
-public class OrderHeaderRowsTests
+public sealed class OrderHeaderRowsTests
 {
     [Fact]
     public void AHeaderAndItsRowsReachTheSameStateAfterEveryChange()
@@ -29,7 +28,7 @@ public class OrderHeaderRowsTests
             Assert.Equal(PrivateState.Of(header), PrivateState.Of(rows!.ToHeader()));
         }
 
-        Assert.Equal(StateChanges.CasesOf<OrderHeader.StateChanged>(), applied.Order());
+        Assert.Equal(StateChanges.GetCaseNames<OrderHeader.StateChanged>(), applied.Order());
     }
 
     private static OrderHeader RandomlyChanged(Random random)

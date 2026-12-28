@@ -1,13 +1,13 @@
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.Specs.Support;
-using Xunit;
+using NodaTime;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Orders;
 
 /// <summary>The order and its rows apply the same state changes, each in its own way, and must not drift apart.</summary>
-public class OrderRowsTests
+public sealed class OrderRowsTests
 {
     [Fact]
     public void AnOrderAndItsRowsReachTheSameStateAfterEveryChange()
@@ -26,7 +26,7 @@ public class OrderRowsTests
             }
         }
 
-        Assert.Equal(StateChanges.CasesOf<Order.StateChanged>(), applied.Order());
+        Assert.Equal(StateChanges.GetCaseNames<Order.StateChanged>(), applied.Order());
     }
 
     private static List<Order.StateChanged> RandomChangesOf(OrderId id, Random random)
@@ -56,7 +56,7 @@ public class OrderRowsTests
     private static Order.PriceAgreement RandomAgreement(Random random) => random.Next(3) switch
     {
         0 => new Order.NoAgreement(),
-        1 => new Order.TemporaryAgreement(Eur(random.Next(1, 1_000) / 100m), Today.AddHours(random.Next(48))),
+        1 => new Order.TemporaryAgreement(Eur(random.Next(1, 1_000) / 100m), Today + Duration.FromHours(random.Next(48))),
         _ => new Order.FinalAgreement(Pln(random.Next(1, 1_000))),
     };
 }

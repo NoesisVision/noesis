@@ -12,8 +12,6 @@ using MyCompany.ECommerce.Sales.Pricing.Discounts;
 using MyCompany.ECommerce.Sales.Pricing.PriceLists;
 using MyCompany.ECommerce.Sales.Pricing.SpecialOffers;
 using MyCompany.ECommerce.Sales.Time;
-using NoesisVision.BddToolkit;
-using Xunit;
 using OnlineOrderDetailsFinder = MyCompany.ECommerce.Sales.OnlineOrdering.OrderDetailsFinder;
 using WholesaleOrderDetailsFinder = MyCompany.ECommerce.Sales.WholesaleOrdering.OrderDetailsFinder;
 
@@ -36,7 +34,7 @@ public abstract class SalesApp(Level level) : WebApplicationFactory<Program>, IA
     /// setting the application's builder honors, and a watcher of each file per application would
     /// add up. The start needs a connection string, but the fakes never connect.
     /// </summary>
-    protected override void ConfigureWebHost(IWebHostBuilder web) => web
+    protected override void ConfigureWebHost(IWebHostBuilder builder) => builder
         .UseSetting("hostBuilder:reloadConfigOnChange", "false")
         .UseSetting("ConnectionStrings:Database", "Host=never-connected")
         .ConfigureLogging(logging => logging.ClearProviders())
@@ -68,7 +66,7 @@ public abstract class SalesApp(Level level) : WebApplicationFactory<Program>, IA
         StartServer();
         ClientOptions.HandleCookies = false;
         ClientOptions.AllowAutoRedirect = false;
-        Driver = level == Level.Api ? SalesApi.DriverOf(CreateClient()) : new ContainerDriver(Services);
+        Driver = level == Level.Api ? SalesApi.CreateDriver(CreateClient()) : new ContainerDriver(Services);
         return ValueTask.CompletedTask;
     }
 }

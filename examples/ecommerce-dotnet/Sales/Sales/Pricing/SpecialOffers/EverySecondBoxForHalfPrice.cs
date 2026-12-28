@@ -1,12 +1,11 @@
 using MyCompany.ECommerce.Sales.Products;
-using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Pricing.SpecialOffers;
 
 [Layer("Domain")]
 [DomainService]
 [Definition("*Every second box for half price*: of every two boxes of a product, the second costs half.")]
-public class EverySecondBoxForHalfPrice : SpecialOffer
+internal sealed class EverySecondBoxForHalfPrice : SpecialOffer
 {
     private EverySecondBoxForHalfPrice(bool applies, OfferModifier otherwise) : base(applies, otherwise)
     {

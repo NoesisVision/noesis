@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Pricing.Discounts;
@@ -12,5 +11,5 @@ internal sealed class NoDiscounts : DiscountsRepository
         Task.FromResult(new ClientLevelDiscounts(new PercentageDiscount(Percentage.Of0()), []));
 
     public Task<ProductLevelDiscounts> GetFor(ImmutableArray<ProductAmount> productAmounts) =>
-        Task.FromResult(ProductLevelDiscounts.Of([]));
+        Task.FromResult(new ProductLevelDiscounts([]));
 }

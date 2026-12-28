@@ -1,11 +1,10 @@
 using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.Products;
-using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 
 [Layer("Application")]
-public static class DtoMapping
+internal static class DtoMapping
 {
     public static ProductAmount ToDomainModel(this CartItemDto cartItemDto) =>
         ProductAmount.Of(cartItemDto.ProductId, cartItemDto.Amount, AmountUnit.Unit);

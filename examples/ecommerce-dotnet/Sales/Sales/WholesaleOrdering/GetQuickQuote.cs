@@ -2,14 +2,12 @@ using FluentValidation;
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Products;
-using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit.Application;
 
 namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 
 [Layer("Application")]
 [Query]
-public readonly record struct GetQuickQuote(
+internal sealed record GetQuickQuote(
     ClientId ClientId,
     ProductId ProductId,
     int Amount,

@@ -1,11 +1,10 @@
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
+using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.Specs.Support;
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
-using NoesisVision.BddToolkit;
-using NoesisVision.TechToolkit;
-using Xunit;
+using NodaTime;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
@@ -19,7 +18,7 @@ public sealed class OfferValidity(SalesAtApplicationServiceLevel sales) : IClass
     private static readonly Rule<PlaceOrder, OrderPlaced> ConfirmedOfferIsValidFor24Hours =
         Bdd.Rule(RuleKind.Validation).For(WholesaleOrderingServiceBehaviors.PlaceWholesaleOrder);
 
-    private static readonly DateTime NineInTheMorning = Today.AddHours(9);
+    private static readonly Instant NineInTheMorning = Today + Duration.FromHours(9);
 
     [Fact]
     public Task OrderIsPlacedUpTo24HoursAfterTheConfirmation() => Bdd.Scenario()
@@ -34,9 +33,10 @@ public sealed class OfferValidity(SalesAtApplicationServiceLevel sales) : IClass
             WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, Currency.PLN), out var offer)
         .And("the offer confirmed by the client at 9:00",
             WholesaleOrderingServiceBehaviors.ConfirmOffer, new ConfirmOffer(order.OrderId, Currency.PLN, offer.Quotes))
-        .And("exactly 24 hours passed", TimeBehaviors.TimePasses, TimeSpan.FromHours(24))
+        .And("exactly 24 hours passed", TimeBehaviors.TimePasses, Duration.FromHours(24))
         .When("the client places the order", new PlaceOrder(order.OrderId), out var orderPlaced)
-        .Then("the order is placed at 9:00 the next day, still in time", orderPlaced.PlacedOn == NineInTheMorning.AddDays(1));
+        .Then("the order is placed at 9:00 the next day, still in time",
+            orderPlaced.PlacedOn == NineInTheMorning + Duration.FromDays(1));
 
     [Fact]
     public Task OrderIsNotPlacedMoreThan24HoursAfterTheConfirmation() => Bdd.Scenario()
@@ -51,13 +51,14 @@ public sealed class OfferValidity(SalesAtApplicationServiceLevel sales) : IClass
             WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, Currency.PLN), out var offer)
         .And("the offer confirmed by the client at 9:00",
             WholesaleOrderingServiceBehaviors.ConfirmOffer, new ConfirmOffer(order.OrderId, Currency.PLN, offer.Quotes))
-        .And("24 hours and 1 minute passed", TimeBehaviors.TimePasses, new TimeSpan(24, 1, 0))
+        .And("24 hours and 1 minute passed", TimeBehaviors.TimePasses, Duration.FromHours(24) + Duration.FromMinutes(1))
         .When("the client places the order", new PlaceOrder(order.OrderId))
-        .ThenThrows<DomainError>("placing the order is refused")
+        .ThenThrows<PricesNotConfirmed>("placing the order is refused")
         .And("the client asks for a new offer",
             WholesaleOrderingServiceBehaviors.CalculateOffer, new GetOffer(order.OrderId, Currency.PLN), out var newOffer)
         .And("confirms it",
             WholesaleOrderingServiceBehaviors.ConfirmOffer, new ConfirmOffer(order.OrderId, Currency.PLN, newOffer.Quotes))
         .When("the client places the order again", new PlaceOrder(order.OrderId), out var orderPlaced)
-        .Then("the order is placed at 9:01 the next day", orderPlaced.PlacedOn == NineInTheMorning.AddDays(1).AddMinutes(1));
+        .Then("the order is placed at 9:01 the next day",
+            orderPlaced.PlacedOn == NineInTheMorning + Duration.FromDays(1) + Duration.FromMinutes(1));
 }

@@ -1,11 +1,10 @@
 using MyCompany.ECommerce.Sales.Pricing.Discounts;
-using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Pricing;
 
 [Layer("Domain")]
 [DomainService]
-internal class IndividualSalesConditions(
+internal sealed class IndividualSalesConditions(
     ClientLevelDiscounts clientLevelDiscounts,
     ProductLevelDiscounts productLevelDiscounts)
     : OfferModifier, QuoteModifier

@@ -1,11 +1,9 @@
-using NoesisVision.Annotations.Logical;
-
 namespace MyCompany.ECommerce.Sales.Pricing.SpecialOffers;
 
 [Layer("Domain")]
 [DomainService]
 [Definition("*Three for two*: of every three units of a product, the client pays for two.")]
-public class ThreeForTwo : SpecialOffer
+internal sealed class ThreeForTwo : SpecialOffer
 {
     private ThreeForTwo(bool applies, OfferModifier otherwise) : base(applies, otherwise)
     {

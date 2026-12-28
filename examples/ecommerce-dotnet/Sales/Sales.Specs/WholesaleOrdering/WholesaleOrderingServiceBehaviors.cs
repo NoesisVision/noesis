@@ -1,5 +1,4 @@
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
-using NoesisVision.BddToolkit;
 
 namespace MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
 
@@ -8,7 +7,7 @@ namespace MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
 /// <see cref="WholesaleOrderingService"/>. Each field gives the method that returns the use case;
 /// its type is the input and the output of the use case.
 /// </summary>
-public static class WholesaleOrderingServiceBehaviors
+internal static class WholesaleOrderingServiceBehaviors
 {
     public static readonly Behavior<CreateOrder, OrderCreated> CreateWholesaleOrder =
         Bdd.Behavior(WholesaleOrderingService.CreateWholesaleOrder);

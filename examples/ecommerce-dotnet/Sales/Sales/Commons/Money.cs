@@ -1,13 +1,11 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit;
 
 namespace MyCompany.ECommerce.Sales.Commons;
 
 [Layer("Domain")]
 [ValueObject]
-public readonly record struct Money(decimal Value, Currency Currency)
+internal readonly record struct Money(decimal Value, Currency Currency)
 {
     public static Money Zero(Currency currency) => new(0, currency);
 
@@ -43,7 +41,7 @@ public readonly record struct Money(decimal Value, Currency Currency)
     public static Percentage operator /(Money x, Money y)
     {
         CheckCurrencies(x, y);
-        return new Percentage((int)Math.Round((x.Value / y.Value) * 100, 0));
+        return new Percentage((int)Math.Round(x.Value / y.Value * 100, 0, MidpointRounding.AwayFromZero));
     }
 
     public static bool operator >(Money x, Money y) => Compare(x, y, (a, b) => a > b);

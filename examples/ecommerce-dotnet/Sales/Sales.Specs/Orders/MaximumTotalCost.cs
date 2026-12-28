@@ -1,31 +1,15 @@
-using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
-using MyCompany.ECommerce.Sales.ExchangeRates;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Orders.PriceChanges;
 using MyCompany.ECommerce.Sales.Pricing;
-using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.SalesChannels;
 using MyCompany.ECommerce.Sales.Specs.Support;
-using NoesisVision.BddToolkit;
-using NoesisVision.TechToolkit;
-using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Orders;
 
-using AddProductRule = Rule<
-    (ProductAmount, ClientId, SalesChannel, CalculatePrices, ExchangeRateProvider),
-    IReadOnlyList<Order.StateChanged>>;
-using ConfirmPricesRule = Rule<
-    (Offer, ExchangeRate, PriceChangesPolicy, DateTime, DateTime),
-    IReadOnlyList<Order.StateChanged>>;
-using PlaceRule = Rule<
-    (DateTime, ExchangeRateProvider),
-    IReadOnlyList<Order.StateChanged>>;
-
 /// <summary>Risk Management gives each wholesale order the most it may cost when the order is created.</summary>
-public class MaximumTotalCost
+public sealed class MaximumTotalCost
 {
     private static readonly AddProductRule ProductIsAddedOnlyIfTheOrderThenCostsNoMoreThanItsMaximum =
         Bdd.Rule(RuleKind.Validation).For(OrderBehaviors.AddProduct);
@@ -63,7 +47,7 @@ public class MaximumTotalCost
             () => { _priceList.Set(BoxOf(Paper), Pln(100)); _priceList.Set(BoxOf(Pens), Pln(120)); })
         .When("five boxes of pens are added, and the order would then cost 1600 PLN at the current prices",
             FiveBoxesOfPens, AClient, SalesChannel.Wholesale, _prices, _exchangeRates)
-        .ThenThrows<DomainError>("adding the pens is refused")
+        .ThenThrows<MaximumTotalCostExceeded>("adding the pens is refused")
         .And("the pens are not added", !_order.NewStateChanges.Contains(new Order.ProductAdded(FiveBoxesOfPens)));
 
     [Fact]
@@ -88,7 +72,8 @@ public class MaximumTotalCost
         .And("the current price of a box of paper is 100 PLN", () => _priceList.Set(BoxOf(Paper), Pln(100)))
         .When("six more boxes of paper are added, at the current price of 1600 PLN for sixteen boxes",
             Boxes(Paper, 6), AClient, SalesChannel.Wholesale, _prices, _exchangeRates)
-        .ThenThrows<DomainError>("adding the paper is refused, as the confirmed price no longer holds for sixteen boxes");
+        .ThenThrows<MaximumTotalCostExceeded>(
+            "adding the paper is refused, as the confirmed price no longer holds for sixteen boxes");
 
     [Fact]
     public Task PricesUpToTheMaximumAreConfirmed() => Bdd.Scenario()
@@ -110,7 +95,7 @@ public class MaximumTotalCost
         .When("the client confirms 1000 PLN for the paper and 600 PLN for the pens, valid until tomorrow",
             OfferFor(QuoteFor(TenBoxesOfPaper, 1000), QuoteFor(FiveBoxesOfPens, 600)),
             ZlotyRate, new AllowAnyPriceChanges(), Today, Tomorrow)
-        .ThenThrows<DomainError>("the confirmation is refused");
+        .ThenThrows<MaximumTotalCostExceeded>("the confirmation is refused");
 
     [Fact]
     public Task PricesConfirmedEarlierCountToo() => Bdd.Scenario()
@@ -121,7 +106,7 @@ public class MaximumTotalCost
             () => _order.ConfirmPrices(StandardOffer, ZlotyRate, new AllowAnyPriceChanges(), Today, Tomorrow))
         .When("the client confirms 600 PLN for the pens, valid until tomorrow",
             OfferFor(FiveBoxesOfPens, 600), ZlotyRate, new AllowAnyPriceChanges(), Today, Tomorrow)
-        .ThenThrows<DomainError>("the confirmation is refused, as the order would cost 1600 PLN");
+        .ThenThrows<MaximumTotalCostExceeded>("the confirmation is refused, as the order would cost 1600 PLN");
 
     [Fact]
     public Task PricesInEurosAreComparedWithTheMaximumAtTheExchangeRate() => Bdd.Scenario()
@@ -129,7 +114,7 @@ public class MaximumTotalCost
         .Given("an order that may cost at most 1500 PLN, with ten boxes of paper", () => _order.Add(TenBoxesOfPaper))
         .When("the client confirms 400 EUR for the paper, valid until tomorrow, when 1 EUR costs 4 PLN",
             EuroOfferFor(TenBoxesOfPaper, 400), EuroRate, new AllowAnyPriceChanges(), Today, Tomorrow)
-        .ThenThrows<DomainError>("the confirmation is refused, as 400 EUR is 1600 PLN");
+        .ThenThrows<MaximumTotalCostExceeded>("the confirmation is refused, as 400 EUR is 1600 PLN");
 
     [Fact]
     public Task PricesInEurosWithinTheMaximumAreConfirmed() => Bdd.Scenario()
@@ -148,6 +133,6 @@ public class MaximumTotalCost
             () => _order.ConfirmPrices(EuroOfferFor(TenBoxesOfPaper, 370), EuroRate, new AllowAnyPriceChanges(), Today, Tomorrow))
         .And("1 EUR now costs 5 PLN", () => _exchangeRates.Set(Currency.EUR, 5))
         .When("the client places the order", Today, _exchangeRates)
-        .ThenThrows<DomainError>("placing the order is refused, as 370 EUR is now 1850 PLN")
+        .ThenThrows<MaximumTotalCostExceeded>("placing the order is refused, as 370 EUR is now 1850 PLN")
         .And("the order is not placed", !_order.WasPlaced());
 }

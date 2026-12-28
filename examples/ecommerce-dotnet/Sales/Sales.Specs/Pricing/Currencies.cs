@@ -1,20 +1,13 @@
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Pricing;
-using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.SalesChannels;
 using MyCompany.ECommerce.Sales.Specs.Support;
-using NoesisVision.BddToolkit;
-using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Pricing;
 
-using CalculatePriceRule = Rule<
-    (ClientId, SalesChannel, ProductAmount, Currency),
-    Quote>;
-
-public class Currencies
+public sealed class Currencies
 {
     private static readonly CalculatePriceRule PricesInOtherCurrenciesAreConvertedFromZlotysAtTheExchangeRate =
         Bdd.Rule(RuleKind.Computation).For(CalculatePricesBehaviors.CalculatePrice);

@@ -1,7 +1,6 @@
-using System.Collections.Immutable;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Pricing;
-using NoesisVision.Annotations.Logical;
+using MyCompany.ECommerce.Sales.Products;
 
 namespace MyCompany.ECommerce.Sales.Orders.PriceChanges;
 
@@ -9,22 +8,23 @@ namespace MyCompany.ECommerce.Sales.Orders.PriceChanges;
 [DomainService]
 [Definition("A VIP client never gets a worse total price than the one already confirmed: " +
             "new prices of products whose confirmed prices are still valid may not add up to more.")]
-public class AllowPriceChangesIfTotalPriceIsNotHigher : PriceChangesPolicy
+internal sealed class AllowPriceChangesIfTotalPriceIsNotHigher : PriceChangesPolicy
 {
     public bool CanChangePrices(ImmutableArray<Quote> oldQuotes, ImmutableArray<Quote> newQuotes)
     {
-        var confirmedBefore = oldQuotes
-            .Where(oldQuote => newQuotes.Any(newQuote => newQuote.ProductAmount == oldQuote.ProductAmount))
-            .ToImmutableArray();
-        if (confirmedBefore.IsEmpty)
+        var confirmedAgain = PricesFor(GetProductAmounts(oldQuotes), newQuotes);
+        if (confirmedAgain.IsEmpty)
             return true;
 
-        var confirmedAgain = newQuotes
-            .Where(newQuote => confirmedBefore.Any(oldQuote => oldQuote.ProductAmount == newQuote.ProductAmount));
-        return GetTotalPrice(confirmedAgain) <= GetTotalPrice(confirmedBefore);
+        var confirmedBefore = PricesFor(GetProductAmounts(newQuotes), oldQuotes);
+        return Sum(confirmedAgain) <= Sum(confirmedBefore);
     }
 
-    private static Money GetTotalPrice(IEnumerable<Quote> quotes) => quotes
-        .Select(quote => quote.Price)
-        .Aggregate((totalPrice, price) => totalPrice + price);
+    private static HashSet<ProductAmount> GetProductAmounts(ImmutableArray<Quote> quotes) =>
+        [.. quotes.Select(quote => quote.ProductAmount)];
+
+    private static ImmutableArray<Money> PricesFor(HashSet<ProductAmount> productAmounts, ImmutableArray<Quote> quotes) =>
+        [.. quotes.Where(quote => productAmounts.Contains(quote.ProductAmount)).Select(quote => quote.Price)];
+
+    private static Money Sum(ImmutableArray<Money> prices) => Money.Sum(prices[0].Currency, prices);
 }

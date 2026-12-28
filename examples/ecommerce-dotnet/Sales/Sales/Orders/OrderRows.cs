@@ -1,7 +1,6 @@
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Products;
-using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit;
+using NodaTime;
 using NoesisVision.TechToolkit.Persistence;
 
 namespace MyCompany.ECommerce.Sales.Orders;
@@ -9,7 +8,7 @@ namespace MyCompany.ECommerce.Sales.Orders;
 /// <summary>An order as it is stored.</summary>
 [Layer("Adapters")]
 [Dto]
-public sealed record OrderRows(OrderRow Root, IReadOnlyList<OrderItemRow> Items) : AggregateRows<OrderId>
+internal sealed record OrderRows(OrderRow Root, IReadOnlyList<OrderItemRow> Items) : AggregateRows<OrderId>
 {
     public OrderId Id => new(Root.Id);
     public int Version => Root.Version;
@@ -21,12 +20,12 @@ public sealed record OrderRows(OrderRow Root, IReadOnlyList<OrderItemRow> Items)
             new OrderRow(
                 created.Id.Value,
                 created.MaxTotalCost.Value,
-                created.MaxTotalCost.Currency.ToString(),
+                created.MaxTotalCost.Currency.ToStoredName(),
                 PlacedOn: null,
                 Version: 0),
             Items: []),
         _ when rows is null => throw new DesignError("A new order starts with Created."),
-        Order.ProductAdded added => rows with { Items = [.. rows.Items, RowOf(added.ProductAmount)] },
+        Order.ProductAdded added => rows with { Items = [.. rows.Items, ToRow(added.ProductAmount)] },
         Order.ProductAmountIncreased increased => rows.ChangeItem(
             increased.By.ProductUnit,
             item => item with { Amount = item.Amount + increased.By.Amount.Value }),
@@ -36,26 +35,28 @@ public sealed record OrderRows(OrderRow Root, IReadOnlyList<OrderItemRow> Items)
         Order.Placed placed => rows with { Root = rows.Root with { PlacedOn = placed.PlacedOn } },
     };
 
-    private static OrderItemRow RowOf(ProductAmount productAmount) => new(
+    private static OrderItemRow ToRow(ProductAmount productAmount) => new(
         productAmount.ProductId.Value,
-        productAmount.Amount.Unit.ToString(),
+        productAmount.Amount.Unit.ToStoredName(),
         productAmount.Amount.Value);
 
     private OrderRows ChangeItem(ProductUnit unit, Func<OrderItemRow, OrderItemRow> change) => this with
     {
-        Items = Items.ReplaceSingle(item => item.ProductId == unit.ProductId.Value && item.Unit == unit.Unit.ToString(), change)
+        Items = Items.ReplaceSingle(
+            item => item.ProductId == unit.ProductId.Value && item.Unit == unit.Unit.ToStoredName(),
+            change)
     };
 
     private static OrderItemRow WithAgreement(OrderItemRow item, Order.PriceAgreement agreement) => item with
     {
         AgreedPrice = agreement.Price?.Value,
-        AgreedCurrency = agreement.Price?.Currency.ToString(),
+        AgreedCurrency = agreement.Price?.Currency.ToStoredName(),
         AgreementExpiresOn = agreement is Order.TemporaryAgreement temporary ? temporary.ExpiresOn : null
     };
 
     public Order ToOrder() => Order.RestoreFrom(
         Id,
-        MoneyOf(Root.MaxTotalCost, Root.Currency),
+        ToMoney(Root.MaxTotalCost, Root.Currency),
         Root.PlacedOn,
         Items.Select(ToItem));
 
@@ -63,26 +64,27 @@ public sealed record OrderRows(OrderRow Root, IReadOnlyList<OrderItemRow> Items)
         Id,
         header.ClientId,
         header.SalesChannel,
-        MoneyOf(Root.MaxTotalCost, Root.Currency),
+        ToMoney(Root.MaxTotalCost, Root.Currency),
         IsPlaced: Root.PlacedOn is not null,
         [.. Items.Select(ToItem).Select(item => new OrderItemDetails(item.ProductAmount, item.PriceAgreement))],
         header.InvoicingDetails,
         [.. header.Notes]);
 
     private static Order.Item ToItem(OrderItemRow row) => new(
-        ProductAmount.Of(new ProductId(row.ProductId), row.Amount, Enum.Parse<AmountUnit>(row.Unit)),
+        ProductAmount.Of(new ProductId(row.ProductId), row.Amount, StoredNames.ToAmountUnit(row.Unit)),
         ToAgreement(row));
 
     private static Order.PriceAgreement ToAgreement(OrderItemRow row)
     {
-        if (row.AgreedPrice is not { } price)
+        if (row.AgreedPrice is not decimal price)
             return new Order.NoAgreement();
 
-        var agreedPrice = MoneyOf(price, row.AgreedCurrency!);
-        return row.AgreementExpiresOn is { } expiresOn
+        var currency = row.AgreedCurrency ?? throw new DesignError("An agreed price has its currency.");
+        var agreedPrice = ToMoney(price, currency);
+        return row.AgreementExpiresOn is Instant expiresOn
             ? new Order.TemporaryAgreement(agreedPrice, expiresOn)
             : new Order.FinalAgreement(agreedPrice);
     }
 
-    private static Money MoneyOf(decimal value, string currency) => new(value, Enum.Parse<Currency>(currency));
+    private static Money ToMoney(decimal value, string currency) => new(value, StoredNames.ToCurrency(currency));
 }

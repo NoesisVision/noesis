@@ -2,9 +2,6 @@ using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.Specs.Support;
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
-using NoesisVision.BddToolkit;
-using NoesisVision.TechToolkit;
-using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
@@ -32,5 +29,6 @@ public sealed class ProductAmounts(SalesAtApplicationServiceLevel sales) : IClas
             WholesaleOrderingServiceBehaviors.CreateWholesaleOrder, new CreateOrder(ClientId.New()), out var order)
         .When($"the sales representative adds {boxes} boxes of paper to it",
             new AddToOrder(order.OrderId, Paper, boxes, AmountUnit.Box))
-        .ThenThrows<DomainError>("adding the paper is refused");
+        .ThenThrows<DomainError>("adding the paper is refused",
+            refusal => refusal.Message == "An amount is above zero.");
 }

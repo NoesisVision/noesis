@@ -4,7 +4,7 @@ using MyCompany.ECommerce.Sales.Clients;
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
 /// <summary>Every client is a normal client, unless a scenario makes one a VIP.</summary>
-public sealed class SampleClients : ClientRepository
+internal sealed class SampleClients : ClientRepository
 {
     private readonly ConcurrentDictionary<ClientId, ClientStatus> _statuses = [];
 

@@ -2,18 +2,16 @@ using FluentValidation;
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Orders;
-using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit.Application;
 using NoesisVision.TechToolkit.Validation;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 
 [Layer("Application")]
 [Command]
-public readonly record struct PlaceOrder(
+internal sealed record PlaceOrder(
     ClientId ClientId,
     Currency Currency,
-    IReadOnlyList<QuoteDto> Quotes,
+    ImmutableArray<QuoteDto> Quotes,
     InvoicingDetails InvoicingDetails) : Command
 {
     [TechnicalService]
@@ -22,8 +20,7 @@ public readonly record struct PlaceOrder(
         public Validator()
         {
             RuleFor(command => command.ClientId).NotEmpty();
-            RuleFor(command => command.Quotes).NotNull();
-            RuleForEach(command => command.Quotes).SetValidator(new QuoteDto.Validator());
+            RuleForEach(command => command.Quotes).NotNull().SetValidator(new QuoteDto.Validator());
             RuleFor(command => command.InvoicingDetails.TaxId).NotEmpty();
             RuleFor(command => command.InvoicingDetails.Name).NotEmpty().NoControlCharacters();
         }

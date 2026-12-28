@@ -1,15 +1,20 @@
-using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit;
-
 namespace MyCompany.ECommerce.Sales.Products;
 
 [Layer("Domain")]
 [ValueObject]
-public readonly record struct Amount(int Value, AmountUnit Unit)
+internal readonly record struct Amount
 {
-    public int Value { get; } = Value > 0
-        ? Value
-        : throw new DomainError("An amount is above zero.");
+    public int Value { get; }
+    public AmountUnit Unit { get; }
+
+    public Amount(int value, AmountUnit unit)
+    {
+        if (value <= 0)
+            throw new DomainError("An amount is above zero.");
+
+        Value = value;
+        Unit = unit;
+    }
 
     public static Amount operator +(Amount x, Amount y)
     {

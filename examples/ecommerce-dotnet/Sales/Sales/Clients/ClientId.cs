@@ -1,12 +1,10 @@
-using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit;
 using NoesisVision.TechToolkit.Domain;
 
 namespace MyCompany.ECommerce.Sales.Clients;
 
 [Layer("Domain")]
 [ValueObject]
-public readonly record struct ClientId : ValueObject<Guid>
+internal readonly record struct ClientId : ValueObject<Guid>
 {
     public Guid Value
     {

@@ -1,27 +1,27 @@
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.Products;
-using NoesisVision.Annotations.Logical;
+using NodaTime;
 using NoesisVision.TechToolkit.Domain;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
-public partial class Order
+internal sealed partial class Order
 {
     [Event]
     public readonly union StateChanged(Created, ProductAdded, ProductAmountIncreased, PriceAgreementSet, Placed) : StateChange;
 
     [Event]
-    public readonly record struct Created(OrderId Id, Money MaxTotalCost);
+    public sealed record Created(OrderId Id, Money MaxTotalCost);
 
     [Event]
-    public readonly record struct ProductAdded(ProductAmount ProductAmount);
+    public sealed record ProductAdded(ProductAmount ProductAmount);
 
     [Event]
-    public readonly record struct ProductAmountIncreased(ProductAmount By);
+    public sealed record ProductAmountIncreased(ProductAmount By);
 
     [Event]
-    public readonly record struct PriceAgreementSet(ProductUnit ProductUnit, PriceAgreement PriceAgreement);
+    public sealed record PriceAgreementSet(ProductUnit ProductUnit, PriceAgreement PriceAgreement);
 
     [Event]
-    public readonly record struct Placed(DateTime PlacedOn);
+    public sealed record Placed(Instant PlacedOn);
 }

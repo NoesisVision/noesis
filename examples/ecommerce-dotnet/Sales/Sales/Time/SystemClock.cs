@@ -1,10 +1,10 @@
-using NoesisVision.Annotations.Logical;
+using NodaTime;
 
 namespace MyCompany.ECommerce.Sales.Time;
 
 [Layer("Adapters")]
 [OutAdapter]
-public class SystemClock : Clock
+internal sealed class SystemClock : Clock
 {
-    public DateTime Now() => throw new NotImplementedException();
+    public Instant Now() => NodaTime.SystemClock.Instance.GetCurrentInstant();
 }

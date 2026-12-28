@@ -1,10 +1,8 @@
-using NoesisVision.Annotations.Logical;
-
 namespace MyCompany.ECommerce.Sales.Clients;
 
 [Layer("Domain")]
 [ValueObject]
-public enum ClientStatus
+internal enum ClientStatus
 {
     Normal,
     Vip

@@ -1,6 +1,4 @@
 using MyCompany.ECommerce.Sales.SalesChannels;
-using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit.Application;
 using NoesisVision.TechToolkit.Cancellation;
 using NoesisVision.TechToolkit.Persistence.Transactions;
 
@@ -13,7 +11,8 @@ namespace MyCompany.ECommerce.Sales.Orders;
 [Layer("Adapters")]
 [OutAdapter]
 [ConnectsTo("SalesDB")]
-public partial class SqlOrderRepository(TransactionProvider transaction, CancellationProvider cancellation) : Order.Repository
+internal sealed partial class SqlOrderRepository(TransactionProvider transaction, CancellationProvider cancellation)
+    : Order.Repository
 {
     private readonly Orders _orders = new(transaction, cancellation);
     private readonly Headers _headers = new(transaction, cancellation);
@@ -24,7 +23,7 @@ public partial class SqlOrderRepository(TransactionProvider transaction, Cancell
     public Task Save(Order order) => _orders.Save(order);
 
     public async Task<OrderHeader> GetHeaderBy(OrderId id, SalesChannel salesChannel) =>
-        await _headers.Find(id) is { } header && header.SalesChannel == salesChannel
+        await _headers.Find(id) is OrderHeader header && header.SalesChannel == salesChannel
             ? header
             : throw new NotFoundException("Order", id.Value);
 

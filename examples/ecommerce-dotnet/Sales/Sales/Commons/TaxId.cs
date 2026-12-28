@@ -1,12 +1,10 @@
-using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit;
 using NoesisVision.TechToolkit.Domain;
 
 namespace MyCompany.ECommerce.Sales.Commons;
 
 [Layer("Domain")]
 [ValueObject]
-public readonly record struct TaxId : ValueObject<string>
+internal readonly record struct TaxId : ValueObject<string>
 {
     public string Value
     {

@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
@@ -7,8 +6,7 @@ using MyCompany.ECommerce.Sales.Orders.PriceChanges;
 using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.SalesChannels;
-using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit;
+using NodaTime;
 using NoesisVision.TechToolkit.Domain;
 
 namespace MyCompany.ECommerce.Sales.Orders;
@@ -19,12 +17,12 @@ namespace MyCompany.ECommerce.Sales.Orders;
 [Definition("*An order is a request for products.* It is placed by a customer and contains " +
             "a list of products with their amounts. The order is placed when the customer " +
             "confirms the prices of the products.")]
-public partial class Order : RootEntity<OrderId, Order.StateChanged>
+internal sealed partial class Order : RootEntity<OrderId, Order.StateChanged>
 {
     private Money MaxTotalCost { get; set; }
 
     /// <summary>When the order was placed, or null while it is not placed.</summary>
-    public DateTime? PlacedOn { get; private set; }
+    public Instant? PlacedOn { get; private set; }
 
     private bool IsPlaced => PlacedOn is not null;
     private readonly List<Item> _items = [];
@@ -37,7 +35,7 @@ public partial class Order : RootEntity<OrderId, Order.StateChanged>
 
     private Order(OrderId id) : base(id) { }
 
-    public static Order RestoreFrom(OrderId id, Money maxTotalCost, DateTime? placedOn, IEnumerable<Item> items)
+    public static Order RestoreFrom(OrderId id, Money maxTotalCost, Instant? placedOn, IEnumerable<Item> items)
     {
         var order = new Order(id) { MaxTotalCost = maxTotalCost, PlacedOn = placedOn };
         order._items.AddRange(items);
@@ -57,14 +55,14 @@ public partial class Order : RootEntity<OrderId, Order.StateChanged>
         {
             case Created created: MaxTotalCost = created.MaxTotalCost; break;
             case ProductAdded added: _items.Add(Item.For(added.ProductAmount)); break;
-            case ProductAmountIncreased increased: ItemOf(increased.By.ProductUnit).Increase(increased.By); break;
-            case PriceAgreementSet set: ItemOf(set.ProductUnit).Set(set.PriceAgreement); break;
+            case ProductAmountIncreased increased: GetItem(increased.By.ProductUnit).Increase(increased.By); break;
+            case PriceAgreementSet set: GetItem(set.ProductUnit).Set(set.PriceAgreement); break;
             case Placed placed: PlacedOn = placed.PlacedOn; break;
             default: throw new DesignError($"{stateChange} is not applied to an order.");
         }
     }
 
-    private Item ItemOf(ProductUnit unit) => _items.Single(item => item.Id == unit);
+    private Item GetItem(ProductUnit unit) => _items.Single(item => item.Id == unit);
 
     public async Task<IReadOnlyList<StateChanged>> Add(
         ProductAmount productAmount,
@@ -74,13 +72,13 @@ public partial class Order : RootEntity<OrderId, Order.StateChanged>
         ExchangeRateProvider exchangeRates)
     {
         if (IsPlaced)
-            throw new DomainError("Products cannot be added to a placed order.");
+            throw new OrderAlreadyPlaced("Products cannot be added to a placed order.");
 
         var currency = PricingCurrency;
         var currentPrices = await calculatePrices.For(clientId, salesChannel, ProductAmounts.Append(productAmount), currency);
         var exchangeRate = await exchangeRates.GetFor(currency);
         if (TotalPriceAfterAdding(productAmount, currentPrices) > MaxTotalCostIn(exchangeRate))
-            throw new DomainError("With this product the order would cost more than it may.");
+            throw new MaximumTotalCostExceeded("With this product the order would cost more than it may.");
 
         if (!TryGetItem(productAmount.ProductUnit, out var item))
             return Record(new ProductAdded(productAmount));
@@ -106,26 +104,26 @@ public partial class Order : RootEntity<OrderId, Order.StateChanged>
         Offer offer,
         ExchangeRate exchangeRate,
         PriceChangesPolicy priceChangesPolicy,
-        DateTime now,
-        DateTime agreementExpiresOn)
+        Instant now,
+        Instant agreementExpiresOn)
     {
         if (IsPlaced)
-            throw new DomainError("The prices of a placed order are final.");
+            throw new OrderAlreadyPlaced("The prices of a placed order are final.");
         if (!offer.ProductAmounts.All(HasMatchingItemFor))
             throw new DomainError("The offer has a product or an amount that is not in the order.");
         if (!offer.ProductAmounts.All(CanChangePriceFor))
             throw new DomainError("The offer has a product whose price is final.");
-        if (_items.Any(item => item.PriceAgreement.Price is { } price && price.Currency != offer.Currency))
+        if (_items.Any(item => item.PriceAgreement.Price is Money price && price.Currency != offer.Currency))
             throw new DomainError("The prices of an order are agreed in one currency.");
         if (!priceChangesPolicy.CanChangePrices(QuotesValidOn(now), offer.Quotes))
             throw new DomainError("The new prices cannot replace the confirmed ones, which are still valid.");
         if (TotalPriceAfterConfirming(offer) > MaxTotalCostIn(exchangeRate))
-            throw new DomainError("At these prices the order would cost more than it may.");
+            throw new MaximumTotalCostExceeded("At these prices the order would cost more than it may.");
 
         List<StateChanged> changes = [];
         foreach (var item in _items)
         {
-            if (offer.PriceOf(item.Id) is { } price)
+            if (offer.TryGetPrice(item.Id, out var price))
                 changes.Add(new PriceAgreementSet(item.Id, new TemporaryAgreement(price, agreementExpiresOn)));
         }
 
@@ -146,12 +144,12 @@ public partial class Order : RootEntity<OrderId, Order.StateChanged>
         return item is not null;
     }
 
-    private ImmutableArray<Quote> QuotesValidOn(DateTime date)
+    private ImmutableArray<Quote> QuotesValidOn(Instant date)
     {
         List<Quote> quotes = [];
         foreach (var item in _items)
         {
-            if (item.PriceAgreement.IsValidOn(date) && item.PriceAgreement.Price is { } price)
+            if (item.PriceAgreement.IsValidOn(date) && item.PriceAgreement.Price is Money price)
                 quotes.Add(new Quote(item.ProductAmount, price));
         }
 
@@ -163,36 +161,41 @@ public partial class Order : RootEntity<OrderId, Order.StateChanged>
         var total = Money.Zero(offer.Currency);
         foreach (var item in _items)
         {
-            if ((offer.PriceOf(item.Id) ?? item.PriceAgreement.Price) is { } price)
-                total += price;
+            if (offer.TryGetPrice(item.Id, out var newPrice))
+                total += newPrice;
+            else if (item.PriceAgreement.Price is Money agreedPrice)
+                total += agreedPrice;
         }
 
         return total;
     }
 
-    public async Task<IReadOnlyList<StateChanged>> Place(DateTime now, ExchangeRateProvider exchangeRates)
+    public async Task<IReadOnlyList<StateChanged>> Place(Instant now, ExchangeRateProvider exchangeRates)
     {
         if (IsPlaced)
             return [];
         if (_items.Count == 0)
             throw new DomainError("An order without products cannot be placed.");
         if (!AllItemsHaveValidPriceAgreementOn(now))
-            throw new DomainError("Every product of a placed order needs a confirmed price that is still valid.");
+            throw new PricesNotConfirmed();
 
         var exchangeRate = await exchangeRates.GetFor(PricingCurrency);
         if (AgreedTotalPrice() > MaxTotalCostIn(exchangeRate))
-            throw new DomainError("The order costs more than it may.");
+            throw new MaximumTotalCostExceeded("The order costs more than it may.");
 
         return Record(new Placed(now));
     }
 
-    private bool AllItemsHaveValidPriceAgreementOn(DateTime date) =>
+    private bool AllItemsHaveValidPriceAgreementOn(Instant date) =>
         _items.All(item => item.PriceAgreement.IsValidOn(date));
 
-    private Money AgreedTotalPrice() => _items
-        .Select(item => item.PriceAgreement.Price ??
-                        throw new DomainError($"The price of {item.ProductAmount} in the order is not agreed."))
-        .Aggregate((total, price) => total + price);
+    private Money AgreedTotalPrice()
+    {
+        var total = Money.Zero(PricingCurrency);
+        foreach (var item in _items)
+            total += item.PriceAgreement.Price ?? throw new DesignError("A valid price agreement has its price.");
+        return total;
+    }
 
     private Money MaxTotalCostIn(ExchangeRate exchangeRate) =>
         MaxTotalCost.Currency == exchangeRate.Currency

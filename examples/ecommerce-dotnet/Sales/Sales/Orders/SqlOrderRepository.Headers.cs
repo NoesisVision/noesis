@@ -1,5 +1,4 @@
 using Dapper;
-using NoesisVision.Annotations.Logical;
 using NoesisVision.TechToolkit.Cancellation;
 using NoesisVision.TechToolkit.Persistence;
 using NoesisVision.TechToolkit.Persistence.Dapper;
@@ -7,7 +6,7 @@ using NoesisVision.TechToolkit.Persistence.Transactions;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
-public partial class SqlOrderRepository
+internal sealed partial class SqlOrderRepository
 {
     [TechnicalService]
     private sealed class Headers(TransactionProvider transaction, CancellationProvider cancellation)

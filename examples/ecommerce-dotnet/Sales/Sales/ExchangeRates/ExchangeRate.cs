@@ -1,7 +1,5 @@
 using System.Globalization;
 using MyCompany.ECommerce.Sales.Commons;
-using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit;
 
 namespace MyCompany.ECommerce.Sales.ExchangeRates;
 
@@ -9,18 +7,18 @@ namespace MyCompany.ECommerce.Sales.ExchangeRates;
 [ValueObject]
 [Definition("*An exchange rate is the amount of zlotys for one unit of another currency*, " +
             "as rates are usually quoted: about 4.3 PLN for 1 EUR.")]
-public readonly record struct ExchangeRate(Currency Currency, decimal Value)
+internal readonly record struct ExchangeRate
 {
-    public decimal Value { get; } = IsValid(Currency, Value)
-        ? Value
-        : throw new DomainError("An exchange rate is above zero, and the rate of the zloty is 1.");
+    public Currency Currency { get; }
+    public decimal Value { get; }
 
-    public Money ConvertFromZlotys(Money price)
+    public ExchangeRate(Currency currency, decimal value)
     {
-        if (price.Currency != Currency.PLN)
-            throw new DomainError($"Only a price in zlotys can be converted, not a price in {price.Currency}.");
+        if (!IsValid(currency, value))
+            throw new DomainError("An exchange rate is above zero, and the rate of the zloty is 1.");
 
-        return new Money(price.Value / Value, Currency);
+        Currency = currency;
+        Value = value;
     }
 
     private static bool IsValid(Currency currency, decimal value)
@@ -28,6 +26,14 @@ public readonly record struct ExchangeRate(Currency Currency, decimal Value)
         if (currency == Currency.PLN)
             return value == 1;
         return value > 0;
+    }
+
+    public Money ConvertFromZlotys(Money price)
+    {
+        if (price.Currency != Currency.PLN)
+            throw new DomainError($"Only a price in zlotys can be converted, not a price in {price.Currency}.");
+
+        return new Money(price.Value / Value, Currency);
     }
 
     public override string ToString() =>

@@ -1,11 +1,10 @@
 using MyCompany.ECommerce.Sales.Clients;
-using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Orders.PriceChanges;
 
 [Layer("Domain")]
 [Factory]
-public class PriceChangesPolicies(
+internal sealed class PriceChangesPolicies(
     AllowAnyPriceChanges allowAny,
     AllowPriceChangesIfTotalPriceIsNotHigher allowIfTotalPriceIsNotHigher,
     ClientRepository clients)
@@ -17,7 +16,7 @@ public class PriceChangesPolicies(
         {
             ClientStatus.Normal => allowAny,
             ClientStatus.Vip => allowIfTotalPriceIsNotHigher,
-            _ => throw new ArgumentOutOfRangeException(nameof(clientStatus), clientStatus, null)
+            _ => throw new DesignError($"Clients of status {clientStatus} have no price changes policy.")
         };
     }
 }

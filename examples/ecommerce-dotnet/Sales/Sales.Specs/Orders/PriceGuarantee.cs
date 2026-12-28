@@ -1,22 +1,14 @@
 using MyCompany.ECommerce.Sales.Clients;
-using MyCompany.ECommerce.Sales.ExchangeRates;
-using MyCompany.ECommerce.Sales.Specs.Support;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Orders.PriceChanges;
-using MyCompany.ECommerce.Sales.Pricing;
-using NoesisVision.BddToolkit;
-using NoesisVision.TechToolkit;
-using Xunit;
+using MyCompany.ECommerce.Sales.Specs.Support;
+using NodaTime;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.Orders;
 
-using ConfirmPricesRule = Rule<
-    (Offer, ExchangeRate, PriceChangesPolicy, DateTime, DateTime),
-    IReadOnlyList<Order.StateChanged>>;
-
 /// <summary>A guarantee VIP clients have and normal clients do not.</summary>
-public class PriceGuarantee
+public sealed class PriceGuarantee
 {
     private static readonly ConfirmPricesRule VipClientNeverGetsAWorseTotalPriceThanAlreadyConfirmed =
         Bdd.Rule(RuleKind.Validation, "VIP client never gets a worse total price than confirmed while the confirmation is valid")
@@ -27,7 +19,7 @@ public class PriceGuarantee
             .For(PriceChangesPoliciesBehaviors.ChoosePriceChangesPolicy);
 
     private static readonly ClientId TheClient = ClientId.New();
-    private static readonly DateTime Noon = Today.AddHours(12);
+    private static readonly Instant Noon = Today + Duration.FromHours(12);
 
     private static readonly PriceChangesPolicy ForVipClient = new AllowPriceChangesIfTotalPriceIsNotHigher();
     private static readonly PriceChangesPolicy ForNormalClient = new AllowAnyPriceChanges();
@@ -70,7 +62,8 @@ public class PriceGuarantee
             () => _order.ConfirmPrices(StandardOffer, ZlotyRate, ForVipClient, Today, Tomorrow))
         .When("the client confirms 1100 PLN for the paper, valid until tomorrow",
             OfferFor(TenBoxesOfPaper, 1100), ZlotyRate, ForVipClient, Today, Tomorrow)
-        .ThenThrows<DomainError>("the confirmation is refused")
+        .ThenThrows<DomainError>("the confirmation is refused",
+            refusal => refusal.Message == "The new prices cannot replace the confirmed ones, which are still valid.")
         .And("the paper is not agreed at 1100 PLN",
             !_order.NewStateChanges.Contains(PriceAgreed(BoxOf(Paper), Pln(1100), Tomorrow)));
 
@@ -94,7 +87,8 @@ public class PriceGuarantee
         .And("the client confirmed 1000 PLN for the paper, valid until noon",
             () => _order.ConfirmPrices(StandardOffer, ZlotyRate, ForVipClient, Today, Noon))
         .When("at 13:00 the client confirms 1100 PLN for the paper, valid until tomorrow",
-            OfferFor(TenBoxesOfPaper, 1100), ZlotyRate, ForVipClient, Today.AddHours(13), Tomorrow, out var stateChanges)
+            OfferFor(TenBoxesOfPaper, 1100), ZlotyRate, ForVipClient, Today + Duration.FromHours(13), Tomorrow,
+            out var stateChanges)
         .Then("the paper is agreed at 1100 PLN", stateChanges.Are(PriceAgreed(BoxOf(Paper), Pln(1100), Tomorrow)));
 
     [Fact]
@@ -116,7 +110,8 @@ public class PriceGuarantee
             () => _order.ConfirmPrices(PaperAndPensOffer, ZlotyRate, ForVipClient, Today, Tomorrow))
         .When("the client confirms 1100 PLN for the paper alone, valid until tomorrow",
             OfferFor(TenBoxesOfPaper, 1100), ZlotyRate, ForVipClient, Today, Tomorrow)
-        .ThenThrows<DomainError>("the confirmation is refused, as the order would cost 1350 PLN in total");
+        .ThenThrows<DomainError>("the confirmation is refused, as the order would cost 1350 PLN in total",
+            refusal => refusal.Message == "The new prices cannot replace the confirmed ones, which are still valid.");
 
     [Fact]
     public Task VipClientHasThePriceGuarantee() => Bdd.Scenario()

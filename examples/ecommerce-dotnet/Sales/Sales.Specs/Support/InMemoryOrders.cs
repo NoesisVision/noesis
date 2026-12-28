@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.SalesChannels;
-using NoesisVision.TechToolkit.Application;
 
 namespace MyCompany.ECommerce.Sales.Specs.Support;
 
@@ -38,8 +38,17 @@ internal sealed class InMemoryOrders : Order.Repository
     /// The order read from the rows that SqlOrderRepository would store. An order kept here is never loaded again, so
     /// its new state changes are all its changes, and its rows are those changes applied.
     /// </summary>
-    public AllOrderDetails? DetailsOf(OrderId id) =>
-        _orders.TryGetValue(id, out var order) && _headers.TryGetValue(id, out var header)
-            ? order.NewStateChanges.Aggregate((OrderRows?)null, OrderRows.Apply)!.ToDetails(header)
-            : null;
+    public bool TryGetDetails(OrderId id, [NotNullWhen(true)] out AllOrderDetails? details)
+    {
+        details = null;
+        if (!_orders.TryGetValue(id, out var order) || !_headers.TryGetValue(id, out var header))
+            return false;
+
+        OrderRows? rows = null;
+        foreach (var stateChange in order.NewStateChanges)
+            rows = OrderRows.Apply(rows, stateChange);
+
+        details = rows?.ToDetails(header);
+        return details is not null;
+    }
 }

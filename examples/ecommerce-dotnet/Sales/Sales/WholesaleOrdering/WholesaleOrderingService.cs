@@ -6,9 +6,7 @@ using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.SalesChannels;
 using MyCompany.ECommerce.Sales.Time;
-using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit;
-using NoesisVision.TechToolkit.Application;
+using NodaTime;
 
 namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 
@@ -20,9 +18,9 @@ namespace MyCompany.ECommerce.Sales.WholesaleOrdering;
 /// </summary>
 [Layer("Application")]
 [ApplicationService]
-public static class WholesaleOrderingService
+internal static class WholesaleOrderingService
 {
-    private static readonly TimeSpan OfferExpirationTime = TimeSpan.FromHours(24);
+    private static readonly Duration OfferExpirationTime = Duration.FromHours(24);
 
     [Behavior("Create wholesale order")]
     public static UseCase<CreateOrder, OrderCreated> CreateWholesaleOrder(
@@ -47,7 +45,7 @@ public static class WholesaleOrderingService
         OrderEventsOutbox eventsOutbox) => async command =>
     {
         var productAmount = ProductAmount.Of(command.ProductId, command.Amount, command.Unit);
-        var clientId = await ClientOfWholesaleOrder(command.OrderId, orders);
+        var clientId = await GetClientOfWholesaleOrder(command.OrderId, orders);
         var order = await orders.GetBy(command.OrderId);
         await order.Add(productAmount, clientId, SalesChannel.Wholesale, calculatePrices, exchangeRates);
         await orders.Save(order);
@@ -65,7 +63,7 @@ public static class WholesaleOrderingService
         Order.Repository orders,
         CalculatePrices calculatePrices) => async query =>
     {
-        var clientId = await ClientOfWholesaleOrder(query.OrderId, orders);
+        var clientId = await GetClientOfWholesaleOrder(query.OrderId, orders);
         var order = await orders.GetBy(query.OrderId);
         var offer = await order.CalculateOffer(clientId, SalesChannel.Wholesale, query.Currency, calculatePrices);
         return new OfferCalculated(query.OrderId, [.. offer.Quotes.Select(quote => quote.ToDto())]);
@@ -97,7 +95,7 @@ public static class WholesaleOrderingService
         Clock clock) => async command =>
     {
         var offer = Offer.FromQuotes(command.Currency, command.Quotes.Select(quote => quote.ToDomainModel()));
-        var clientId = await ClientOfWholesaleOrder(command.OrderId, orders);
+        var clientId = await GetClientOfWholesaleOrder(command.OrderId, orders);
         var order = await orders.GetBy(command.OrderId);
         var currentOffer = await calculatePrices.For(
             clientId,
@@ -105,12 +103,17 @@ public static class WholesaleOrderingService
             offer.ProductAmounts,
             offer.Currency);
         if (offer != currentOffer)
-            throw new DomainError("The offer is not at the current prices.");
+            throw new OfferOutdated();
 
         var priceChangesPolicy = await priceChangesPolicies.ChooseFor(clientId);
         var exchangeRate = await exchangeRates.GetFor(offer.Currency);
         var now = clock.Now();
-        order.ConfirmPrices(offer, exchangeRate, priceChangesPolicy, now, now + OfferExpirationTime);
+        order.ConfirmPrices(
+            offer,
+            exchangeRate,
+            priceChangesPolicy,
+            now: now,
+            agreementExpiresOn: now + OfferExpirationTime);
         await orders.Save(order);
         var offerConfirmed = new OfferConfirmed(command.OrderId, [.. offer.Quotes.Select(quote => quote.ToDto())]);
         eventsOutbox.Add(offerConfirmed);
@@ -124,17 +127,18 @@ public static class WholesaleOrderingService
         Clock clock,
         OrderEventsOutbox eventsOutbox) => async command =>
     {
-        var clientId = await ClientOfWholesaleOrder(command.OrderId, orders);
+        var clientId = await GetClientOfWholesaleOrder(command.OrderId, orders);
         var order = await orders.GetBy(command.OrderId);
         var stateChanges = await order.Place(clock.Now(), exchangeRates);
         await orders.Save(order);
-        var orderPlaced = new OrderPlaced(order.Id, clientId, order.PlacedOn!.Value);
+        var placedOn = order.PlacedOn ?? throw new DesignError("A placed order has the time of its placing.");
+        var orderPlaced = new OrderPlaced(order.Id, clientId, placedOn);
         if (stateChanges.Any(stateChange => stateChange is Order.Placed))
             eventsOutbox.Add(orderPlaced);
         return orderPlaced;
     };
 
-    private static async Task<ClientId> ClientOfWholesaleOrder(OrderId orderId, Order.Repository orders)
+    private static async Task<ClientId> GetClientOfWholesaleOrder(OrderId orderId, Order.Repository orders)
     {
         var orderHeader = await orders.GetHeaderBy(orderId, SalesChannel.Wholesale);
         return orderHeader.ClientId;

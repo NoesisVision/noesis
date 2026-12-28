@@ -2,9 +2,6 @@ using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.SalesChannels;
 using MyCompany.ECommerce.Sales.Time;
-using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit;
-using NoesisVision.TechToolkit.Application;
 
 namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 
@@ -16,7 +13,7 @@ namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 /// </summary>
 [Layer("Application")]
 [ApplicationService]
-public static class OnlineOrderingService
+internal static class OnlineOrderingService
 {
     [Behavior("Price cart")]
     public static UseCase<PriceCart, CartPriced> PriceCart(CalculatePrices calculatePrices, Clock clock) => async command =>
@@ -45,7 +42,7 @@ public static class OnlineOrderingService
             offer.ProductAmounts,
             offer.Currency);
         if (offer != currentOffer)
-            throw new DomainError("The offer is not at the current prices.");
+            throw new OfferOutdated();
 
         var now = clock.Now();
         var order = orderFactory.ImmediatelyPlacedBasedOn(offer, now);

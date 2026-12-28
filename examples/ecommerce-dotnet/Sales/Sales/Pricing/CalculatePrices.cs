@@ -1,17 +1,15 @@
-using System.Collections.Immutable;
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
 using MyCompany.ECommerce.Sales.ExchangeRates;
 using MyCompany.ECommerce.Sales.Pricing.PriceLists;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.SalesChannels;
-using NoesisVision.Annotations.Logical;
 
 namespace MyCompany.ECommerce.Sales.Pricing;
 
 [Layer("Domain")]
 [DomainService]
-public class CalculatePrices(
+internal sealed class CalculatePrices(
     PriceListRepository priceLists,
     OfferModifiers offerModifiers,
     ExchangeRateProvider exchangeRates)
@@ -40,10 +38,9 @@ public class CalculatePrices(
         Currency currency)
     {
         var offerRequest = new OfferRequest(clientId, salesChannel, productAmounts);
-        var (basePrices, offerModifier, exchangeRate) = await (
-            priceLists.GetBasePricesFor(clientId, productAmounts),
-            offerModifiers.ChooseFor(offerRequest),
-            exchangeRates.GetFor(currency));
+        var basePrices = await priceLists.GetBasePricesFor(clientId, productAmounts);
+        var offerModifier = await offerModifiers.ChooseFor(offerRequest);
+        var exchangeRate = await exchangeRates.GetFor(currency);
 
         return Offer.WithBasePrices(productAmounts, basePrices)
             .Apply(offerModifier)

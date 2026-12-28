@@ -1,11 +1,9 @@
 using MyCompany.ECommerce.Sales.Clients;
 using MyCompany.ECommerce.Sales.Commons;
+using MyCompany.ECommerce.Sales.Pricing;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.Specs.Support;
 using MyCompany.ECommerce.Sales.WholesaleOrdering;
-using NoesisVision.BddToolkit;
-using NoesisVision.TechToolkit;
-using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 
 namespace MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
@@ -49,7 +47,7 @@ public sealed class OfferConfirmation(SalesAtApplicationServiceLevel sales) : IC
                 order.OrderId,
                 Currency.PLN,
                 [.. offer.Quotes.Select(quote => quote with { Price = quote.Price + Pln(difference) })]))
-        .ThenThrows<DomainError>("the confirmation is refused");
+        .ThenThrows<OfferOutdated>("the confirmation is refused");
 
     [Fact]
     public Task OfferInEurosIsConfirmedInEuros() => Bdd.Scenario()

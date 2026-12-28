@@ -4,9 +4,6 @@ using MyCompany.ECommerce.Sales.OnlineOrdering;
 using MyCompany.ECommerce.Sales.Orders;
 using MyCompany.ECommerce.Sales.Products;
 using MyCompany.ECommerce.Sales.Specs.WholesaleOrdering;
-using NoesisVision.BddToolkit;
-using NoesisVision.TechToolkit.Application;
-using Xunit;
 using static MyCompany.ECommerce.Sales.Specs.Support.Sample;
 using Wholesale = MyCompany.ECommerce.Sales.WholesaleOrdering;
 

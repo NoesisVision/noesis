@@ -1,10 +1,8 @@
-using NoesisVision.Annotations.Logical;
-
 namespace MyCompany.ECommerce.Sales;
 
 [Layer("Application")]
 [Publisher]
-public interface OrderEventsOutbox
+internal interface OrderEventsOutbox
 {
     void Add(OrderEvent orderEvent);
 }
