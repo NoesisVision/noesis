@@ -5,17 +5,14 @@ using NoesisVision.Annotations.Logical;
 
 namespace NoesisVision.TechToolkit.Domain;
 
-/// <summary>Reads value objects from text, e.g. from a route or a query string.</summary>
+/// <summary>Creates value objects from their values.</summary>
 [TechnicalService]
 public static class ValueObjects
 {
     /// <summary>
-    /// Parses the value of <typeparamref name="TValueObject"/> from <paramref name="text"/> and calls its constructor
-    /// that takes the value, so that its own checks run. False when the text is no value, or when the constructor
-    /// refuses the value with a <see cref="DomainError"/>. A value object gives minimal APIs a static <c>TryParse</c>
-    /// of its own that calls this one: <c>TryParse(string? text, out OrderId id) =&gt; ValueObjects.TryParse&lt;OrderId,
-    /// Guid&gt;(text, out id)</c>. Then an endpoint takes the value object from its route or its query string, and a
-    /// value it refuses is a 400.
+    /// Parses the value of <typeparamref name="TValueObject"/> from <paramref name="text"/>, in the invariant culture, and
+    /// calls the constructor that takes the value. False when the text cannot be parsed, or when the constructor refuses
+    /// the value with a <see cref="DomainError"/>.
     /// </summary>
     public static bool TryParse<TValueObject, TValue>(string? text, [MaybeNullWhen(false)] out TValueObject valueObject)
         where TValueObject : ValueObject<TValue>
