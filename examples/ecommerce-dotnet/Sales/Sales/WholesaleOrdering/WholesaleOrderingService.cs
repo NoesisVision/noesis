@@ -66,14 +66,14 @@ internal static class WholesaleOrderingService
         var clientId = await GetClientOfWholesaleOrder(query.OrderId, orders);
         var order = await orders.GetBy(query.OrderId);
         var offer = await order.CalculateOffer(clientId, SalesChannel.Wholesale, query.Currency, calculatePrices);
-        return new OfferCalculated(query.OrderId, [.. offer.Quotes.Select(quote => quote.ToDto())]);
+        return new OfferCalculated(query.OrderId, [.. offer.Quotes.Select(QuoteDto.From)]);
     };
 
     [Behavior("Get wholesale order")]
     public static UseCase<GetOrder, OrderDetails> GetWholesaleOrder(OrderDetailsFinder orderDetails) => async query =>
     {
         var details = await orderDetails.Find(query.OrderId) ?? throw new NotFoundException("Order", query.OrderId.Value);
-        return details.ToDto();
+        return OrderDetails.From(details);
     };
 
     [Behavior("Calculate quick quote")]
@@ -82,7 +82,7 @@ internal static class WholesaleOrderingService
     {
         var productAmount = ProductAmount.Of(query.ProductId, query.Amount, query.Unit);
         var quote = await calculatePrices.For(query.ClientId, SalesChannel.Wholesale, productAmount, query.Currency);
-        return new QuickQuoteCalculated(query.ClientId, quote.ToDto());
+        return new QuickQuoteCalculated(query.ClientId, QuoteDto.From(quote));
     };
 
     [Behavior("Confirm offer")]
@@ -94,7 +94,7 @@ internal static class WholesaleOrderingService
         OrderEventsOutbox eventsOutbox,
         Clock clock) => async command =>
     {
-        var offer = Offer.FromQuotes(command.Currency, command.Quotes.Select(quote => quote.ToDomainModel()));
+        var offer = Offer.FromQuotes(command.Currency, command.Quotes.Select(quote => quote.ToQuote()));
         var clientId = await GetClientOfWholesaleOrder(command.OrderId, orders);
         var order = await orders.GetBy(command.OrderId);
         var currentOffer = await calculatePrices.For(
@@ -115,7 +115,7 @@ internal static class WholesaleOrderingService
             now: now,
             agreementExpiresOn: now + OfferExpirationTime);
         await orders.Save(order);
-        var offerConfirmed = new OfferConfirmed(command.OrderId, [.. offer.Quotes.Select(quote => quote.ToDto())]);
+        var offerConfirmed = new OfferConfirmed(command.OrderId, [.. offer.Quotes.Select(QuoteDto.From)]);
         eventsOutbox.Add(offerConfirmed);
         return offerConfirmed;
     };

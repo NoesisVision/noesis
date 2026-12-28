@@ -18,13 +18,13 @@ internal static class OnlineOrderingService
     [Behavior("Price cart")]
     public static UseCase<PriceCart, CartPriced> PriceCart(CalculatePrices calculatePrices, Clock clock) => async command =>
     {
-        var productAmounts = command.CartItems.Select(cartItem => cartItem.ToDomainModel());
+        var productAmounts = command.CartItems.Select(cartItem => cartItem.ToProductAmount());
         var offer = await calculatePrices.For(command.ClientId, SalesChannel.OnlineSale, productAmounts, command.Currency);
         return new CartPriced(
             clock.Now(),
             command.ClientId,
             offer.Currency,
-            [.. offer.Quotes.Select(quote => quote.ToDto())]);
+            [.. offer.Quotes.Select(QuoteDto.From)]);
     };
 
     [Behavior("Place online order")]
@@ -35,7 +35,7 @@ internal static class OnlineOrderingService
         OrderEventsOutbox eventsOutbox,
         Clock clock) => async command =>
     {
-        var offer = Offer.FromQuotes(command.Currency, command.Quotes.Select(quote => quote.ToDomainModel()));
+        var offer = Offer.FromQuotes(command.Currency, command.Quotes.Select(quote => quote.ToQuote()));
         var currentOffer = await calculatePrices.For(
             command.ClientId,
             SalesChannel.OnlineSale,

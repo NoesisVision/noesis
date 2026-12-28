@@ -7,6 +7,8 @@ namespace MyCompany.ECommerce.Sales.OnlineOrdering;
 [Dto]
 internal sealed record CartItemDto(ProductId ProductId, int Amount)
 {
+    public ProductAmount ToProductAmount() => ProductAmount.Of(ProductId, Amount, AmountUnit.Unit);
+
     [TechnicalService]
     public sealed class Validator : AbstractValidator<CartItemDto>
     {

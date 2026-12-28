@@ -27,13 +27,16 @@ internal sealed class SqlOrderDetailsFinder(DatabaseConnections connections) : O
             var clientId = await results.ReadSingleOrDefaultAsync<Guid?>();
             var quotes = await results.ReadAsync<QuoteRow>();
             return clientId is Guid client
-                ? new OrderDetails(id, new ClientId(client), [.. quotes.Select(quote => quote.ToDto())])
+                ? new OrderDetails(id, new ClientId(client), [.. quotes.Select(quote => quote.ToQuoteDto())])
                 : null;
         });
 
     [Dto]
     private sealed record QuoteRow(Guid ProductId, int Amount, decimal Price, string Currency)
     {
-        public QuoteDto ToDto() => new(new ProductId(ProductId), Amount, new Money(Price, StoredNames.ToCurrency(Currency)));
+        public QuoteDto ToQuoteDto() => new(
+            new ProductId(ProductId),
+            Amount,
+            new Money(Price, Currency.FromStoredName<Currency>()));
     }
 }

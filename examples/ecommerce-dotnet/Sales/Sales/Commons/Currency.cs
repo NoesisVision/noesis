@@ -4,7 +4,7 @@ namespace MyCompany.ECommerce.Sales.Commons;
 [ValueObject]
 internal enum Currency
 {
-    PLN,
-    USD,
-    EUR
+    [StoredAs("PLN")] PLN,
+    [StoredAs("USD")] USD,
+    [StoredAs("EUR")] EUR
 }

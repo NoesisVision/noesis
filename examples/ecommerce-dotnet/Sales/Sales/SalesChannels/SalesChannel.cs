@@ -4,6 +4,6 @@ namespace MyCompany.ECommerce.Sales.SalesChannels;
 [ValueObject]
 internal enum SalesChannel
 {
-    OnlineSale,
-    Wholesale
+    [StoredAs("OnlineSale")] OnlineSale,
+    [StoredAs("Wholesale")] Wholesale
 }

@@ -28,6 +28,6 @@ internal sealed class InMemoryOrderDetails(InMemoryOrders orders) : WholesaleOrd
         var quotes = details.Items.Select(item => new Quote(
             item.ProductAmount,
             item.PriceAgreement.Price ?? throw new DesignError("Every item of an online order has its price.")));
-        return new OrderDetails(details.Id, details.ClientId, [.. quotes.Select(quote => quote.ToDto())]);
+        return new OrderDetails(details.Id, details.ClientId, [.. quotes.Select(QuoteDto.From)]);
     }
 }

@@ -70,20 +70,12 @@ internal sealed partial class OrderHeader : RootEntity<OrderId, OrderHeader.Stat
                 _invoicingDetails = created.InvoicingDetails;
                 break;
             case InvoicingDetailsChanged changed: _invoicingDetails = changed.InvoicingDetails; break;
-            case NoteAdded added: _notes.Add(ToNote(added)); break;
+            case NoteAdded added: _notes.Add(OrderNote.From(Id, added)); break;
             case NoteEdited edited: GetNote(edited.NoteId).Edit(edited.Text, edited.ModifiedOn); break;
             case NoteRemoved removed: _notes.Remove(GetNote(removed.NoteId)); break;
             default: throw new DesignError($"{stateChange} is not applied to an order header.");
         }
     }
-
-    private OrderNote ToNote(NoteAdded added) => new(
-        added.NoteId,
-        Id,
-        added.AuthorId,
-        added.AddedOn,
-        modifiedOn: null,
-        added.Text);
 
     public NoteAdded AddNote(Guid authorId, string text, Instant now)
     {

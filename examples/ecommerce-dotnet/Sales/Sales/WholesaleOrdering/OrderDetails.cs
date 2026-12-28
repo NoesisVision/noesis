@@ -10,4 +10,11 @@ internal sealed record OrderDetails(
     OrderId OrderId,
     ClientId ClientId,
     bool IsPlaced,
-    ImmutableArray<OrderItemDto> Items);
+    ImmutableArray<OrderItemDto> Items)
+{
+    public static OrderDetails From(AllOrderDetails details) => new(
+        details.Id,
+        details.ClientId,
+        details.IsPlaced,
+        [.. details.Items.Select(OrderItemDto.From)]);
+}

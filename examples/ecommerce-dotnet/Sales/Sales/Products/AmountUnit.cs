@@ -4,7 +4,7 @@ namespace MyCompany.ECommerce.Sales.Products;
 [ValueObject]
 internal enum AmountUnit
 {
-    Unit,
-    Box,
-    Pallet
+    [StoredAs("Unit")] Unit,
+    [StoredAs("Box")] Box,
+    [StoredAs("Pallet")] Pallet
 }

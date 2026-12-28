@@ -29,6 +29,14 @@ internal sealed class OrderNote
         Text = text;
     }
 
+    public static OrderNote From(OrderId orderId, OrderHeader.NoteAdded added) => new(
+        added.NoteId,
+        orderId,
+        added.AuthorId,
+        added.AddedOn,
+        modifiedOn: null,
+        added.Text);
+
     internal void Edit(string text, Instant now)
     {
         Text = text;
