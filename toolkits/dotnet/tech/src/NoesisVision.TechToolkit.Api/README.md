@@ -8,6 +8,7 @@ and .NET 11 and builds on `NoesisVision.TechToolkit`, which holds the endpoints 
 - **OpenAPI** (`NoesisVision.TechToolkit.Api.Endpoints`), one document of the current versions and one of the
   deprecated ones.
 - **Strict JSON** (`NoesisVision.TechToolkit.Api.Endpoints`) of requests.
+- **NodaTime** (`NoesisVision.TechToolkit.Api.Endpoints`) in JSON and in the OpenAPI documents.
 
 Take the parts you need. OpenAPI needs the API versions. Input validation is in `NoesisVision.TechToolkit`.
 
@@ -17,6 +18,7 @@ Take the parts you need. OpenAPI needs the API versions. Input validation is in 
 builder.AddErrorHandling(problemTypePrefix: "urn:shop:problems:");
 builder.AddRequestCancellation();
 builder.AddStrictJson();
+builder.AddNodaTimeJson(); // optional
 builder.AddApiVersions();
 builder.AddOpenApiDocuments("Shop API", (name, configure) => builder.Services.AddOpenApi(name, configure));
 
@@ -93,6 +95,29 @@ orders.MapGet(1, "/{orderId:guid}", …).WithName("GetOrder");
 
 A `null` item of a list still gets through, because `System.Text.Json` does not read the nullability of list items: a
 validator refuses it.
+
+## NodaTime
+
+`AddNodaTimeJson` reads and writes the types of NodaTime as text, and describes them in the OpenAPI documents:
+
+| Type             | JSON                          | Schema `format`   |
+| ---------------- | ----------------------------- | ----------------- |
+| `Instant`        | `"2026-03-31T12:15:30Z"`      | `date-time`       |
+| `OffsetDateTime` | `"2026-03-31T14:15:30+02:00"` | `date-time`       |
+| `LocalDateTime`  | `"2026-03-31T12:15:30"`       | `date-time-local` |
+| `LocalDate`      | `"2026-03-31"`                | `date`            |
+| `LocalTime`      | `"12:15:30"`                  | `time-local`      |
+| `Period`         | `"P1M3D"`                     | `duration`        |
+| `Duration`       | `"30:15:00"`                  | none              |
+
+- A value object that wraps one of them is described the same way.
+- Another text, such as an `Instant` without `Z`, is a 400 that names the member.
+- A `Period` is written in ISO 8601, which normalizes it: 24 hours are written as `"P1D"`. For an exact length of time,
+  use a `Duration`.
+- The other types of NodaTime, such as `ZonedDateTime` and `Interval`, are read and written too, but their schema says
+  nothing about their form.
+- A parameter of a route or a query string is not JSON. NodaTime has no `TryParse` that minimal APIs could call, so take
+  such a parameter as a type of your own with a static `TryParse`.
 
 ## Strict parameters
 

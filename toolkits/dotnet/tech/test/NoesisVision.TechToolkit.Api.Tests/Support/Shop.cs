@@ -36,6 +36,7 @@ public sealed class Shop : IAsyncDisposable
 
         builder.AddErrorHandling("urn:shop:problems:");
         builder.AddStrictJson();
+        builder.AddNodaTimeJson();
         builder.AddApiVersions();
         builder.AddOpenApiDocuments("Shop API", (name, configure) => builder.Services.AddOpenApi(name, configure));
         builder.Services

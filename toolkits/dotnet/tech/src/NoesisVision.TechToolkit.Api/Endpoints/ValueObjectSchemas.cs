@@ -29,6 +29,6 @@ internal sealed class ValueObjectSchemas : IOpenApiSchemaTransformer
         _ when value == typeof(decimal) => (JsonSchemaType.Number, "double"),
         _ when value == typeof(DateOnly) => (JsonSchemaType.String, "date"),
         _ when value == typeof(DateTimeOffset) => (JsonSchemaType.String, "date-time"),
-        _ => (JsonSchemaType.String, null)
+        _ => (JsonSchemaType.String, NodaTimeSchemas.FormatOf(value))
     };
 }

@@ -171,6 +171,12 @@ internal sealed class OrderPlacedHandler : NoesisVision.TechToolkit.Application.
   behind: `TryParse` can only answer false.
 - `"pallet".ToDomainModel<Packing>()` reads the member of an enum that a
   command or a query names, in any case.
+- `[StoredAs("PALLET")]` on the member of an enum is its name in the database.
+  A renamed member keeps it, so the rows written before stay readable.
+  `packing.ToStoredName()` gives the name and
+  `"PALLET".FromStoredName<Packing>()` reads it. Once one member has a stored
+  name, each needs its own, or both throw `DesignError`. Map each enum in a row
+  yourself: Dapper stores an enum as its number and ignores a type handler for it.
 
 ## Input validation
 
@@ -386,7 +392,7 @@ run PostgreSQL in a container and need Docker.
 
 `NoesisVision.TechToolkit.Api`, a package of its own, so that the use cases
 alone need no Asp.Versioning: versions of each endpoint, OpenAPI documents of
-the current and the deprecated versions, and strict JSON. See
+the current and the deprecated versions, strict JSON, and NodaTime in both. See
 `src/NoesisVision.TechToolkit.Api/README.md`.
 
 ## In the Noesis repository
