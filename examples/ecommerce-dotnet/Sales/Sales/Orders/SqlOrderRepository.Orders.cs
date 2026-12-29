@@ -33,8 +33,8 @@ internal sealed partial class SqlOrderRepository
             Select(StoredOrders.Version).From(StoredOrders).Where(StoredOrders.Id == Row.Id));
 
         private static readonly Statement InsertOrder = BuildInsert();
-        private static readonly DataChange UpdateRoot = BuildRootUpdate();
         private static readonly Statement UpdateOrder = BuildUpdate();
+        private static readonly Statement SaveItems = BuildItemsSave();
 
         protected override string RootTable => "orders";
 
@@ -73,11 +73,14 @@ internal sealed partial class SqlOrderRepository
 
         protected override async Task<bool> UpdateIfVersionMatches(Order.Rows tracked, Order.Rows current)
         {
-            var changes = CollectionChanges.Between(tracked.Items, current.Items, item => (item.ProductId, item.Unit));
-            if (changes.IsEmpty)
-                return await Execute(UpdateRoot, current.Root) == 1;
+            if (await Execute(UpdateOrder, current.Root) != 1)
+                return false;
 
-            return await ExecuteScalar<int>(UpdateOrder, new DynamicParameters(current.Root).WithChanges("Items", changes)) == 1;
+            var changes = CollectionChanges.Between(tracked.Items, current.Items, item => (item.ProductId, item.Unit));
+            if (!changes.IsEmpty)
+                await Execute(SaveItems, new DynamicParameters(new { current.Root.Id }).WithChanges("Items", changes));
+
+            return true;
         }
 
         private static Statement BuildInsert()
@@ -88,31 +91,26 @@ internal sealed partial class SqlOrderRepository
                 InsertInto(StoredItems, StoredItems.Row).Select(Select(item.Columns).From(item)));
         }
 
-        private static DataChange BuildRootUpdate() => Update(StoredOrders)
+        private static Statement BuildUpdate() => Update(StoredOrders)
             .Set(StoredOrders.PlacedOn, Row.PlacedOn)
             .Set(StoredOrders.Version, Row.Version)
             .Where(StoredOrders.Id == Row.Id && StoredOrders.Version == Row.Version - 1);
 
-        private static Statement BuildUpdate()
+        private static Statement BuildItemsSave()
         {
-            var root = Cte("root", UpdateRoot.Returning(new { StoredOrders.Id }));
-
-            var changedItem = StoredItems.Unnest("ChangedItems", "changed_item");
-            var changed = Cte("changed", Update(StoredItems)
-                .Set(StoredItems.Amount, changedItem.Columns.Amount)
-                .Set(StoredItems.AgreedPrice, changedItem.Columns.AgreedPrice)
-                .Set(StoredItems.AgreedCurrency, changedItem.Columns.AgreedCurrency)
-                .Set(StoredItems.AgreementExpiresOn, changedItem.Columns.AgreementExpiresOn)
-                .From(root, changedItem)
-                .Where(StoredItems.OrderId == root.Columns.Id
-                    && StoredItems.ProductId == changedItem.Columns.ProductId
-                    && StoredItems.Unit == changedItem.Columns.Unit));
-
-            var addedItem = StoredItems.Unnest("AddedItems", "added_item");
-            var added = Cte("added", InsertInto(StoredItems, StoredItems.Row)
-                .Select(Select(addedItem.Columns).From(root, addedItem)));
-
-            return With(root, changed, added).Select(Count().Cast<int>()).From(root);
+            var changed = StoredItems.Unnest("ChangedItems", "changed_item");
+            var added = StoredItems.Unnest("AddedItems", "added_item");
+            return Batch(
+                Update(StoredItems)
+                    .Set(StoredItems.Amount, changed.Columns.Amount)
+                    .Set(StoredItems.AgreedPrice, changed.Columns.AgreedPrice)
+                    .Set(StoredItems.AgreedCurrency, changed.Columns.AgreedCurrency)
+                    .Set(StoredItems.AgreementExpiresOn, changed.Columns.AgreementExpiresOn)
+                    .From(changed)
+                    .Where(StoredItems.OrderId == Row.Id
+                        && StoredItems.ProductId == changed.Columns.ProductId
+                        && StoredItems.Unit == changed.Columns.Unit),
+                InsertInto(StoredItems, StoredItems.Row).Select(Select(added.Columns).From(added)));
         }
     }
 }

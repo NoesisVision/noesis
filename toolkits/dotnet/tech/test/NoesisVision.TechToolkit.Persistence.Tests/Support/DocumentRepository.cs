@@ -55,55 +55,20 @@ public sealed class DocumentRepository(TransactionProvider transaction, Cancella
 
     protected override async Task<bool> UpdateIfVersionMatches(DocumentRows tracked, DocumentRows current)
     {
-        const string sql = """
-            with root as (
-                update documents set title = @Title, version = @Version
-                where id = @Id and version = @Version - 1
-                returning id
-            ),
-            removed_paragraphs as (
-                delete from paragraphs as stored
-                using root, unnest(@RemovedParagraphsSectionNumber, @RemovedParagraphsNumber) as gone (section_number, number)
-                where stored.document_id = root.id and stored.section_number = gone.section_number and stored.number = gone.number
-            ),
-            removed_sections as (
-                delete from sections as stored
-                using root
-                where stored.document_id = root.id and stored.number = any(@RemovedSectionsNumber)
-            ),
-            changed_sections as (
-                update sections as stored
-                set heading = section.heading
-                from root, unnest(@ChangedSectionsNumber, @ChangedSectionsHeading) as section (number, heading)
-                where stored.document_id = root.id and stored.number = section.number
-            ),
-            changed_paragraphs as (
-                update paragraphs as stored
-                set text = paragraph.text
-                from root, unnest(@ChangedParagraphsSectionNumber, @ChangedParagraphsNumber, @ChangedParagraphsText)
-                           as paragraph (section_number, number, text)
-                where stored.document_id = root.id and stored.section_number = paragraph.section_number and stored.number = paragraph.number
-            ),
-            added_sections as (
-                insert into sections (document_id, number, heading)
-                select root.id, section.number, section.heading
-                from root, unnest(@AddedSectionsNumber, @AddedSectionsHeading) as section (number, heading)
-            ),
-            added_paragraphs as (
-                insert into paragraphs (document_id, section_number, number, text)
-                select root.id, paragraph.section_number, paragraph.number, paragraph.text
-                from root, unnest(@AddedParagraphsSectionNumber, @AddedParagraphsNumber, @AddedParagraphsText)
-                           as paragraph (section_number, number, text)
-            )
-            select count(*)::int from root;
-            """;
+        if (await Execute("update documents set title = @Title, version = @Version where id = @Id and version = @Version - 1", current.Document) != 1)
+            return false;
 
-        var parameters = new DynamicParameters(current.Document)
-            .WithChanges("Sections", CollectionChanges.Between(tracked.Sections, current.Sections, section => section.Number))
-            .WithChanges("Paragraphs", CollectionChanges.Between(tracked.Paragraphs, current.Paragraphs,
-                paragraph => (paragraph.SectionNumber, paragraph.Number)));
+        var sections = CollectionChanges.Between(tracked.Sections, current.Sections, section => section.Number);
+        var paragraphs = CollectionChanges.Between(tracked.Paragraphs, current.Paragraphs,
+            paragraph => (paragraph.SectionNumber, paragraph.Number));
+        if (!sections.IsEmpty || !paragraphs.IsEmpty)
+        {
+            await Execute(SaveChildrenSql, new DynamicParameters(new { current.Document.Id })
+                .WithChanges("Sections", sections)
+                .WithChanges("Paragraphs", paragraphs));
+        }
 
-        return await ExecuteScalar<int>(sql, parameters) == 1;
+        return true;
     }
 
     protected override async Task<bool> DeleteIfVersionMatches(DocumentRows tracked) =>
@@ -135,4 +100,31 @@ public sealed class DocumentRepository(TransactionProvider transaction, Cancella
             ],
         };
     }
+
+    // Children are removed before their parents and added after them.
+    private const string SaveChildrenSql = """
+        delete from paragraphs as stored
+        using unnest(@RemovedParagraphsSectionNumber, @RemovedParagraphsNumber) as gone (section_number, number)
+        where stored.document_id = @Id and stored.section_number = gone.section_number and stored.number = gone.number;
+
+        delete from sections where document_id = @Id and number = any(@RemovedSectionsNumber);
+
+        update sections as stored set heading = section.heading
+        from unnest(@ChangedSectionsNumber, @ChangedSectionsHeading) as section (number, heading)
+        where stored.document_id = @Id and stored.number = section.number;
+
+        update paragraphs as stored set text = paragraph.text
+        from unnest(@ChangedParagraphsSectionNumber, @ChangedParagraphsNumber, @ChangedParagraphsText)
+             as paragraph (section_number, number, text)
+        where stored.document_id = @Id and stored.section_number = paragraph.section_number and stored.number = paragraph.number;
+
+        insert into sections (document_id, number, heading)
+        select @Id, section.number, section.heading
+        from unnest(@AddedSectionsNumber, @AddedSectionsHeading) as section (number, heading);
+
+        insert into paragraphs (document_id, section_number, number, text)
+        select @Id, paragraph.section_number, paragraph.number, paragraph.text
+        from unnest(@AddedParagraphsSectionNumber, @AddedParagraphsNumber, @AddedParagraphsText)
+             as paragraph (section_number, number, text);
+        """;
 }

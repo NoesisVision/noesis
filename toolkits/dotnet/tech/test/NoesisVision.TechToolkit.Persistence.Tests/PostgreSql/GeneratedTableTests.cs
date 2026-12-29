@@ -26,9 +26,26 @@ public sealed class GeneratedTableTests(Postgres postgres) : SqlTests(postgres)
         InsertInto(Baskets, Baskets.Row).Values(Basket),
         InsertInto(Items, Items.Row).Select(Select(NewItems.Columns).From(NewItems)));
 
-    private static readonly Statement SaveBasket = Save();
+    private static readonly Statement UpdateBasket = Update(Baskets)
+        .Set(Baskets.Owner, Basket.Owner)
+        .Set(Baskets.Version, Basket.Version)
+        .Where(Baskets.Id == Basket.Id && Baskets.Version == Basket.Version - 1);
+
+    private static readonly Statement SaveItems = Batch(
+        DeleteFrom(Items)
+            .Where(Items.BasketId == Basket.Id && Items.Sku == Any(ArrayParams<StoredBasketItemRow>("RemovedItems").Of(item => item.Sku))),
+        Update(Items)
+            .Set(Items.Quantity, Changed.Columns.Quantity)
+            .Set(Items.Shelf, Changed.Columns.Shelf)
+            .From(Changed)
+            .Where(Items.BasketId == Basket.Id && Items.Sku == Changed.Columns.Sku),
+        InsertInto(Items, Items.Row).Select(Select(Added.Columns).From(Added)));
 
     private static DerivedTable<StoredBasketItemRow.Columns> NewItems => Items.Unnest("Items", "item");
+
+    private static DerivedTable<StoredBasketItemRow.Columns> Changed => Items.Unnest("ChangedItems", "changed_item");
+
+    private static DerivedTable<StoredBasketItemRow.Columns> Added => Items.Unnest("AddedItems", "added_item");
 
     [Fact]
     public async Task Rows_are_inserted_and_read_back() => await RolledBack(async transaction =>
@@ -40,7 +57,7 @@ public sealed class GeneratedTableTests(Postgres postgres) : SqlTests(postgres)
     });
 
     [Fact]
-    public async Task Changes_of_a_root_and_its_child_rows_are_saved_in_one_statement() => await RolledBack(async transaction =>
+    public async Task Changes_of_a_root_and_its_child_rows_are_saved_by_the_types_of_the_rows() => await RolledBack(async transaction =>
     {
         var (basket, items) = await Inserted(transaction);
         var changedBasket = basket with { Owner = "Bruno", Version = 2 };
@@ -50,18 +67,27 @@ public sealed class GeneratedTableTests(Postgres postgres) : SqlTests(postgres)
             items[1] with { Quantity = 9, Shelf = "C3" },
         ];
 
-        Assert.Equal([1], await transaction.Rows<int>(SaveBasket, ChangesOf(changedBasket, items, changedItems)));
+        await transaction.Run(UpdateBasket, changedBasket);
+        await transaction.Run(SaveItems, ChangesOf(changedBasket, items, changedItems));
+
         Assert.Equal([changedBasket], await transaction.Rows<StoredBasketRow>(LoadBasket, new { basket.Id }));
         Assert.Equal(changedItems, await transaction.Rows<StoredBasketItemRow>(LoadItems, new { basket.Id }));
     });
 
     [Fact]
-    public async Task A_save_of_a_stale_root_writes_no_child_rows() => await RolledBack(async transaction =>
+    public async Task A_row_takes_the_place_of_a_removed_one_in_a_unique_index() => await RolledBack(async transaction =>
     {
-        var (basket, items) = await Inserted(transaction);
+        await transaction.ExecuteAsync(
+            "create temporary table basket_items (like public.basket_items including all, unique (basket_id, shelf)) on commit drop",
+            null, TestContext.Current.CancellationToken);
+        var basket = new StoredBasketRow(Guid.NewGuid(), "Ada", Version: 1);
+        StoredBasketItemRow[] items = [new(basket.Id, "a", 1, "A1"), new(basket.Id, "b", 1, "B1"), new(basket.Id, "c", 1, "C1")];
+        await transaction.Run(InsertBasket, new DynamicParameters(basket).WithColumns("Items", items));
+        StoredBasketItemRow[] current = [items[1] with { Shelf = "A1" }, items[2], new(basket.Id, "d", 1, "B1")];
 
-        Assert.Equal([0], await transaction.Rows<int>(SaveBasket, ChangesOf(basket with { Version = 7 }, items, [])));
-        Assert.Equal(items, await transaction.Rows<StoredBasketItemRow>(LoadItems, new { basket.Id }));
+        await transaction.Run(SaveItems, ChangesOf(basket, items, current));
+
+        Assert.Equal(current, await transaction.Rows<StoredBasketItemRow>(LoadItems, new { basket.Id }));
     });
 
     [Fact]
@@ -90,31 +116,6 @@ public sealed class GeneratedTableTests(Postgres postgres) : SqlTests(postgres)
         Assert.Equal(
             "select i.basket_id as BasketId, i.sku, i.quantity, i.shelf\nfrom basket_items as i",
             Select(item.Row).From(item));
-    }
-
-    private static Statement Save()
-    {
-        var stored = Items.As("stored");
-        var removed = ArrayParams<StoredBasketItemRow>("RemovedItems");
-        var changed = Items.Unnest("ChangedItems", "changed_item");
-        var added = Items.Unnest("AddedItems", "added_item");
-        var root = Cte("root", Update(Baskets)
-            .Set(Baskets.Owner, Basket.Owner)
-            .Set(Baskets.Version, Basket.Version)
-            .Where(Baskets.Id == Basket.Id && Baskets.Version == Basket.Version - 1)
-            .Returning(new { Baskets.Id }));
-
-        return With(
-                root,
-                Cte("removed", DeleteFrom(stored).Using(root)
-                    .Where(stored.BasketId == root.Columns.Id && stored.Sku == Any(removed.Of(item => item.Sku)))),
-                Cte("changed", Update(stored)
-                    .Set(stored.Quantity, changed.Columns.Quantity)
-                    .Set(stored.Shelf, changed.Columns.Shelf)
-                    .From(root, changed)
-                    .Where(stored.BasketId == root.Columns.Id && stored.Sku == changed.Columns.Sku)),
-                Cte("added", InsertInto(Items, Items.Row).Select(Select(added.Columns).From(root, added))))
-            .Select(Count().Cast<int>()).From(root);
     }
 
     private static async Task<(StoredBasketRow Basket, StoredBasketItemRow[] Items)> Inserted(DbTransaction transaction)

@@ -24,8 +24,8 @@ internal sealed partial class SqlOrderRepository
                 .OrderBy(StoredNotes.AddedOn, StoredNotes.Id));
 
         private static readonly Statement InsertHeader = BuildInsert();
-        private static readonly DataChange UpdateRoot = BuildRootUpdate();
         private static readonly Statement UpdateHeader = BuildUpdate();
+        private static readonly Statement SaveNotes = BuildNotesSave();
 
         protected override string RootTable => "order_headers";
 
@@ -51,11 +51,14 @@ internal sealed partial class SqlOrderRepository
 
         protected override async Task<bool> UpdateIfVersionMatches(OrderHeader.Rows tracked, OrderHeader.Rows current)
         {
-            var changes = CollectionChanges.Between(tracked.Notes, current.Notes, note => note.Id);
-            if (changes.IsEmpty)
-                return await Execute(UpdateRoot, current.Root) == 1;
+            if (await Execute(UpdateHeader, current.Root) != 1)
+                return false;
 
-            return await ExecuteScalar<int>(UpdateHeader, new DynamicParameters(current.Root).WithChanges("Notes", changes)) == 1;
+            var changes = CollectionChanges.Between(tracked.Notes, current.Notes, note => note.Id);
+            if (!changes.IsEmpty)
+                await Execute(SaveNotes, new DynamicParameters(new { current.Root.Id }).WithChanges("Notes", changes));
+
+            return true;
         }
 
         private static Statement BuildInsert()
@@ -66,32 +69,26 @@ internal sealed partial class SqlOrderRepository
                 InsertInto(StoredNotes, StoredNotes.Row).Select(Select(note.Columns).From(note)));
         }
 
-        private static DataChange BuildRootUpdate() => Update(StoredHeaders)
+        private static Statement BuildUpdate() => Update(StoredHeaders)
             .Set(StoredHeaders.TaxId, Row.TaxId)
             .Set(StoredHeaders.InvoicedName, Row.InvoicedName)
             .Set(StoredHeaders.Version, Row.Version)
             .Where(StoredHeaders.Id == Row.Id && StoredHeaders.Version == Row.Version - 1);
 
-        private static Statement BuildUpdate()
+        private static Statement BuildNotesSave()
         {
-            var root = Cte("root", UpdateRoot.Returning(new { StoredHeaders.Id }));
-
-            var removedNotes = ArrayParams<OrderNoteRow>("RemovedNotes");
-            var removed = Cte("removed", DeleteFrom(StoredNotes).Using(root)
-                .Where(StoredNotes.OrderId == root.Columns.Id && StoredNotes.Id == Any(removedNotes.Of(note => note.Id))));
-
-            var changedNote = StoredNotes.Unnest("ChangedNotes", "changed_note");
-            var changed = Cte("changed", Update(StoredNotes)
-                .Set(StoredNotes.ModifiedOn, changedNote.Columns.ModifiedOn)
-                .Set(StoredNotes.Text, changedNote.Columns.Text)
-                .From(root, changedNote)
-                .Where(StoredNotes.OrderId == root.Columns.Id && StoredNotes.Id == changedNote.Columns.Id));
-
-            var addedNote = StoredNotes.Unnest("AddedNotes", "added_note");
-            var added = Cte("added", InsertInto(StoredNotes, StoredNotes.Row)
-                .Select(Select(addedNote.Columns).From(root, addedNote)));
-
-            return With(root, removed, changed, added).Select(Count().Cast<int>()).From(root);
+            var removed = ArrayParams<OrderNoteRow>("RemovedNotes");
+            var changed = StoredNotes.Unnest("ChangedNotes", "changed_note");
+            var added = StoredNotes.Unnest("AddedNotes", "added_note");
+            return Batch(
+                DeleteFrom(StoredNotes)
+                    .Where(StoredNotes.OrderId == Row.Id && StoredNotes.Id == Any(removed.Of(note => note.Id))),
+                Update(StoredNotes)
+                    .Set(StoredNotes.ModifiedOn, changed.Columns.ModifiedOn)
+                    .Set(StoredNotes.Text, changed.Columns.Text)
+                    .From(changed)
+                    .Where(StoredNotes.OrderId == Row.Id && StoredNotes.Id == changed.Columns.Id),
+                InsertInto(StoredNotes, StoredNotes.Row).Select(Select(added.Columns).From(added)));
         }
     }
 }

@@ -22,7 +22,7 @@ token (`NoesisVision.TechToolkit.Cancellation`) and the `Microsoft.Extensions` a
 provider, register any `DbDataSource`. `Transactions` also holds the web application's wiring: `AddTransactions`
 builds an Npgsql data source from `ConnectionStrings:Database`, which it validates at startup, and calls `AddUnitOfWork`.
 `TransactionalUseCase`, `TransactionalEventHandler` and `TransactionalCommandHandler` run what they wrap as a unit of
-work. The SQL patterns below are PostgreSQL's (`unnest`, data-modifying CTEs). It sets
+work. The SQL patterns below are PostgreSQL's (`unnest`). It sets
 no Dapper conventions.
 
 ## Register
@@ -276,22 +276,26 @@ var totals = Select(new { i.OrderId, Total = Sum(i.Price * i.Quantity) }).From(i
 Select(o.Id, totals.Columns.Total).From(o).Join(totals).On(totals.Columns.OrderId == o.Id)
 ```
 
-`Cte("totals", query)` is the same for `with`, and takes a change with `Returning(new { … })` too. The save of an
-aggregate with one child table (see [below](#an-aggregate-with-child-tables)):
+`Cte("totals", query)` is the same for `with`, and takes a change with `Returning(new { … })` too:
 
 ```csharp
-var added = ArrayParams<SectionRow>("AddedSections");
-var section = Unnest(added.Of(s => s.Number), added.Of(s => s.Heading)).As("section", (Number, Heading) => new { Number, Heading });
+var removed = Cte("removed", DeleteFrom(o).Where(o.PlacedOn < Param<DateTime>("Before")).Returning(new { o.Id }));
 
-var root = Cte("root", Update(d)
-    .Set(d.Title, document.Of(row => row.Title))
-    .Set(d.Version, document.Of(row => row.Version))
-    .Where(d.Id == document.Of(row => row.Id) && d.Version == document.Of(row => row.Version) - 1)
-    .Returning(new { d.Id }));
-var addedSections = Cte("added_sections", InsertInto(s, s.DocumentId, s.Number, s.Heading)
-    .Select(Select(root.Columns.Id, section.Columns.Number, section.Columns.Heading).From(root, section)));
+With(removed).Select(Count()).From(removed)
+```
 
-return With(root, addedSections).Select(Count().Cast<int>()).From(root);
+The save of child rows, with the table that `[Table]` makes:
+
+```csharp
+private static readonly Statement SaveSections = Batch(
+    DeleteFrom(Sections)
+        .Where(Sections.DocumentId == Param<Guid>("Id") && Sections.Number == Any(ArrayParams<SectionRow>("RemovedSections").Of(s => s.Number))),
+    Update(Sections).Set(Sections.Heading, Changed.Columns.Heading).From(Changed)
+        .Where(Sections.DocumentId == Param<Guid>("Id") && Sections.Number == Changed.Columns.Number),
+    InsertInto(Sections, Sections.Row).Select(Select(Added.Columns).From(Added)));
+
+private static DerivedTable<SectionRow.Columns> Changed => Sections.Unnest("ChangedSections", "changed");
+private static DerivedTable<SectionRow.Columns> Added => Sections.Unnest("AddedSections", "added");
 ```
 
 A recursive query reads its own rows: `Cte("tree", first).UnionAll(tree => next)`, passed to `WithRecursive`.
@@ -346,42 +350,47 @@ Sections, IReadOnlyList<ParagraphRow> Paragraphs)`. Rows of a nested collection 
 - **Strongly typed id.** `TId` may be the domain's id (`TrackingRepository<Order, OrderId, OrderRows>`); it must be
   `IEquatable<TId>`, which a `record struct` is. Dapper cannot bind it as `@Id`, so override
   `IdParameter(OrderId id) => id.Value`.
-- **Save** in `UpdateIfVersionMatches`. Compute the changes per child table:
-  `CollectionChanges.Between(tracked.Sections, current.Sections, section => section.Number)`. Pass them as one array
-  per column: `new DynamicParameters(current.Document).WithChanges("Sections", changes)` gives
-  `@AddedSectionsNumber`, `@ChangedSectionsHeading`, `@RemovedSectionsNumber` and so on.
-- **Write the changes in one statement**, so that a refused version check writes nothing:
-
-```sql
-with root as (
-    update documents set title = @Title, version = @Version
-    where id = @Id and version = @Version - 1
-    returning id
-),
-removed_sections as (
-    delete from sections as stored using root
-    where stored.document_id = root.id and stored.number = any(@RemovedSectionsNumber)
-),
-changed_sections as (
-    update sections as stored set heading = section.heading
-    from root, unnest(@ChangedSectionsNumber, @ChangedSectionsHeading) as section (number, heading)
-    where stored.document_id = root.id and stored.number = section.number
-),
-added_sections as (
-    insert into sections (document_id, number, heading)
-    select root.id, section.number, section.heading
-    from root, unnest(@AddedSectionsNumber, @AddedSectionsHeading) as section (number, heading)
-)
-select count(*)::int from root;
-```
-
-When no child row changed, run the root update alone. PostgreSQL plans the CTE statement again on every execution,
-so for a root-only save the plain update is faster:
+- **Save** in `UpdateIfVersionMatches`: update the root, and write the child rows only when it was updated.
 
 ```csharp
-if (changes.IsEmpty)
-    return await Execute("update documents set title = @Title, version = @Version where id = @Id and version = @Version - 1", current.Document) == 1;
+protected override async Task<bool> UpdateIfVersionMatches(DocumentRows tracked, DocumentRows current)
+{
+    if (await Execute(UpdateDocument, current.Document) != 1)
+        return false;
+
+    var changes = CollectionChanges.Between(tracked.Sections, current.Sections, section => section.Number);
+    if (!changes.IsEmpty)
+        await Execute(SaveSections, new DynamicParameters(new { current.Document.Id }).WithChanges("Sections", changes));
+
+    return true;
+}
 ```
+
+`UpdateDocument` checks the version:
+
+```sql
+update documents set title = @Title, version = @Version where id = @Id and version = @Version - 1
+```
+
+`WithChanges` passes one array per column, `@AddedSectionsNumber`, `@ChangedSectionsHeading` and so on. `SaveSections` is sent in one
+call, and its statements run in this order:
+
+```sql
+delete from sections where document_id = @Id and number = any(@RemovedSectionsNumber);
+
+update sections as stored set heading = section.heading
+from unnest(@ChangedSectionsNumber, @ChangedSectionsHeading) as section (number, heading)
+where stored.document_id = @Id and stored.number = section.number;
+
+insert into sections (document_id, number, heading)
+select @Id, section.number, section.heading
+from unnest(@AddedSectionsNumber, @AddedSectionsHeading) as section (number, heading);
+```
+
+- **Remove, change, add.** An added row can then take a unique value of a removed one. With nested child tables, remove children before
+  their parents and add them after.
+- The updated root stays locked until the end of the transaction, so no other save of the aggregate comes in between.
+- Do not put the changes into one `with`: PostgreSQL runs them in any order.
 
 Create the id of a root with `Guid.CreateVersion7()`. Its values grow with time, so new rows go to the end of the
 indexes that start with it, also in child tables. Values of `Guid.NewGuid()` are random and touch pages all over them.

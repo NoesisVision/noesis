@@ -42,32 +42,30 @@ public sealed class BasketRepository(TransactionProvider transaction, Cancellati
         """,
         new DynamicParameters(rows.Root).WithColumns("Items", rows.Items));
 
-    protected override async Task<bool> UpdateIfVersionMatches(Basket.Rows tracked, Basket.Rows current) => await ExecuteScalar<int>(
-        """
-        with root as (
-            update baskets set owner = @Owner, version = @Version
-            where id = @Id and version = @Version - 1
-            returning id
-        ),
-        removed as (
-            delete from basket_items as stored using root
-            where stored.basket_id = root.id and stored.sku = any(@RemovedItemsSku)
-        ),
-        changed as (
-            update basket_items as stored set quantity = item.quantity
-            from root, unnest(@ChangedItemsSku, @ChangedItemsQuantity) as item (sku, quantity)
-            where stored.basket_id = root.id and stored.sku = item.sku
-        ),
-        added as (
-            insert into basket_items (basket_id, sku, quantity)
-            select root.id, item.sku, item.quantity
-            from root, unnest(@AddedItemsSku, @AddedItemsQuantity) as item (sku, quantity)
-        )
-        select count(*)::int from root;
-        """,
-        new DynamicParameters(current.Root)
-            .WithChanges("Items", CollectionChanges.Between(tracked.Items, current.Items, item => item.Sku))) == 1;
+    protected override async Task<bool> UpdateIfVersionMatches(Basket.Rows tracked, Basket.Rows current)
+    {
+        if (await Execute("update baskets set owner = @Owner, version = @Version where id = @Id and version = @Version - 1", current.Root) != 1)
+            return false;
+
+        var changes = CollectionChanges.Between(tracked.Items, current.Items, item => item.Sku);
+        if (!changes.IsEmpty)
+            await Execute(SaveItemsSql, new DynamicParameters(new { current.Root.Id }).WithChanges("Items", changes));
+
+        return true;
+    }
 
     protected override async Task<bool> DeleteIfVersionMatches(Basket.Rows tracked) =>
         await Execute("delete from baskets where id = @Id and version = @Version", tracked.Root) == 1;
+
+    private const string SaveItemsSql = """
+        delete from basket_items where basket_id = @Id and sku = any(@RemovedItemsSku);
+
+        update basket_items as stored set quantity = item.quantity
+        from unnest(@ChangedItemsSku, @ChangedItemsQuantity) as item (sku, quantity)
+        where stored.basket_id = @Id and stored.sku = item.sku;
+
+        insert into basket_items (basket_id, sku, quantity)
+        select @Id, item.sku, item.quantity
+        from unnest(@AddedItemsSku, @AddedItemsQuantity) as item (sku, quantity);
+        """;
 }
