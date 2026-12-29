@@ -159,15 +159,12 @@ Every failed request is answered with problem details (RFC 9457):
 
 `Command` and `Query` are the inputs of use cases, and `Event` something
 that happened, which other parts of the system react to; a command and an
-event are each a `Message`. An `EventHandler<TEvent>` handles the events of
+event are each a `Message`. An `EventSubscriber<TEvent>` handles the events of
 its type; as a `MessageHandler` it takes any message, passes an event of its
 type on, and throws `DesignError` for a message of another type.
 
-`System.EventHandler<TEventArgs>` has the same name, so a file with implicit
-usings names the handler with its namespace:
-
 ```csharp
-internal sealed class OrderPlacedHandler : NoesisVision.TechToolkit.Application.EventHandler<OrderPlaced>
+internal sealed class OrderPlacedHandler : EventSubscriber<OrderPlaced>
 ```
 
 ## Errors and value objects
@@ -404,33 +401,34 @@ It does not matter whether `AddBehaviorsOf` comes before or after it. Each
 module can add its own use cases and decorators: every decorator wraps the use
 cases of all modules, and one that several modules add runs once. Decorators of
 a later call run inside those of an earlier one. The same holds for the
-decorators of command, query and event handlers.
+decorators of command and query handlers and of event subscribers.
 
 The toolkit decorates only what it registered itself. A handler or a use case
 registered by hand, such as `services.AddScoped<QueryHandler<GetOrder, Order>, GetOrderHandler>()`,
 gets no decorators:
 
 - `VerifyUseCases` and `VerifyCommandHandlers` name it;
-- the application does not start with such an event or query handler, once event
-  or query handlers have decorators.
+- the application does not start with such an event subscriber or query handler,
+  once event subscribers or query handlers have decorators.
 
 To replace a decorated handler in a test, fake what it depends on.
 
 A decorator skips the messages that its type constraints exclude, and cannot be
 `IDisposable`: nobody would dispose of it.
 
-## Event handlers
+## Event subscribers
 
 ```csharp
 builder.Services
-    .AddEventHandlers(typeof(Program).Assembly)
-    .DecorateEventHandlersOutermostFirst(typeof(TransactionalEventHandler<>));
+    .AddEventSubscribers(typeof(Program).Assembly)
+    .DecorateEventSubscribersOutermostFirst(typeof(TransactionalEventSubscriber<>));
 ```
 
-`AddEventHandlers` registers every class of the assemblies that implements
-`EventHandler<TEvent>`, scoped. An event may have several handlers, or none:
-`GetServices<EventHandler<OrderPlaced>>()` gives them all, each one decorated on
-its own. The toolkit does not publish events; the application calls the handlers.
+`AddEventSubscribers` registers every class of the assemblies that implements
+`EventSubscriber<TEvent>`, scoped. An event may have several subscribers, or
+none: `GetServices<EventSubscriber<OrderPlaced>>()` gives them all, each one
+decorated on its own. The toolkit does not publish events; the application calls
+the subscribers.
 
 ## Command and query handlers
 
@@ -504,7 +502,7 @@ startup when invalid, and
 use cases alone need no Dapper or Npgsql: a unit of work bound to a
 DI scope, Dapper repositories of root entities with optimistic locking on
 PostgreSQL, SQL written in C# that the compiler checks, and the decorators `TransactionalUseCase`,
-`TransactionalCommandHandler` and `TransactionalEventHandler`. See
+`TransactionalCommandHandler` and `TransactionalEventSubscriber`. See
 `src/NoesisVision.TechToolkit.Persistence/README.md`. Its tests
 run PostgreSQL in a container and need Docker.
 

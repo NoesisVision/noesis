@@ -21,7 +21,7 @@ Builds on `NoesisVision.TechToolkit`. The unit of work and the repositories use 
 token (`NoesisVision.TechToolkit.Cancellation`) and the `Microsoft.Extensions` abstractions only: no web host and no database
 provider, register any `DbDataSource`. `Transactions` also holds the web application's wiring: `AddTransactions`
 builds an Npgsql data source from `ConnectionStrings:Database`, which it validates at startup, and calls `AddUnitOfWork`.
-`TransactionalUseCase`, `TransactionalEventHandler` and `TransactionalCommandHandler` run what they wrap as a unit of
+`TransactionalUseCase`, `TransactionalEventSubscriber` and `TransactionalCommandHandler` run what they wrap as a unit of
 work. The SQL patterns below are PostgreSQL's (`unnest`). It sets
 no Dapper conventions.
 
@@ -43,7 +43,7 @@ Run writes inside `UnitOfWork.Execute(work)`, e.g. from a decorator:
 
 ```csharp
 services.AddBehaviorsOf(typeof(OrderingService)).DecorateUseCasesOutermostFirst(typeof(TransactionalUseCase<,>));
-services.AddEventHandlers(modules).DecorateEventHandlersOutermostFirst(typeof(TransactionalEventHandler<>));
+services.AddEventSubscribers(modules).DecorateEventSubscribersOutermostFirst(typeof(TransactionalEventSubscriber<>));
 ```
 
 Each handler of an event is a unit of work of its own, so one that fails does not undo the ones before it.

@@ -8,18 +8,18 @@ namespace NoesisVision.TechToolkit.Tests;
 public sealed class HandlersRegisteredByHandTests
 {
     [Fact]
-    public async Task AnEventHandlerRegisteredByHandStopsTheStartupWhereverItIsRegistered()
+    public async Task AnEventSubscriberRegisteredByHandStopsTheStartupWhereverItIsRegistered()
     {
         var before = await RefusedStart(services => services
-            .AddScoped<Application.EventHandler<Paid>, Invoicing>()
-            .DecorateEventHandlersOutermostFirst(typeof(LoggedEvent<>)));
+            .AddScoped<EventSubscriber<Paid>, Invoicing>()
+            .DecorateEventSubscribersOutermostFirst(typeof(LoggedEvent<>)));
         var after = await RefusedStart(services => services
-            .DecorateEventHandlersOutermostFirst(typeof(LoggedEvent<>))
-            .AddScoped<Application.EventHandler<Paid>, Invoicing>());
+            .DecorateEventSubscribersOutermostFirst(typeof(LoggedEvent<>))
+            .AddScoped<EventSubscriber<Paid>, Invoicing>());
 
         Assert.Equal(
-            "Handlers registered by hand get no decorators. Let AddEventHandlers or AddQueryHandlers register them:" +
-            $"{Environment.NewLine} - {typeof(Application.EventHandler<Paid>)}: {typeof(Invoicing)}",
+            "Handlers registered by hand get no decorators. Let AddEventSubscribers or AddQueryHandlers register them:" +
+            $"{Environment.NewLine} - {typeof(EventSubscriber<Paid>)}: {typeof(Invoicing)}",
             before.Message);
         Assert.Equal(before.Message, after.Message);
     }
@@ -40,8 +40,8 @@ public sealed class HandlersRegisteredByHandTests
     public async Task AnOpenGenericHandlerRegisteredByHandStopsTheStartup()
     {
         var refused = await RefusedStart(services => services
-            .DecorateEventHandlersOutermostFirst(typeof(LoggedEvent<>))
-            .AddScoped(typeof(Application.EventHandler<>), typeof(Audit<>)));
+            .DecorateEventSubscribersOutermostFirst(typeof(LoggedEvent<>))
+            .AddScoped(typeof(EventSubscriber<>), typeof(Audit<>)));
 
         Assert.EndsWith($": {typeof(Audit<>)}", refused.Message);
     }
@@ -61,9 +61,9 @@ public sealed class HandlersRegisteredByHandTests
     public async Task HandlersOfTheToolkitStart()
     {
         await Start(services => services
-            .AddEventHandlers(typeof(HandlersRegisteredByHandTests).Assembly)
+            .AddEventSubscribers(typeof(HandlersRegisteredByHandTests).Assembly)
             .AddQueryHandlers(typeof(HandlersRegisteredByHandTests).Assembly)
-            .DecorateEventHandlersOutermostFirst(typeof(LoggedEvent<>))
+            .DecorateEventSubscribersOutermostFirst(typeof(LoggedEvent<>))
             .DecorateQueryHandlersOutermostFirst(typeof(LoggedQuery<,>)));
     }
 
@@ -71,14 +71,14 @@ public sealed class HandlersRegisteredByHandTests
     public async Task AHandlerRegisteredByHandStartsWhenNoDecoratorIsForIt()
     {
         await Start(services => services
-            .AddScoped<Application.EventHandler<Paid>, Invoicing>()
+            .AddScoped<EventSubscriber<Paid>, Invoicing>()
             .AddScoped<QueryHandler<Total, int>, TotalHandler>()
             .AddKeyedScoped<QueryHandler<Name, string>, NameHandler>("undecorated"));
         await Start(services => services
-            .AddScoped<Application.EventHandler<Paid>, Invoicing>()
+            .AddScoped<EventSubscriber<Paid>, Invoicing>()
             .AddScoped<QueryHandler<Total, int>, TotalHandler>()
-            .AddKeyedScoped<Application.EventHandler<Shipped>, Shipments>("undecorated")
-            .DecorateEventHandlersOutermostFirst(typeof(LoggedShipment<>)));
+            .AddKeyedScoped<EventSubscriber<Shipped>, Shipments>("undecorated")
+            .DecorateEventSubscribersOutermostFirst(typeof(LoggedShipment<>)));
     }
 
     private static Task<InvalidOperationException> RefusedStart(Action<IServiceCollection> register) =>
@@ -104,17 +104,17 @@ public sealed class HandlersRegisteredByHandTests
 
     private sealed record Name : Query;
 
-    private sealed class Invoicing : Application.EventHandler<Paid>
+    private sealed class Invoicing : EventSubscriber<Paid>
     {
         public Task Handle(Paid paid) => Task.CompletedTask;
     }
 
-    private sealed class Shipments : Application.EventHandler<Shipped>
+    private sealed class Shipments : EventSubscriber<Shipped>
     {
         public Task Handle(Shipped shipped) => Task.CompletedTask;
     }
 
-    private sealed class Audit<TEvent> : Application.EventHandler<TEvent>
+    private sealed class Audit<TEvent> : EventSubscriber<TEvent>
         where TEvent : Event
     {
         public Task Handle(TEvent @event) => Task.CompletedTask;
@@ -130,13 +130,13 @@ public sealed class HandlersRegisteredByHandTests
         public Task<string> Handle(Name query) => Task.FromResult("Ann");
     }
 
-    private sealed class LoggedEvent<TEvent>(Application.EventHandler<TEvent> inner) : Application.EventHandler<TEvent>
+    private sealed class LoggedEvent<TEvent>(EventSubscriber<TEvent> inner) : EventSubscriber<TEvent>
         where TEvent : Event
     {
         public Task Handle(TEvent @event) => inner.Handle(@event);
     }
 
-    private sealed class LoggedShipment<TEvent>(Application.EventHandler<TEvent> inner) : Application.EventHandler<TEvent>
+    private sealed class LoggedShipment<TEvent>(EventSubscriber<TEvent> inner) : EventSubscriber<TEvent>
         where TEvent : Shipment
     {
         public Task Handle(TEvent @event) => inner.Handle(@event);

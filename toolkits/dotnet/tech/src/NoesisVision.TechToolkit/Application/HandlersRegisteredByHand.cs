@@ -5,8 +5,8 @@ using NoesisVision.Annotations.Logical;
 namespace NoesisVision.TechToolkit.Application;
 
 /// <summary>
-/// Stops the startup when an event or a query has decorators, but somebody registered its handler without the toolkit,
-/// which leaves the handler without them.
+/// Stops the startup when an event or a query has decorators, but somebody registered its subscriber or handler without
+/// the toolkit, which leaves it without them.
 /// </summary>
 [TechnicalService]
 internal sealed class HandlersRegisteredByHand(
@@ -16,20 +16,20 @@ internal sealed class HandlersRegisteredByHand(
     {
         var ofTheToolkit = registered.Select(handler => handler.Registration).ToHashSet();
         var failures = services
-            .Where(service => IsEventOrQueryHandler(service) && !ofTheToolkit.Contains(service) && decorators.AnyFor(service.ServiceType))
+            .Where(service => IsEventSubscriberOrQueryHandler(service) && !ofTheToolkit.Contains(service) && decorators.AnyFor(service.ServiceType))
             .Select(service => $" - {service.ServiceType}{NameOf(service)}")
             .ToList();
 
         return failures is []
             ? Task.CompletedTask
             : throw new InvalidOperationException(
-                "Handlers registered by hand get no decorators. Let AddEventHandlers or AddQueryHandlers register them:" +
+                "Handlers registered by hand get no decorators. Let AddEventSubscribers or AddQueryHandlers register them:" +
                 $"{Environment.NewLine}{string.Join(Environment.NewLine, failures)}");
     }
 
-    private static bool IsEventOrQueryHandler(ServiceDescriptor service) =>
+    private static bool IsEventSubscriberOrQueryHandler(ServiceDescriptor service) =>
         !service.IsKeyedService &&
-        (DI.IsClosing(service.ServiceType, typeof(EventHandler<>)) || DI.IsClosing(service.ServiceType, typeof(QueryHandler<,>)));
+        (DI.IsClosing(service.ServiceType, typeof(EventSubscriber<>)) || DI.IsClosing(service.ServiceType, typeof(QueryHandler<,>)));
 
     private static string NameOf(ServiceDescriptor service) =>
         (service.ImplementationType ?? service.ImplementationInstance?.GetType()) is { } handler ? $": {handler}" : "";

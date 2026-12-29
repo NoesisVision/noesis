@@ -4,7 +4,7 @@ namespace NoesisVision.TechToolkit.Application;
 
 /// <summary>Throws <see cref="DesignError"/> for a message that is not a <typeparamref name="TEvent"/>.</summary>
 [TechnicalService]
-public interface EventHandler<in TEvent> : MessageHandler
+public interface EventSubscriber<in TEvent> : MessageHandler
     where TEvent : Event
 {
     Task MessageHandler.Handle(Message message)

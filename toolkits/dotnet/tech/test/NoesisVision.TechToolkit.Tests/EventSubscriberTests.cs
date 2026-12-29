@@ -2,7 +2,7 @@ using NoesisVision.TechToolkit.Application;
 
 namespace NoesisVision.TechToolkit.Tests;
 
-public sealed class EventHandlerTests
+public sealed class EventSubscriberTests
 {
     [Fact]
     public async Task AMessageOfTheEventTypeIsHandledAsThatEvent()

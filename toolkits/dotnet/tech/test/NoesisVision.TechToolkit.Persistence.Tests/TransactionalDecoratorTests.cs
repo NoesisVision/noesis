@@ -58,26 +58,26 @@ public sealed class TransactionalDecoratorTests(Postgres postgres)
     }
 
     [Fact]
-    public async Task An_event_handler_that_completes_is_committed()
+    public async Task An_event_subscriber_that_completes_is_committed()
     {
         var id = Guid.NewGuid();
-        await using var services = EventHandlers();
+        await using var services = EventSubscribers();
         await using var scope = services.CreateAsyncScope();
 
-        await scope.Get<Application.EventHandler<CustomerRegistered>>().Handle(new CustomerRegistered(id, Fail: false));
+        await scope.Get<EventSubscriber<CustomerRegistered>>().Handle(new CustomerRegistered(id, Fail: false));
 
         Assert.Equal(1, await CustomersWith(id));
     }
 
     [Fact]
-    public async Task An_event_handler_that_throws_is_rolled_back()
+    public async Task An_event_subscriber_that_throws_is_rolled_back()
     {
         var id = Guid.NewGuid();
-        await using var services = EventHandlers();
+        await using var services = EventSubscribers();
         await using var scope = services.CreateAsyncScope();
 
         await Assert.ThrowsAsync<InvalidTimeZoneException>(() =>
-            scope.Get<Application.EventHandler<CustomerRegistered>>().Handle(new CustomerRegistered(id, Fail: true)));
+            scope.Get<EventSubscriber<CustomerRegistered>>().Handle(new CustomerRegistered(id, Fail: true)));
 
         Assert.Equal(0, await CustomersWith(id));
     }
@@ -86,9 +86,9 @@ public sealed class TransactionalDecoratorTests(Postgres postgres)
     public async Task An_event_handled_as_a_message_is_committed_too()
     {
         var id = Guid.NewGuid();
-        await using var services = EventHandlers();
+        await using var services = EventSubscribers();
         await using var scope = services.CreateAsyncScope();
-        MessageHandler handler = scope.Get<Application.EventHandler<CustomerRegistered>>();
+        MessageHandler handler = scope.Get<EventSubscriber<CustomerRegistered>>();
 
         await handler.Handle(new CustomerRegistered(id, Fail: false));
 
@@ -103,9 +103,9 @@ public sealed class TransactionalDecoratorTests(Postgres postgres)
         .AddCommandHandlers(typeof(TransactionalDecoratorTests).Assembly)
         .DecorateCommandHandlersOutermostFirst(typeof(TransactionalCommandHandler<>), typeof(TransactionalCommandHandler<,>)));
 
-    private ServiceProvider EventHandlers() => postgres.Services(services => services
-        .AddEventHandlers(typeof(TransactionalDecoratorTests).Assembly)
-        .DecorateEventHandlersOutermostFirst(typeof(TransactionalEventHandler<>)));
+    private ServiceProvider EventSubscribers() => postgres.Services(services => services
+        .AddEventSubscribers(typeof(TransactionalDecoratorTests).Assembly)
+        .DecorateEventSubscribersOutermostFirst(typeof(TransactionalEventSubscriber<>)));
 
     private Task<int> CustomersWith(Guid id) => postgres.Scalar<int>("select count(*)::int from customers where id = @id", new { id });
 
@@ -133,7 +133,7 @@ public sealed class TransactionalDecoratorTests(Postgres postgres)
 
     public sealed record CustomerRegistered(Guid Id, bool Fail) : Event;
 
-    private sealed class CustomerRegisteredHandler(TransactionProvider transaction) : Application.EventHandler<CustomerRegistered>
+    private sealed class CustomerRegisteredHandler(TransactionProvider transaction) : EventSubscriber<CustomerRegistered>
     {
         public Task Handle(CustomerRegistered registered) => Insert(transaction, new AddCustomer(registered.Id, registered.Fail));
     }

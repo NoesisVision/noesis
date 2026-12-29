@@ -2,7 +2,7 @@ using NoesisVision.TechToolkit.Application;
 
 namespace NoesisVision.TechToolkit.Tests;
 
-public sealed class Shipping : Application.EventHandler<OrderShipped>
+public sealed class Shipping : EventSubscriber<OrderShipped>
 {
     public List<OrderShipped> Handled { get; } = [];
 

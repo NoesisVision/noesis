@@ -3,15 +3,15 @@ using NoesisVision.TechToolkit.Application;
 
 namespace NoesisVision.TechToolkit.Tests;
 
-public sealed class EventHandlerRegistrationTests
+public sealed class EventSubscriberRegistrationTests
 {
-    private static readonly System.Reflection.Assembly Module = typeof(EventHandlerRegistrationTests).Assembly;
+    private static readonly System.Reflection.Assembly Module = typeof(EventSubscriberRegistrationTests).Assembly;
 
     [Fact]
     public async Task EveryHandlerOfAnEventIsRegistered()
     {
         var calls = new Calls();
-        using var container = new ServiceCollection().AddSingleton(calls).AddEventHandlers(Module).BuildServiceProvider();
+        using var container = new ServiceCollection().AddSingleton(calls).AddEventSubscribers(Module).BuildServiceProvider();
 
         await Publish(container, new Paid());
 
@@ -22,7 +22,7 @@ public sealed class EventHandlerRegistrationTests
     public async Task AHandlerOfTwoEventsIsRegisteredForBoth()
     {
         var calls = new Calls();
-        using var container = new ServiceCollection().AddSingleton(calls).AddEventHandlers(Module).BuildServiceProvider();
+        using var container = new ServiceCollection().AddSingleton(calls).AddEventSubscribers(Module).BuildServiceProvider();
 
         await Publish(container, new Refunded());
 
@@ -32,14 +32,14 @@ public sealed class EventHandlerRegistrationTests
     [Fact]
     public void HandlersAreScopedAndRegisteringThemAgainAddsNothing()
     {
-        var services = new ServiceCollection().AddEventHandlers(Module);
+        var services = new ServiceCollection().AddEventSubscribers(Module);
         var registered = services.ToList();
 
-        services.AddEventHandlers(Module);
+        services.AddEventSubscribers(Module);
 
         Assert.Equal(registered, services);
         Assert.All(
-            services.Where(service => service.ServiceType.Name.StartsWith("EventHandler")),
+            services.Where(service => service.ServiceType.Name.StartsWith("EventSubscriber")),
             service => Assert.Equal(ServiceLifetime.Scoped, service.Lifetime));
     }
 
@@ -49,8 +49,8 @@ public sealed class EventHandlerRegistrationTests
         var calls = new Calls();
         using var container = new ServiceCollection()
             .AddSingleton(calls)
-            .AddEventHandlers(Module)
-            .DecorateEventHandlersOutermostFirst(typeof(Outer<>), typeof(Inner<>))
+            .AddEventSubscribers(Module)
+            .DecorateEventSubscribersOutermostFirst(typeof(Outer<>), typeof(Inner<>))
             .BuildServiceProvider();
 
         await Publish(container, new Paid());
@@ -64,9 +64,9 @@ public sealed class EventHandlerRegistrationTests
         var calls = new Calls();
         using var container = new ServiceCollection()
             .AddSingleton(calls)
-            .AddEventHandlers(Module)
-            .DecorateEventHandlersOutermostFirst(typeof(Outer<>))
-            .AddEventHandlers(Module)
+            .AddEventSubscribers(Module)
+            .DecorateEventSubscribersOutermostFirst(typeof(Outer<>))
+            .AddEventSubscribers(Module)
             .BuildServiceProvider();
 
         await Publish(container, new Refunded());
@@ -80,20 +80,20 @@ public sealed class EventHandlerRegistrationTests
         using var container = new ServiceCollection()
             .AddSingleton(new Calls())
             .AddScoped<Invoicing>()
-            .AddEventHandlers(Module)
+            .AddEventSubscribers(Module)
             .BuildServiceProvider();
 
         Assert.Equal(
             [typeof(Delivery), typeof(Invoicing)],
-            container.GetServices<Application.EventHandler<Paid>>().Select(handler => handler.GetType()).OrderBy(type => type.Name));
+            container.GetServices<EventSubscriber<Paid>>().Select(handler => handler.GetType()).OrderBy(type => type.Name));
     }
 
     [Fact]
     public void AHandlerRegisteredByHandAsAHandlerIsRefused()
     {
         var refused = Assert.Throws<InvalidOperationException>(() => new ServiceCollection()
-            .AddScoped<Application.EventHandler<Paid>, Invoicing>()
-            .AddEventHandlers(Module));
+            .AddScoped<EventSubscriber<Paid>, Invoicing>()
+            .AddEventSubscribers(Module));
 
         Assert.Contains("is registered by hand", refused.Message);
     }
@@ -102,12 +102,12 @@ public sealed class EventHandlerRegistrationTests
     public void ADecoratorThatNobodyWouldDisposeOfIsRefused()
     {
         var refused = Assert.Throws<InvalidOperationException>(() =>
-            new ServiceCollection().DecorateEventHandlersOutermostFirst(typeof(Disposable<>)));
+            new ServiceCollection().DecorateEventSubscribersOutermostFirst(typeof(Disposable<>)));
 
         Assert.Contains("nobody disposes of a decorator", refused.Message);
     }
 
-    private sealed class Disposable<TEvent>(Application.EventHandler<TEvent> inner) : Application.EventHandler<TEvent>, IDisposable
+    private sealed class Disposable<TEvent>(EventSubscriber<TEvent> inner) : EventSubscriber<TEvent>, IDisposable
         where TEvent : Event
     {
         public Task Handle(TEvent @event) => inner.Handle(@event);
@@ -121,18 +121,18 @@ public sealed class EventHandlerRegistrationTests
     public void ADecoratorOfCommandHandlersIsRefused()
     {
         var refused = Assert.Throws<InvalidOperationException>(() =>
-            new ServiceCollection().DecorateEventHandlersOutermostFirst(typeof(OfCommands<>)));
+            new ServiceCollection().DecorateEventSubscribersOutermostFirst(typeof(OfCommands<>)));
 
         Assert.Equal(
-            $"{typeof(OfCommands<>)} cannot decorate event handlers: it must be an open generic class implementing " +
-            "EventHandler`1 with its own type parameters, in their order.",
+            $"{typeof(OfCommands<>)} cannot decorate event subscribers: it must be an open generic class implementing " +
+            "EventSubscriber`1 with its own type parameters, in their order.",
             refused.Message);
     }
 
     private static async Task Publish<TEvent>(IServiceProvider services, TEvent @event)
         where TEvent : Event
     {
-        foreach (var handler in services.GetServices<Application.EventHandler<TEvent>>())
+        foreach (var handler in services.GetServices<EventSubscriber<TEvent>>())
             await handler.Handle(@event);
     }
 
@@ -142,7 +142,7 @@ public sealed class EventHandlerRegistrationTests
 
     private sealed record Refunded : Event;
 
-    private sealed class Invoicing(Calls calls) : Application.EventHandler<Paid>, Application.EventHandler<Refunded>
+    private sealed class Invoicing(Calls calls) : EventSubscriber<Paid>, EventSubscriber<Refunded>
     {
         public Task Handle(Paid paid) => Called(calls, "Invoice Paid");
 
@@ -157,12 +157,12 @@ public sealed class EventHandlerRegistrationTests
         };
     }
 
-    private sealed class Delivery(Calls calls) : Application.EventHandler<Paid>
+    private sealed class Delivery(Calls calls) : EventSubscriber<Paid>
     {
         public Task Handle(Paid paid) => Called(calls, "Ship Paid");
     }
 
-    private sealed class Outer<TEvent>(Application.EventHandler<TEvent> inner, Calls calls) : Application.EventHandler<TEvent>
+    private sealed class Outer<TEvent>(EventSubscriber<TEvent> inner, Calls calls) : EventSubscriber<TEvent>
         where TEvent : Event
     {
         public Task Handle(TEvent @event)
@@ -172,7 +172,7 @@ public sealed class EventHandlerRegistrationTests
         }
     }
 
-    private sealed class Inner<TEvent>(Application.EventHandler<TEvent> inner, Calls calls) : Application.EventHandler<TEvent>
+    private sealed class Inner<TEvent>(EventSubscriber<TEvent> inner, Calls calls) : EventSubscriber<TEvent>
         where TEvent : Event
     {
         public Task Handle(TEvent @event)

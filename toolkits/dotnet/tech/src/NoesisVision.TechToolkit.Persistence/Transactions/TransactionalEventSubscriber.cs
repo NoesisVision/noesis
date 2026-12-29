@@ -3,10 +3,10 @@ using NoesisVision.TechToolkit.Application;
 
 namespace NoesisVision.TechToolkit.Persistence.Transactions;
 
-/// <summary>Commits when the handler completes, rolls back when it throws.</summary>
+/// <summary>Commits when the subscriber completes, rolls back when it throws.</summary>
 [TechnicalService]
-public sealed class TransactionalEventHandler<TEvent>(Application.EventHandler<TEvent> inner, UnitOfWork unitOfWork)
-    : Application.EventHandler<TEvent>
+public sealed class TransactionalEventSubscriber<TEvent>(EventSubscriber<TEvent> inner, UnitOfWork unitOfWork)
+    : EventSubscriber<TEvent>
     where TEvent : Event
 {
     public Task Handle(TEvent @event) =>
