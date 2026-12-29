@@ -4,6 +4,7 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>MyCompany.ECommerce.Sales.Specs</RootNamespace>
     <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);TECH101</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

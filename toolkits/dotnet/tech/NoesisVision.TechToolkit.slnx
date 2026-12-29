@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/NoesisVision.TechToolkit/NoesisVision.TechToolkit.csproj" />
+    <Project Path="src/NoesisVision.TechToolkit.Analyzers/NoesisVision.TechToolkit.Analyzers.csproj" />
     <Project Path="src/NoesisVision.TechToolkit.Api/NoesisVision.TechToolkit.Api.csproj" />
     <Project Path="src/NoesisVision.TechToolkit.Persistence/NoesisVision.TechToolkit.Persistence.csproj" />
     <Project Path="src/NoesisVision.TechToolkit.Persistence.Generators/NoesisVision.TechToolkit.Persistence.Generators.csproj" />

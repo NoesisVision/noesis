@@ -40,8 +40,8 @@ One item at a time: fixed, accepted by the owner, committed, then the next.
 | 3.2  | Smaller performance items                                                        | done, `142a3255`         |
 | 4.1  | Wiring mistakes pass `VerifyUseCases`                                            | done, `5355e624`         |
 | 4.2  | A red spec does not say why                                                      | done, `a5318800`         |
-| 4.5  | Smaller readability items                                                        | fixed, awaits acceptance |
-| D9   | Analyzer: `default` of a value object struct                                     | pending                  |
+| 4.5  | Smaller readability items                                                        | done, `b100278c`         |
+| D9   | Analyzer: `default` of a value object struct                                     | fixed, awaits acceptance |
 | D10  | `toolkits/dotnet/nuget.config` with `<clear/>` and source mapping                | pending                  |
 | 4.3  | Explain in more detail, after the fixes                                          | pending                  |
 
@@ -484,7 +484,7 @@ var changedItem = ItemChanges.Changed;                         // unnest(@Change
 | In specs, each route, error code and the JSON options have a second home                                                                                                            | `Sales.Specs/Support/SalesApi.cs:16-47`, `SalesJson.cs`                                                                                                      | `ApiDriver` reads routes from endpoint metadata; `.Refusals(assembly)`; JSON options from the host |
 | A scenario runs while its chain is built and converts to a finished `Task`; the README does not say so, and its `Behavior` snippet no longer matches the example it was copied from | [bdd/README.md:66](../../toolkits/dotnet/bdd/README.md#L66), [ScenarioRun.cs:124](../../toolkits/dotnet/bdd/src/NoesisVision.BddToolkit/ScenarioRun.cs#L124) | one README sentence; correct the output type                                                       |
 
-**Fixed (not committed).**
+**Fixed in `b100278c`.**
 
 - **One model.** The use case is the model in all three READMEs. The command and query handlers have one section,
   "Command and query handlers", for applications that already have them. The registration example of the API package
@@ -557,6 +557,14 @@ Checked by one reviewer and, where marked, confirmed by a second:
 | 8   | Outbox port                               | Out of scope: a domain problem.                                                                  |
 | 9   | `default` of a value object               | Keep the structs. Add an analyzer, if one can catch the mistake at compile time (queue item D9). |
 | 10  | Toolkit restore sources                   | Add `nuget.config` with `<clear/>` and source mapping (queue item D10).                          |
+
+**D9, fixed (not committed).** `TECH101`, an error, in a new analyzer inside the package `NoesisVision.TechToolkit`.
+It reports `default`, `new T()` and any `…OrDefault()` without a default value, when they give a struct that is a value
+object and has a constructor with parameters. It allows `T?`, `== default`, and `default` for an `out` parameter, which
+`TryParse` needs. It cannot see the items of a new array, a field that nobody assigns, `default` in generic code, or a
+value that a serializer or Dapper makes, so the `NotEmpty` rules of the validators stay. The domain and the
+startup of the example have no such mistake. Its specs send `default` on purpose in 3 places, so `Sales.Specs.csproj`
+turns the rule off.
 
 One note on the build: the example pins toolkits `0.4.0`, and nuget.org has `0.3.0`. Until `0.4.0` is published,
 a clean clone fails to restore (`NU1102`). The review ran against a feed packed from `bede3413`.

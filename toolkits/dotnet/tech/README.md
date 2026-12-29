@@ -181,6 +181,17 @@ internal sealed class OrderPlacedHandler : NoesisVision.TechToolkit.Application.
   `public readonly record struct OrderId(Guid Value) : ValueObject<Guid>`.
   Commands, queries and events carry value objects, not the values they
   wrap.
+- `TECH101` is the compiler error for a value object struct that no constructor
+  has checked: `default`, `new OrderId()`, `ids.FirstOrDefault()`. It is about
+  each struct that has `[ValueObject]` or implements `ValueObject<T>`, and a
+  constructor with parameters. Write `OrderId?` for a value that may be
+  missing. `id == default` and the `id = default` of a `TryParse` stay allowed.
+  - It does not see the items of `new OrderId[3]`, a field that nobody assigns,
+    or generic code, so an input still needs its validator.
+  - It also runs in a project that has this package through another one, such
+    as the BDD toolkit. Specs send `default` on purpose, to show that it is
+    refused, so their project turns the rule off:
+    `<NoWarn>$(NoWarn);TECH101</NoWarn>`.
 - `ValueObjectJsonConverterFactory`, in `NoesisVision.TechToolkit.Json`,
   writes a value object as its value, `"6f1b…"` and not `{ "value": … }`, and
   reads it through its constructor that takes the value. The constructor

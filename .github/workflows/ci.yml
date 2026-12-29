@@ -217,9 +217,9 @@ jobs:
         run: dotnet test bdd/NoesisVision.BddToolkit.slnx
         working-directory: toolkits/dotnet
 
-      # Published by hand; this checks that all pack, that the analyzers are in the BDD package and
-      # the generator in the Persistence package, and that neither depends on them as a package of
-      # their own.
+      # Published by hand; this checks that all pack, that the analyzers are in the BDD package and the
+      # tech package and the generator in the Persistence package, and that none depends on them as a
+      # package of their own.
       - name: Pack the toolkits
         run: |
           dotnet pack tech/src/NoesisVision.TechToolkit -c Release -o "$RUNNER_TEMP/packages"
@@ -230,6 +230,10 @@ jobs:
           unzip -l "$package" analyzers/dotnet/cs/NoesisVision.BddToolkit.Analyzers.dll > /dev/null
           unzip -p "$package" NoesisVision.BddToolkit.nuspec > "$RUNNER_TEMP/BddToolkit.nuspec"
           ! grep -q NoesisVision.BddToolkit.Analyzers "$RUNNER_TEMP/BddToolkit.nuspec"
+          package=$(ls "$RUNNER_TEMP"/packages/NoesisVision.TechToolkit.[0-9]*.nupkg)
+          unzip -l "$package" analyzers/dotnet/cs/NoesisVision.TechToolkit.Analyzers.dll > /dev/null
+          unzip -p "$package" NoesisVision.TechToolkit.nuspec > "$RUNNER_TEMP/TechToolkit.nuspec"
+          ! grep -q NoesisVision.TechToolkit.Analyzers "$RUNNER_TEMP/TechToolkit.nuspec"
           package=$(ls "$RUNNER_TEMP"/packages/NoesisVision.TechToolkit.Persistence.[0-9]*.nupkg)
           unzip -l "$package" analyzers/dotnet/cs/NoesisVision.TechToolkit.Persistence.Generators.dll > /dev/null
           unzip -p "$package" NoesisVision.TechToolkit.Persistence.nuspec > "$RUNNER_TEMP/Persistence.nuspec"
