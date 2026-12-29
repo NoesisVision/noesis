@@ -136,4 +136,16 @@ public sealed class ConditionTests(Postgres postgres) : SqlTests(postgres)
 
     private async Task<IReadOnlyList<int>> OrdersIdsWithout(string first, string second) => await Rows<int>(
         Select(Count(NullIf(NullIf(o.Status, first), second)).Cast<int>() + 2).From(o));
+
+    [Fact]
+    public void A_comparison_with_null_is_a_design_error()
+    {
+        Assert.Throws<DesignError>(() => o.Status == Null);
+        Assert.Throws<DesignError>(() => o.Status != Null);
+        Assert.Throws<DesignError>(() => o.Status.In("paid", Null));
+        Assert.Throws<DesignError>(() => o.Status.NotIn("paid", Null));
+        Assert.Throws<DesignError>(() => o.Total.Between(1, Null));
+        Assert.Throws<DesignError>(() => o.Total.NotBetween(Null, 5));
+        Assert.Equal("o.placed_on is distinct from null", o.PlacedOn.IsDistinctFrom(Null).ToString());
+    }
 }

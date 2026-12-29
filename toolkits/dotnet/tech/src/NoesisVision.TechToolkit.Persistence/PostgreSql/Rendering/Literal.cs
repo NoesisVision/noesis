@@ -7,7 +7,8 @@ internal sealed class Literal<T> : SqlExpression<T>
 {
     internal Literal((string Text, string? Type) written)
         : base(Typed(written), written.Type is null ? Bare(written.Text).Precedence : Precedence.Cast) =>
-        Untyped = Bare(written.Text);
+        // Elements alone do not give an array its type: array[1] is an int[], and array[] is nothing.
+        Untyped = typeof(T).IsArray ? this : Bare(written.Text);
 
     internal override SqlExpression Untyped { get; }
 

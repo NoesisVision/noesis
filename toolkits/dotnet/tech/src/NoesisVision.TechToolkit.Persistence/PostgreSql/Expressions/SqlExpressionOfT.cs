@@ -84,13 +84,20 @@ public class SqlExpression<T> : SqlExpression
 
     private SqlExpression<TResult> CastTo<TResult>(string type) => new($"{AtLeast(Precedence.Cast)}::{type}", Precedence.Cast);
 
-    private SqlExpression<bool> InList(string keyword, SqlExpression<T>[] values) =>
-        new($"{Above(Precedence.Pattern)} {keyword} ({string.Join(", ", values.Select(value => value.Untyped.Text))})", Precedence.Pattern);
+    private SqlExpression<bool> InList(string keyword, SqlExpression<T>[] values)
+    {
+        Operators.RefuseNull(values);
+        return new($"{Above(Precedence.Pattern)} {keyword} ({string.Join(", ", values.Select(value => value.Untyped.Text))})", Precedence.Pattern);
+    }
 
     private SqlExpression<bool> InQuery(string keyword, Query<T> query) =>
         new($"{Above(Precedence.Pattern)} {keyword} {query.InParentheses}", Precedence.Pattern);
 
-    private SqlExpression<bool> InRange(string keyword, SqlExpression<T> lowest, SqlExpression<T> highest) => new(
-        $"{Above(Precedence.Pattern)} {keyword} {lowest.Untyped.Above(Precedence.Pattern)} and {highest.Untyped.Above(Precedence.Pattern)}",
-        Precedence.Pattern);
+    private SqlExpression<bool> InRange(string keyword, SqlExpression<T> lowest, SqlExpression<T> highest)
+    {
+        Operators.RefuseNull(lowest, highest);
+        return new(
+            $"{Above(Precedence.Pattern)} {keyword} {lowest.Untyped.Above(Precedence.Pattern)} and {highest.Untyped.Above(Precedence.Pattern)}",
+            Precedence.Pattern);
+    }
 }

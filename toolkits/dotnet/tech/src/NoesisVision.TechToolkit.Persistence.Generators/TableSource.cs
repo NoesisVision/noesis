@@ -22,7 +22,7 @@ internal static class TableSource
 
     public static string FileNameOf(INamedTypeSymbol row) => string.Join(".", Namespaces(row)
         .Concat(RowTypes.TypesAround(row).Append(row).Select(type => type.MetadataName.Replace('`', '_')))
-        .Append("g.cs"));
+        .Append("g.cs")).Replace("@", "");
 
     public static string Of(INamedTypeSymbol row, string table)
     {

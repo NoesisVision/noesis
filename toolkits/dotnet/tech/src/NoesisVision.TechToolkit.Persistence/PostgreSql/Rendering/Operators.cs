@@ -10,9 +10,19 @@ internal static class Operators
     {
         if (left is null || right is null)
             throw new DesignError("An expression cannot be compared with the null of C#. Call IsNull() or IsNotNull().");
+        if (precedence != Precedence.Is)
+            RefuseNull(left, right);
 
         var (first, second) = WithoutNeedlessTypes(left, right);
         return new($"{first.Above(precedence)} {symbol} {second.Above(precedence)}", precedence);
+    }
+
+    /// <summary>Nothing is equal to the null of SQL, greater or less, so a condition with it finds no row.</summary>
+    public static void RefuseNull(params ReadOnlySpan<SqlExpression> compared)
+    {
+        foreach (var expression in compared)
+            if (expression.Text == "null")
+                throw new DesignError("Nothing is equal to Null, greater or less. Call IsNull() or IsNotNull().");
     }
 
     public static SqlExpression<T> OfOneType<T>(SqlExpression<T> left, string symbol, SqlExpression<T> right, Precedence precedence)

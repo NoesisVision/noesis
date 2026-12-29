@@ -6,49 +6,65 @@ public static partial class Sql
 {
     /// <summary>Selects columns with names: <c>Select(new { o.Id, Total = Sum(i.Price) })</c>.</summary>
     [OverloadResolutionPriority(-1)]
-    public static AfterSelect<Named<TColumns>> Select<TColumns>(TColumns columns) where TColumns : class => Start.Select(columns);
+    public static AfterSelect<Named<TColumns>> Select<TColumns>(TColumns columns) where TColumns : class =>
+        new($"select {Shapes.SelectListOf(columns)}");
 
     [OverloadResolutionPriority(-1)]
     public static AfterSelect<Named<TColumns>> Select<TColumns>(DistinctClause distinct, TColumns columns) where TColumns : class =>
-        Start.Select(distinct, columns);
+        new($"select {distinct.Text} {Shapes.SelectListOf(columns)}");
 
     /// <summary><c>select 1</c></summary>
     [ConstantsOnly]
-    public static AfterSelect<int> Select(int value) => Start.Select(value);
+    public static AfterSelect<int> Select(int value) => Select(Literals.Of(value));
 
     /// <summary><c>select 'text'</c></summary>
     [ConstantsOnly]
-    public static AfterSelect<string> Select(string value) => Start.Select(value);
+    public static AfterSelect<string> Select(string value) => Select(Literals.Of(value));
 
     [Obsolete("To select every column of a table, write Select(o.All).", error: true)]
     public static AfterSelect<AnyRow> Select(TableReference table) => throw new NotSupportedException();
 
     /// <summary>Selects <c>o.*</c>, or more than 16 columns.</summary>
-    public static AfterSelect<AnyRow> Select(Selectable column, params Selectable[] columns) => Start.Select(column, columns);
+    public static AfterSelect<AnyRow> Select(Selectable column, params Selectable[] columns) => SelectRow<AnyRow>([column, .. columns]);
 
     public static AfterSelect<AnyRow> Select(DistinctClause distinct, Selectable column, params Selectable[] columns) =>
-        Start.Select(distinct, column, columns);
+        SelectRow<AnyRow>(distinct, [column, .. columns]);
 
     /// <summary>Inserts columns with names: <c>InsertInto(items, items.Row)</c>.</summary>
     [OverloadResolutionPriority(-1)]
     public static InsertTarget<Named<TColumns>> InsertInto<TColumns>(TargetTable table, TColumns columns) where TColumns : class =>
-        Start.InsertInto(table, columns);
+        new(InsertText(table, Shapes.TableColumnsOf(columns)));
 
     /// <summary>Inserts more than 16 columns.</summary>
-    public static WideInsertTarget InsertInto(TargetTable table, params Column[] columns) => Start.InsertInto(table, columns);
+    public static WideInsertTarget InsertInto(TargetTable table, params Column[] columns) => new(InsertText(table, columns), columns);
 
-    public static InsertWithoutColumns InsertInto(TargetTable table) => Start.InsertInto(table);
+    public static InsertWithoutColumns InsertInto(TargetTable table) => new($"insert into {table.Text}");
 
-    public static UpdateTarget Update(TargetTable table) => Start.Update(table);
+    public static UpdateTarget Update(TargetTable table) => new($"update {table.Text}");
 
-    public static AfterDelete DeleteFrom(TargetTable table) => Start.DeleteFrom(table);
+    public static AfterDelete DeleteFrom(TargetTable table) => new($"delete from {table.Text}");
 
-    public static MergeTarget MergeInto(TargetTable table) => Start.MergeInto(table);
+    public static MergeTarget MergeInto(TargetTable table) => new($"merge into {table.Text}");
 
-    public static WithClause With(CommonTable table, params CommonTable[] tables) => new("with", tables.Prepend(table));
+    /// <summary>
+    /// A query that reads the queries of <c>with</c>, in all its parts: <c>With([recent], Select(recent.All).From(recent))</c>.
+    /// </summary>
+    public static Query<TRow> With<TRow>(IEnumerable<CommonTable> tables, Query<TRow> query) => new(WithText("with", tables, query));
 
-    public static WithClause WithRecursive(RecursiveCommonTable table, params RecursiveCommonTable[] tables) =>
-        new("with recursive", tables.Prepend(table));
+    /// <summary>A change with <c>returning</c> that reads the queries of <c>with</c>.</summary>
+    public static Statement<TRow> With<TRow>(IEnumerable<CommonTable> tables, Statement<TRow> change) => new(WithText("with", tables, change));
+
+    /// <summary>A change that reads the queries of <c>with</c>.</summary>
+    public static Statement With(IEnumerable<CommonTable> tables, DataChange change) => new(WithText("with", tables, change));
+
+    public static Query<TRow> WithRecursive<TRow>(IEnumerable<RecursiveCommonTable> tables, Query<TRow> query) =>
+        new(WithText("with recursive", tables, query));
+
+    public static Statement<TRow> WithRecursive<TRow>(IEnumerable<RecursiveCommonTable> tables, Statement<TRow> change) =>
+        new(WithText("with recursive", tables, change));
+
+    public static Statement WithRecursive(IEnumerable<RecursiveCommonTable> tables, DataChange change) =>
+        new(WithText("with recursive", tables, change));
 
     /// <summary>A query of <c>with</c> that others read: <c>Cte("recent", Select(new { o.Id }).From(o))</c>.</summary>
     public static Cte<TColumns> Cte<TColumns>(string name, Statement<Named<TColumns>> statement) =>
@@ -90,4 +106,23 @@ public static partial class Sql
 
     /// <summary>1 when <c>rollup</c>, <c>cube</c> or <c>grouping sets</c> has left the expression out of this group, else 0.</summary>
     public static SqlExpression<int> Grouping(SqlExpression expression) => Call<int>("grouping", expression);
+
+    private static string WithText(string keyword, IEnumerable<RecursiveCommonTable> tables, Statement statement)
+    {
+        var declarations = string.Join(",\n", tables.Select(table => table.Declaration));
+
+        return declarations.Length > 0
+            ? $"{keyword} {declarations}\n{statement.Text}"
+            : throw new DesignError("A with needs at least one query.");
+    }
+
+    private static AfterSelect<TRow> SelectRow<TRow>(params Selectable[] columns) => new($"select {Lists.Of(columns)}");
+
+    private static AfterSelect<TRow> SelectRow<TRow>(DistinctClause distinct, params Selectable[] columns) =>
+        new($"select {distinct.Text} {Lists.Of(columns)}");
+
+    private static InsertTarget<TRow> InsertRow<TRow>(TargetTable table, params Column[] columns) => new(InsertText(table, columns));
+
+    private static string InsertText(TargetTable table, IEnumerable<Column> columns) =>
+        $"insert into {table.Text} ({string.Join(", ", columns.Select(column => column.Name))})";
 }

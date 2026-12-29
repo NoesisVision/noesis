@@ -161,6 +161,22 @@ public sealed class QueryTests(Postgres postgres) : SqlTests(postgres)
     }
 
     [Fact]
+    public async Task Rows_with_named_columns_are_sorted_by_these_columns_alone()
+    {
+        var emails = Select(new { c.Id, Name = c.Email }).From(c);
+
+        Assert.Equal([2, 1, 3], await Rows<int>(emails.OrderBy(row => row.Name.Asc().NullsFirst())));
+        Assert.Equal([1, 3, 2], await Rows<int>(emails.OrderBy(row => row.Name, _ => c.Id.Desc())));
+        Assert.Equal([3, 2, 1], await Rows<int>(emails.OrderBy(_ => Lower(c.Name).Desc())));
+        Assert.Equal([1, 2, 3], await Rows<int>(emails.OrderBy(_ => Position(1))));
+        Assert.Throws<DesignError>(() => emails.OrderBy(row => Lower(row.Name)));
+        Assert.Throws<DesignError>(() => emails.OrderBy(row => row.Name.Concat("x").Desc()));
+    }
+
+    [Fact]
+    public void Named_columns_hold_only_expressions() => Assert.Throws<DesignError>(() => Select(new { o.Id, Count = 1 }));
+
+    [Fact]
     public async Task A_page_of_rows_is_read()
     {
         var sorted = Select(o.Id).From(o).OrderBy(o.Id);

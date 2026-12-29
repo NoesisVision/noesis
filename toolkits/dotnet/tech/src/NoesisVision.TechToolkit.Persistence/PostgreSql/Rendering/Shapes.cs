@@ -17,6 +17,9 @@ internal static class Shapes
             ?? throw new DesignError($"An insert names columns of its table, and {property.Name} is another expression."))
     ];
 
+    public static IEnumerable<SqlExpression> ExpressionsOf<TColumns>(TColumns columns) =>
+        PropertiesOf(typeof(TColumns)).Select(property => (SqlExpression)property.GetValue(columns)!);
+
     public static string ValuesOf<TColumns>(TColumns values) =>
         string.Join(", ", PropertiesOf(typeof(TColumns)).Select(property => ((SqlExpression)property.GetValue(values)!).Untyped.Text));
 

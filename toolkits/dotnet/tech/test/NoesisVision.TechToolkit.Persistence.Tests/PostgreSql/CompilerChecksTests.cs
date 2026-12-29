@@ -30,7 +30,7 @@ public sealed class CompilerChecksTests
     [InlineData("Update(s).Where(s.Quantity == 0)")]
     [InlineData("MergeInto(s).Using(i).On(s.Sku == i.Sku).WhenMatched().ThenInsert(s.Sku)")]
     [InlineData("MergeInto(s).Using(i).On(s.Sku == i.Sku).WhenNotMatched().ThenDelete()")]
-    [InlineData("With(Cte(\"t\", Select(new { o.Id }).From(o)).UnionAll(t => Select(new { t.Columns.Id }).From(t)))")]
+    [InlineData("With([Cte(\"t\", Select(new { o.Id }).From(o)).UnionAll(t => Select(new { t.Columns.Id }).From(t))], Select(1))")]
     [InlineData("RowNumber().OrderBy(o.Id)")]
     [InlineData("Case().When(o.Id == 1).End()")]
     [InlineData("Case().Then(1)")]

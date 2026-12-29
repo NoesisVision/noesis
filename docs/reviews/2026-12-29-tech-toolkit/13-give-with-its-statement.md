@@ -55,8 +55,8 @@ Since proposal 9 is applied, nothing in this repository uses `With` except the t
 | `[Table]` on a record with a parameter `Columns`, `Row`, `All`, … | CS0102, or a hidden member for `All` and `As`   | `SQL101` that names the parameter               |
 | `[Table]` in `namespace Shop.@event`                              | the generator crashes (CS8785)                  | works                                           |
 
-`OrderBy` builds each key a second time with columns under another name. This shows whether the key reads a column of the result, so
-keys over the tables and `Position(1)` still work.
+`OrderBy` builds a key that is not a plain column a second time, with columns under another name. This shows whether the key reads a column of
+the result, so keys over the tables and `Position(1)` still work.
 
 The cache recognizes a lambda of the first row by its class. The compiler makes a class for a lambda without captures; a lambda that uses only
 `this` is a method of your own class:
@@ -79,5 +79,5 @@ private static bool IsWithoutCaptures(Type closure) =>
 
 - Each row of the table has a test that fails on the DSL of `main`, 8 failures in total.
 - `Both_sides_of_a_union_read_the_queries_of_with` covers the union.
-- All 430 tests of the Persistence package pass, and so do the 171 specs of the example application.
-- The source has 264 lines less.
+- All 439 tests of the Persistence package pass, and so do the 171 specs of the example application.
+- The source has about 260 lines less.

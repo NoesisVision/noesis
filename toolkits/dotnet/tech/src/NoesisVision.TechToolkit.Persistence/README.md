@@ -173,8 +173,9 @@ InsertInto(Sections, Sections.Row).Select(Select(section.Columns).From(section))
 
 - The column of `DocumentId` is `document_id`, and the column of an `int?` is a `Column<int>`.
 - Renaming a property renames the column in the SQL.
-- `SQL101` is the compiler error for a type that is not a partial record with a primary constructor, or that is nested in a
-  type that is not partial.
+- `SQL101` is the compiler error for a type that is not a partial record with a primary constructor, that is nested in a type
+  that is not partial, that is local to its file, or that has a parameter with the name of a member of the table, such as
+  `Columns` or `Row`.
 - For a table in a schema, or a column with a name of its own, write the table class by hand.
 
 ### Build a statement once
@@ -186,8 +187,8 @@ The text is written when the statement is built, so keep the statement for the l
   lambda and allocates nothing.
 
 `Cached(sortOrder, static order => …)` keeps one statement for each of a few variants. A variant stays in memory, so it is
-never what a user has typed. A lambda that uses a variable from around it is refused with `DesignError`; with `static`,
-the compiler refuses it.
+never what a user has typed. A lambda that uses a variable from around it, or a member of its object, is refused with
+`DesignError`; with `static`, the compiler refuses it.
 
 ### Values
 
@@ -201,6 +202,7 @@ the compiler refuses it.
   constructors, static methods and operators make of them, such as `TimeSpan.FromDays(7)`, are fixed. Write `Param` for any
   other value, or `Literal(value)` when it may stand in the text. `Limit` and `Offset` take any number.
 - `T` of a `Column<T>` is never nullable, also when the column is. Ask with `IsNull()`, and set `Null`.
+  Nothing is equal to `Null`, greater or less, so `o.Status == Null` and `NotIn("paid", Null)` are refused with `DesignError`.
 
 ### NodaTime
 
@@ -281,8 +283,13 @@ Select(o.Id, totals.Columns.Total).From(o).Join(totals).On(totals.Columns.OrderI
 ```csharp
 var removed = Cte("removed", DeleteFrom(o).Where(o.PlacedOn < Param<DateTime>("Before")).Returning(new { o.Id }));
 
-With(removed).Select(Count()).From(removed)
+With([removed], Select(Count()).From(removed))
 ```
+
+All parts of a `union` in the statement can read them.
+
+`OrderBy(row => row.Total)` sorts by a column of the result. PostgreSQL does not read such a column inside an expression, so
+`OrderBy(row => Lower(row.Name))` is refused with `DesignError`.
 
 The save of child rows, with the table that `[Table]` makes:
 

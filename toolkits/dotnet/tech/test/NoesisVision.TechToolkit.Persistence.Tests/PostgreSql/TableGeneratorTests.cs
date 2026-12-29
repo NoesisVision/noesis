@@ -73,6 +73,12 @@ public sealed class TableGeneratorTests
     [Theory]
     [InlineData("[Table(\"rows\")] public sealed partial record Row(int Id);")]
     [InlineData("public static partial class Outer { private interface None; private partial record struct Middle<T> { [Table(\"rows\")] private sealed partial record Row(int Id); } }")]
+    [InlineData("public static partial class Shop { public static partial class Stock { [Table(\"rows\")] public sealed partial record Row(int Id); } } " +
+        "public static class Use { public static object Table => new Shop.Stock.Row.Table(); }")]
+    [InlineData("[Table(\"rows\")] public sealed partial record Row(int C1, int C2, int C3, int C4, int C5, int C6, int C7, " +
+        "int C8, int C9, int C10, int C11, int C12, int C13, int C14, int C15, int C16); " +
+        "public static class Use { public static object Rows => new Row.Table().Unnest(\"Added\", \"row\"); }")]
+    [InlineData("namespace Shop.@event; [Table(\"rows\")] public sealed partial record Row(int Id);")]
     [InlineData("[Table(\"rows\")] public sealed partial record Row(int @class, string[]? Tags, System.Collections.Generic.List<string?> Names, NodaTime.Instant? At, Jsonb Data);")]
     [InlineData("[Table(\"a \\\"quoted\\\" table\")] public sealed partial record Row(int Id) { public Row(string id) : this(int.Parse(id)) { } }")]
     [InlineData("[Table(\"rows\")] public sealed partial record Row; public sealed partial record Row(int Id);")]
@@ -95,6 +101,12 @@ public sealed class TableGeneratorTests
         "Row is not a record with a primary constructor, whose parameters are the columns of the table.")]
     [InlineData("[Table(\"rows\")] public sealed partial class Row(int id) { public int Id => id; }",
         "Row is not a record with a primary constructor, whose parameters are the columns of the table.")]
+    [InlineData("[Table(\"rows\")] file sealed partial record Row(int Id);",
+        "Row is local to its file, so its table cannot be added to it.")]
+    [InlineData("file static partial class Rows { [Table(\"rows\")] public sealed partial record Row(int Id); }",
+        "Rows is local to its file, so its table cannot be added to it.")]
+    [InlineData("[Table(\"rows\")] public sealed partial record Row(int Id, int Columns);",
+        "Row has a parameter Columns, which is the name of a member of the generated table. Write the table class by hand.")]
     public void A_type_that_cannot_have_its_table_is_refused(string row, string message)
     {
         var generated = Generation.Of(row);

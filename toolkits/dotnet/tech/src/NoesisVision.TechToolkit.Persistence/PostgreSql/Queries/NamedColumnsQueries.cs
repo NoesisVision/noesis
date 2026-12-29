@@ -52,6 +52,24 @@ public static class NamedColumnsQueries
     private static string KeysOf<TColumns>(Func<TColumns, Ordering> key, Func<TColumns, Ordering>[] keys)
     {
         var columns = Shapes.ColumnsOf<TColumns>(null);
-        return Lists.Of(keys.Prepend(key).Select(each => each(columns)));
+        var names = Shapes.ExpressionsOf(columns).Select(column => column.Text).ToList();
+
+        return Lists.Of(keys.Prepend(key).Select(each =>
+        {
+            var sorted = each(columns);
+            return names.Exists(name => IsAlone(name, sorted.Text)) || !ReadsTheResult(each)
+                ? sorted
+                : throw new DesignError(
+                    $"In {sorted.Text}, PostgreSQL would read the columns of the tables, not those of the result. Sort by a column of the result alone.");
+        }));
     }
+
+    private static bool IsAlone(string name, string sorted) =>
+        sorted == name
+        || sorted.StartsWith($"{name} asc", StringComparison.Ordinal)
+        || sorted.StartsWith($"{name} desc", StringComparison.Ordinal);
+
+    /// <summary>Builds the key with columns of a name that nothing else has, and looks for that name.</summary>
+    private static bool ReadsTheResult<TColumns>(Func<TColumns, Ordering> key) =>
+        key(Shapes.ColumnsOf<TColumns>("column_of_result")).Text.Contains("column_of_result.", StringComparison.Ordinal);
 }

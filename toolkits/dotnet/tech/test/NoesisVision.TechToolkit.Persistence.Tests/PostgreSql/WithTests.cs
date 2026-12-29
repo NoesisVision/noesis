@@ -15,17 +15,26 @@ public sealed class WithTests(Postgres postgres) : SqlTests(postgres)
 
         Assert.Equal(
             [("Ada", 2)],
-            await Rows<(string, long)>(With(placed, counted)
-                .Select(c.Name, counted.Columns.Orders)
+            await Rows<(string, long)>(With([placed, counted], Select(c.Name, counted.Columns.Orders)
                 .From(counted)
-                .Join(c).On(c.Id == counted.Columns.ClientId)));
-        Assert.Equal(2, (await Rows<int>(With(placed).Select(placed.All).From(placed))).Count);
-        Assert.Equal([10, 11], await Rows<int>(With(placed).Select(new { placed.Columns.Id }).From(placed).OrderBy(row => row.Id)));
-        Assert.Equal([1], await Rows<int>(With(placed).Select(Distinct, placed.Columns.ClientId).From(placed)));
-        Assert.Equal([1], await Rows<int>(With(placed).Select(Distinct, new { placed.Columns.ClientId }).From(placed)));
-        Assert.Equal(2, (await Rows<int>(With(placed).Select(Distinct, placed.All).From(placed))).Count);
-        Assert.Equal([1], await Rows<int>(With(placed).Select(1)));
-        Assert.Equal(["one"], await Rows<string>(With(placed).Select("one")));
+                .Join(c).On(c.Id == counted.Columns.ClientId))));
+        Assert.Equal(2, (await Rows<int>(With([placed], Select(placed.All).From(placed)))).Count);
+        Assert.Equal([10, 11], await Rows<int>(With([placed], Select(new { placed.Columns.Id }).From(placed).OrderBy(row => row.Id))));
+        Assert.Equal([1], await Rows<int>(With([placed], Select(Distinct, placed.Columns.ClientId).From(placed))));
+        Assert.Equal([1], await Rows<int>(With([placed], Select(Distinct, new { placed.Columns.ClientId }).From(placed))));
+        Assert.Equal(2, (await Rows<int>(With([placed], Select(Distinct, placed.All).From(placed)))).Count);
+        Assert.Equal([1], await Rows<int>(With([placed], Select(1))));
+        Assert.Equal(["one"], await Rows<string>(With([placed], Select("one"))));
+    }
+
+    [Fact]
+    public async Task Both_sides_of_a_union_read_the_queries_of_with()
+    {
+        var placed = Cte("placed", Select(new { o.Id }).From(o).Where(o.Status == "placed"));
+
+        Assert.Equal([10, 11, 11, 12], await Rows<int>(With([placed], Select(new { placed.Columns.Id }).From(placed)
+            .UnionAll(Select(new { Id = placed.Columns.Id + 1 }).From(placed))
+            .OrderBy(row => row.Id))));
     }
 
     [Fact]
@@ -36,12 +45,11 @@ public sealed class WithTests(Postgres postgres) : SqlTests(postgres)
 
         Assert.Equal(
             [("Bruno", "Ada"), ("Celia", "Bruno")],
-            await Rows<(string, string)>(With(clients)
-                .Select(clients.Columns.Name, referrers.Columns.Name)
+            await Rows<(string, string)>(With([clients], Select(clients.Columns.Name, referrers.Columns.Name)
                 .From(clients)
                 .Join(referrers).On(referrers.Columns.Id == clients.Columns.ReferredBy)
-                .OrderBy(clients.Columns.Id)));
-        Assert.Equal(3, (await Rows<int>(With(clients).Select(referrers.All).From(referrers))).Count);
+                .OrderBy(clients.Columns.Id))));
+        Assert.Equal(3, (await Rows<int>(With([clients], Select(referrers.All).From(referrers)))).Count);
     }
 
     [Fact]
@@ -49,10 +57,10 @@ public sealed class WithTests(Postgres postgres) : SqlTests(postgres)
     {
         var orders = Cte("some_orders", Select(new { o.Id }).From(o));
 
-        Assert.Equal([4], await Rows<long>(With(orders.Materialized()).Select(Count()).From(orders)));
-        Assert.Equal([4], await Rows<long>(With(orders.NotMaterialized()).Select(Count()).From(orders)));
-        Assert.Contains("some_orders as materialized (", With(orders.Materialized()).Select(1).Text);
-        Assert.Contains("some_orders as not materialized (", With(orders.NotMaterialized()).Select(1).Text);
+        Assert.Equal([4], await Rows<long>(With([orders.Materialized()], Select(Count()).From(orders))));
+        Assert.Equal([4], await Rows<long>(With([orders.NotMaterialized()], Select(Count()).From(orders))));
+        Assert.Contains("some_orders as materialized (", With([orders.Materialized()], Select(1)).Text);
+        Assert.Contains("some_orders as not materialized (", With([orders.NotMaterialized()], Select(1)).Text);
     }
 
     [Fact]
@@ -65,9 +73,8 @@ public sealed class WithTests(Postgres postgres) : SqlTests(postgres)
 
         Assert.Equal(
             [("Ada", 1), ("Bruno", 2), ("Celia", 3)],
-            await Rows<(string, int)>(WithRecursive(tree)
-                .Select(tree.Columns.Name, tree.Columns.Depth).From(tree).OrderBy(tree.Columns.Depth)));
-        Assert.Equal(3, (await Rows<int>(WithRecursive(tree).Select(tree.All).From(tree))).Count);
+            await Rows<(string, int)>(WithRecursive([tree], Select(tree.Columns.Name, tree.Columns.Depth).From(tree).OrderBy(tree.Columns.Depth))));
+        Assert.Equal(3, (await Rows<int>(WithRecursive([tree], Select(tree.All).From(tree)))).Count);
     }
 
     [Fact]
@@ -76,8 +83,7 @@ public sealed class WithTests(Postgres postgres) : SqlTests(postgres)
         var numbers = Cte("numbers", Select(new { Number = Literal(0) })).Union(numbers => Select(new { Number = (numbers.Columns.Number + 1) % 3 }).From(numbers));
         var orders = Cte("some_orders", Select(new { o.Id }).From(o));
 
-        Assert.Equal([0, 1, 2], await Rows<int>(WithRecursive(numbers, orders)
-            .Select(numbers.Columns.Number).From(numbers).OrderBy(numbers.Columns.Number)));
+        Assert.Equal([0, 1, 2], await Rows<int>(WithRecursive([numbers, orders], Select(numbers.Columns.Number).From(numbers).OrderBy(numbers.Columns.Number))));
     }
 
     [Fact]
@@ -107,7 +113,7 @@ public sealed class WithTests(Postgres postgres) : SqlTests(postgres)
             .Where(i.OrderId == root.Columns.Id && i.Sku == changedItem.Columns.Sku));
         var addedItems = Cte("added_items", InsertInto(i, i.OrderId, i.Sku, i.Price, i.Quantity)
             .Select(Select(root.Columns.Id, addedItem.Columns.Sku, addedItem.Columns.Price, Literal(1)).From(root, addedItem)));
-        var save = With(root, removedItems, changedItems, addedItems).Select(Count().Cast<int>()).From(root);
+        var save = With([root, removedItems, changedItems, addedItems], Select(Count().Cast<int>()).From(root));
         var parameters = new
         {
             Id = 11,
@@ -128,17 +134,29 @@ public sealed class WithTests(Postgres postgres) : SqlTests(postgres)
     });
 
     [Fact]
+    public void A_with_without_a_query_is_a_design_error() => Assert.Throws<DesignError>(() => With([], Select(1)));
+
+    [Fact]
+    public async Task A_change_of_with_can_return_rows() => await RolledBack(async transaction =>
+    {
+        var empty = Cte("empty", Select(new { s.Sku }).From(s).Where(s.Quantity == 0));
+        var stock = new Stock().As("stored");
+
+        Assert.Single(await transaction.Rows<string>(With([empty], DeleteFrom(stock).Using(empty).Where(stock.Sku == empty.Columns.Sku).Returning(stock.Sku))));
+    });
+
+    [Fact]
     public async Task A_change_reads_the_queries_of_with() => await RolledBack(async transaction =>
     {
         var empty = Cte("empty", Select(new { s.Sku }).From(s).Where(s.Quantity == 0));
         var stock = new Stock().As("stored");
 
-        Assert.Equal(1, await transaction.Run(With(empty).Update(stock).Set(stock.Quantity, 1).From(empty).Where(stock.Sku == empty.Columns.Sku)));
-        Assert.Equal(0, await transaction.Run(With(empty).DeleteFrom(stock).Using(empty).Where(stock.Sku == empty.Columns.Sku)));
-        Assert.Equal(3, await transaction.Run(With(empty).InsertInto(stock, stock.Sku).Select(Select(s.Sku.Concat("-new")).From(s))));
-        Assert.Equal(1, await transaction.Run(With(empty).InsertInto(new Defaults()).DefaultValues()));
+        Assert.Equal(1, await transaction.Run(With([empty], Update(stock).Set(stock.Quantity, 1).From(empty).Where(stock.Sku == empty.Columns.Sku))));
+        Assert.Equal(0, await transaction.Run(With([empty], DeleteFrom(stock).Using(empty).Where(stock.Sku == empty.Columns.Sku))));
+        Assert.Equal(3, await transaction.Run(With([empty], InsertInto(stock, stock.Sku).Select(Select(s.Sku.Concat("-new")).From(s)))));
+        Assert.Equal(1, await transaction.Run(With([empty], InsertInto(new Defaults()).DefaultValues())));
         Assert.Equal(0, await transaction.Run(
-            With(empty).MergeInto(stock).Using(empty).On(stock.Sku == empty.Columns.Sku).WhenMatched().ThenDelete()));
+            With([empty], MergeInto(stock).Using(empty).On(stock.Sku == empty.Columns.Sku).WhenMatched().ThenDelete())));
     });
 
     private sealed record OrderChange(int Id, DateTime? PlacedOn, int Version);

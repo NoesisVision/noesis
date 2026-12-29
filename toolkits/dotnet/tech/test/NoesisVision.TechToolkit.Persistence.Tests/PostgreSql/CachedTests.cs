@@ -57,6 +57,10 @@ public sealed class CachedTests(Postgres postgres) : SqlTests(postgres)
     }
 
     [Fact]
+    public void A_statement_that_uses_a_member_of_its_object_is_not_cached() =>
+        Assert.Throws<DesignError>(() => new OrdersOf("placed").Ids());
+
+    [Fact]
     public async Task A_repository_runs_statements_of_the_DSL()
     {
         await using var services = _postgres.Services(services => services.AddScoped<TypedCustomerRepository>());
@@ -89,4 +93,14 @@ public sealed class CachedTests(Postgres postgres) : SqlTests(postgres)
 
     private static Statement Sorted(bool descending) => Cached(descending, static descending =>
         Select(o.Id).From(o).OrderBy(descending ? o.Id.Desc() : o.Id.Asc()));
+
+    private abstract class WithStatus(string status)
+    {
+        protected string Status => status;
+    }
+
+    private sealed class OrdersOf(string status) : WithStatus(status)
+    {
+        public Statement Ids() => Cached(() => Select(o.Id).From(o).Where(o.Status == Literal(Status)));
+    }
 }

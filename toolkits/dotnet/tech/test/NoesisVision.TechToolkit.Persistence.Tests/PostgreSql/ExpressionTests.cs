@@ -171,6 +171,16 @@ public sealed class ExpressionTests(Postgres postgres) : SqlTests(postgres)
     }
 
     [Fact]
+    public async Task An_array_that_is_compared_or_set_keeps_its_type()
+    {
+        Assert.Equal([3], await ClientsWhere(c.Tags == Literal(Array.Empty<string>())));
+        Assert.True(await Value(Literal(new[] { 1L, 2L }) == new[] { 1L, 2L }));
+        Assert.Equal([1], await ClientsWhere(ArrayOf<long>(1L) == new[] { 1L } && c.Id == 1));
+        await RolledBack(async transaction => Assert.Equal(
+            1, await transaction.Run(Update(c).Set(c.Tags, Literal(Array.Empty<string>())).Where(c.Id == 1))));
+    }
+
+    [Fact]
     public async Task Arrays_are_compared_and_read()
     {
         Assert.Equal([1], await ClientsWhere(c.Tags.Contains(new[] { "gold" })));

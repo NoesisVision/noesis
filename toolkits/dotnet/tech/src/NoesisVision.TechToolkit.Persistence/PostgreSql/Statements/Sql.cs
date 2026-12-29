@@ -12,8 +12,6 @@ namespace NoesisVision.TechToolkit.Persistence.PostgreSql;
 [TechnicalService]
 public static partial class Sql
 {
-    private static readonly WithClause Start = new();
-
     /// <summary>The value of a column that the table chooses.</summary>
     public static DefaultKeyword Default { get; } = new();
 
