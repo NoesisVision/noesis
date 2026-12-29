@@ -89,11 +89,11 @@ public sealed class CollectionChangesTests
     }
 
     [Fact]
-    public void Against_nothing_stored_every_item_is_added_as_the_same_list()
+    public void Against_nothing_stored_every_item_is_added()
     {
         var changes = Between([], Stored);
 
-        Assert.Same(Stored, changes.Added);
+        Assert.Equal(Stored, changes.Added);
         Assert.Empty(changes.Changed);
         Assert.Empty(changes.Removed);
     }
@@ -106,6 +106,32 @@ public sealed class CollectionChangesTests
         Assert.Same(Stored, changes.Removed);
         Assert.Empty(changes.Added);
         Assert.Empty(changes.Changed);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(11)]
+    public void Two_current_items_with_one_key_are_a_design_error(int key)
+    {
+        Item[] current = [.. Stored.Where(item => item.Key != key), new(key, "first"), new(key, "second")];
+
+        Assert.Throws<DesignError>(() => Between(Stored, current));
+        Assert.Throws<DesignError>(() => Between([], current));
+    }
+
+    [Fact]
+    public void A_second_current_item_with_a_key_is_refused_wherever_it_stands()
+    {
+        var random = new Random(2026_12_29);
+
+        for (var trial = 0; trial < 5_000; trial++)
+        {
+            var stored = Stored[..random.Next(0, Stored.Length + 1)];
+            var current = Stored.OrderBy(item => random.Next(3) == 0 ? random.Next(20) : item.Key).Take(random.Next(1, Stored.Length + 1)).ToList();
+            current.Insert(random.Next(current.Count + 1), current[random.Next(current.Count)] with { Value = "second" });
+
+            Assert.Throws<DesignError>(() => Between(stored, current));
+        }
     }
 
     [Fact]

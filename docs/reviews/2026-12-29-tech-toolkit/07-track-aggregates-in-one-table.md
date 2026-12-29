@@ -21,7 +21,9 @@ This document was rewritten after a second check on `main` at `8bbf82a7`. See [w
 
 ## Proposal
 
-**`Save` and `Remove` ask for the notice themselves**, before anything runs. This fixes point 1, and `Transaction()` goes away. One table is
+**`Save`, `Remove`, `Load` and `ToTrackedAggregate` ask for the notice themselves**, so whatever command a repository runs, a tracked aggregate
+is forgotten after a rollback. This fixes point 1, and `Transaction()` goes away. My first version left out `ToTrackedAggregate`, and an aggregate
+that a repository read with its own query stayed tracked. One table is
 enough, where `null` is the third state:
 
 ```csharp

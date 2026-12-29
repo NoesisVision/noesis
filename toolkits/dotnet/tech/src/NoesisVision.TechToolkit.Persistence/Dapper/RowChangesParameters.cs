@@ -15,6 +15,7 @@ public static class RowChangesParameters
         /// <c>@ChangedLinesNumber</c>, <c>@RemovedLinesNumber</c> and so on.
         /// </summary>
         public DynamicParameters WithChanges<TRow>(string prefix, CollectionChanges<TRow> changes)
+            where TRow : class
         {
             parameters.WithColumns($"Added{prefix}", changes.Added);
             parameters.WithColumns($"Changed{prefix}", changes.Changed);
@@ -24,11 +25,12 @@ public static class RowChangesParameters
         }
 
         /// <summary>
-        /// Adds one array per property. <c>LineRow(int Number, string Sku)</c> with the prefix <c>Lines</c> gives
-        /// <c>@LinesNumber</c> and <c>@LinesSku</c>. In SQL,
-        /// <c>unnest(@LinesNumber, @LinesSku) as line (number, sku)</c> turns them back into rows.
+        /// Adds one array per property that has a setter; a computed property is not a column.
+        /// <c>LineRow(int Number, string Sku)</c> with the prefix <c>Lines</c> gives <c>@LinesNumber</c> and
+        /// <c>@LinesSku</c>. In SQL, <c>unnest(@LinesNumber, @LinesSku) as line (number, sku)</c> turns them back into rows.
         /// </summary>
         public DynamicParameters WithColumns<TRow>(string prefix, IReadOnlyList<TRow> rows)
+            where TRow : class
         {
             foreach (var column in Columns<TRow>.All)
                 parameters.Add(prefix + column.Name, column.ArrayOf(rows));
@@ -44,7 +46,7 @@ public static class RowChangesParameters
         [
             .. typeof(TRow)
                 .GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Where(property => property.GetMethod is not null && property.GetIndexParameters().Length == 0)
+                .Where(property => property is { GetMethod: not null, SetMethod: not null } && property.GetIndexParameters().Length == 0)
                 .Select(property => (Column<TRow>)typeof(Column<,>)
                     .MakeGenericType(typeof(TRow), property.PropertyType)
                     .GetConstructor([typeof(PropertyInfo)])!

@@ -13,15 +13,13 @@ public sealed record CollectionChanges<T>(IReadOnlyList<T> Added, IReadOnlyList<
 public static class CollectionChanges
 {
     /// <summary>
-    /// Finds added and removed items by key, and changed ones with <c>Equals</c>. Keys must be unique. The order of
-    /// items does not matter.
+    /// Finds added and removed items by key, and changed ones with <c>Equals</c>. Two current items with one key
+    /// are a <see cref="DesignError"/>. The order of items does not matter.
     /// </summary>
     public static CollectionChanges<T> Between<T, TKey>(IReadOnlyList<T> stored, IReadOnlyList<T> current, Func<T, TKey> keyOf)
         where T : class
         where TKey : notnull
     {
-        if (stored.Count == 0)
-            return new CollectionChanges<T>(Added: current, Changed: [], Removed: []);
         if (current.Count == 0)
             return new CollectionChanges<T>(Added: [], Changed: [], Removed: stored);
 
@@ -66,6 +64,7 @@ public static class CollectionChanges
         for (; c < currentCount; c++)
             changes.CurrentOutOfStep(keyOf(current[c]), current[c]);
 
+        changes.RefuseAddedWithAKeyOf(stored, keyOf);
         return changes.Result();
     }
 
@@ -105,13 +104,28 @@ public static class CollectionChanges
         {
             if (_storedOutOfStep is not null && _storedOutOfStep.Remove(key, out var before))
                 Compare(before, now);
-            else
-                (_currentOutOfStep ??= []).Add(key, now);
+            else if (!(_currentOutOfStep ??= []).TryAdd(key, now))
+                throw TwoWith(key);
+        }
+
+        /// <summary>An added item with the key of a stored one is the second current item with that key.</summary>
+        public void RefuseAddedWithAKeyOf(IReadOnlyList<T> stored, Func<T, TKey> keyOf)
+        {
+            if (_currentOutOfStep is not { Count: > 0 } added)
+                return;
+
+            foreach (var before in stored)
+            {
+                if (added.ContainsKey(keyOf(before)))
+                    throw TwoWith(keyOf(before));
+            }
         }
 
         public CollectionChanges<T> Result() => new(
             Added: _currentOutOfStep is { Count: > 0 } ? [.. _currentOutOfStep.Values] : [],
             Changed: _changed ?? [],
             Removed: _storedOutOfStep is { Count: > 0 } ? [.. _storedOutOfStep.Values] : []);
+
+        private static DesignError TwoWith(TKey key) => new($"Two current items have the key {key}.");
     }
 }

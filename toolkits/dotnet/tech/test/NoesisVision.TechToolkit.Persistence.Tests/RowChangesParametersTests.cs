@@ -15,7 +15,7 @@ public sealed class RowChangesParametersTests(Postgres postgres)
     ];
 
     [Fact]
-    public void Every_public_property_is_one_array_named_prefix_and_property()
+    public void Every_public_property_with_a_setter_is_one_array_named_prefix_and_property()
     {
         var parameters = new DynamicParameters().WithColumns("Rows", Rows);
 
@@ -76,5 +76,8 @@ public sealed class RowChangesParametersTests(Postgres postgres)
         Assert.Equal(0, count);
     }
 
-    public sealed record Row(Guid Id, string? Text, decimal Amount, DateTime At, int? Count, bool Flag);
+    public sealed record Row(Guid Id, string? Text, decimal Amount, DateTime At, int? Count, bool Flag)
+    {
+        public Uri Address => new($"https://example.com/{Id}");
+    }
 }

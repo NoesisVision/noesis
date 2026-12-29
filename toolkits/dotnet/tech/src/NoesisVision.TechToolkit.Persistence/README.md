@@ -15,7 +15,7 @@ that the compiler checks, and the library adds no ORM between it and the databas
   and `merge`, written as in SQL, with names, types and the order of clauses checked by the compiler. See
   [SQL in C#](#sql-in-c).
 - **Change detection** (`NoesisVision.TechToolkit.Persistence.CollectionChanges`). It finds the child rows to insert, update and delete, in
-  linear time.
+  linear time. Two current rows with one key are a `DesignError`, not a conflict of the client.
 
 Builds on `NoesisVision.TechToolkit`. The unit of work and the repositories use Dapper, the scope's cancellation
 token (`NoesisVision.TechToolkit.Cancellation`) and the `Microsoft.Extensions` abstractions only: no web host and no database
@@ -372,7 +372,8 @@ protected override async Task<bool> UpdateIfVersionMatches(DocumentRows tracked,
 update documents set title = @Title, version = @Version where id = @Id and version = @Version - 1
 ```
 
-`WithChanges` passes one array per column, `@AddedSectionsNumber`, `@ChangedSectionsHeading` and so on. `SaveSections` is sent in one
+`WithChanges` passes one array per column, `@AddedSectionsNumber`, `@ChangedSectionsHeading` and so on. A column is a property
+with a setter, so a row can have computed properties too. `SaveSections` is sent in one
 call, and its statements run in this order:
 
 ```sql

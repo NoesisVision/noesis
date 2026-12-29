@@ -1,4 +1,3 @@
-using System.Data.Common;
 using System.Runtime.CompilerServices;
 using Dapper;
 using NoesisVision.Annotations.Logical;
@@ -41,10 +40,9 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
 
     private readonly CancellationProvider _cancellation = cancellation;
 
-    private readonly ConditionalWeakTable<TAggregate, Tracked> _tracked = [];
-
-    // Loaded or saved before, but no longer tracked: saving one must not insert it.
-    private readonly ConditionalWeakTable<TAggregate, object> _untracked = [];
+    // Null for an aggregate that was loaded or saved before, but is no longer tracked: saving it must not insert it.
+    // Loads of one scope may run at the same time, and this table is thread-safe.
+    private readonly ConditionalWeakTable<TAggregate, Tracked?> _known = [];
 
     private readonly Dictionary<TId, int> _savedVersions = [];
 
@@ -60,10 +58,9 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
     /// <summary>Inserts an aggregate that this repository has not loaded, and updates one that it has.</summary>
     public async Task Save(TAggregate aggregate)
     {
-        if (!_tracked.TryGetValue(aggregate, out var tracked))
+        StopTrackingOnRollback();
+        if (!_known.TryGetValue(aggregate, out var tracked))
         {
-            if (_untracked.TryGetValue(aggregate, out _))
-                throw new DesignError($"{AggregateName} was removed, or its transaction was rolled back. Load it again.");
             if (!HasChanges(aggregate, tracked: null))
                 throw new DesignError($"{AggregateName} was not loaded by this repository and has no new state changes to save.");
 
@@ -73,6 +70,8 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
             return;
         }
 
+        if (tracked is null)
+            throw new DesignError($"{AggregateName} was removed, or its transaction was rolled back. Load it again.");
         if (!HasChanges(aggregate, tracked))
             return;
 
@@ -85,6 +84,7 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
 
     public async Task Remove(TAggregate aggregate)
     {
+        StopTrackingOnRollback();
         var tracked = TrackedRowsOf(aggregate);
 
         if (!await DeleteIfVersionMatches(tracked))
@@ -129,6 +129,7 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
     /// </summary>
     protected async Task<TAggregate?> Load(string sql, object parameters, Func<SqlMapper.GridReader, Task<TRows?>> readRows)
     {
+        // Here and not only in ToTrackedAggregate, where loads that run at the same time would ask on several threads.
         StopTrackingOnRollback();
         for (var attempt = 1; ; attempt++)
         {
@@ -154,8 +155,9 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
     /// </summary>
     protected TAggregate ToTrackedAggregate(TRows rows)
     {
+        StopTrackingOnRollback();
         var aggregate = ToAggregate(rows);
-        _tracked.AddOrUpdate(aggregate, new Tracked(rows, InsertedIn: null, StateChangesOf(aggregate)));
+        Track(aggregate, rows, insertedIn: null);
 
         return aggregate;
     }
@@ -188,13 +190,13 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
         throw new NotSupportedException($"{AggregateName} cannot be removed.");
 
     protected async Task<int> Execute(string sql, object? parameters) =>
-        await (await Transaction()).ExecuteAsync(sql, parameters, Cancellation);
+        await (await _transactionProvider.GetCurrent()).ExecuteAsync(sql, parameters, Cancellation);
 
     protected async Task<T?> ExecuteScalar<T>(string sql, object? parameters) =>
-        await (await Transaction()).ExecuteScalarAsync<T>(sql, parameters, Cancellation);
+        await (await _transactionProvider.GetCurrent()).ExecuteScalarAsync<T>(sql, parameters, Cancellation);
 
     protected async Task<T?> QuerySingleOrDefault<T>(string sql, object? parameters) =>
-        await (await Transaction()).QuerySingleOrDefaultAsync<T>(sql, parameters, Cancellation);
+        await (await _transactionProvider.GetCurrent()).QuerySingleOrDefaultAsync<T>(sql, parameters, Cancellation);
 
     /// <summary>Whether the aggregate has anything to write. A new one is not tracked.</summary>
     private protected virtual bool HasChanges(TAggregate aggregate, Tracked? tracked) => true;
@@ -203,21 +205,23 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
     private protected virtual int StateChangesOf(TAggregate aggregate) => 0;
 
     private TRows TrackedRowsOf(TAggregate aggregate) =>
-        _tracked.TryGetValue(aggregate, out var tracked)
+        _known.TryGetValue(aggregate, out var tracked) && tracked is not null
             ? tracked.Rows
             : throw new DesignError(
                 $"{AggregateName} must be loaded or saved by this repository; after a rollback, load it again.");
 
+    private void Track(TAggregate aggregate, TRows rows, object? insertedIn) =>
+        _known.AddOrUpdate(aggregate, new Tracked(rows, insertedIn, StateChangesOf(aggregate)));
+
     private void TrackSaved(TAggregate aggregate, TRows rows, object? insertedIn)
     {
-        _tracked.AddOrUpdate(aggregate, new Tracked(rows, insertedIn, StateChangesOf(aggregate)));
+        Track(aggregate, rows, insertedIn);
         _savedVersions[rows.Id] = rows.Version;
     }
 
     private void TrackRemoved(TAggregate aggregate, TRows rows)
     {
-        _tracked.Remove(aggregate);
-        _untracked.AddOrUpdate(aggregate, rows);
+        _known.AddOrUpdate(aggregate, null);
         _savedVersions[rows.Id] = rows.Version + 1;
     }
 
@@ -232,22 +236,15 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
     // has rows from a committed transaction, so its next save must not insert it.
     private void StopTracking()
     {
-        foreach (var (aggregate, tracked) in _tracked)
+        foreach (var (aggregate, tracked) in _known.ToList())
         {
-            if (tracked.InsertedIn is null || tracked.InsertedIn != _currentTransaction)
-                _untracked.AddOrUpdate(aggregate, tracked);
+            if (tracked is { InsertedIn: { } insertedIn } && insertedIn == _currentTransaction)
+                _known.Remove(aggregate);
+            else
+                _known.AddOrUpdate(aggregate, null);
         }
 
-        _tracked.Clear();
         _savedVersions.Clear();
-    }
-
-    private async ValueTask<DbTransaction> Transaction()
-    {
-        var transaction = await _transactionProvider.GetCurrent();
-        StopTrackingOnRollback();
-
-        return transaction;
     }
 
     private void StopTrackingOnRollback()

@@ -1,8 +1,11 @@
 using System.Data;
 using System.Data.Common;
+using Dapper;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using NoesisVision.TechToolkit.Cancellation;
+using NoesisVision.TechToolkit.Persistence.Dapper;
 using NoesisVision.TechToolkit.Persistence.Tests.Support;
 using NoesisVision.TechToolkit.Persistence.Transactions;
 
@@ -327,6 +330,57 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
     }
 
     [Fact]
+    public async Task An_entity_that_the_repository_inserted_with_a_command_of_its_own_is_forgotten_after_a_rollback()
+    {
+        var customer = NewCustomer();
+        await using var scope = _services.CreateAsyncScope();
+        var customers = ActivatorUtilities.CreateInstance<OwnCommandRepository>(scope.ServiceProvider);
+
+        await Assert.ThrowsAsync<InvalidTimeZoneException>(() => scope.InUnitOfWork(async () =>
+        {
+            await customers.Save(customer);
+            throw new InvalidTimeZoneException();
+        }));
+
+        Assert.Throws<DesignError>(() => customers.VersionOf(customer));
+        await scope.InUnitOfWork(() => customers.Save(customer));
+        Assert.Equal(1, (await Stored(customer.Id))!.Version);
+    }
+
+    [Fact]
+    public async Task An_entity_that_a_query_of_the_repository_read_before_a_rollback_must_be_loaded_again()
+    {
+        var id = await Added();
+        await using var scope = _services.CreateAsyncScope();
+        var customers = ActivatorUtilities.CreateInstance<OwnCommandRepository>(scope.ServiceProvider);
+        Customer? customer = null;
+
+        await Assert.ThrowsAsync<InvalidTimeZoneException>(() => scope.InUnitOfWork(async () =>
+        {
+            customer = await customers.Renamed(id, "Grace");
+            throw new InvalidTimeZoneException();
+        }));
+
+        await Assert.ThrowsAsync<DesignError>(() => scope.InUnitOfWork(() => customers.Save(customer!)));
+    }
+
+    [Fact]
+    public async Task Entities_loaded_at_the_same_time_are_all_tracked()
+    {
+        var ids = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Added()));
+
+        for (var round = 0; round < 100; round++)
+        {
+            await using var scope = _services.CreateAsyncScope();
+            var customers = scope.Get<CustomerRepository>();
+
+            var loaded = await Task.WhenAll(ids.Select(customers.Find));
+
+            Assert.All(loaded, customer => Assert.Equal(1, customers.VersionOf(customer!)));
+        }
+    }
+
+    [Fact]
     public async Task An_entity_added_in_a_committed_transaction_is_not_inserted_again_after_a_later_rollback()
     {
         var customer = NewCustomer();
@@ -346,6 +400,24 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
 
         await Assert.ThrowsAsync<DesignError>(() => scope.InUnitOfWork(() => customers.Save(customer)));
         Assert.Equal(new CustomerRow(customer.Id, "Ada", "ada@example.com", 1), await Stored(customer.Id));
+    }
+
+    [Fact]
+    public async Task After_the_rollback_of_a_removal_every_entity_must_be_loaded_again()
+    {
+        var id = await Added();
+        await using var scope = _services.CreateAsyncScope();
+        var customers = scope.Get<CustomerRepository>();
+        var (removed, other) = await scope.InUnitOfWork(async () => ((await customers.Find(id))!, (await customers.Find(id))!));
+
+        await Assert.ThrowsAsync<InvalidTimeZoneException>(() => scope.InUnitOfWork(async () =>
+        {
+            await customers.Remove(removed);
+            throw new InvalidTimeZoneException();
+        }));
+
+        other.Name = "Grace";
+        await Assert.ThrowsAsync<DesignError>(() => scope.InUnitOfWork(() => customers.Save(other)));
     }
 
     [Fact]
@@ -442,4 +514,32 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
 
     private async Task<CustomerRow?> Stored(Guid id) =>
         (await postgres.Query<CustomerRow>("select id, name, email, version from customers where id = @id", new { id })).SingleOrDefault();
+
+    private sealed class OwnCommandRepository(TransactionProvider transaction, CancellationProvider cancellation)
+        : TrackingRepository<Customer, Guid, CustomerRow>(transaction, cancellation)
+    {
+        private readonly TransactionProvider _transaction = transaction;
+
+        protected override string RootTable => "customers";
+
+        protected override string LoadSql => "select id, name, email, version from customers where id = @Id";
+
+        protected override Task<CustomerRow?> ReadRows(SqlMapper.GridReader results) => throw new NotSupportedException();
+
+        protected override async Task Insert(CustomerRow rows) => await (await _transaction.GetCurrent()).ExecuteAsync(
+            "insert into customers (id, name, email, version) values (@Id, @Name, @Email, @Version)", rows, Cancellation);
+
+        public async Task<Customer> Renamed(Guid id, string name) => ToTrackedAggregate(
+            await (await _transaction.GetCurrent()).QuerySingleOrDefaultAsync<CustomerRow>(
+                "update customers set name = @name, version = version + 1 where id = @id returning id, name, email, version",
+                new { id, name }, Cancellation) ?? throw new InvalidOperationException());
+
+        protected override async Task<bool> UpdateIfVersionMatches(CustomerRow tracked, CustomerRow current) =>
+            await (await _transaction.GetCurrent()).ExecuteAsync(
+                "update customers set name = @Name, version = @Version where id = @Id and version = @Version - 1", current, Cancellation) == 1;
+
+        protected override CustomerRow ToRows(Customer customer, int version) => new(customer.Id, customer.Name, customer.Email, version);
+
+        protected override Customer ToAggregate(CustomerRow row) => new(row.Id) { Name = row.Name, Email = row.Email };
+    }
 }
