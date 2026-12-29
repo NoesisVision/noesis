@@ -43,6 +43,8 @@ public sealed class Postgres : IAsyncLifetime
         await _container.DisposeAsync();
     }
 
+    public string ConnectionString => _container.GetConnectionString();
+
     public ServiceProvider Services(Action<IServiceCollection>? configure = null)
     {
         var services = new ServiceCollection()

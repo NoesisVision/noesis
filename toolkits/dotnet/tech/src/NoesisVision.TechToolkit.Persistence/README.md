@@ -49,7 +49,12 @@ services.AddEventHandlers(modules).DecorateEventHandlersOutermostFirst(typeof(Tr
 Each handler of an event is a unit of work of its own, so one that fails does not undo the ones before it.
 
 A nested call joins the running unit of work: an event handled in the scope of a running command commits or rolls
-back with that command.
+back with that command. When the nested one throws and the outer one catches the exception, nothing is committed and the
+outer one ends with `DesignError`. Await every nested call, and run units of work of one scope one after another: a unit of
+work that ends before a nested one is not committed, and the scope accepts no more writes.
+
+PostgreSQL refuses every further command of a transaction after a failed one. Work that catches the `PostgresException`
+and goes on therefore fails at the commit. To go on after a unique violation, write `on conflict do nothing`.
 
 At the default isolation level, `ReadCommitted`, the transaction begins with the first write. A `TrackingRepository`
 that loads before it takes a connection from the pool and returns it right after the load, so a use case that loads,

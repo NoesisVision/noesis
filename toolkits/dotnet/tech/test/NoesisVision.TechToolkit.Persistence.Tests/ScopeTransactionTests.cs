@@ -109,6 +109,157 @@ public sealed class ScopeTransactionTests(Postgres postgres)
     }
 
     [Fact]
+    public async Task The_outer_unit_of_work_commits_what_the_nested_ones_wrote()
+    {
+        var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
+        await using var services = postgres.Services();
+        await using var scope = services.CreateAsyncScope();
+
+        await scope.InUnitOfWork(async () =>
+        {
+            await scope.InUnitOfWork(() => InsertCustomer(scope, first));
+            await scope.InUnitOfWork(() => InsertCustomer(scope, second));
+        });
+
+        Assert.Equal((1, 1), (await CustomersWith(first), await CustomersWith(second)));
+    }
+
+    [Fact]
+    public async Task A_unit_of_work_that_goes_on_after_a_failed_command_is_not_committed_and_says_so()
+    {
+        var id = Guid.NewGuid();
+        await using var services = postgres.Services();
+        await using var scope = services.CreateAsyncScope();
+        var calls = 0;
+
+        var failure = await Assert.ThrowsAsync<PostgresException>(() => scope.InUnitOfWork(async () =>
+        {
+            scope.Get<TransactionProvider>().OnRollback(() => calls++);
+            await InsertCustomer(scope, id);
+            await Assert.ThrowsAsync<PostgresException>(() => InsertCustomer(scope, id));
+        }));
+
+        Assert.Equal(PostgresErrorCodes.InFailedSqlTransaction, failure.SqlState);
+        Assert.Equal((0, 1), (await CustomersWith(id), calls));
+    }
+
+    [Fact]
+    public async Task A_unit_of_work_is_not_committed_after_a_nested_one_failed()
+    {
+        var (outer, nested) = (Guid.NewGuid(), Guid.NewGuid());
+        await using var services = postgres.Services();
+        await using var scope = services.CreateAsyncScope();
+
+        await Assert.ThrowsAsync<DesignError>(() => scope.InUnitOfWork(async () =>
+        {
+            await InsertCustomer(scope, outer);
+            await Assert.ThrowsAsync<InvalidTimeZoneException>(() => scope.InUnitOfWork(async () =>
+            {
+                await InsertCustomer(scope, nested);
+                throw new InvalidTimeZoneException();
+            }));
+        }));
+
+        Assert.Equal((0, 0), (await CustomersWith(outer), await CustomersWith(nested)));
+    }
+
+    [Fact]
+    public async Task A_unit_of_work_that_ends_before_a_nested_one_is_a_design_error_and_commits_nothing()
+    {
+        var id = Guid.NewGuid();
+        var outerEnded = new TaskCompletionSource();
+        await using var services = postgres.Services();
+        await using var scope = services.CreateAsyncScope();
+        var nested = Task.CompletedTask;
+
+        await Assert.ThrowsAsync<DesignError>(() => scope.InUnitOfWork(async () =>
+        {
+            await InsertCustomer(scope, id);
+            nested = scope.InUnitOfWork(() => outerEnded.Task);
+        }));
+        outerEnded.SetResult();
+        await nested;
+
+        Assert.Equal(0, await CustomersWith(id));
+    }
+
+    [Fact]
+    public async Task After_a_unit_of_work_ended_before_a_nested_one_the_scope_accepts_no_more_writes()
+    {
+        var outerEnded = new TaskCompletionSource();
+        await using var services = postgres.Services();
+        await using var scope = services.CreateAsyncScope();
+        var nested = Task.CompletedTask;
+
+        await Assert.ThrowsAsync<InvalidTimeZoneException>(() => scope.InUnitOfWork(() =>
+        {
+            nested = scope.InUnitOfWork(async () =>
+            {
+                await outerEnded.Task;
+                await InsertCustomer(scope, Guid.NewGuid());
+            });
+            throw new InvalidTimeZoneException();
+        }));
+        outerEnded.SetResult();
+
+        await Assert.ThrowsAsync<DesignError>(() => nested);
+        await Assert.ThrowsAsync<DesignError>(() => scope.InUnitOfWork(() => InsertCustomer(scope, Guid.NewGuid())));
+    }
+
+    [Fact]
+    public async Task A_unit_of_work_that_starts_while_another_one_commits_is_refused_and_the_other_one_is_committed()
+    {
+        var (table, key, id) = ($"slow_commit_{Guid.NewGuid():N}", Random.Shared.Next(), Guid.NewGuid());
+        await postgres.Execute(
+            $"create table {table} (id int); " +
+            $"create function {table}() returns trigger language plpgsql as $$ begin perform pg_advisory_xact_lock({key}); return null; end $$; " +
+            $"create constraint trigger waits after insert on {table} deferrable initially deferred for each row execute function {table}()");
+        await using var services = postgres.Services();
+        await using var scope = services.CreateAsyncScope();
+        await using var blocker = await postgres.Open();
+        await blocker.ExecuteAsync($"select pg_advisory_lock({key})");
+
+        var committing = scope.InUnitOfWork(async () =>
+        {
+            await InsertCustomer(scope, id);
+            await (await scope.Get<TransactionProvider>().GetCurrent()).ExecuteAsync($"insert into {table} values (1)", null, CancellationToken.None);
+        });
+        while (await postgres.Scalar<int>("select count(*)::int from pg_locks where locktype = 'advisory' and not granted and objid = @key::oid", new { key = (long)key }) == 0)
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        await Assert.ThrowsAsync<DesignError>(() => scope.InUnitOfWork(() => Task.CompletedTask));
+        await blocker.ExecuteAsync($"select pg_advisory_unlock({key})");
+        await committing;
+
+        Assert.Equal(1, await CustomersWith(id));
+    }
+
+    [Fact]
+    public async Task A_unit_of_work_whose_work_ended_the_transaction_itself_is_refused()
+    {
+        await using var services = postgres.Services();
+        await using var scope = services.CreateAsyncScope();
+
+        var failure = await Assert.ThrowsAsync<PostgresException>(() => scope.InUnitOfWork(async () =>
+            await (await scope.Get<TransactionProvider>().GetCurrent()).RollbackAsync()));
+
+        Assert.Equal(PostgresErrorCodes.NoActiveSqlTransaction, failure.SqlState);
+    }
+
+    [Fact]
+    public async Task A_unit_of_work_after_a_failed_one_commits()
+    {
+        var id = Guid.NewGuid();
+        await using var services = postgres.Services();
+        await using var scope = services.CreateAsyncScope();
+
+        await Assert.ThrowsAsync<InvalidTimeZoneException>(() => scope.InUnitOfWork(() =>
+            scope.InUnitOfWork(() => throw new InvalidTimeZoneException())));
+        await scope.InUnitOfWork(() => InsertCustomer(scope, id));
+
+        Assert.Equal(1, await CustomersWith(id));
+    }
+
+    [Fact]
     public async Task Consecutive_units_of_work_get_a_transaction_each()
     {
         var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
@@ -310,6 +461,18 @@ public sealed class ScopeTransactionTests(Postgres postgres)
         }));
 
         Assert.Equal((0, 1), (await CustomersWith(inScope), await CustomersWith(oneOff)));
+    }
+
+    [Fact]
+    public async Task A_one_off_transaction_that_goes_on_after_a_failed_command_says_that_nothing_was_committed()
+    {
+        await using var services = postgres.Services();
+        await using var scope = services.CreateAsyncScope();
+
+        var failure = await Assert.ThrowsAsync<PostgresException>(() => scope.Get<DatabaseConnections>().InTransaction(transaction =>
+            Assert.ThrowsAsync<PostgresException>(() => transaction.ExecuteAsync("select 1 / 0", null, CancellationToken.None))));
+
+        Assert.Equal(PostgresErrorCodes.InFailedSqlTransaction, failure.SqlState);
     }
 
     [Fact]
