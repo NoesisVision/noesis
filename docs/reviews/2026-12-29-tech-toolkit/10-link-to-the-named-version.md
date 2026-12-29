@@ -2,6 +2,9 @@
 
 **Component:** `CreatedAtRoute`, `CreatedResource`. **Kind:** simpler use and one trap less. **Breaking:** no.
 
+Applied on `main`. "Today" below means the code before it. The same change gives each value object over one value
+[its own `ToString`](#text-of-value-objects).
+
 ## What is wrong today
 
 An endpoint that creates something must repeat the version of the endpoint that it links to:
@@ -51,12 +54,24 @@ createOrder.CreatedAtRoute(command, OrderRoute, created => new { orderId = creat
 `ValueObjects.ValueOf` returns the wrapped value of a value object, and anything else as it is:
 
 ```csharp
-internal static object? ValueOf(object? value) => value is not null && ContractOf(value.GetType()) is { } contract
-    ? contract.GetProperty(nameof(ValueObject<>.Value))!.GetValue(value)
-    : value;
+internal static object? ValueOf(object? value) => value is ValueObject valueObject ? valueObject.Value : value;
+```
 
-private static Type? ContractOf(Type type) => type.GetInterfaces()
-    .SingleOrDefault(contract => contract.IsGenericType && contract.GetGenericTypeDefinition() == typeof(ValueObject<>));
+It needs no reflection, because `ValueObject<T>` now extends an interface without a type parameter. A value object implements nothing more
+than before:
+
+```csharp
+public interface ValueObject<T> : ValueObject
+{
+    new T Value { get; init; }
+
+    object? ValueObject.Value => Value;
+}
+
+public interface ValueObject
+{
+    object? Value { get; }
+}
 ```
 
 `NotFoundException` uses it too. `new NotFoundException("Order", id)` now says `Order '6f1b…' was not found.` instead of
@@ -67,6 +82,17 @@ service that `LinkGenerator` itself uses to find an endpoint by its name.
 
 `ConcurrentChangeException` had the same text. `TrackingRepository` now passes `IdParameter(tracked.Id)` to it, the plain id that
 it already gives to Dapper.
+
+## Text of value objects
+
+The generated `ToString` of a record writes `OrderId { Value = 6f1b… }`. The example application had three forms: this one (`OrderId`,
+`OrderNoteId`, `TaxId`), the value after a label (`Client: 6f1b…`, `Product: 6f1b…`) and the value with its unit (`Percentage`, `10%`). Now each value object over one
+value writes the value without a label, in the invariant culture. `Percentage` keeps its unit. A label belongs to the text around it, so
+`ProductUnit` writes `Box of product 6f1b…`. `Actor`, `ManualProcess` and `Jsonb` of the toolkits follow the same rule, and the README of
+the toolkit states it.
+
+`ValueOf` stays. A link needs the value itself, `10` and not `10%`. And nothing checks yet that a value object overrides `ToString`: without
+`ValueOf`, a missing one would again answer 500 after the commit.
 
 ## Rejected on the way
 

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using NoesisVision.TechToolkit.Application;
+using NoesisVision.TechToolkit.Domain;
 
 namespace NoesisVision.TechToolkit.Tests;
 
@@ -36,6 +37,27 @@ public sealed class EndpointResultsTests
         Assert.Equal(new Packed(7), await response.Content.ReadFromJsonAsync<Packed>(TestContext.Current.CancellationToken));
     }
 
+    [Fact]
+    public async Task A_value_object_is_its_value_in_the_location()
+    {
+        await using var app = await Started();
+
+        var response = await app.GetTestClient().PostAsync("/parcels/with-value-object", null, TestContext.Current.CancellationToken);
+
+        Assert.Equal("/parcels/7", response.Headers.Location?.OriginalString);
+    }
+
+    [Fact]
+    public async Task A_route_that_does_not_exist_is_a_design_error_that_names_it()
+    {
+        await using var app = await Started();
+
+        var error = await Assert.ThrowsAsync<DesignError>(() =>
+            app.GetTestClient().PostAsync("/parcels/without-route", null, TestContext.Current.CancellationToken));
+
+        Assert.Equal("No route has the name 'GetParcels' and takes the values [id, 7].", error.Message);
+    }
+
     private static async Task<WebApplication> Started()
     {
         var builder = WebApplication.CreateSlimBuilder();
@@ -54,6 +76,10 @@ public sealed class EndpointResultsTests
             handler.CreatedAtRoute(new PackParcel(), "GetParcel", packed => new { id = packed.Id }));
         app.MapPost("/parcels/by-use-case", (UseCase<PackParcel, Packed> pack) =>
             pack.CreatedAtRoute(new PackParcel(), "GetParcel", packed => new { id = packed.Id }));
+        app.MapPost("/parcels/with-value-object", (UseCase<PackParcel, Packed> pack) =>
+            pack.CreatedAtRoute(new PackParcel(), "GetParcel", packed => new { id = new ParcelId(packed.Id) }));
+        app.MapPost("/parcels/without-route", (UseCase<PackParcel, Packed> pack) =>
+            pack.CreatedAtRoute(new PackParcel(), "GetParcels", packed => new { id = packed.Id }));
         await app.StartAsync(TestContext.Current.CancellationToken);
 
         return app;
@@ -64,6 +90,8 @@ public sealed class EndpointResultsTests
     private sealed record PackParcel : Command;
 
     private sealed record Packed(int Id);
+
+    private readonly record struct ParcelId(int Value) : ValueObject<int>;
 
     private sealed class ShippedParcels : List<int>;
 

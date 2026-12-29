@@ -17,5 +17,5 @@ internal readonly record struct OfferRequest(
 
     public override int GetHashCode() => (ClientId, SalesChannel).GetHashCode();
 
-    public override string ToString() => $"Offer request for {ClientId} and {SalesChannel}";
+    public override string ToString() => $"Offer request for client {ClientId} and {SalesChannel}";
 }

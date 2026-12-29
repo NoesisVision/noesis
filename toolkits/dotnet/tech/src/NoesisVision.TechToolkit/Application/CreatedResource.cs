@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using NoesisVision.Annotations.Logical;
+using NoesisVision.TechToolkit.Domain;
 
 namespace NoesisVision.TechToolkit.Application;
 
@@ -28,10 +29,17 @@ public sealed class CreatedResource<TValue> : IResult, IEndpointMetadataProvider
 
     public Task ExecuteAsync(HttpContext httpContext)
     {
-        var path = httpContext.RequestServices.GetRequiredService<LinkGenerator>()
-            .GetPathByName(httpContext, _routeName, _routeValues);
+        var services = httpContext.RequestServices;
+        var values = new RouteValueDictionary(
+            new RouteValueDictionary(_routeValues).Select(value => KeyValuePair.Create(value.Key, ValueObjects.ValueOf(value.Value))));
+        foreach (var fixedValue in services.GetRequiredService<IEndpointAddressScheme<string>>()
+                     .FindEndpoints(_routeName)
+                     .SelectMany(endpoint => endpoint.Metadata.GetOrderedMetadata<FixedRouteValue>()))
+            values.TryAdd(fixedValue.Parameter, fixedValue.Value);
+
+        var path = services.GetRequiredService<LinkGenerator>().GetPathByName(httpContext, _routeName, values);
         return path is null
-            ? throw new DesignError($"No route has the name '{_routeName}' and takes the values {_routeValues}.")
+            ? throw new DesignError($"No route has the name '{_routeName}' and takes the values {string.Join(", ", values)}.")
             : TypedResults.Created(path, Value).ExecuteAsync(httpContext);
     }
 

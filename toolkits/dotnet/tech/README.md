@@ -181,6 +181,11 @@ internal sealed class OrderPlacedHandler : NoesisVision.TechToolkit.Application.
   `public readonly record struct OrderId(Guid Value) : ValueObject<Guid>`.
   Commands, queries and events carry value objects, not the values they
   wrap.
+- Override `ToString` in each of them, so that messages and logs show the value
+  and not `OrderId { Value = … }`:
+  `public override string ToString() => Value.ToString();`. Leave the name of
+  the type out; the text around it says what it is. Write a number or a date in
+  the invariant culture.
 - `TECH101` is the compiler error for a value object struct that no constructor
   has checked: `default`, `new OrderId()`, `ids.FirstOrDefault()`. It is about
   each struct that has `[ValueObject]` or implements `ValueObject<T>`, and a

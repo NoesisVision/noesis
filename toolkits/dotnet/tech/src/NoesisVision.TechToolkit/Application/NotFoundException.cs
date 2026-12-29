@@ -1,4 +1,5 @@
 using NoesisVision.Annotations.Logical;
+using NoesisVision.TechToolkit.Domain;
 
 namespace NoesisVision.TechToolkit.Application;
 
@@ -8,7 +9,7 @@ public sealed class NotFoundException : Exception
 {
     /// <summary>Names the resource and its id, e.g. <c>Order '6f1b…' was not found.</c></summary>
     public NotFoundException(string resource, object id)
-        : this($"{resource} '{id}' was not found.")
+        : this($"{resource} '{ValueObjects.ValueOf(id)}' was not found.")
     {
     }
 

@@ -86,12 +86,13 @@ public sealed class StateChangeRepositoryTests(Postgres postgres) : IAsyncDispos
     {
         var id = await Saved();
 
-        await Assert.ThrowsAsync<ConcurrentChangeException>(() => Edit(id, async basket =>
+        var refused = await Assert.ThrowsAsync<ConcurrentChangeException>(() => Edit(id, async basket =>
         {
             basket.Add("pen", 1);
             await Edit(id, theirs => theirs.Add("paper", 1));
         }));
 
+        Assert.Equal($"Basket '{id.Value}' was changed by another request.", refused.Message);
         Assert.Equal("Ada: 1 ink, 2 paper, 2 pen", await Stored(id));
     }
 

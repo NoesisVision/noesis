@@ -4,5 +4,5 @@ namespace MyCompany.ECommerce.Sales.Products;
 [ValueObject]
 internal readonly record struct ProductUnit(ProductId ProductId, AmountUnit Unit)
 {
-    public override string ToString() => $"{Unit} of {ProductId}";
+    public override string ToString() => $"{Unit} of product {ProductId}";
 }

@@ -26,7 +26,7 @@ public static class WholesaleOrderingEndpoints
                 createOrder.CreatedAtRoute(
                     command,
                     OrderRoute,
-                    created => new { orderId = created.OrderId.Value, version = "1" }));
+                    created => new { orderId = created.OrderId }));
         wholesale.MapGet(
             version: 1,
             "/orders/{orderId:guid}",

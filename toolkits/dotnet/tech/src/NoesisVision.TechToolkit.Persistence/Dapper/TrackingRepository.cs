@@ -144,7 +144,7 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
             if (rows.Version == versionAfter)
                 return ToTrackedAggregate(rows);
             if (attempt == LoadAttempts)
-                throw new ConcurrentChangeException(AggregateName, rows.Id);
+                throw new ConcurrentChangeException(AggregateName, IdParameter(rows.Id));
         }
     }
 
@@ -225,8 +225,8 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
     private Exception SaveRefusal(TRows tracked) =>
         _savedVersions.TryGetValue(tracked.Id, out var saved) && tracked.Version < saved
             ? new DesignError(
-                $"{AggregateName} '{tracked.Id}' was saved from two instances in this scope. Load it once and pass the instance on.")
-            : new ConcurrentChangeException(AggregateName, tracked.Id);
+                $"{AggregateName} '{IdParameter(tracked.Id)}' was saved from two instances in this scope. Load it once and pass the instance on.")
+            : new ConcurrentChangeException(AggregateName, IdParameter(tracked.Id));
 
     // An aggregate inserted by the rolled back transaction is new again, and its next save inserts it. Any other one
     // has rows from a committed transaction, so its next save must not insert it.

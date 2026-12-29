@@ -62,7 +62,7 @@ internal static class WholesaleOrderingService
 
     [Behavior("Get wholesale order")]
     public static UseCase<GetOrder, OrderDetails> GetWholesaleOrder(OrderDetailsFinder orderDetails) => async query =>
-        await orderDetails.Find(query.OrderId) ?? throw new NotFoundException("Order", query.OrderId.Value);
+        await orderDetails.Find(query.OrderId) ?? throw new NotFoundException("Order", query.OrderId);
 
     [Behavior("Calculate quick quote")]
     public static UseCase<GetQuickQuote, QuickQuoteDetails> CalculateQuickQuote(

@@ -50,5 +50,5 @@ internal static class OnlineOrderingService
 
     [Behavior("Get online order")]
     public static UseCase<GetOrder, OrderDetails> GetOnlineOrder(OrderDetailsFinder orderDetails) => async query =>
-        await orderDetails.Find(query.OrderId) ?? throw new NotFoundException("Order", query.OrderId.Value);
+        await orderDetails.Find(query.OrderId) ?? throw new NotFoundException("Order", query.OrderId);
 }

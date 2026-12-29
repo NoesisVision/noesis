@@ -22,4 +22,6 @@ internal readonly record struct TaxId : ValueObject<string>
 
     private static bool IsWellFormed(string? value) =>
         value is { Length: > 0 and <= MaxLength } && value.All(char.IsAsciiLetterOrDigit);
+
+    public override string ToString() => Value;
 }

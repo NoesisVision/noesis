@@ -33,6 +33,9 @@ public static class ValueObjects
         }
     }
 
+    /// <summary>The value that a value object wraps. Anything else is its own value.</summary>
+    internal static object? ValueOf(object? value) => value is ValueObject valueObject ? valueObject.Value : value;
+
     /// <summary>Calls the constructor of <typeparamref name="TValueObject"/> that takes the value.</summary>
     internal static TValueObject Create<TValueObject, TValue>(TValue value) where TValueObject : ValueObject<TValue> =>
         Constructor<TValueObject, TValue>.Create(value);

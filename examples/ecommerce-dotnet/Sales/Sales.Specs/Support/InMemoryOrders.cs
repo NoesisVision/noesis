@@ -26,7 +26,7 @@ internal sealed class InMemoryOrders : Order.Repository
     public Task<OrderHeader> GetHeaderBy(OrderId id, SalesChannel salesChannel) =>
         _headers.TryGetValue(id, out var header) && header.SalesChannel == salesChannel
             ? Task.FromResult(header)
-            : throw new NotFoundException("Order", id.Value);
+            : throw new NotFoundException("Order", id);
 
     public Task Save(OrderHeader header)
     {

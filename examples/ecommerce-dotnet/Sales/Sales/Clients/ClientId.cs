@@ -20,5 +20,5 @@ internal readonly record struct ClientId : ValueObject<Guid>
 
     public static bool TryParse(string? text, out ClientId id) => ValueObjects.TryParse<ClientId, Guid>(text, out id);
 
-    public override string ToString() => $"Client: {Value}";
+    public override string ToString() => Value.ToString();
 }

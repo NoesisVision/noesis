@@ -7,4 +7,7 @@ namespace NoesisVision.TechToolkit.Persistence.PostgreSql;
 /// <c>Param&lt;Jsonb&gt;("Data")</c> is <c>@Data::jsonb</c>.
 /// </summary>
 [ValueObject]
-public readonly record struct Jsonb(string Json);
+public readonly record struct Jsonb(string Json)
+{
+    public override string ToString() => Json;
+}

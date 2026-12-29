@@ -24,7 +24,7 @@ public static class OnlineOrderingEndpoints
                 placeOrder.CreatedAtRoute(
                     command,
                     OrderRoute,
-                    placed => new { orderId = placed.OrderId.Value, version = "1" }));
+                    placed => new { orderId = placed.OrderId }));
         online.MapGet(
             version: 1,
             "/orders/{orderId:guid}",

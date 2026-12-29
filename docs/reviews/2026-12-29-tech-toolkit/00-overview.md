@@ -9,6 +9,7 @@ and another one checked all proposals together. I reproduced their findings befo
 - **Proposal 8** is applied on `main`, commit `b00b3ca1`.
 - **Proposal 9** is new, and applied on `main` by the commit that adds these documents. `SaveAggregate` is withdrawn: two plain steps do the
   same with no code in the toolkit.
+- **Proposal 10** is applied on `main`, together with one form of `ToString` for each value object over one value.
 - **Proposal 13** holds the changes of the SQL DSL that were part of the old proposal 9. It is not applied. It is built on `main` at
   `0156ba98`, commit `a69b5b7d`, in the worktree `.claude/worktrees/save-aggregate`.
 - **Proposal 7** was written before `0156ba98`, which already maps the rows from the root. That settles decision 3 and changes the code that

@@ -1,3 +1,4 @@
+using System.Globalization;
 using NoesisVision.TechToolkit.Domain;
 
 namespace MyCompany.ECommerce.Sales.Commons;
@@ -22,5 +23,5 @@ internal readonly record struct Percentage(int Value) : ValueObject<int>
     public static bool operator >=(Percentage x, Percentage y) => x.Value >= y.Value;
     public static bool operator <=(Percentage x, Percentage y) => x.Value <= y.Value;
 
-    public override string ToString() => $"{Value}%";
+    public override string ToString() => $"{Value.ToString(CultureInfo.InvariantCulture)}%";
 }

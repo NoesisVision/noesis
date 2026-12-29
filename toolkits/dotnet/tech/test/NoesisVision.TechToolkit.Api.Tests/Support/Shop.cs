@@ -95,5 +95,5 @@ public sealed class Shop : IAsyncDisposable
     }
 
     private static Task<CreatedResource<OrderPlaced>> Place(PlaceOrder command, CommandHandler<PlaceOrder, OrderPlaced> handler) =>
-        handler.CreatedAtRoute(command, "GetOrder", placed => new { orderId = placed.OrderId, version = "1" });
+        handler.CreatedAtRoute(command, "GetOrder", placed => new { orderId = placed.OrderId });
 }

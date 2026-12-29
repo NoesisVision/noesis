@@ -68,9 +68,8 @@ orders.MapGet(1, "/{orderId:guid}", …).WithName("GetOrder");
 - Every response reports the versions of its endpoint in `api-supported-versions` and `api-deprecated-versions`. A
   deprecated version also has `Deprecation` (RFC 9745) and `Sunset` (RFC 8594). `UseApiVersions` keeps these headers on
   a problem that an exception handler writes.
-- `CreatedAtRoute` links to the version of the named route that its route values name:
-  `placed => new { orderId = placed.OrderId, version = "1" }`. Without `version`, the link takes the version of the
-  request, which the named route may not have.
+- `CreatedAtRoute` links to the version that has the name: with `placed => new { orderId = placed.OrderId }`, version 2 of
+  the POST links to the GET that is named `GetOrder`, also when that is version 1.
 
 ## OpenAPI
 

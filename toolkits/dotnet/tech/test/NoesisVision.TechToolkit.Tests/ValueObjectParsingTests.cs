@@ -25,6 +25,7 @@ public sealed class ValueObjectParsingTests
     public void A_missing_resource_keeps_the_message_it_is_given_or_names_the_resource_and_its_id()
     {
         Assert.Equal("Order '7' was not found.", new NotFoundException("Order", 7).Message);
+        Assert.Equal("Order '7' was not found.", new NotFoundException("Order", new Quantity(7)).Message);
         Assert.Equal("Order '7' was not found.", new NotFoundException("Order '7' was not found.").Message);
     }
 

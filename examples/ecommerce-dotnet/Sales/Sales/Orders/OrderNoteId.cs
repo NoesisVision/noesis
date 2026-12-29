@@ -19,4 +19,6 @@ internal readonly record struct OrderNoteId : ValueObject<Guid>
     public static OrderNoteId New() => new(Guid.NewGuid());
 
     public static bool TryParse(string? text, out OrderNoteId id) => ValueObjects.TryParse<OrderNoteId, Guid>(text, out id);
+
+    public override string ToString() => Value.ToString();
 }
