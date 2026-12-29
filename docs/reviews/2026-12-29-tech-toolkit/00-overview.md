@@ -17,10 +17,12 @@ and another one checked all proposals together. I reproduced their findings befo
 | [12. Small fixes](12-small-fixes.md)                                   | `73486fb4`                                                                       |
 | [6. Value objects in OpenAPI](06-openapi-of-value-objects.md)          | `42d1ab72`, extended to nullable value objects and list items                    |
 | [5. Decorators](05-decorate-when-created.md)                           | `337f51ad`, with a startup error for event and query handlers registered by hand |
+| [13. `with` and its statement](13-give-with-its-statement.md)          | `ded9d051`                                                                       |
+| [2. TECH101](02-default-value-object-analyzer.md)                      | applied, waits for review                                                        |
+| [3. `ToDomainModel`](03-remove-to-domain-model.md)                     | applied, waits for review                                                        |
 | [11. `MessageHandler`](11-remove-message-handler.md)                   | rejected: message, command and query handlers stay                               |
 
-Open: [13](13-give-with-its-statement.md) is applied and waits for review, then [2](02-default-value-object-analyzer.md) and
-[3](03-remove-to-domain-model.md).
+No proposal is open. The sections below describe the state before they were adopted.
 
 ## Second check of the other ten
 

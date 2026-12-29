@@ -21,6 +21,8 @@ public sealed class DefaultValueObjectTests
     [InlineData("OrderId M(List<OrderId> ids) => ids.FirstOrDefault();", "ids.FirstOrDefault()")]
     [InlineData("OrderId M(List<OrderId> ids) => ids.SingleOrDefault(id => id.Value != Guid.Empty);", "ids.SingleOrDefault(id => id.Value != Guid.Empty)")]
     [InlineData("Money M(Dictionary<int, Money> prices) => prices.GetValueOrDefault(7);", "prices.GetValueOrDefault(7)")]
+    [InlineData("OrderId M(List<OrderId> ids) => ids.Find(id => id.Value != Guid.Empty);", "ids.Find(id => id.Value != Guid.Empty)")]
+    [InlineData("OrderId M(OrderId[] ids) => Array.FindLast(ids, id => true);", "Array.FindLast(ids, id => true)")]
     public async Task A_value_object_that_no_constructor_checked_is_an_error(string member, string at) =>
         Assert.Equal([$"TECH101 at {at}"], await ProblemsIn(member));
 
@@ -44,6 +46,9 @@ public sealed class DefaultValueObjectTests
     [InlineData("Unit M() => new();")]
     [InlineData("Count M() => new();")]
     [InlineData("NotAValueObject M() => default;")]
+    [InlineData("OrderId? M(List<OrderId?> ids) => ids.Find(id => id is null);")]
+    [InlineData("OrderId M() => Find<OrderId>(1); T Find<T>(int id) => throw new KeyNotFoundException();")]
+    [InlineData("OrderId M() => FindOrDefault(); OrderId FindOrDefault() => OrderId.New();")]
     public async Task Any_other_value_is_not(string member) => Assert.Empty(await ProblemsIn(member));
 
     [Fact]

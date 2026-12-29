@@ -16,7 +16,7 @@ for value objects, root entities and state changes,
 `NoesisVision.TechToolkit.Time`, for the clock,
 `NoesisVision.TechToolkit.Configuration`, for validated options, and
 `NoesisVision.TechToolkit.Errors`, for the answers to failed requests. `DomainError`, `DesignError` and
-`ToDomainModel` stay in `NoesisVision.TechToolkit`.
+the stored names of enums stay in `NoesisVision.TechToolkit`.
 
 ## A behavior of an application service is a use case
 
@@ -198,12 +198,14 @@ internal sealed class OrderPlacedHandler : EventSubscriber<OrderPlaced>
   the value. Leave the name of the type out; the text around it says what it
   is. Write a number or a date in the invariant culture.
 - `TECH101` is the compiler error for a value object struct that no constructor
-  has checked: `default`, `new OrderId()`, `ids.FirstOrDefault()`. It is about
-  each struct that has `[ValueObject]` or implements `ValueObject<T>`, and a
-  constructor with parameters. Write `OrderId?` for a value that may be
-  missing. `id == default` and the `id = default` of a `TryParse` stay allowed.
+  has checked: `default`, `new OrderId()`, `ids.FirstOrDefault()`,
+  `ids.Find(…)`. It is about each struct that has `[ValueObject]` or implements
+  `ValueObject<T>`, and a constructor with parameters. Write `OrderId?` for a
+  value that may be missing. `id == default` and the `id = default` of a
+  `TryParse` stay allowed.
   - It does not see the items of `new OrderId[3]`, a field that nobody assigns,
-    or generic code, so an input still needs its validator.
+    `await rows.FirstOrDefaultAsync()` or generic code, so an input still needs
+    its validator.
   - It also runs in a project that has this package through another one, such
     as the BDD toolkit. Specs send `default` on purpose, to show that it is
     refused, so their project turns the rule off:
@@ -225,8 +227,6 @@ internal sealed class OrderPlacedHandler : EventSubscriber<OrderPlaced>
   `public static bool TryParse(string? text, out OrderId id) => ValueObjects.TryParse<OrderId, Guid>(text, out id);`.
   A value it refuses is a 400 that names the parameter. Its message stays
   behind: `TryParse` can only answer false.
-- `"pallet".ToDomainModel<Packing>()` reads the member of an enum that a
-  command or a query names, in any case.
 - `[StoredAs("PALLET")]` on the member of an enum is its name in the database.
   A renamed member keeps it, so the rows written before stay readable.
   `packing.ToStoredName()` gives the name and

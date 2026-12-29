@@ -5,10 +5,6 @@ namespace NoesisVision.TechToolkit;
 [TechnicalService]
 public static class EnumExtensions
 {
-    /// <summary>Finds an enum member by name, ignoring case.</summary>
-    public static T ToDomainModel<T>(this string value) where T : struct, Enum =>
-        Enum.Parse<T>(value, ignoreCase: true);
-
     /// <summary>The name that the member's <see cref="StoredAsAttribute"/> gives it in the database.</summary>
     public static string ToStoredName<T>(this T member) where T : struct, Enum => StoredNames<T>.All.NameOf(member);
 

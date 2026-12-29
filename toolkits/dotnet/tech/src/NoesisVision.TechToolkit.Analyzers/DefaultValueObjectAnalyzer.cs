@@ -46,10 +46,17 @@ internal sealed class DefaultValueObjectAnalyzer : DiagnosticAnalyzer
         IDefaultValueOperation value => !IsAnswerOfATryMethod(value) && !IsCompared(value),
         IObjectCreationOperation creation => creation.Constructor is null or { IsImplicitlyDeclared: true, Parameters.Length: 0 }
             && creation.Initializer is null or { Initializers.Length: 0 },
-        IInvocationOperation { TargetMethod: var method } => method.Name.EndsWith("OrDefault", StringComparison.Ordinal)
-            && !method.Parameters.Any(parameter => parameter.Name == "defaultValue"),
+        IInvocationOperation { TargetMethod: var method } => GivesTheDefaultOfItsTypeParameter(method),
         _ => false,
     };
+
+    // A method that returns a value object by its name has made that value itself. Find is also a common name of a method
+    // that throws, so it needs the T? of List<T>.Find; Nullable<T>.GetValueOrDefault() returns a T.
+    private static bool GivesTheDefaultOfItsTypeParameter(IMethodSymbol method) =>
+        method.OriginalDefinition is { ReturnType: ITypeParameterSymbol, ReturnNullableAnnotation: var annotation }
+        && (method.Name.EndsWith("OrDefault", StringComparison.Ordinal)
+            || method.Name is "Find" or "FindLast" && annotation == NullableAnnotation.Annotated)
+        && !method.Parameters.Any(parameter => parameter.Name == "defaultValue");
 
     private static bool IsAnswerOfATryMethod(IDefaultValueOperation value) =>
         UserOf(value) is ISimpleAssignmentOperation { Target: IParameterReferenceOperation { Parameter.RefKind: RefKind.Out } };
