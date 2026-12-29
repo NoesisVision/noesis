@@ -12,7 +12,7 @@ internal sealed class EnumSchemas : IOpenApiSchemaTransformer
     {
         var type = Nullable.GetUnderlyingType(context.JsonTypeInfo.Type) ?? context.JsonTypeInfo.Type;
         if (type.IsEnum)
-            schema.Enum = [.. Enum.GetNames(type).Select(name => (JsonNode)name)];
+            schema.Enum = [.. EnumNames.InJson(type).Select(name => (JsonNode)name)];
 
         return Task.CompletedTask;
     }

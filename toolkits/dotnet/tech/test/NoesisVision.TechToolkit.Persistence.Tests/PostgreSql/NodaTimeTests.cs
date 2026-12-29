@@ -1,3 +1,4 @@
+using Dapper;
 using NodaTime;
 using Npgsql;
 using NoesisVision.TechToolkit.Persistence.Dapper;
@@ -61,6 +62,25 @@ public sealed class NodaTimeTests(Postgres postgres) : SqlTests(postgres)
         Assert.Equal("24:00:00", await Value(Literal(Period.FromHours(24)).Cast<string>()));
         Assert.Equal(12L, await Value(Extract(DatePart.Microseconds, Literal(Period.FromTicks(100) + Period.FromNanoseconds(2000))).Cast<long>()));
     }
+
+    [Fact]
+    public async Task A_parameter_without_a_value_keeps_its_type()
+    {
+        await using var connection = await Open();
+
+        await IsNullOf<Instant?>("timestamp with time zone");
+        await IsNullOf<LocalDateTime?>("timestamp without time zone");
+        await IsNullOf<LocalDate?>("date");
+        await IsNullOf<LocalTime?>("time without time zone");
+        await IsNullOf<Period>("interval");
+        await IsNullOf<Duration?>("interval");
+
+        async Task IsNullOf<T>(string type) => Assert.Equal(
+            (true, type),
+            await connection.QuerySingleAsync<(bool, string)>("select @Value is null, pg_typeof(@Value)::text", new Without<T>(default)));
+    }
+
+    private sealed record Without<T>(T? Value);
 
     [Fact]
     public async Task A_cast_takes_the_type_of_PostgreSQL()

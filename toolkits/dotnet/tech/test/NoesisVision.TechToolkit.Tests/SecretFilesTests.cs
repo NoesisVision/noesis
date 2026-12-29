@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
 using NoesisVision.TechToolkit.Configuration;
 
 namespace NoesisVision.TechToolkit.Tests;
@@ -56,6 +57,33 @@ public sealed class SecretFilesTests : IDisposable
     }
 
     [Fact]
+    public void ARelativeSecretsDirectoryStartsAtTheContentRoot()
+    {
+        Secret("Shop__ApiKey", "from file");
+
+        Assert.Equal("from file", Builder("secrets").AddConfiguration().Configuration["Shop:ApiKey"]);
+    }
+
+    [Fact]
+    public void ASecretFileStaysBelowTheEnvironmentWhenVariablesWithAPrefixAreAddedToo()
+    {
+        var key = $"ApiKey{Guid.NewGuid():N}";
+        Secret(key, "from file");
+        Environment.SetEnvironmentVariable(key, "from environment");
+        try
+        {
+            var builder = Builder(_secrets);
+            builder.Configuration.AddEnvironmentVariables("SHOP_");
+
+            Assert.Equal("from environment", builder.AddConfiguration().Configuration[key]);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(key, null);
+        }
+    }
+
+    [Fact]
     public void ADirectoryAmongTheSecretFilesIsSkipped()
     {
         // Kubernetes puts "..data" next to the files.
@@ -74,6 +102,12 @@ public sealed class SecretFilesTests : IDisposable
 
         Assert.Equal($"SecretsDirectory is set to '{missing}', which does not exist.", refused.Message);
     }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void ASecretsDirectoryWithoutANameIsRefused(string configured) =>
+        Assert.Throws<InvalidOperationException>(() => Builder(configured).AddConfiguration());
 
     private void Secret(string name, string value) => File.WriteAllText(Path.Combine(_secrets, name), value);
 

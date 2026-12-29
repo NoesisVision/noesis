@@ -232,7 +232,8 @@ internal sealed class OrderPlacedHandler : NoesisVision.TechToolkit.Application.
   A renamed member keeps it, so the rows written before stay readable.
   `packing.ToStoredName()` gives the name and
   `"PALLET".FromStoredName<Packing>()` reads it. Once one member has a stored
-  name, each needs its own, or both throw `DesignError`. Map each enum in a row
+  name, each needs its own, or both throw `DesignError`. So do two members with
+  one value. Map each enum in a row
   yourself: Dapper stores an enum as its number and ignores a type handler for it.
 
 ## Input validation
@@ -436,7 +437,8 @@ of every command at startup and names those without one.
 
 `CancellationProvider` gives the cancellation token of the current DI scope, so
 that no code passes a token on. `builder.AddRequestCancellation()` registers it
-and `app.UseRequestCancellation()` cancels it when the client disconnects. It is
+and `app.UseRequestCancellation()` cancels it when the client disconnects. Call
+it after `UseRequestTimeouts()`, so that a timeout cancels it too. It is
 also cancelled when the host stops, after `Cancellation:ShutdownGracePeriod`.
 Outside a web application, call `services.AddScopeCancellation()` and bind a
 token with `ScopeCancellation.CancelWhen(token)`.
@@ -455,8 +457,8 @@ services.AddSingleton<Clock, SystemClock>();
 ## Configuration
 
 `builder.AddConfiguration()` adds secret files, one per key, from `/run/secrets`
-or the directory that `SecretsDirectory` names; environment variables and the
-command line override them. The file name is the key: `ConnectionStrings__Database`
+or the directory that `SecretsDirectory` names, which may be relative to the
+content root; environment variables and the command line override them. The file name is the key: `ConnectionStrings__Database`
 is `ConnectionStrings:Database`. A `SecretsDirectory` that does not exist stops
 the startup; a missing `/run/secrets` does not.
 

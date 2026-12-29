@@ -22,7 +22,7 @@ internal sealed class EnumMemberJsonConverter<TEnum>(JsonConverter byName) : Jso
     where TEnum : struct, Enum
 {
     private static readonly FrozenSet<string> Members =
-        Enum.GetNames<TEnum>().ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+        EnumNames.InJson(typeof(TEnum)).ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     private readonly JsonConverter<TEnum> _byName = (JsonConverter<TEnum>)byName;
 

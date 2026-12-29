@@ -15,6 +15,9 @@ internal static class StrictParameters
         if (enums.Length == 0)
             return next;
 
+        foreach (var parameter in enums.Where(parameter => parameter.Source != Source.Other))
+            EnumNames.RequireSameInJson(EnumOf(parameter.Type));
+
         return invocation =>
         {
             foreach (var parameter in enums)
@@ -60,20 +63,22 @@ internal static class StrictParameters
             ?? (ICustomAttributeProvider)property;
 
     private static bool IsSource(object attribute) =>
-        attribute is IFromRouteMetadata or IFromQueryMetadata or IFromHeaderMetadata or IFromBodyMetadata or IFromServiceMetadata;
+        attribute is IFromRouteMetadata or IFromQueryMetadata or IFromHeaderMetadata or IFromFormMetadata or IFromBodyMetadata or IFromServiceMetadata;
 
     private static StringValues TextOf(HttpContext http, EnumParameter parameter) => parameter.Source switch
     {
         Source.Route => http.Request.RouteValues.GetValueOrDefault(parameter.Key)?.ToString(),
         Source.Query => http.Request.Query[parameter.Key],
+        Source.Header when parameter.Type.IsArray => http.Request.Headers.GetCommaSeparatedValues(parameter.Key),
         Source.Header => http.Request.Headers[parameter.Key],
+        Source.Form => http.Request.HasFormContentType ? http.Request.Form[parameter.Key] : StringValues.Empty,
         Source.RouteOrQuery => http.Request.RouteValues.TryGetValue(parameter.Key, out var route)
             ? route?.ToString()
             : http.Request.Query[parameter.Key],
         _ => StringValues.Empty
     };
 
-    private enum Source { RouteOrQuery, Route, Query, Header, Other }
+    private enum Source { RouteOrQuery, Route, Query, Header, Form, Other }
 
     private sealed record EnumParameter(string Name, Type Type, string Key, Source Source)
     {
@@ -83,6 +88,7 @@ internal static class StrictParameters
             return attributes.OfType<IFromRouteMetadata>().FirstOrDefault() is { } route ? new(name, type, route.Name ?? name, Source.Route)
                 : attributes.OfType<IFromQueryMetadata>().FirstOrDefault() is { } query ? new(name, type, query.Name ?? name, Source.Query)
                 : attributes.OfType<IFromHeaderMetadata>().FirstOrDefault() is { } header ? new(name, type, header.Name ?? name, Source.Header)
+                : attributes.OfType<IFromFormMetadata>().FirstOrDefault() is { } form ? new(name, type, form.Name ?? name, Source.Form)
                 : attributes.Any(IsSource) ? new(name, type, name, Source.Other)
                 : new(name, type, name, Source.RouteOrQuery);
         }

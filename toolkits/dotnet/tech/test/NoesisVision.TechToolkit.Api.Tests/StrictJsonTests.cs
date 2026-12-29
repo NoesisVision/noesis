@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NoesisVision.TechToolkit.Api.Endpoints;
@@ -163,6 +165,119 @@ public sealed class StrictJsonTests
     }
 
     [Fact]
+    public async Task Each_enum_of_a_list_in_a_header_is_the_exact_name_of_one_member()
+    {
+        await using var shop = await Shop.Started(app =>
+            app.MapGet(1, "/deliveries", ([FromHeader(Name = "X-Delivery")] Delivery[] deliveries) => deliveries));
+
+        Assert.Equal("""["Standard","Express"]""",
+            await (await Send("Standard, Express")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        foreach (var refused in new[] { "Standard, 1", "express" })
+            await Shop.Problem(await Send(refused), 400);
+
+        Task<HttpResponseMessage> Send(string deliveries)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, "/deliveries/v1") { Headers = { { "X-Delivery", deliveries } } };
+            return shop.Client().SendAsync(request, TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Theory]
+    [InlineData("Express", 200)]
+    [InlineData("express", 400)]
+    [InlineData("1", 400)]
+    [InlineData("Standard,Express", 400)]
+    public async Task An_enum_in_a_form_is_read_by_its_exact_name(string delivery, int status)
+    {
+        await using var shop = await Shop.Started(app => app
+            .MapPost(1, "/deliveries", ([FromForm(Name = "d")] Delivery delivery) => delivery).DisableAntiforgery());
+
+        var response = await shop.Client().PostAsync("/deliveries/v1", new FormUrlEncodedContent([new("d", delivery)]),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(status, (int)response.StatusCode);
+    }
+
+    [Fact]
+    public async Task An_enum_member_with_another_name_in_JSON_is_written_and_read_by_that_name()
+    {
+        await using var shop = await Shop.Started(app => app.MapPost(1, "/boxes", (Boxing boxing) => boxing));
+
+        var response = await shop.Client().PostAsync("/boxes/v1", Shop.Json("""{ "box": "small-box" }"""), TestContext.Current.CancellationToken);
+        var refused = await shop.Client().PostAsync("/boxes/v1", Shop.Json("""{ "box": "SmallBox" }"""), TestContext.Current.CancellationToken);
+
+        Assert.Equal("""{"box":"small-box"}""", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        await Shop.Problem(refused, 400);
+    }
+
+    [Fact]
+    public async Task A_parameter_whose_enum_has_another_name_in_JSON_is_a_design_error()
+    {
+        var error = await Assert.ThrowsAsync<DesignError>(async () =>
+        {
+            await using var shop = await Shop.Started(app => app.MapGet(1, "/boxes", (Box box) => box));
+            await shop.Client().GetAsync("/boxes/v1?box=SmallBox", TestContext.Current.CancellationToken);
+        });
+
+        Assert.Equal("Box.SmallBox has another name in JSON, which ASP.NET does not read from a parameter. Rename the member.", error.Message);
+    }
+
+    public sealed record Boxing(Box Box);
+
+    public enum Box
+    {
+        [JsonStringEnumMemberName("small-box")] SmallBox,
+        Crate
+    }
+
+    [Theory]
+    [InlineData("/route/{0}/v1", null)]
+    [InlineData("/named-route/{0}/v1", null)]
+    [InlineData("/named-query/v1?d={0}", null)]
+    [InlineData("/nullable/v1?delivery={0}", null)]
+    [InlineData("/header/v1", "X-Delivery")]
+    [InlineData("/record/v1?d={0}", null)]
+    [InlineData("/class/v1?d={0}", null)]
+    [InlineData("/class-header/v1", "X-Delivery")]
+    public async Task An_enum_is_read_by_its_exact_name_wherever_a_request_carries_it(string path, string? header)
+    {
+        await using var shop = await Shop.Started(app =>
+        {
+            app.MapGet(1, "/route/{delivery}", (Delivery delivery) => delivery);
+            app.MapGet(1, "/named-route/{d}", ([FromRoute(Name = "d")] Delivery delivery) => delivery);
+            app.MapGet(1, "/named-query", ([FromQuery(Name = "d")] Delivery delivery) => delivery);
+            app.MapGet(1, "/nullable", (Delivery? delivery) => delivery);
+            app.MapGet(1, "/header", ([FromHeader(Name = "X-Delivery")] Delivery delivery) => delivery);
+            app.MapGet(1, "/record", ([AsParameters] ShippingRecord shipping) => shipping.Delivery);
+            app.MapGet(1, "/class", ([AsParameters] ShippingClass shipping) => shipping.Delivery);
+            app.MapGet(1, "/class-header", ([AsParameters] ShippingHeader shipping) => shipping.Delivery);
+        });
+        using var client = shop.Client();
+
+        Assert.Equal("\"Express\"", await (await Send("Express")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        foreach (var refused in new[] { "1", "express", "Standard,Express" })
+            await Shop.Problem(await Send(refused), 400);
+
+        Task<HttpResponseMessage> Send(string delivery)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, string.Format(path, delivery));
+            if (header is not null)
+                request.Headers.Add(header, delivery);
+
+            return client.SendAsync(request, TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task Nullable_enums_can_be_left_out_and_a_list_can_be_empty()
+    {
+        await using var shop = await Shop.Started(app => app.MapGet(1, "/deliveries",
+            (Delivery? delivery, Delivery[] deliveries) => $"{delivery?.ToString() ?? "none"} {deliveries.Length}"));
+
+        Assert.Equal("none 0", await shop.Client().GetStringAsync("/deliveries/v1", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task An_enum_left_out_of_the_query_string_is_a_400_that_names_it()
     {
         await using var shop = await Shop.Started(app => app.MapGet(1, "/deliveries", (Delivery delivery) => delivery));
@@ -206,6 +321,20 @@ public sealed class StrictJsonTests
     public sealed record Shipping(Delivery Delivery);
 
     public sealed record Choice(Delivery Fastest, [FromQuery(Name = "d")] Delivery? Other);
+
+    public sealed record ShippingRecord([FromQuery(Name = "d")] Delivery Delivery);
+
+    public sealed class ShippingClass
+    {
+        [FromQuery(Name = "d")]
+        public Delivery Delivery { get; init; }
+    }
+
+    public sealed class ShippingHeader
+    {
+        [FromHeader(Name = "X-Delivery")]
+        public Delivery Delivery { get; init; }
+    }
 
     public sealed record OptionalShipping(Delivery? Delivery);
 }

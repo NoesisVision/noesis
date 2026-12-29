@@ -45,7 +45,10 @@ public static class DI
 
     extension(WebApplication app)
     {
-        /// <summary>Cancels the scope's token when the client disconnects.</summary>
+        /// <summary>
+        /// Cancels the scope's token when the client disconnects. Call it after <c>UseRequestTimeouts</c>, so that a
+        /// timeout cancels it too.
+        /// </summary>
         public WebApplication UseRequestCancellation()
         {
             app.Use((context, next) =>

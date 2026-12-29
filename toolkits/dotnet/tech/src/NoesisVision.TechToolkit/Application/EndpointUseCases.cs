@@ -1,5 +1,6 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,9 +43,13 @@ internal static class EndpointUseCases
         EndpointBuilder endpoint, IServiceProviderIsService services, IReadOnlyCollection<Type> registered) => endpoint.Metadata
         .OfType<MethodInfo>()
         .SelectMany(handler => handler.GetParameters())
-        .Select(parameter => parameter.ParameterType)
+        .SelectMany(TypesOf)
         .Where(type => DI.IsUseCase(type) && !services.IsService(type))
         .Select(useCase => $" - {NameOf(endpoint)} asks for {useCase}. {AdviceFor(useCase, registered)}");
+
+    private static IEnumerable<Type> TypesOf(ParameterInfo parameter) => parameter.IsDefined(typeof(AsParametersAttribute))
+        ? parameter.ParameterType.GetProperties().Select(property => property.PropertyType)
+        : [parameter.ParameterType];
 
     private static string AdviceFor(Type useCase, IEnumerable<Type> registered)
     {

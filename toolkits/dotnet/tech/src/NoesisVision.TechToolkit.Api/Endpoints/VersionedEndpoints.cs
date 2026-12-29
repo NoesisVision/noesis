@@ -76,11 +76,11 @@ public static class VersionedEndpoints
         private RouteHandlerBuilder MapVersion(
             string method, int version, string pattern, Delegate handler, DateOnly? deprecated, DateOnly? sunset)
         {
-            var name = $"{method} {pattern}";
-            var (setName, versions, set) = endpoints.VersionSetOf(name);
+            var route = pattern.TrimEnd('/');
+            var (setName, versions, set) = endpoints.VersionSetOf($"{method} {route}");
             var apiVersion = new ApiVersion(version);
             var endpoint = endpoints
-                .MapMethods(pattern.TrimEnd('/') + VersionSegment, [method], handler)
+                .MapMethods(route + VersionSegment, [method], handler)
                 .WithApiVersionSet(set)
                 .MapToApiVersion(apiVersion)
                 .WithMetadata(new FixedRouteValue(VersionParameter, apiVersion.ToString()))

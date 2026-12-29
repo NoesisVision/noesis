@@ -40,13 +40,15 @@ private static string NameOf(Type type)
     if (type.IsArray)
         return $"{NameOf(type.GetElementType()!)}Array";
 
-    // The compiler's name of an anonymous type is <>f__AnonymousType0, which OpenAPI does not allow.
-    var name = type.Name.StartsWith('<') ? "AnonymousType" : PrefixOf(type) + type.Name.Split('`')[0];
+    var name = PrefixOf(type) + type.Name.Split('`')[0];
     return type.IsGenericType ? $"{name}Of{string.Join("And", type.GetGenericArguments().Select(NameOf))}" : name;
 }
 ```
 
 Schemas of generic types get longer names. Regenerate clients that use them.
+
+An anonymous type is now described where it is used, without a name. My prototype named it after the types of its members, but then
+`new { Id = 1 }` and `new { Count = 1 }` still shared one schema.
 
 ## 3. Strict enum parameters
 

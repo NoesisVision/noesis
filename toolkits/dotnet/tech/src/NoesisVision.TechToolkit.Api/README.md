@@ -67,7 +67,8 @@ orders.MapGet(1, "/{orderId:guid}", …).WithName("GetOrder");
   give the old one the day it is deprecated and the day it is removed.
 - Every response reports the versions of its endpoint in `api-supported-versions` and `api-deprecated-versions`. A
   deprecated version also has `Deprecation` (RFC 9745) and `Sunset` (RFC 8594). `UseApiVersions` keeps these headers on
-  a problem that an exception handler writes.
+  a problem that an exception handler writes. Map all versions of an endpoint through one `MapGroup` object: two
+  groups with one prefix are two endpoints to these headers.
 - `CreatedAtRoute` links to the version that has the name: with `placed => new { orderId = placed.OrderId }`, version 2 of
   the POST links to the GET that is named `GetOrder`, also when that is version 1.
 
@@ -78,7 +79,8 @@ orders.MapGet(1, "/{orderId:guid}", …).WithName("GetOrder");
 - `/openapi/deprecated.json` lists the deprecated versions, each with the day it was deprecated and the day it is
   removed.
 - A schema is named after its type with the namespace, such as `Shop.Ordering.PlaceOrder`, so that two types of one
-  name in two modules have a schema each.
+  name in two modules have a schema each. A generic type has the full names of its arguments too:
+  `Shop.PageOfShop.Ordering.Order`. An anonymous type is described where it is used.
 
 ## Strict JSON
 
@@ -88,7 +90,8 @@ orders.MapGet(1, "/{orderId:guid}", …).WithName("GetOrder");
 - a number sent as a string: `"quantity": "2"`, and the schema says `integer`;
 - a value that its value object refuses, with the code of its `DomainError`; the message goes to the log;
 - a number, a name of no member, or a list of names such as `"Box, Pallet"`, for an enum, which is written as the
-  name of its member and read from the name of one member, in any case; the schema lists the names;
+  name of its member and read from the name of one member, in any case; the schema lists the names. `[JsonStringEnumMemberName("small-box")]`
+  gives a member another name, for reading, writing and the schema;
 - a member of the constructor that the body leaves out, of a class and of a struct with one public constructor:
   `"required"` under each member. When many are left out, `System.Text.Json` names only the first of them, about 60
   characters of names;
@@ -128,9 +131,12 @@ validator refuses it.
 
 An endpoint mapped with a version reads its parameters as strictly as its body:
 
-- An enum in the route, the query string or a header is read from the exact name of one member. A number, also of a
+- An enum in the route, the query string, a header or a form is read from the exact name of one member. A number, also of a
   member, a name in another case, a name of no member, a list of names such as `Box,Pallet` and a parameter given
   twice are a 400 with `errors` that names the first such parameter. The body is read in any case.
+  An enum inside an object that is bound from a form is read as ASP.NET reads it.
+- ASP.NET does not read the name of a `[JsonStringEnumMemberName]` from a parameter, so an enum with such a name is refused
+  as a parameter with a `DesignError`.
 - A value object is read through its own `TryParse`, which calls `ValueObjects.TryParse`: a value it refuses is a 400
   that names the parameter.
 - A parameter left out is a 400 with `"required"`.

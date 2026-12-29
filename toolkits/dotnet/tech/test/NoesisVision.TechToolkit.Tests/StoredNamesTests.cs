@@ -45,6 +45,14 @@ public sealed class StoredNamesTests
         Assert.Equal("Two members of Ambiguous are stored as A.", refused.Message);
     }
 
+    [Fact]
+    public void TwoMembersWithOneValueAreRefused()
+    {
+        var refused = Assert.Throws<DesignError>(() => Alias.First.ToStoredName());
+
+        Assert.Equal("Alias.Second has the value of another member, so it cannot have a stored name of its own.", refused.Message);
+    }
+
     private enum Status
     {
         [StoredAs("NEW")] Created,
@@ -55,6 +63,12 @@ public sealed class StoredNamesTests
     {
         [StoredAs("FIRST")] First,
         Second
+    }
+
+    private enum Alias
+    {
+        [StoredAs("FIRST")] First,
+        [StoredAs("SECOND")] Second = First
     }
 
     private enum Ambiguous

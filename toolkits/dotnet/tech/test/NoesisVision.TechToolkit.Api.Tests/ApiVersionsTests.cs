@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using NoesisVision.TechToolkit.Api.Endpoints;
 using NoesisVision.TechToolkit.Api.Tests.Support;
 
 namespace NoesisVision.TechToolkit.Api.Tests;
@@ -60,6 +61,20 @@ public sealed class ApiVersionsTests
         Assert.Equal(["1"], cancellation.Headers.GetValues("api-supported-versions"));
         Assert.False(cancellation.Headers.Contains("api-deprecated-versions"));
         Assert.Equal(HttpStatusCode.NotFound, secondRead.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_slash_at_the_end_of_a_route_does_not_make_another_endpoint()
+    {
+        await using var shop = await Shop.Started(app =>
+        {
+            app.MapGet(1, "/stock", () => 1);
+            app.MapGet(2, "/stock/", () => 2);
+        });
+
+        var response = await shop.Client().GetAsync("/stock/v2", TestContext.Current.CancellationToken);
+
+        Assert.Equal(["1, 2"], response.Headers.GetValues("api-supported-versions"));
     }
 
     [Fact]

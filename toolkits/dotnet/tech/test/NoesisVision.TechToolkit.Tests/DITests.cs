@@ -168,6 +168,19 @@ public sealed class DITests
     }
 
     [Fact]
+    public async Task VerificationNamesAnEndpointWhoseParametersObjectAsksForAMissingUseCase()
+    {
+        await using var app = WebApplication.CreateBuilder().Build();
+        app.MapGet("/lengths/{text}", ([AsParameters] Measuring measuring) => measuring.Measure(measuring.Text));
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(app.VerifyUseCases);
+
+        Assert.Contains("GET /lengths/{text} asks for", refused.Message, StringComparison.Ordinal);
+    }
+
+    private sealed record Measuring(string Text, UseCase<string, int> Measure);
+
+    [Fact]
     public async Task VerificationAcceptsEndpointsWhoseUseCasesAreRegisteredAndEndpointsWithoutOne()
     {
         var builder = WebApplication.CreateBuilder();

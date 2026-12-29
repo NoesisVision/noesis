@@ -3,6 +3,7 @@ using Dapper;
 using NodaTime;
 using NoesisVision.Annotations.Logical;
 using Npgsql;
+using NpgsqlTypes;
 
 namespace NoesisVision.TechToolkit.Persistence.Dapper;
 
@@ -17,26 +18,30 @@ public static class NodaTimeMapping
     /// </summary>
     public static NpgsqlDataSourceBuilder MapNodaTime(this NpgsqlDataSourceBuilder dataSource)
     {
-        SqlMapper.AddTypeHandler(new NpgsqlValue<Instant>());
-        SqlMapper.AddTypeHandler(new NpgsqlValue<LocalDateTime>());
-        SqlMapper.AddTypeHandler(new NpgsqlValue<LocalDate>());
-        SqlMapper.AddTypeHandler(new NpgsqlValue<LocalTime>());
-        SqlMapper.AddTypeHandler(new NpgsqlValue<Period>());
-        SqlMapper.AddTypeHandler(new DurationOfPeriod());
+        Map<Instant>(NpgsqlDbType.TimestampTz);
+        Map<LocalDateTime>(NpgsqlDbType.Timestamp);
+        Map<LocalDate>(NpgsqlDbType.Date);
+        Map<LocalTime>(NpgsqlDbType.Time);
+        Map<Period>(NpgsqlDbType.Interval);
+        Map<Duration>(NpgsqlDbType.Interval);
         dataSource.UseNodaTime();
 
         return dataSource;
     }
 
-    private class NpgsqlValue<T> : SqlMapper.TypeHandler<T>
-    {
-        public override void SetValue(IDbDataParameter parameter, T? value) => parameter.Value = (object?)value ?? DBNull.Value;
+    private static void Map<T>(NpgsqlDbType type) => SqlMapper.AddTypeHandler(typeof(T), new NpgsqlValue<T>(type));
 
-        public override T? Parse(object value) => (T)value;
-    }
-
-    private sealed class DurationOfPeriod : NpgsqlValue<Duration>
+    // Not a SqlMapper.TypeHandler<T>, which is not asked about a parameter without a value. PostgreSQL then does not know
+    // the type of the parameter in "@From is null or placed_on >= @From".
+    private sealed class NpgsqlValue<T>(NpgsqlDbType type) : SqlMapper.ITypeHandler
     {
-        public override Duration Parse(object value) => value is Period period ? period.ToDuration() : base.Parse(value);
+        public void SetValue(IDbDataParameter parameter, object value)
+        {
+            ((NpgsqlParameter)parameter).NpgsqlDbType = type;
+            parameter.Value = value;
+        }
+
+        public object? Parse(Type destinationType, object value) =>
+            value is Period period && typeof(T) == typeof(Duration) ? period.ToDuration() : (T)value;
     }
 }

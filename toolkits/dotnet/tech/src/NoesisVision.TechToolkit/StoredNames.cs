@@ -24,7 +24,8 @@ internal sealed class StoredNames<T> where T : struct, Enum
             if (!_members.TryAdd(name, member))
                 throw new DesignError($"Two members of {typeof(T).Name} are stored as {name}.");
 
-            _names.Add(member, name);
+            if (!_names.TryAdd(member, name))
+                throw new DesignError($"{typeof(T).Name}.{field.Name} has the value of another member, so it cannot have a stored name of its own.");
         }
     }
 

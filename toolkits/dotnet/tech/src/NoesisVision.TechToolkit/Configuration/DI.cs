@@ -20,17 +20,17 @@ public static class DI
     extension(WebApplicationBuilder builder)
     {
         /// <summary>
-        /// Adds secret files, one per key, from <c>/run/secrets</c> or the directory set in <c>SecretsDirectory</c>.
+        /// Adds secret files, one per key, from <c>/run/secrets</c> or the directory set in <c>SecretsDirectory</c>,
+        /// which may be relative to the content root.
         /// They override appsettings and user secrets. Environment variables and the command line override them.
         /// Fails when the directory in <c>SecretsDirectory</c> does not exist.
         /// </summary>
         public WebApplicationBuilder AddConfiguration()
         {
             var configured = builder.Configuration[SecretsDirectoryKey];
-            if (configured is not null && !Directory.Exists(configured))
+            var directory = Path.GetFullPath(configured ?? DockerSecretsDirectory, builder.Environment.ContentRootPath);
+            if (configured is not null && (string.IsNullOrWhiteSpace(configured) || !Directory.Exists(directory)))
                 throw new InvalidOperationException($"{SecretsDirectoryKey} is set to '{configured}', which does not exist.");
-
-            var directory = configured ?? DockerSecretsDirectory;
 
             var secretFiles = new KeyPerFileConfigurationSource
             {
@@ -41,7 +41,7 @@ public static class DI
             };
 
             var sources = builder.Configuration.Sources;
-            var environmentVariables = sources.Last(source => source is EnvironmentVariablesConfigurationSource);
+            var environmentVariables = sources.Last(source => source is EnvironmentVariablesConfigurationSource { Prefix: null or "" });
             sources.Insert(sources.IndexOf(environmentVariables), secretFiles);
 
             return builder;
