@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { AgentToggle } from '#/features/system-model/system-model-explorer.ts';
 import { LoadingPanel } from '#/shared/ui/loading-panel.tsx';
 import type { DescriptionTarget } from '../design-doc-description.ts';
 import { designDocById } from '../design-docs.api.ts';
@@ -41,7 +40,6 @@ export function DesignDocDetail({
       switcher={
         <>
           <ViewSwitch view={view} onView={onView} />
-          {view === 'exploration' && <AgentToggle />}
         </>
       }
       centred={view === 'overview'}

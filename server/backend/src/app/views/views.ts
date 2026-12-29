@@ -40,6 +40,12 @@ export const Views = z
       .describe(
         "The names given here to the model's own layers and deployable units, by id.",
       ),
+    opened: z
+      .strictObject({ view: z.string(), at: z.string() })
+      .optional()
+      .describe(
+        'The view the agent last made, changed or opened, and when: the page opens it.',
+      ),
   })
   .describe(
     "One person's views of the system model and the names they gave its layers and units. Kept out of Git.",

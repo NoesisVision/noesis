@@ -9,7 +9,7 @@ import {
   placesOfNodes,
   samePlaces,
 } from '../src/features/system-model/ui/views/view-places';
-import { createSaver, eventsIn } from '../src/features/system-model/views.api';
+import { createSaver } from '../src/features/system-model/views.api';
 import {
   freeName,
   NO_VIEWS,
@@ -151,24 +151,5 @@ describe('saving the views', () => {
     await saver.settled();
     expect(sent).toEqual([1, 3, 4]);
     expect(settled).toEqual([false, true, false]);
-  });
-});
-
-describe('what the view agent answers', () => {
-  it('is read event by event, however the bytes are cut', async () => {
-    const bytes = new TextEncoder().encode(
-      '\n{"kind":"text","text":"Zamówienie"}\n\n{"kind":"working","tool":null}\n',
-    );
-    const body = new ReadableStream<Uint8Array>({
-      start(controller) {
-        for (const byte of bytes) controller.enqueue(Uint8Array.of(byte));
-        controller.close();
-      },
-    });
-    const events = await Array.fromAsync(eventsIn(body));
-    expect(events).toEqual([
-      { kind: 'text', text: 'Zamówienie' },
-      { kind: 'working', tool: null },
-    ]);
   });
 });

@@ -12,6 +12,7 @@ export const Route = createFileRoute('/_shell/')({
       throw redirect({
         to: '/changes/$changeId',
         params: { changeId: target.id },
+        search: true,
         replace: true,
       });
     }

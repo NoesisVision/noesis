@@ -13,6 +13,7 @@
 .header {
   position: relative;
   flex: none;
+  container-type: inline-size;
 }
 
 .title {
@@ -58,7 +59,7 @@
   margin-inline: auto;
   padding-inline-end: max(
     0px,
-    calc(var(--design-doc-controls) - (100% - 1180px) / 2)
+    calc(var(--design-doc-controls) - (max(100%, 1180px) - 1180px) / 2)
   );
 }
 
@@ -74,7 +75,9 @@
   .surface {
     height: auto;
   }
+}
 
+@container (max-width: 60rem) {
   .header[data-centred] .title {
     padding-inline-end: 0;
   }

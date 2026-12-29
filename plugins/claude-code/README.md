@@ -67,7 +67,15 @@ The service exposes sixteen MCP tools: `create_change`, `update_change`,
 `create_design_doc_in_change`, `update_design_doc_in_change`,
 `list_design_docs_in_change`, `get_design_doc_in_change`,
 `get_design_doc_dependencies_in_change`, `scan_system_model`,
-`get_newest_system_model` and `get_newest_dependencies`. The two dependency
+`get_newest_system_model`, `get_newest_dependencies`, and the view tools
+`search_elements`, `most_connected`, `get_relations`, `list_views`, `get_view`, `create_view`,
+`add_to_view`, `remove_from_view`, `rename_view`, `delete_view` and
+`open_view`, which make and change views of the system model (the
+`make-views` skill uses them). Started by Claude
+Code, it also offers `reply_to_noesis_page`, through which the session
+answers what the person writes in the Noesis page once the page has joined it
+(a Claude Code channel: start Claude Code with
+`--dangerously-load-development-channels plugin:noesis@noesis`). The two dependency
 tools answer with what depends on what — building blocks and modules — as
 the service works it out from the newest scan, or from that scan with a
 design document applied, each time they are asked. Tools never
@@ -123,7 +131,10 @@ nothing.
   and writes `{ "language": "csharp" }` there. Both prove the setup with
   `scan_system_model`. `write-dotnet-specs` writes BDD specs with the Noesis
   BDD toolkit and declares the behaviors they name, one class for each
-  building block in the namespace that mirrors the block's. A skill
+  building block in the namespace that mirrors the block's. `make-views`
+  makes and changes views of the system model, or of a design document's
+  exploration, through the view tools; it is what the Noesis page's agent
+  runs on an exploration. A skill
   names the contract it needs by a path under `contracts/`. Where the tool
   takes a file, the
   skill writes its working file to the session's scratch directory and hands

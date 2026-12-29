@@ -8,6 +8,7 @@ import {
 const envSchema = z.object({
   NOESIS_ROOT: z.string().min(1).optional(),
   NOESIS_OPEN_BROWSER: z.string().optional(),
+  NOESIS_MODE: z.enum(['ui']).optional(),
   PORT: z.coerce.number().int().min(0).max(65535).default(0),
   NOESIS_LOG_LEVEL: z.string().optional(),
 });
@@ -15,6 +16,7 @@ const envSchema = z.object({
 export interface ServerConfig {
   root: string | undefined;
   openBrowser: boolean;
+  uiOnly: boolean;
   port: number;
   logLevel: LogLevel;
 }
@@ -36,6 +38,7 @@ export function parseServerConfig(env: NodeJS.ProcessEnv): ConfigResult {
     config: {
       root: parsed.data.NOESIS_ROOT,
       openBrowser: parsed.data.NOESIS_OPEN_BROWSER !== '0',
+      uiOnly: parsed.data.NOESIS_MODE === 'ui',
       port: parsed.data.PORT,
       logLevel:
         parsed.data.NOESIS_LOG_LEVEL === undefined

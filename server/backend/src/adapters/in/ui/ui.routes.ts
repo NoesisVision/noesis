@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { type AgentDeps, createAgentApp } from './agent/agent.routes';
 import { type ChangesDeps, createChangesApp } from './changes/changes.routes';
 import {
   createDesignDocsApp,
@@ -9,7 +10,12 @@ import {
   type DocumentsDeps,
 } from './documents/documents.routes';
 import { answerError } from './error-body';
+import { createEventsApp, type EventsDeps } from './events/events.routes';
 import { createProjectApp, type ProjectDeps } from './project/project.routes';
+import {
+  createProjectsApp,
+  type ProjectsDeps,
+} from './projects/projects.routes';
 import { createSearchApp, type SearchDeps } from './search/search.routes';
 import {
   createSystemModelsApp,
@@ -17,7 +23,10 @@ import {
 } from './system-models/system-models.routes';
 import { createViewsApp, type ViewsDeps } from './views/views.routes';
 
-export type UiDeps = SearchDeps &
+export type UiDeps = AgentDeps &
+  EventsDeps &
+  ProjectsDeps &
+  SearchDeps &
   ChangesDeps &
   DesignDocsDeps &
   DocumentsDeps &
@@ -34,5 +43,8 @@ export function createUiApp(deps: UiDeps) {
     .route('/changes/:change/design-docs', createDesignDocsApp(deps))
     .route('/changes/:change/documents', createDocumentsApp(deps))
     .route('/system-models', createSystemModelsApp(deps))
-    .route('/views', createViewsApp(deps));
+    .route('/views', createViewsApp(deps))
+    .route('/agent', createAgentApp(deps))
+    .route('/events', createEventsApp(deps))
+    .route('/projects', createProjectsApp(deps));
 }

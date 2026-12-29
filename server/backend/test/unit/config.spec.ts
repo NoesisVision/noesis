@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { startedByOf } from '#backend/boot/mode';
 import { parseServerConfig } from '#backend/platform/config/config';
 
 describe('server configuration', () => {
@@ -32,5 +33,17 @@ describe('server configuration', () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.message).toContain('NOESIS_ROOT');
+  });
+
+  it('runs as the launcher’s server, without MCP, only under NOESIS_MODE=ui', () => {
+    const config = (env: Record<string, string>) => {
+      const result = parseServerConfig(env);
+      if (!result.ok) throw new Error(result.message);
+      return result.config;
+    };
+    expect(startedByOf(config({ NOESIS_MODE: 'ui' }), true)).toBe('launcher');
+    expect(startedByOf(config({}), true)).toBe('terminal');
+    expect(startedByOf(config({}), false)).toBe('claude-code');
+    expect(parseServerConfig({ NOESIS_MODE: 'mcp' }).ok).toBe(false);
   });
 });

@@ -24,7 +24,10 @@ already in the change, named by that id.
 
 1. **Take the source file** from the path the user invoked the skill with.
    Ask for it when there is none. Check that the file exists; it does not
-   have to be inside the project.
+   have to be inside the project. In the Noesis page's own session, the
+   script may read only the working files under `.noesis/sessions/`: take a
+   file the person attached to their message (the page saves it there), and
+   ask them to attach the document when it is somewhere else.
 2. **Pick the change.** Call `list_changes`. When the user named a change
    (an id, a name or a tracker key) and exactly one listed change matches,
    use its id. Otherwise ask the user which change the document belongs

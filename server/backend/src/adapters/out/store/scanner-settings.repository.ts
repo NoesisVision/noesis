@@ -4,10 +4,12 @@ import {
   type RepositorySettings,
   type ScannerSettingsRepository,
 } from '#backend/app/scanners/scanner-settings.repository';
+import type { ScanningState } from '#backend/app/scanners/scanner-setup';
 import {
   NamespaceConfig,
   NamespaceConfigSchema,
 } from '#backend/app/scanners/system-model-builder/shared/namespace-config';
+import { parseJson } from '#backend/platform/files/json-file';
 import type { NoesisDir } from '#backend/platform/files/noesis-dir';
 
 const SETTINGS_FILE = 'settings.json';
@@ -51,4 +53,14 @@ export class ScannerSettingsFileRepository implements ScannerSettingsRepository 
       namespaces: NamespaceConfig.of(namespaces),
     };
   }
+}
+
+export async function scanningStateOf(
+  noesis: NoesisDir,
+): Promise<ScanningState> {
+  const file = Bun.file(noesis.resolve(SETTINGS_FILE));
+  if (!(await file.exists())) return 'missing';
+  const parsed = parseJson(await file.text(), RepositorySettingsSchema);
+  if (parsed.isErr()) return 'invalid';
+  return parsed.value.parser === undefined ? 'missing' : 'ready';
 }

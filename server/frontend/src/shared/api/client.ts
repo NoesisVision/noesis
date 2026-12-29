@@ -153,6 +153,6 @@ function jsonClient<T extends object>(client: T): JsonClient<T> {
   }) as JsonClient<T>;
 }
 
-export const client = hc<AppType>('/ui', { fetch: customFetch });
+const client = hc<AppType>('/ui', { fetch: customFetch });
 
 export const api = jsonClient(client);

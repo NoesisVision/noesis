@@ -14,6 +14,7 @@ type UiServer = ReturnType<typeof Bun.serve>;
 export interface UiHostOptions {
   config: ServerConfig;
   services: Services;
+  onListening: (port: number) => void;
 }
 
 export class UiHost {
@@ -54,6 +55,7 @@ export class UiHost {
     const server = Bun.serve({
       port: config.port,
       hostname: '127.0.0.1',
+      idleTimeout: 60,
       routes: {
         '/ui/*': app.fetch,
         '/internal/*': app.fetch,
@@ -61,7 +63,9 @@ export class UiHost {
       },
       fetch: app.fetch,
     });
-    const url = `http://localhost:${server.port}/`;
+    const port = server.port ?? config.port;
+    this.options.onListening(port);
+    const url = `http://localhost:${port}/`;
     log.info('listening on {url}', { url });
     if (config.openBrowser) openBrowser(url);
     return server;
