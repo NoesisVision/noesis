@@ -178,14 +178,21 @@ internal sealed class OrderPlacedHandler : NoesisVision.TechToolkit.Application.
 - `DesignError` is a mistake in the code, never answered to a client.
 - `ValueObject<T>`, in `NoesisVision.TechToolkit.Domain`, is a value object
   over one value, such as an id:
-  `public readonly record struct OrderId(Guid Value) : ValueObject<Guid>`.
+
+  ```csharp
+  public readonly record struct OrderId(Guid Value) : ValueObject<Guid>
+  {
+      public override string ToString() => Value.ToString();
+  }
+  ```
+
   Commands, queries and events carry value objects, not the values they
   wrap.
-- Override `ToString` in each of them, so that messages and logs show the value
-  and not `OrderId { Value = … }`:
-  `public override string ToString() => Value.ToString();`. Leave the name of
-  the type out; the text around it says what it is. Write a number or a date in
-  the invariant culture.
+
+- `TECH102` is the compiler error for a `ValueObject<T>` without a `ToString` of
+  its own, because messages and logs would show `OrderId { Value = … }` and not
+  the value. Leave the name of the type out; the text around it says what it
+  is. Write a number or a date in the invariant culture.
 - `TECH101` is the compiler error for a value object struct that no constructor
   has checked: `default`, `new OrderId()`, `ids.FirstOrDefault()`. It is about
   each struct that has `[ValueObject]` or implements `ValueObject<T>`, and a

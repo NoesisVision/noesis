@@ -74,7 +74,7 @@ public interface ValueObject
 }
 ```
 
-`NotFoundException` uses it too. `new NotFoundException("Order", id)` now says `Order '6f1b…' was not found.` instead of
+`NotFoundException` writes the id with its `ToString`. `new NotFoundException("Order", id)` now says `Order '6f1b…' was not found.` instead of
 `Order 'OrderId { Value = 6f1b… }' was not found.`
 
 A version among the route values still wins, so existing code keeps its links. `IEndpointAddressScheme<string>` is the
@@ -91,8 +91,9 @@ value writes the value without a label, in the invariant culture. `Percentage` k
 `ProductUnit` writes `Box of product 6f1b…`. `Actor`, `ManualProcess` and `Jsonb` of the toolkits follow the same rule, and the README of
 the toolkit states it.
 
-`ValueOf` stays. A link needs the value itself, `10` and not `10%`. And nothing checks yet that a value object overrides `ToString`: without
-`ValueOf`, a missing one would again answer 500 after the commit.
+The compiler error `TECH102` refuses a `ValueObject<T>` without a `ToString` of its own.
+
+`ValueOf` stays for links only, because a link needs the value itself, `10` and not `10%`.
 
 ## Rejected on the way
 

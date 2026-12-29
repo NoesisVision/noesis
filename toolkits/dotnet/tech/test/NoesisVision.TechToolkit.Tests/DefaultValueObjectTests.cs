@@ -1,18 +1,10 @@
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Diagnostics;
 using NoesisVision.TechToolkit.Analyzers;
 
 namespace NoesisVision.TechToolkit.Tests;
 
 public sealed class DefaultValueObjectTests
 {
-    private static readonly MetadataReference[] References =
-    [
-        .. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-            .Select(path => MetadataReference.CreateFromFile(path)),
-    ];
-
     [Theory]
     [InlineData("OrderId M() => default;", "default")]
     [InlineData("OrderId M() => default(OrderId);", "default(OrderId)")]
@@ -69,24 +61,9 @@ public sealed class DefaultValueObjectTests
             problem.GetMessage());
     }
 
-    private static async Task<string[]> ProblemsIn(string member) =>
-    [
-        .. (await Analyze(member)).Select(problem =>
-            $"{problem.Id} at {problem.Location.SourceTree!.ToString()[problem.Location.SourceSpan.Start..problem.Location.SourceSpan.End]}")
-    ];
+    private static async Task<string[]> ProblemsIn(string member) => [.. (await Analyze(member)).Select(Analyzed.Describe)];
 
-    private static async Task<IReadOnlyList<Diagnostic>> Analyze(string member)
-    {
-        var cancellation = TestContext.Current.CancellationToken;
-        var compilation = CSharpCompilation.Create(
-            "Shop",
-            [CSharpSyntaxTree.ParseText(Program(member), new CSharpParseOptions(LanguageVersion.CSharp14), cancellationToken: cancellation)],
-            References,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
-        Assert.Empty(compilation.GetDiagnostics(cancellation).Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
-
-        return await compilation.WithAnalyzers([new DefaultValueObjectAnalyzer()]).GetAnalyzerDiagnosticsAsync(cancellation);
-    }
+    private static Task<IReadOnlyList<Diagnostic>> Analyze(string member) => Analyzed.By(new DefaultValueObjectAnalyzer(), Program(member));
 
     private static string Program(string member) => $$"""
         using System;

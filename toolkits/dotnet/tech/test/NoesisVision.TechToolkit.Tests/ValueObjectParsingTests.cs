@@ -1,3 +1,4 @@
+using System.Globalization;
 using NoesisVision.TechToolkit.Application;
 using NoesisVision.TechToolkit.Domain;
 
@@ -34,5 +35,7 @@ public sealed class ValueObjectParsingTests
         public Quantity(int value) => Value = value;
 
         public int Value { get; init => field = value > 0 ? value : throw new FixableDomainError("A quantity must be positive.", "quantity-not-positive"); }
+
+        public override string ToString() => Value.ToString(CultureInfo.InvariantCulture);
     }
 }

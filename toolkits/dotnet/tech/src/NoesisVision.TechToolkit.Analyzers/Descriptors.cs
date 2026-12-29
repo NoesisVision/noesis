@@ -7,6 +7,7 @@ namespace NoesisVision.TechToolkit.Analyzers;
 internal static class Descriptors
 {
     private const string DefaultValueObjectTitle = "A value object that is a struct is created by its constructor";
+    private const string ValueObjectWithoutTextTitle = "A value object over a single value has a ToString of its own";
 
     public static readonly DiagnosticDescriptor DefaultValueObject = new(
         "TECH101",
@@ -16,4 +17,13 @@ internal static class Descriptors
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: DefaultValueObjectTitle + ".");
+
+    public static readonly DiagnosticDescriptor ValueObjectWithoutText = new(
+        "TECH102",
+        ValueObjectWithoutTextTitle,
+        "{0} has no ToString of its own; override it to return the value, so that messages and logs show the value",
+        "NoesisVision.TechToolkit",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: ValueObjectWithoutTextTitle + ".");
 }
