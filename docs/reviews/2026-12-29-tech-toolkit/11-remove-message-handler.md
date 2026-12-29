@@ -1,5 +1,7 @@
 # 11. Remove `MessageHandler` and `Message`
 
+**Decision:** rejected. `MessageHandler`, `Message`, `CommandHandler` and `QueryHandler` stay.
+
 **Component:** events. **Kind:** removal. **Breaking:** yes, for code that dispatches events as `MessageHandler`.
 
 ## What is wrong today

@@ -18,8 +18,11 @@ public static partial class DI
         /// Wraps every query handler, also one that <c>AddQueryHandlers</c> registers later. The first decorator runs
         /// first, and those of a later call run inside those of an earlier one. A decorator added twice runs once. Each
         /// one must be an open generic query handler. It skips queries that its type constraints exclude.
+        /// The application does not start when a query handler is registered without <c>AddQueryHandlers</c>, because that
+        /// handler gets no decorators.
         /// </summary>
         public IServiceCollection DecorateQueryHandlersOutermostFirst(params Type[] outermostFirst) =>
-            DecorateHandlers(services, outermostFirst, "query handlers", typeof(QueryHandler<,>));
+            RefuseHandlersRegisteredByHand(
+                Decorate(services, outermostFirst, "query handlers", (typeof(QueryHandler<,>), typeof(QueryHandler<,>))));
     }
 }

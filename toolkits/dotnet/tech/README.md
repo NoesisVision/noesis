@@ -46,7 +46,9 @@ builder.Services.AddBehaviorsOf(typeof(WholesaleOrderingService));
 that returns a `UseCase` on its own, scoped. Resolving one use case creates
 its own dependencies and no others. One input type belongs to one use case,
 since the container finds a use case by it: a second behavior that takes the
-same input type throws `InvalidOperationException` and names it.
+same input type throws `InvalidOperationException` and names it, and so does a
+service without such a method. A parameter can name a keyed dependency:
+`[FromKeyedServices("eu")] TaxRates rates`.
 
 ```csharp
 var app = builder.Build();
@@ -403,6 +405,19 @@ module can add its own use cases and decorators: every decorator wraps the use
 cases of all modules, and one that several modules add runs once. Decorators of
 a later call run inside those of an earlier one. The same holds for the
 decorators of command, query and event handlers.
+
+The toolkit decorates only what it registered itself. A handler or a use case
+registered by hand, such as `services.AddScoped<QueryHandler<GetOrder, Order>, GetOrderHandler>()`,
+gets no decorators:
+
+- `VerifyUseCases` and `VerifyCommandHandlers` name it;
+- the application does not start with such an event or query handler, once event
+  or query handlers have decorators.
+
+To replace a decorated handler in a test, fake what it depends on.
+
+A decorator skips the messages that its type constraints exclude, and cannot be
+`IDisposable`: nobody would dispose of it.
 
 ## Event handlers
 

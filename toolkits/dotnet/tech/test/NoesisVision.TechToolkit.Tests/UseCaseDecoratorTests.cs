@@ -100,9 +100,51 @@ public sealed class UseCaseDecoratorTests
             new ServiceCollection().AddBehaviorsOf(typeof(Ordering)).DecorateUseCasesOutermostFirst(typeof(Stock)));
 
         Assert.Equal(
-            $"{typeof(Stock)} cannot decorate use cases: it must be an open generic class of TInput and TOutput " +
-            "implementing UseCaseDecorator`2.",
+            $"{typeof(Stock)} cannot decorate use cases: it must be an open generic class implementing " +
+            "UseCaseDecorator`2 with its own type parameters, in their order.",
             refused.Message);
+    }
+
+    [Fact]
+    public async Task ADecoratorLeavesTheUseCasesItsTypeConstraintsExcludeAsTheyAre()
+    {
+        var calls = new Calls();
+        using var container = new ServiceCollection()
+            .AddSingleton(calls)
+            .AddScoped(_ => new Stock("paper"))
+            .AddBehaviorsOf(typeof(Ordering))
+            .AddBehaviorsOf(typeof(Counting))
+            .DecorateUseCasesOutermostFirst(typeof(OnlyTexts<,>))
+            .BuildServiceProvider();
+
+        await container.GetRequiredService<UseCase<string, int>>()("ink");
+        await container.GetRequiredService<UseCase<PlaceOrder, OrderPlaced>>()(new PlaceOrder("paper"));
+
+        Assert.Equal(["Text String"], calls);
+    }
+
+    [Fact]
+    public void ADecoratorWhoseTypeParametersAreNotThoseOfTheUseCaseIsRefused()
+    {
+        var refused = Assert.Throws<InvalidOperationException>(() =>
+            new ServiceCollection().DecorateUseCasesOutermostFirst(typeof(Swapped<,>)));
+
+        Assert.StartsWith($"{typeof(Swapped<,>)} cannot decorate use cases", refused.Message);
+    }
+
+    private sealed class OnlyTexts<TInput, TOutput>(UseCase<TInput, TOutput> inner, Calls calls) : UseCaseDecorator<TInput, TOutput>
+        where TInput : IEnumerable<char>
+    {
+        public Task<TOutput> Run(TInput input)
+        {
+            calls.Add($"Text {typeof(TInput).Name}");
+            return inner(input);
+        }
+    }
+
+    private sealed class Swapped<TOutput, TInput>(UseCase<TInput, TOutput> inner) : UseCaseDecorator<TInput, TOutput>
+    {
+        public Task<TOutput> Run(TInput input) => inner(input);
     }
 
     private static class Counting

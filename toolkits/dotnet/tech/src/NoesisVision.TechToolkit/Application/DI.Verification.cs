@@ -26,12 +26,18 @@ public static partial class DI
     {
         try
         {
-            scope.GetRequiredService(serviceType);
-            return null;
+            var service = scope.GetRequiredService(serviceType);
+            return scope.GetService<Decorators>() is not { } decorators || decorators.AreAround(service, serviceType)
+                ? null
+                : $" - {serviceType}: it is registered by hand, which leaves it without decorators.";
         }
         catch (InvalidOperationException exception)
         {
             return $" - {serviceType}: {exception.Message}";
+        }
+        catch (Exception exception)
+        {
+            return $" - {serviceType}: {exception.GetType().Name}: {exception.Message}";
         }
     }
 }

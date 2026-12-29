@@ -11,10 +11,16 @@ public sealed class CommandHandlerTests
     {
         var services = new ServiceCollection().AddCommandHandlers(typeof(CommandHandlerTests).Assembly);
 
-        var registered = services.Select(service => (service.ServiceType, service.ImplementationType, service.Lifetime)).ToList();
-        Assert.Contains((typeof(CommandHandler<Ship>), typeof(ShipHandler), ServiceLifetime.Scoped), registered);
-        Assert.Contains((typeof(CommandHandler<Weigh, int>), typeof(WeighHandler), ServiceLifetime.Scoped), registered);
-        Assert.All(registered, service => Assert.Equal(ServiceLifetime.Scoped, service.Lifetime));
+        using var container = services.BuildServiceProvider();
+        using var scope = container.CreateScope();
+        using var otherScope = container.CreateScope();
+
+        var handler = scope.ServiceProvider.GetRequiredService<CommandHandler<Ship>>();
+
+        Assert.IsType<ShipHandler>(handler);
+        Assert.IsType<WeighHandler>(scope.ServiceProvider.GetRequiredService<CommandHandler<Weigh, int>>());
+        Assert.Same(handler, scope.ServiceProvider.GetRequiredService<CommandHandler<Ship>>());
+        Assert.NotSame(handler, otherScope.ServiceProvider.GetRequiredService<CommandHandler<Ship>>());
     }
 
     [Fact]
@@ -25,8 +31,8 @@ public sealed class CommandHandlerTests
             .AddCommandHandlers(typeof(CommandHandlerTests).Assembly));
 
         Assert.Equal(
-            $"Convention conflict: {typeof(CommandHandler<Ship>)} is implemented by both an explicit registration and " +
-            $"{typeof(ShipHandler)}. Exactly one implementation is allowed.",
+            $"Convention conflict: {typeof(CommandHandler<Ship>)} is implemented by {typeof(ShipHandler)} and by a " +
+            "handler registered before it. Exactly one implementation is allowed.",
             refused.Message);
     }
 
@@ -72,7 +78,7 @@ public sealed class CommandHandlerTests
             .DecorateCommandHandlersOutermostFirst(typeof(Outer<>))
             .AddCommandHandlers(typeof(CommandHandlerTests).Assembly));
 
-        Assert.DoesNotContain("an explicit registration", refused.Message);
+        Assert.StartsWith("Convention conflict", refused.Message);
     }
 
     [Fact]

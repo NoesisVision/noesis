@@ -23,7 +23,8 @@ public static partial class DI
         /// A decorator skips commands that its type constraints exclude.
         /// </summary>
         public IServiceCollection DecorateCommandHandlersOutermostFirst(params Type[] outermostFirst) =>
-            DecorateHandlers(services, outermostFirst, "command handlers", typeof(CommandHandler<>), typeof(CommandHandler<,>));
+            Decorate(services, outermostFirst, "command handlers",
+                (typeof(CommandHandler<>), typeof(CommandHandler<>)), (typeof(CommandHandler<,>), typeof(CommandHandler<,>)));
     }
 
     extension(WebApplication app)

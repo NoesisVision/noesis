@@ -38,7 +38,9 @@ public sealed class EventHandlerRegistrationTests
         services.AddEventHandlers(Module);
 
         Assert.Equal(registered, services);
-        Assert.All(services, service => Assert.Equal(ServiceLifetime.Scoped, service.Lifetime));
+        Assert.All(
+            services.Where(service => service.ServiceType.Name.StartsWith("EventHandler")),
+            service => Assert.Equal(ServiceLifetime.Scoped, service.Lifetime));
     }
 
     [Fact]
@@ -47,8 +49,7 @@ public sealed class EventHandlerRegistrationTests
         var calls = new Calls();
         using var container = new ServiceCollection()
             .AddSingleton(calls)
-            .AddScoped<Application.EventHandler<Paid>, Invoicing>()
-            .AddScoped<Application.EventHandler<Paid>, Delivery>()
+            .AddEventHandlers(Module)
             .DecorateEventHandlersOutermostFirst(typeof(Outer<>), typeof(Inner<>))
             .BuildServiceProvider();
 
@@ -71,6 +72,49 @@ public sealed class EventHandlerRegistrationTests
         await Publish(container, new Refunded());
 
         Assert.Equal(["Outer", "Invoice Refunded"], calls);
+    }
+
+    [Fact]
+    public void AHandlerThatIsRegisteredAsItsOwnClassStillHandlesItsEvent()
+    {
+        using var container = new ServiceCollection()
+            .AddSingleton(new Calls())
+            .AddScoped<Invoicing>()
+            .AddEventHandlers(Module)
+            .BuildServiceProvider();
+
+        Assert.Equal(
+            [typeof(Delivery), typeof(Invoicing)],
+            container.GetServices<Application.EventHandler<Paid>>().Select(handler => handler.GetType()).OrderBy(type => type.Name));
+    }
+
+    [Fact]
+    public void AHandlerRegisteredByHandAsAHandlerIsRefused()
+    {
+        var refused = Assert.Throws<InvalidOperationException>(() => new ServiceCollection()
+            .AddScoped<Application.EventHandler<Paid>, Invoicing>()
+            .AddEventHandlers(Module));
+
+        Assert.Contains("is registered by hand", refused.Message);
+    }
+
+    [Fact]
+    public void ADecoratorThatNobodyWouldDisposeOfIsRefused()
+    {
+        var refused = Assert.Throws<InvalidOperationException>(() =>
+            new ServiceCollection().DecorateEventHandlersOutermostFirst(typeof(Disposable<>)));
+
+        Assert.Contains("nobody disposes of a decorator", refused.Message);
+    }
+
+    private sealed class Disposable<TEvent>(Application.EventHandler<TEvent> inner) : Application.EventHandler<TEvent>, IDisposable
+        where TEvent : Event
+    {
+        public Task Handle(TEvent @event) => inner.Handle(@event);
+
+        public void Dispose()
+        {
+        }
     }
 
     [Fact]

@@ -11,8 +11,9 @@ public sealed class QueryHandlerTests
         var services = new ServiceCollection().AddQueryHandlers(typeof(QueryHandlerTests).Assembly);
         using var container = services.BuildServiceProvider();
 
-        var service = Assert.Single(services);
-        Assert.Equal((typeof(CountHandler), ServiceLifetime.Scoped), (service.ImplementationType, service.Lifetime));
+        var service = Assert.Single(services, service => service is { IsKeyedService: false } && service.ServiceType == typeof(QueryHandler<Count, int>));
+        Assert.Equal(ServiceLifetime.Scoped, service.Lifetime);
+        Assert.DoesNotContain(services, service => service.ServiceType == typeof(QueryHandler<,>));
         Assert.Equal(7, await container.GetRequiredService<QueryHandler<Count, int>>().Handle(new Count()));
     }
 
@@ -23,7 +24,7 @@ public sealed class QueryHandlerTests
             .AddScoped<QueryHandler<Count, int>>(_ => new CountHandler())
             .AddQueryHandlers(typeof(QueryHandlerTests).Assembly));
 
-        Assert.StartsWith($"Convention conflict: {typeof(QueryHandler<Count, int>)} is implemented by both", refused.Message);
+        Assert.StartsWith($"Convention conflict: {typeof(QueryHandler<Count, int>)} is implemented by {typeof(CountHandler)}", refused.Message);
     }
 
     [Fact]

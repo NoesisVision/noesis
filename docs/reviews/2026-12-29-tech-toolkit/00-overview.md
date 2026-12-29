@@ -11,6 +11,15 @@ and another one checked all proposals together. I reproduced their findings befo
 | [8. Failed unit of work](08-refuse-to-commit-a-failed-unit-of-work.md) | `b00b3ca1`                                                    |
 | [9. Save of an aggregate](09-save-an-aggregate-in-two-steps.md)        | `fb2703af`, as two plain steps. `SaveAggregate` is withdrawn. |
 | [10. Link to a created resource](10-link-to-the-named-version.md)      | `2fbd17e9`, and `8bbf82a7` for the rule `TECH102`             |
+| [1. Value objects in JSON](01-value-objects-in-json.md)                | `24a12436`                                                    |
+| [4. One failure handler](04-one-handler-for-every-failure.md)          | `b5af089d`                                                    |
+| [7. Tracking of aggregates](07-track-aggregates-in-one-table.md)       | `82167312`                                                    |
+| [12. Small fixes](12-small-fixes.md)                                   | `73486fb4`                                                    |
+| [6. Value objects in OpenAPI](06-openapi-of-value-objects.md)          | `42d1ab72`, extended to nullable value objects and list items |
+| [11. `MessageHandler`](11-remove-message-handler.md)                   | rejected: message, command and query handlers stay            |
+
+Open, in the order in which I would adopt them: [5](05-decorate-when-created.md), [13](13-give-with-its-statement.md),
+[2](02-default-value-object-analyzer.md) and [3](03-remove-to-domain-model.md).
 
 ## Second check of the other ten
 
@@ -33,7 +42,7 @@ new tests against the source of `main`, to see which mistakes are still there. T
 ## Your decisions
 
 1. **`UnfixableDomainError`** ([4](04-one-handler-for-every-failure.md)). Do you need two kinds of domain errors?
-2. **Command and query handlers** ([11](11-remove-message-handler.md)). Nothing outside of tests calls them.
+2. **Command and query handlers** ([11](11-remove-message-handler.md)). Decided: they stay, and so does `MessageHandler`.
 3. **Numbers for enums in parameters** ([12](12-small-fixes.md)). Refusing `?status=1` costs about 75 lines.
 4. **Values of clients in the log** ([12](12-small-fixes.md)). Validation messages can quote the input.
 

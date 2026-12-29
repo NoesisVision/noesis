@@ -93,6 +93,62 @@ public sealed class DITests
     }
 
     [Fact]
+    public async Task ABehaviorTakesTheKeyedDependencyThatItsParameterNames()
+    {
+        using var container = new ServiceCollection()
+            .AddSingleton("any")
+            .AddKeyedSingleton("eu", "european")
+            .AddBehaviorsOf(typeof(KeyedDependency))
+            .BuildServiceProvider();
+
+        Assert.Equal("european", await container.GetRequiredService<UseCase<int, string>>()(1));
+    }
+
+    [Fact]
+    public async Task VerificationNamesAUseCaseWhoseDependencyThrows()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Services
+            .AddScoped<string>(_ => throw new ArgumentException("bad rate"))
+            .AddBehaviorsOf(typeof(KeyedDependency))
+            .AddKeyedScoped<string>("eu", (_, _) => throw new ArgumentException("bad rate"));
+        await using var app = builder.Build();
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(app.VerifyUseCases);
+
+        Assert.Contains($"{typeof(UseCase<int, string>)}: ArgumentException: bad rate", refused.Message);
+    }
+
+    [Fact]
+    public void AServiceWithoutAPublicBehaviorIsRefused()
+    {
+        var refused = Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddBehaviorsOf(typeof(Stock)));
+
+        Assert.Equal($"{typeof(Stock)} has no public static method that returns a use case.", refused.Message);
+    }
+
+    [Fact]
+    public async Task VerificationNamesAUseCaseThatAReplacementLeavesWithoutItsDecorators()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Services
+            .AddKeyedSingleton("eu", "european")
+            .AddBehaviorsOf(typeof(KeyedDependency))
+            .DecorateUseCasesOutermostFirst(typeof(Transparent<,>))
+            .AddScoped<UseCase<int, string>>(_ => _ => Task.FromResult("replaced"));
+        await using var app = builder.Build();
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(app.VerifyUseCases);
+
+        Assert.Contains($"{typeof(UseCase<int, string>)}: it is registered by hand", refused.Message);
+    }
+
+    private static class KeyedDependency
+    {
+        public static UseCase<int, string> Name([FromKeyedServices("eu")] string name) => _ => Task.FromResult(name);
+    }
+
+    [Fact]
     public async Task VerificationNamesAUseCaseWhoseDecoratorMissesADependency()
     {
         var builder = WebApplication.CreateBuilder();

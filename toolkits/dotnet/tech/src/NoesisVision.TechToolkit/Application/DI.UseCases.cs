@@ -1,6 +1,7 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using NoesisVision.Annotations.Logical;
 
 namespace NoesisVision.TechToolkit.Application;
@@ -11,24 +12,31 @@ public static partial class DI
     /// <summary>
     /// Registers a use case for every public static method of the service that returns
     /// <see cref="UseCase{TInput,TOutput}"/>. The container provides the method's parameters. Each input type can have
-    /// only one use case.
+    /// only one use case. Fails when the service has no such method.
     /// </summary>
-    public static IServiceCollection AddBehaviorsOf(this IServiceCollection services, Type applicationService) =>
-        Decorators.Register(services, () =>
-        {
-            foreach (var factory in applicationService.GetMethods(BindingFlags.Public | BindingFlags.Static)
-                .Where(method => IsUseCase(method.ReturnType)))
-                AddBehavior(services, factory);
-        });
+    public static IServiceCollection AddBehaviorsOf(this IServiceCollection services, Type applicationService)
+    {
+        var behaviors = applicationService.GetMethods(BindingFlags.Public | BindingFlags.Static)
+            .Where(method => IsUseCase(method.ReturnType))
+            .ToList();
+        if (behaviors is [])
+            throw new InvalidOperationException($"{applicationService} has no public static method that returns a use case.");
+
+        foreach (var behavior in behaviors)
+            AddBehavior(services, behavior);
+
+        return services;
+    }
 
     /// <summary>
     /// Wraps every use case, also one that <see cref="AddBehaviorsOf"/> registers later. The first decorator runs first,
     /// and those of a later call run inside those of an earlier one. A decorator added twice runs once. Each one must be
     /// an open generic <see cref="UseCaseDecorator{TInput,TOutput}"/>, e.g. <c>typeof(TransactionalUseCase&lt;,&gt;)</c>.
+    /// It skips use cases that its type constraints exclude, and those registered without <see cref="AddBehaviorsOf"/>.
     /// </summary>
     public static IServiceCollection DecorateUseCasesOutermostFirst(
         this IServiceCollection services, params Type[] outermostFirst) =>
-        Decorators.Add(services, outermostFirst.Select(decorator => (typeof(UseCase<,>), Checked(decorator))).ToList());
+        Decorate(services, outermostFirst, "use cases", (typeof(UseCaseDecorator<,>), typeof(UseCase<,>)));
 
     /// <summary>
     /// Fails when a use case that <see cref="AddBehaviorsOf"/> registered cannot be created, and names each one with the
@@ -56,21 +64,33 @@ public static partial class DI
             throw new InvalidOperationException(
                 $"{behavior}: another behavior already takes {input.FullName}; one input type belongs to one behavior.");
 
-        var dependencies = factory.GetParameters().Select(parameter => parameter.ParameterType).ToArray();
-        services.AddScoped(useCase, provider =>
-            factory.Invoke(null, BindingFlags.DoNotWrapExceptions, null,
-                [.. dependencies.Select(provider.GetRequiredService)], null)!);
+        AddUseCaseMethod.MakeGenericMethod(useCase.GenericTypeArguments)
+            .Invoke(null, BindingFlags.DoNotWrapExceptions, null, [services, factory], null);
         services.AddSingleton(new RegisteredUseCase(useCase));
     }
 
-    private static Type Checked(Type decorator) =>
-        decorator.IsGenericTypeDefinition && decorator.GetGenericArguments().Length == 2 &&
-        decorator.GetInterfaces().Any(implemented =>
-            implemented.IsGenericType && implemented.GetGenericTypeDefinition() == typeof(UseCaseDecorator<,>))
-            ? decorator
-            : throw new InvalidOperationException(
-                $"{decorator} cannot decorate use cases: it must be an open generic class of TInput and TOutput " +
-                $"implementing {typeof(UseCaseDecorator<,>).Name}.");
+    private static readonly MethodInfo AddUseCaseMethod =
+        typeof(DI).GetMethod(nameof(AddUseCaseOf), BindingFlags.NonPublic | BindingFlags.Static)!;
+
+    private static void AddUseCaseOf<TInput, TOutput>(IServiceCollection services, MethodInfo factory)
+    {
+        var create = MethodInvoker.Create(factory);
+        var dependencies = factory.GetParameters().Select(DependencyOf).ToArray();
+
+        services.TryAddSingleton<Decorators>();
+        services.AddScoped(provider => provider.GetRequiredService<Decorators>().Decorate(
+            (UseCase<TInput, TOutput>)create.Invoke(null, [.. dependencies.Select(dependency => dependency(provider))])!,
+            provider, decorator => ((UseCaseDecorator<TInput, TOutput>)decorator).Run));
+    }
+
+    private static Func<IServiceProvider, object> DependencyOf(ParameterInfo parameter)
+    {
+        var type = parameter.ParameterType;
+
+        return parameter.GetCustomAttribute<FromKeyedServicesAttribute>() is { Key: var key }
+            ? provider => provider.GetRequiredKeyedService(type, key)
+            : provider => provider.GetRequiredService(type);
+    }
 
     internal static bool IsUseCase(Type type) =>
         type is { IsGenericType: true } && type.GetGenericTypeDefinition() == typeof(UseCase<,>);
