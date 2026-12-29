@@ -26,24 +26,24 @@ Paths are relative to the repository root. `Sales/` means `examples/ecommerce-do
 
 One item at a time: fixed, accepted by the owner, committed, then the next.
 
-| Item | What                                                                             | Status                   |
-| ---- | -------------------------------------------------------------------------------- | ------------------------ |
-| 1.3  | A list of enum names is accepted for one enum                                    | done, `ed3fc5ff`         |
-| 1.4  | Instants lose their last digit in the database                                   | done, `5d6dc1c4`         |
-| 1.5  | `"required"` errors depend on the server's language (the list stays cut)         | done, `c80ff3c4`         |
-| 1.6  | A `Then` written as a lambda asserts nothing                                     | done, `7ad04956`         |
-| 2.2  | Unbounded input meets a quadratic path                                           | done, `7e4876b4`         |
-| 2.3  | "Strict" JSON accepts unknown and duplicate members (decision: refuse both)      | done, `769b2f09`         |
-| 2.4  | A C# value becomes a SQL literal without a sign                                  | done, `be6f9a66`         |
-| 2.5  | Smaller security items                                                           | done, `5cc6ef22`         |
-| 3.1  | The connection is held across external calls (fast path for read committed only) | done, `04f81836`         |
-| 3.2  | Smaller performance items                                                        | done, `142a3255`         |
-| 4.1  | Wiring mistakes pass `VerifyUseCases`                                            | done, `5355e624`         |
-| 4.2  | A red spec does not say why                                                      | done, `a5318800`         |
-| 4.5  | Smaller readability items                                                        | done, `b100278c`         |
-| D9   | Analyzer: `default` of a value object struct                                     | fixed, awaits acceptance |
-| D10  | `toolkits/dotnet/nuget.config` with `<clear/>` and source mapping                | pending                  |
-| 4.3  | Explain in more detail, after the fixes                                          | pending                  |
+| Item | What                                                                             | Status           |
+| ---- | -------------------------------------------------------------------------------- | ---------------- |
+| 1.3  | A list of enum names is accepted for one enum                                    | done, `ed3fc5ff` |
+| 1.4  | Instants lose their last digit in the database                                   | done, `5d6dc1c4` |
+| 1.5  | `"required"` errors depend on the server's language (the list stays cut)         | done, `c80ff3c4` |
+| 1.6  | A `Then` written as a lambda asserts nothing                                     | done, `7ad04956` |
+| 2.2  | Unbounded input meets a quadratic path                                           | done, `7e4876b4` |
+| 2.3  | "Strict" JSON accepts unknown and duplicate members (decision: refuse both)      | done, `769b2f09` |
+| 2.4  | A C# value becomes a SQL literal without a sign                                  | done, `be6f9a66` |
+| 2.5  | Smaller security items                                                           | done, `5cc6ef22` |
+| 3.1  | The connection is held across external calls (fast path for read committed only) | done, `04f81836` |
+| 3.2  | Smaller performance items                                                        | done, `142a3255` |
+| 4.1  | Wiring mistakes pass `VerifyUseCases`                                            | done, `5355e624` |
+| 4.2  | A red spec does not say why                                                      | done, `a5318800` |
+| 4.5  | Smaller readability items                                                        | done, `b100278c` |
+| D9   | Analyzer: `default` of a value object struct                                     | done, `f9dc43fb` |
+| D10  | `toolkits/dotnet/nuget.config` with `<clear/>` and source mapping                | done             |
+| 4.3  | Explain in more detail, after the fixes                                          | pending          |
 
 ---
 
@@ -558,13 +558,19 @@ Checked by one reviewer and, where marked, confirmed by a second:
 | 9   | `default` of a value object               | Keep the structs. Add an analyzer, if one can catch the mistake at compile time (queue item D9). |
 | 10  | Toolkit restore sources                   | Add `nuget.config` with `<clear/>` and source mapping (queue item D10).                          |
 
-**D9, fixed (not committed).** `TECH101`, an error, in a new analyzer inside the package `NoesisVision.TechToolkit`.
+**D9. Fixed in `f9dc43fb`.** `TECH101`, an error, in a new analyzer inside the package `NoesisVision.TechToolkit`.
 It reports `default`, `new T()` and any `…OrDefault()` without a default value, when they give a struct that is a value
 object and has a constructor with parameters. It allows `T?`, `== default`, and `default` for an `out` parameter, which
 `TryParse` needs. It cannot see the items of a new array, a field that nobody assigns, `default` in generic code, or a
 value that a serializer or Dapper makes, so the `NotEmpty` rules of the validators stay. The domain and the
 startup of the example have no such mistake. Its specs send `default` on purpose in 3 places, so `Sales.Specs.csproj`
 turns the rule off.
+
+**D10. Fixed.** `toolkits/dotnet/nuget.config` clears the inherited sources and maps every package to
+nuget.org. Before, a restore also used the sources of the machine: with an empty package folder, `NoesisVision.Annotations`
+0.2.3 came from a local feed of the owner, and not from nuget.org. Now it comes from nuget.org, also when `--source` adds
+that feed. To try an unpublished package, add its source and its pattern to this file. A copy that is already in the
+package folder of a machine stays in use, because NuGet does not download the same version again.
 
 One note on the build: the example pins toolkits `0.4.0`, and nuget.org has `0.3.0`. Until `0.4.0` is published,
 a clean clone fails to restore (`NU1102`). The review ran against a feed packed from `bede3413`.
