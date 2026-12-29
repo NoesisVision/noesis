@@ -82,7 +82,6 @@ public sealed class ErrorHandlingTests
     [InlineData("/closed/")]
     [InlineData("/refused/")]
     [InlineData("/invalid/")]
-    [InlineData("/numbered/")]
     public async Task Text_of_the_client_starts_no_line_of_the_log(string path)
     {
         await using var app = await Started(Environments.Production);
@@ -91,6 +90,43 @@ public sealed class ErrorHandlingTests
 
         Assert.Contains("7�fail: forged�[31m�", Assert.Single(app.Services.GetRequiredService<LoggedMessages>(),
             logged => IsOfTheToolkit(logged.Message)).Message);
+    }
+
+    [Fact]
+    public async Task A_name_that_the_client_chose_starts_no_line_of_the_log()
+    {
+        await using var app = await Started(Environments.Production);
+
+        await app.GetTestClient().PostAsync("/products",
+            new StringContent("""{ "SKU_Code": 1, "taxes": { "a\nfail: forged": "one" } }""", Encoding.UTF8, "application/json"),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("A request cannot be read: taxes['a�fail: forged']: unreadable", LoggedByTheToolkit(app));
+    }
+
+    [Theory]
+    [InlineData("/numbered/44051401359x", "A request cannot be read: id: unreadable")]
+    [InlineData("/paged?pageSize=44051401359", "A request cannot be read: pageSize: unreadable")]
+    [InlineData("/paged", "A request cannot be read: pageSize: required")]
+    [InlineData("/doubled", "The input of a request was refused: Input validation failed. Lines: required; lines: invalid")]
+    public async Task A_refused_input_is_logged_as_members_and_codes_without_its_values(string path, string logged)
+    {
+        await using var app = await Started(Environments.Production);
+
+        await app.GetTestClient().GetAsync(path, TestContext.Current.CancellationToken);
+
+        Assert.Equal(logged, LoggedByTheToolkit(app));
+    }
+
+    [Fact]
+    public async Task A_body_that_cannot_be_read_as_a_whole_is_logged_as_its_code()
+    {
+        await using var app = await Started(Environments.Production);
+
+        await app.GetTestClient().PostAsync("/orders",
+            new StringContent("{", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
+
+        Assert.Equal("A request cannot be read: unreadable", LoggedByTheToolkit(app));
     }
 
     [Fact]
@@ -134,7 +170,7 @@ public sealed class ErrorHandlingTests
         var problem = await ProblemOf(response, 400);
         Assert.Equal("""{"reason":["reason-without-text"]}""", problem.GetProperty("errors").GetRawText());
         Assert.Contains(
-            (LogLevel.Information, "A request cannot be read: reason: A reason has text."),
+            (LogLevel.Information, "A request cannot be read: reason: reason-without-text. A reason has text."),
             app.Services.GetRequiredService<LoggedMessages>());
     }
 
@@ -353,6 +389,9 @@ public sealed class ErrorHandlingTests
 
         return app;
     }
+
+    private static string LoggedByTheToolkit(WebApplication app) =>
+        Assert.Single(app.Services.GetRequiredService<LoggedMessages>(), logged => IsOfTheToolkit(logged.Message)).Message;
 
     private static string Unescaped(JsonElement errors) => errors.GetRawText().Replace("\\u0027", "'");
 

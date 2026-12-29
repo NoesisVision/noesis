@@ -18,8 +18,8 @@ and another one checked all proposals together. I reproduced their findings befo
 | [6. Value objects in OpenAPI](06-openapi-of-value-objects.md)          | `42d1ab72`, extended to nullable value objects and list items                    |
 | [5. Decorators](05-decorate-when-created.md)                           | `337f51ad`, with a startup error for event and query handlers registered by hand |
 | [13. `with` and its statement](13-give-with-its-statement.md)          | `ded9d051`                                                                       |
-| [2. TECH101](02-default-value-object-analyzer.md)                      | applied, waits for review                                                        |
-| [3. `ToDomainModel`](03-remove-to-domain-model.md)                     | applied, waits for review                                                        |
+| [2. TECH101](02-default-value-object-analyzer.md)                      | `5d4907ff`                                                                       |
+| [3. `ToDomainModel`](03-remove-to-domain-model.md)                     | `5d4907ff`                                                                       |
 | [11. `MessageHandler`](11-remove-message-handler.md)                   | rejected: message, command and query handlers stay                               |
 
 No proposal is open. The sections below describe the state before they were adopted.
@@ -44,10 +44,12 @@ new tests against the source of `main`, to see which mistakes are still there. T
 
 ## Your decisions
 
-1. **`UnfixableDomainError`** ([4](04-one-handler-for-every-failure.md)). Do you need two kinds of domain errors?
+1. **`UnfixableDomainError`** ([4](04-one-handler-for-every-failure.md)). Open: it must not answer 422, but it is neither a technical failure nor a `DesignError`.
 2. **Command and query handlers** ([11](11-remove-message-handler.md)). Decided: they stay, and so does `MessageHandler`.
-3. **Numbers for enums in parameters** ([12](12-small-fixes.md)). Refusing `?status=1` costs about 75 lines.
-4. **Values of clients in the log** ([12](12-small-fixes.md)). Validation messages can quote the input.
+3. **Numbers for enums in parameters** ([12](12-small-fixes.md)). Decided: they stay refused. The check costs about 0.2 µs per enum parameter
+   and nothing for other endpoints.
+4. **Values of clients in the log** ([12](12-small-fixes.md)). Decided: the log names the members and the codes of a refused input, and
+   no value.
 
 ## Result
 
@@ -65,8 +67,8 @@ The mutation scores of the first review were measured on the prototype, commit `
 were not repeated: core 80.4 % to 86.7 %, Api 59.3 % to 80.1 %, Persistence 83.7 % to 82.5 %.
 
 The documents show the code that matters. For the complete change of a part, ask Git, for example
-`git diff 8bbf82a7 a325c8ad -- toolkits/dotnet/tech/src/NoesisVision.TechToolkit.Api`. The commits have no branch, so they last only as long as their
-worktrees. The README changes are not in `a325c8ad`, except the one of proposal 13.
+`git diff 8bbf82a7 a325c8ad -- toolkits/dotnet/tech/src/NoesisVision.TechToolkit.Api`. The worktrees are removed and the commits have no branch, so Git
+deletes them at some time. The README changes are not in `a325c8ad`, except the one of proposal 13.
 
 ## Components without a proposal
 

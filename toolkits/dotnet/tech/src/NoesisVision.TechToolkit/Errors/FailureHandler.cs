@@ -46,8 +46,9 @@ internal sealed partial class FailureHandler(
                 return new HttpValidationProblemDetails(refused.Errors.ToDictionary()) { Status = StatusCodes.Status400BadRequest };
 
             case BadHttpRequestException unreadable:
-                LogUnreadableRequest(logger, LoggedText.Of(UnreadableInput.ReasonOf(unreadable)));
-                return UnreadableInput.ErrorsOf(unreadable, http) is { Count: > 0 } errors
+                var errors = UnreadableInput.ErrorsOf(unreadable, http);
+                LogUnreadableRequest(logger, LoggedText.Of(UnreadableInput.ReasonOf(unreadable, errors)));
+                return errors.Count > 0
                     ? new HttpValidationProblemDetails(errors) { Status = unreadable.StatusCode }
                     : new ProblemDetails { Status = unreadable.StatusCode };
 

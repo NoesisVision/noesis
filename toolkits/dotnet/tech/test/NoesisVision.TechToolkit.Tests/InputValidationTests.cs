@@ -18,8 +18,20 @@ public sealed class InputValidationTests
 
         Assert.Equal(["Text"], refused.Errors.Keys);
         Assert.Equal(["control-characters", "maximum-length"], refused.Errors["Text"]);
-        Assert.StartsWith("Input validation failed. Text: 'Text' must not contain control characters. Text: ", refused.Message);
+        Assert.Equal("Input validation failed. Text: control-characters, maximum-length", refused.Message);
         Assert.False(ran);
+    }
+
+    [Fact]
+    public async Task The_message_does_not_quote_the_input()
+    {
+        var number = new InlineValidator<Note>();
+        number.RuleFor(note => note.Text.Length).InclusiveBetween(1, 5).OverridePropertyName("Length");
+        var useCase = Validating((Note note) => Task.FromResult(note.Text), number);
+
+        var refused = await Assert.ThrowsAsync<InputValidationException>(() => useCase(new Note(new string('a', 4711))));
+
+        Assert.Equal("Input validation failed. Length: inclusive-between", refused.Message);
     }
 
     [Theory]

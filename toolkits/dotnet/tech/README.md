@@ -146,10 +146,15 @@ Every failed request is answered with problem details (RFC 9457):
   also has `exception`.
 - A 5xx is logged once, as an error. An `UnfixableDomainError` is logged as a
   warning, with its stack trace, because someone has to look at it. The message
-  of a `FixableDomainError`, of a `NotFoundException`, of a
-  `ConcurrentChangeException` and of a refused input is logged as information.
-  A message can quote the client, so its characters that nobody sees, line
-  breaks among them, are logged as `�`, and it is cut after 500 characters.
+  of a `FixableDomainError`, of a `NotFoundException` and of a
+  `ConcurrentChangeException` is logged as information.
+- A refused input is logged as information too, as its members and codes:
+  `PageSize: inclusive-between`. The messages of FluentValidation and .NET are
+  left out, because they can quote the value, such as personal data. The
+  message of a `DomainError` of a value object is logged as well.
+- A message of your own, or the name of a member, can quote the client. Its
+  characters that nobody sees, line breaks among them, are logged as `�`, and
+  it is cut after 500 characters.
 - For an exception of your own, add an `IExceptionHandler` that answers with
   `problems.WriteProblem(httpContext, exception, problem)`. Do not add one that
   takes every exception: the middleware already answers those. Log a message

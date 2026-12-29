@@ -14,7 +14,7 @@ internal static class Inputs
     {
         var failures = validators.SelectMany(validator => validator.Validate(input).Errors).ToArray();
         if (failures.Length > 0)
-            throw new InputValidationException(CodesByMember(failures), MessageOf(failures));
+            throw new InputValidationException(CodesByMember(failures));
     }
 
     private static Dictionary<string, string[]> CodesByMember(IEnumerable<ValidationFailure> failures) => failures
@@ -34,7 +34,7 @@ internal static class Inputs
         var code => code
     };
 
-    private static string MessageOf(IEnumerable<ValidationFailure> failures) =>
-        "Input validation failed. " +
-        string.Join(" ", failures.Select(failure => $"{failure.PropertyName}: {failure.ErrorMessage}"));
+    /// <summary>The members and their codes, e.g. <c>Name: required; Lines[1].Sku: control-characters, maximum-length</c>.</summary>
+    public static string InOneLine(IReadOnlyDictionary<string, string[]> errors) => string.Join("; ", errors.Select(error =>
+        $"{(error.Key.Length == 0 ? "" : $"{error.Key}: ")}{string.Join(", ", error.Value)}"));
 }
