@@ -1,14 +1,11 @@
 using System.Diagnostics;
-using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
-using HttpJsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 using NoesisVision.Annotations.Logical;
 using NoesisVision.TechToolkit.Application;
 using NoesisVision.TechToolkit.Cancellation;
@@ -18,6 +15,8 @@ namespace NoesisVision.TechToolkit.Errors;
 [TechnicalService]
 public static class DI
 {
+    private const string LinkOfTheFramework = "https://tools.ietf.org/html/rfc";
+
     extension(WebApplicationBuilder builder)
     {
         /// <summary>
@@ -26,7 +25,7 @@ public static class DI
         /// by member as named in JSON), work cancelled by the shutdown, and any other exception as 500. The message of an
         /// exception goes to the log and, except in Development, never to the client. Use it with <c>UseErrorHandling</c>. Add an
         /// <see cref="Microsoft.AspNetCore.Diagnostics.IExceptionHandler"/> for an exception of your own; the order does
-        /// not matter while no two handlers take the same exception.
+        /// not matter while no two handlers take the same exception. A <c>CustomizeProblemDetails</c> of your own runs first.
         /// </summary>
         /// <param name="problemTypePrefix">
         /// Precedes every relative <c>type</c>, the kinds of <see cref="ProblemTypes"/> and the application's own:
@@ -37,23 +36,25 @@ public static class DI
             var services = builder.Services;
             var exposesExceptions = builder.Environment.IsDevelopment();
 
-            services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+            services.AddProblemDetails();
+            services.PostConfigure<ProblemDetailsOptions>(options =>
             {
-                NameTheRequest(context);
-                NameTheMembersAsInJson(context);
-                PrefixTheKind(context.ProblemDetails, problemTypePrefix);
-                if (exposesExceptions)
-                    AddTheException(context);
+                var ofTheApplication = options.CustomizeProblemDetails;
+                options.CustomizeProblemDetails = context =>
+                {
+                    ofTheApplication?.Invoke(context);
+                    NameTheRequest(context);
+                    NameTheKindAndMembersOfARefusedInput(context);
+                    PrefixTheKind(context.ProblemDetails, problemTypePrefix);
+                    if (exposesExceptions)
+                        AddTheException(context);
+                };
             });
             services.Configure<RouteHandlerOptions>(ThrowOnBadRequestInEveryEnvironment);
             services.Configure<ExceptionHandlerOptions>(LogEveryServerFaultAndNothingElse);
 
             services.AddScopeCancellation();
-            services.AddExceptionHandler<DomainErrorHandler>();
-            services.AddExceptionHandler<NotFoundExceptionHandler>();
-            services.AddExceptionHandler<BadRequestExceptionHandler>();
-            services.AddExceptionHandler<InputValidationExceptionHandler>();
-            services.AddExceptionHandler<ShutdownExceptionHandler>();
+            services.AddExceptionHandler<FailureHandler>();
 
             return builder;
         }
@@ -83,19 +84,20 @@ public static class DI
             problem.Extensions.Remove(ProblemExtensions.TraceId);
     }
 
-    private static void NameTheMembersAsInJson(ProblemDetailsContext context)
+    private static void NameTheKindAndMembersOfARefusedInput(ProblemDetailsContext context)
     {
         if (context.ProblemDetails is not HttpValidationProblemDetails validation)
             return;
 
-        var naming = context.HttpContext.RequestServices.GetService<IOptions<HttpJsonOptions>>()?.Value.SerializerOptions.PropertyNamingPolicy;
-        validation.Type = ProblemTypes.Validation;
-        if (naming is not null)
-            validation.Errors = validation.Errors.ToDictionary(error => JsonPath(error.Key, naming), error => error.Value);
-    }
+        if (validation.Type is null || validation.Type.StartsWith(LinkOfTheFramework, StringComparison.Ordinal))
+            validation.Type = ProblemTypes.Validation;
 
-    private static string JsonPath(string memberPath, JsonNamingPolicy naming) =>
-        string.Join('.', memberPath.Split('.').Select(naming.ConvertName));
+        // An input that cannot be read already has the names that the client sent. All others come from C# members.
+        if (context.Exception is not BadHttpRequestException)
+            validation.Errors = validation.Errors
+                .GroupBy(error => MemberNames.InJson(error.Key, context.HttpContext), error => error.Value)
+                .ToDictionary(member => member.Key, codes => codes.SelectMany(each => each).Distinct().ToArray());
+    }
 
     private static void PrefixTheKind(ProblemDetails problem, string prefix)
     {

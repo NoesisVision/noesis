@@ -104,7 +104,7 @@ Every failed request is answered with problem details (RFC 9457):
 | `UnfixableDomainError`                                                   | 422, with `code`    | `urn:shop:problems:unfixable-domain-error` |
 | `NotFoundException`, or `Problems.NotFound` of an endpoint               | 404                 | `urn:shop:problems:not-found`              |
 | `InputValidationException`, or a body or a parameter that cannot be read | 400, with `errors`  | `urn:shop:problems:validation`             |
-| A request that cannot be read, such as malformed JSON                    | its own, mostly 400 | link to RFC 9110                           |
+| A request refused before that, such as a body that is too large          | its own, mostly 4xx | link to RFC 9110                           |
 | Work that the shutdown cancelled                                         | 503, `Retry-After`  | `urn:shop:problems:service-unavailable`    |
 | Any other exception                                                      | 500, no `detail`    | link to RFC 9110                           |
 | An empty 4xx or 5xx of the framework, such as 401, 404 or 405            | unchanged           | link to RFC 9110                           |
@@ -116,10 +116,14 @@ Every failed request is answered with problem details (RFC 9457):
   message as it is.
 - A parameter of the route, the query string or a header that cannot be
   read is named in `errors` as well: `{ "orderId": ["unreadable"] }`,
-  or `["required"]` when it is left out.
+  or `["required"]` when it is left out. A name in its attribute is the one
+  in `errors`: `X-Page` for `[FromHeader(Name = "X-Page")]`. JSON that is
+  malformed as a whole has the empty name: `{ "": ["unreadable"] }`.
 - `AddErrorHandling` prefixes every relative `type`, also one of the
   application's own: `insufficient-funds` becomes
   `urn:shop:problems:insufficient-funds`.
+- A `CustomizeProblemDetails` of the application runs before the toolkit's own,
+  whichever was added first.
 - Clients decide by `type`, `code` and the codes in `errors`, never by `title`
   or `detail`. The `code` of a `DomainError` is its `Code`. The `type` says
   whether the client can fix the error, so no code has a special meaning.
@@ -146,7 +150,8 @@ Every failed request is answered with problem details (RFC 9457):
   breaks among them, are logged as `�`, and it is cut after 500 characters.
 - For an exception of your own, add an `IExceptionHandler` that answers with
   `problems.WriteProblem(httpContext, exception, problem)`. Do not add one that
-  takes every exception: the middleware already answers those.
+  takes every exception: the middleware already answers those. Log a message
+  that can quote the client as `LoggedText.Of(message)`.
 
 ## Messages
 
@@ -289,10 +294,11 @@ builder.Services
       RuleForEach(command => command.Lines).NotNull().SetValidator(new OrderLine.Validator()));
   ```
 
-- With `AddErrorHandling`, `errors` names a member as the client sent it:
-  `lines[1].sku`, not `Lines[1].Sku`. Only the naming policy of the JSON
-  options is applied: a member renamed with `[JsonPropertyName]` keeps its C#
-  name.
+- With `AddErrorHandling`, `errors` names a member that a validator refuses as
+  JSON does: `lines[1].sku`, not `Lines[1].Sku`. Only the naming policy of the
+  JSON options is applied: a member renamed with `[JsonPropertyName]` keeps its
+  C# name here. A member of the body that cannot be read has the name that the
+  client sent.
 
 ## Root entities and state changes
 

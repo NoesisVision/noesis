@@ -2,46 +2,48 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
+using Microsoft.AspNetCore.Http.Metadata;
 using NoesisVision.Annotations.Logical;
 using NoesisVision.TechToolkit.Validation;
 
 namespace NoesisVision.TechToolkit.Errors;
 
-[InAdapter]
-internal sealed partial class BadRequestExceptionHandler(
-    IProblemDetailsService problems,
-    ILogger<BadRequestExceptionHandler> logger) : IExceptionHandler
+/// <summary>What the messages of ASP.NET Core and System.Text.Json say about an input that cannot be read.</summary>
+[TechnicalService]
+internal static partial class UnreadableInput
 {
-    public async ValueTask<bool> TryHandleAsync(
-        HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
-    {
-        if (exception is not BadHttpRequestException badRequest)
-            return false;
+    public static Dictionary<string, string[]> ErrorsOf(BadHttpRequestException badRequest, HttpContext http) =>
+        MembersOf(badRequest, http).ToDictionary(error => error.Member, error => new[] { error.Code });
 
-        LogUnreadableRequest(logger, LoggedText.Of(ReasonOf(badRequest)));
-        var errors = ErrorsOf(badRequest).ToDictionary(error => error.Member, error => new[] { error.Code });
-        await problems.WriteProblem(httpContext, exception, errors.Count > 0
-            ? new HttpValidationProblemDetails(errors) { Status = badRequest.StatusCode }
-            : new ProblemDetails { Status = badRequest.StatusCode });
-        return true;
+    /// <summary>The name in the attribute of the parameter, e.g. <c>X-Page</c>, or its own as in JSON, like the name of a member that a validator refuses.</summary>
+    private static string NameSentFor(string parameter, HttpContext http)
+    {
+        var sources = http.Features.Get<IExceptionHandlerFeature>()?.Endpoint?.Metadata.GetOrderedMetadata<IParameterBindingMetadata>()
+            .FirstOrDefault(bound => bound.Name == parameter)?.ParameterInfo.GetCustomAttributes(true) ?? [];
+        return sources.Select(source => source switch
+        {
+            IFromHeaderMetadata header => header.Name,
+            IFromQueryMetadata query => query.Name,
+            IFromRouteMetadata route => route.Name,
+            IFromFormMetadata form => form.Name,
+            _ => null
+        }).FirstOrDefault(name => name is not null) ?? MemberNames.InJson(parameter, http);
     }
 
-    private static IEnumerable<(string Member, string Code)> ErrorsOf(BadHttpRequestException badRequest)
+    private static IEnumerable<(string Member, string Code)> MembersOf(BadHttpRequestException badRequest, HttpContext http)
     {
         if (badRequest.InnerException is JsonException json)
-            return ErrorsOf(json);
+            return MembersOf(json);
 
         var binding = ParameterBinding().Match(badRequest.Message);
         if (!binding.Success)
             return [];
 
-        var member = binding.Groups["source"].Value == "body" ? "" : binding.Groups["name"].Value;
+        var member = binding.Groups["source"].Value == "body" ? "" : NameSentFor(binding.Groups["name"].Value, http);
         return [(member, binding.Groups["missing"].Success ? InputErrorCodes.Required : InputErrorCodes.Unreadable)];
     }
 
-    private static IEnumerable<(string Member, string Code)> ErrorsOf(JsonException json)
+    private static IEnumerable<(string Member, string Code)> MembersOf(JsonException json)
     {
         var at = MemberAt(json.Path);
         var missing = MissingMembers().Match(json.Message);
@@ -60,13 +62,10 @@ internal sealed partial class BadRequestExceptionHandler(
 
     private static string Within(string path, string member) => path.Length == 0 ? member : $"{path}.{member}";
 
-    private static string ReasonOf(BadHttpRequestException badRequest) =>
+    public static string ReasonOf(BadHttpRequestException badRequest) =>
         badRequest.InnerException is JsonException json ? $"{MemberAt(json.Path)}: {json.Message}" : badRequest.Message;
 
-    [LoggerMessage(LogLevel.Information, "A request cannot be read: {Reason}")]
-    private static partial void LogUnreadableRequest(ILogger logger, string reason);
-
-    [GeneratedRegex("""^(?:Failed to bind|(?<missing>Required)) parameter ".+ (?<name>[^ "]+)" (?:from ".*"|was not provided from (?<source>.+))\.$""",
+    [GeneratedRegex("""^(?:Failed to bind|(?<missing>Required)) parameter "[^"]+ (?<name>[^ "]+)" (?:from ".*"|was not provided from (?<source>.+))\.$""",
         RegexOptions.Singleline)]
     private static partial Regex ParameterBinding();
 

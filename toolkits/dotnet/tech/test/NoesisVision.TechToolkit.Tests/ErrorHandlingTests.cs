@@ -3,9 +3,12 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -135,6 +138,82 @@ public sealed class ErrorHandlingTests
             app.Services.GetRequiredService<LoggedMessages>());
     }
 
+    [Theory]
+    [InlineData("""{ "SKU_Code": "one", "taxes": {} }""", """{"SKU_Code":["unreadable"]}""")]
+    [InlineData("""{ "SKU_Code": 1, "taxes": { "Tax.Rate": "one" } }""", """{"taxes['Tax.Rate']":["unreadable"]}""")]
+    [InlineData("{", """{"":["unreadable"]}""")]
+    public async Task A_body_that_cannot_be_read_names_the_member_as_the_json_does(string body, string errors)
+    {
+        await using var app = await Started(Environments.Production);
+
+        var response = await app.GetTestClient().PostAsync("/products",
+            new StringContent(body, Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(errors, Unescaped((await ProblemOf(response, 400)).GetProperty("errors")));
+    }
+
+    [Theory]
+    [InlineData("/numbered/seven", """{"id":["unreadable"]}""")]
+    [InlineData("/paged", """{"pageSize":["required"]}""")]
+    [InlineData("/paged?pageSize=ten", """{"pageSize":["unreadable"]}""")]
+    [InlineData("/renamed", """{"page_size":["required"]}""")]
+    [InlineData("/searched", """{"pageSize":["required"]}""")]
+    [InlineData("/searched?pageSize=1&s=x", """{"s":["unreadable"]}""")]
+    public Task A_parameter_that_cannot_be_read_has_the_name_that_the_client_writes(string path, string errors) =>
+        ErrorsAre(path, errors);
+
+    [Fact]
+    public Task Text_of_the_client_does_not_choose_the_name() =>
+        ErrorsAre("/numbered/7%20total%22%20from%20%22y", """{"id":["unreadable"]}""");
+
+    [Theory]
+    [InlineData("/priced")]
+    [InlineData("/priced/by-the-endpoint")]
+    [InlineData("/priced/by-a-handler-of-the-application")]
+    public Task A_member_that_a_rule_refuses_has_its_name_in_json(string path) =>
+        ErrorsAre(path, """{"lines[0].unitPrice":["invalid"]}""");
+
+    [Fact]
+    public Task Codes_of_members_with_one_name_in_json_come_together() =>
+        ErrorsAre("/doubled", """{"lines":["required","invalid"]}""");
+
+    [Fact]
+    public async Task A_validation_problem_keeps_the_type_that_the_application_gives_it()
+    {
+        await using var app = await Started(Environments.Production);
+
+        var response = await app.GetTestClient().GetAsync("/priced/closed", TestContext.Current.CancellationToken);
+
+        Assert.Equal("urn:shop:problems:price-list-closed", (await ProblemOf(response, 400)).GetProperty("type").GetString());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_application_can_add_to_every_problem(bool beforeTheToolkit)
+    {
+        void AddTheShop(WebApplicationBuilder builder) => builder.Services.Configure<ProblemDetailsOptions>(options =>
+            options.CustomizeProblemDetails = context => context.ProblemDetails.Extensions["shop"] = 7);
+        await using var app = beforeTheToolkit
+            ? await Started(Environments.Production, before: AddTheShop)
+            : await Started(Environments.Production, AddTheShop);
+
+        var problem = await ProblemOf(await app.GetTestClient().GetAsync("/closed", TestContext.Current.CancellationToken), 422);
+
+        Assert.Equal(7, problem.GetProperty("shop").GetInt32());
+        Assert.Equal("urn:shop:problems:business-rule", problem.GetProperty("type").GetString());
+        Assert.Equal("/closed", problem.GetProperty("instance").GetString());
+    }
+
+    private static async Task ErrorsAre(string path, string errors)
+    {
+        await using var app = await Started(Environments.Production);
+
+        var response = await app.GetTestClient().GetAsync(path, TestContext.Current.CancellationToken);
+
+        Assert.Equal(errors, Unescaped((await ProblemOf(response, 400)).GetProperty("errors")));
+    }
+
     [Fact]
     public async Task A_value_object_of_the_wrong_type_is_unreadable_under_the_name_of_its_member()
     {
@@ -219,7 +298,8 @@ public sealed class ErrorHandlingTests
     private static bool IsOfTheToolkit(string message) =>
         message.StartsWith("A request ") || message.StartsWith("The domain ") || message.StartsWith("The input ");
 
-    private static async Task<WebApplication> Started(string environment, Action<WebApplicationBuilder>? configure = null)
+    private static async Task<WebApplication> Started(
+        string environment, Action<WebApplicationBuilder>? configure = null, Action<WebApplicationBuilder>? before = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.WebHost.UseTestServer();
@@ -229,7 +309,9 @@ public sealed class ErrorHandlingTests
             .AddSingleton<LoggedErrors>()
             .AddSingleton<LoggedMessages>()
             .AddSingleton<ILoggerProvider, TestLoggerProvider>();
+        before?.Invoke(builder);
         builder.AddErrorHandling("urn:shop:problems:");
+        builder.Services.AddExceptionHandler<PriceRefusedHandler>();
         configure?.Invoke(builder);
 
         var app = builder.Build();
@@ -253,11 +335,26 @@ public sealed class ErrorHandlingTests
             await Task.Delay(Timeout.Infinite, cancellation.Token);
         });
         app.MapPost("/orders", (OrderLine line) => line);
+        app.MapPost("/products", (Product product) => product);
+        app.MapGet("/paged", (int pageSize) => pageSize);
+        app.MapGet("/searched", ([AsParameters] Search search) => search);
+        app.MapGet("/renamed", ([FromQuery(Name = "page_size")] int pageSize) => pageSize);
+        app.MapGet("/priced/by-the-endpoint", () => TypedResults.ValidationProblem(
+            new Dictionary<string, string[]> { ["Lines[0].UnitPrice"] = ["invalid"] }));
+        app.MapGet("/priced/by-a-handler-of-the-application", IResult () => throw new PriceRefused());
+        app.MapGet("/priced/closed", () => TypedResults.ValidationProblem(
+            new Dictionary<string, string[]> { ["Lines"] = ["invalid"] }, type: "price-list-closed"));
+        app.MapGet("/priced", IResult () => throw new InputValidationException(
+            new Dictionary<string, string[]> { ["Lines[0].UnitPrice"] = ["invalid"] }));
+        app.MapGet("/doubled", IResult () => throw new InputValidationException(
+            new Dictionary<string, string[]> { ["Lines"] = ["required"], ["lines"] = ["invalid"] }));
         app.MapPost("/returns", (OrderReturn _) => TypedResults.NoContent());
         await app.StartAsync(TestContext.Current.CancellationToken);
 
         return app;
     }
+
+    private static string Unescaped(JsonElement errors) => errors.GetRawText().Replace("\\u0027", "'");
 
     private static async Task<JsonElement> ProblemOf(HttpResponseMessage response, int status)
     {
@@ -271,7 +368,26 @@ public sealed class ErrorHandlingTests
 
     private sealed class OrderClosed() : FixableDomainError("The order is closed.", code: "order-closed");
 
+    private sealed class PriceRefused : Exception;
+
+    private sealed class PriceRefusedHandler(IProblemDetailsService problems) : IExceptionHandler
+    {
+        public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+        {
+            if (exception is not PriceRefused)
+                return false;
+
+            await problems.WriteProblem(httpContext, exception, new HttpValidationProblemDetails(
+                new Dictionary<string, string[]> { ["Lines[0].UnitPrice"] = ["invalid"] }) { Status = 400 });
+            return true;
+        }
+    }
+
     private sealed record OrderLine(int Quantity);
+
+    private sealed record Search(int PageSize, [FromQuery(Name = "s")] int? Size);
+
+    private sealed record Product([property: JsonPropertyName("SKU_Code")] int Sku, Dictionary<string, int> Taxes);
 
     private sealed record OrderReturn(Reason Reason);
 

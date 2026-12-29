@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.Extensions.Primitives;
 using NoesisVision.Annotations.Logical;
-using NoesisVision.TechToolkit.Validation;
 
 namespace NoesisVision.TechToolkit.Api.Endpoints;
 
@@ -18,11 +17,14 @@ internal static class StrictParameters
 
         return invocation =>
         {
-            var refused = enums.Where(parameter => !parameter.Reads(TextOf(invocation.HttpContext, parameter))).ToArray();
-            if (refused.Length > 0)
-                throw new InputValidationException(
-                    refused.ToDictionary(parameter => parameter.Name, _ => new[] { InputErrorCodes.Unreadable }),
-                    "An enum is read by the exact name of one member.");
+            foreach (var parameter in enums)
+            {
+                // The message of ASP.NET, so that every parameter that cannot be read is answered the same way.
+                var text = TextOf(invocation.HttpContext, parameter);
+                if (!parameter.Reads(text))
+                    throw new BadHttpRequestException(
+                        $"Failed to bind parameter \"{parameter.Type.Name} {parameter.Name}\" from \"{text}\".");
+            }
 
             return next(invocation);
         };

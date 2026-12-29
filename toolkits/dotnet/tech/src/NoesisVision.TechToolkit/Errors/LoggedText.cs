@@ -5,7 +5,7 @@ using NoesisVision.TechToolkit.Validation;
 namespace NoesisVision.TechToolkit.Errors;
 
 [TechnicalService]
-internal static class LoggedText
+public static class LoggedText
 {
     private const int MaxLength = 500;
 

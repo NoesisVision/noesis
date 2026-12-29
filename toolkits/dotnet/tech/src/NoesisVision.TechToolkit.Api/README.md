@@ -130,7 +130,7 @@ An endpoint mapped with a version reads its parameters as strictly as its body:
 
 - An enum in the route, the query string or a header is read from the exact name of one member. A number, also of a
   member, a name in another case, a name of no member, a list of names such as `Box,Pallet` and a parameter given
-  twice are a 400 with `errors` by parameter. The body is read in any case.
+  twice are a 400 with `errors` that names the first such parameter. The body is read in any case.
 - A value object is read through its own `TryParse`, which calls `ValueObjects.TryParse`: a value it refuses is a 400
   that names the parameter.
 - A parameter left out is a 400 with `"required"`.

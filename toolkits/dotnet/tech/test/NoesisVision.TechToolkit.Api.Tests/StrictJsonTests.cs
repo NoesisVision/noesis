@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using NoesisVision.TechToolkit.Api.Endpoints;
 using NoesisVision.TechToolkit.Api.Tests.Support;
 
@@ -49,7 +51,7 @@ public sealed class StrictJsonTests
     [InlineData("""{ "delivery": "Express", "delivrey": "Standard" }""", """{"delivrey":["unknown"]}""")]
     [InlineData("""{ "delivrey": "Standard" }""", """{"delivrey":["unknown"]}""")]
     [InlineData("""{ "delivery": "Express", "delivery": "Standard" }""", """{"delivery":["duplicate"]}""")]
-    [InlineData("""{ "delivery": "Express", "DELIVERY": "Standard" }""", """{"delivery":["duplicate"]}""")]
+    [InlineData("""{ "delivery": "Express", "DELIVERY": "Standard" }""", """{"DELIVERY":["duplicate"]}""")]
     public async Task A_member_the_input_does_not_have_and_one_sent_twice_are_a_400_that_names_it(string body, string errors)
     {
         await using var shop = await Shop.Started(app => app.MapPost(1, "/deliveries", (Shipping shipping) => shipping));
@@ -148,6 +150,18 @@ public sealed class StrictJsonTests
         Assert.Equal("""{"deliveries":["unreadable"]}""", (await Shop.Problem(response, 400))["errors"]!.ToJsonString());
     }
 
+    [Theory]
+    [InlineData("/deliveries/v1?fastest=1", """{"fastest":["unreadable"]}""")]
+    [InlineData("/deliveries/v1?fastest=Express&d=1", """{"d":["unreadable"]}""")]
+    public async Task An_enum_that_cannot_be_read_has_the_name_in_its_attribute_or_its_own(string path, string errors)
+    {
+        await using var shop = await Shop.Started(app => app.MapGet(1, "/deliveries", ([AsParameters] Choice choice) => choice));
+
+        var response = await shop.Client().GetAsync(path, TestContext.Current.CancellationToken);
+
+        Assert.Equal(errors, (await Shop.Problem(response, 400))["errors"]!.ToJsonString());
+    }
+
     [Fact]
     public async Task An_enum_left_out_of_the_query_string_is_a_400_that_names_it()
     {
@@ -190,6 +204,8 @@ public sealed class StrictJsonTests
     }
 
     public sealed record Shipping(Delivery Delivery);
+
+    public sealed record Choice(Delivery Fastest, [FromQuery(Name = "d")] Delivery? Other);
 
     public sealed record OptionalShipping(Delivery? Delivery);
 }

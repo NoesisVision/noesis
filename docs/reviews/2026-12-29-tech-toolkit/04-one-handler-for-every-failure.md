@@ -34,7 +34,6 @@ Five classes repeat the same frame of `TryHandleAsync`, for one decision: which 
 internal sealed partial class FailureHandler(
     IProblemDetailsService problems,
     ShutdownCancellation shutdown,
-    IOptions<JsonOptions> json,
     ILogger<FailureHandler> logger) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext http, Exception exception, CancellationToken cancellationToken)
@@ -64,8 +63,7 @@ internal sealed partial class FailureHandler(
 
             case InputValidationException refused:
                 LogRefusedInput(logger, LoggedText.Of(refused.Message));
-                return new HttpValidationProblemDetails(MemberNames.InJson(refused.Errors, json.Value))
-                    { Status = StatusCodes.Status400BadRequest };
+                return new HttpValidationProblemDetails(refused.Errors.ToDictionary()) { Status = StatusCodes.Status400BadRequest };
 
             case BadHttpRequestException unreadable:
                 LogUnreadableRequest(logger, LoggedText.Of(UnreadableInput.ReasonOf(unreadable)));
@@ -83,48 +81,25 @@ internal sealed partial class FailureHandler(
     }
 ```
 
-**A name is converted once, where it comes from.** Validators give C# names, so only those are converted:
+**A name is converted once.** Only the names in a body that cannot be read are already those of the client. All others come from C# members: from
+validators, from `TypedResults.ValidationProblem`, from the framework's `AddValidation` and from an `IExceptionHandler` of the application.
 
 ```csharp
-internal static class MemberNames
-{
-    /// <summary>The errors of C# members under their names in JSON: <c>Lines[1].UnitPrice</c> gives <c>lines[1].unitPrice</c>.</summary>
-    public static Dictionary<string, string[]> InJson(IEnumerable<KeyValuePair<string, string[]>> errors, JsonOptions json)
-    {
-        var naming = json.SerializerOptions.PropertyNamingPolicy;
-
-        return errors
-            .GroupBy(
-                error => naming is null ? error.Key : string.Join('.', error.Key.Split('.').Select(naming.ConvertName)),
-                error => error.Value)
-            .ToDictionary(member => member.Key, codes => codes.SelectMany(each => each).Distinct().ToArray());
-    }
-}
+/// <summary>The path of a C# member under the naming policy of the JSON options: <c>Lines[1].UnitPrice</c> gives <c>lines[1].unitPrice</c>.</summary>
+public static string InJson(string member, HttpContext http)
 ```
 
-**The name of a parameter comes from the endpoint**, not from the message of the framework. Parameters are not JSON, so the
-naming policy does not apply to them:
+**The name of a parameter comes from its attribute**, `X-Page` for `[FromHeader(Name = "X-Page")]`, which the metadata of the endpoint has.
+A parameter without such a name is named as in JSON, as before:
 
 ```csharp
-    /// <summary>The name of a parameter as the client writes it: the one in its attribute, e.g. <c>X-Page</c>, or its own.</summary>
-    private static string NameSentFor(string parameter, HttpContext http)
-    {
-        var sources = http.Features.Get<IExceptionHandlerFeature>()?.Endpoint?.Metadata.GetOrderedMetadata<IParameterBindingMetadata>()
-            .FirstOrDefault(bound => bound.Name == parameter)?.ParameterInfo.GetCustomAttributes(true) ?? [];
-        return sources.Select(source => source switch
-        {
-            IFromHeaderMetadata header => header.Name,
-            IFromQueryMetadata query => query.Name,
-            IFromRouteMetadata route => route.Name,
-            IFromFormMetadata form => form.Name,
-            _ => null
-        }).FirstOrDefault(name => name is not null) ?? parameter;
-    }
+}).FirstOrDefault(name => name is not null) ?? MemberNames.InJson(parameter, http);
 ```
 
-**The toolkit's part of `CustomizeProblemDetails` runs after the application's**, whichever was registered first. Problems
-that do not come from an exception, such as those of `TypedResults.ValidationProblem` and of the framework's
-`AddValidation`, have C# names, so they are converted here:
+My prototype left the policy out here. A member `PageSize` of an `[AsParameters]` object was then `PageSize` when it could not be read and
+`pageSize` when a validator refused it.
+
+**The toolkit's part of `CustomizeProblemDetails` runs after the application's**, whichever was registered first, and converts the names:
 
 ```csharp
             services.AddProblemDetails();
@@ -144,17 +119,20 @@ that do not come from an exception, such as those of `TypedResults.ValidationPro
 ```
 
 ```csharp
-    private static void NameTheKindAndMembersOfARefusedInput(ProblemDetailsContext context)
-    {
-        if (context.ProblemDetails is not HttpValidationProblemDetails validation)
-            return;
+private static void NameTheKindAndMembersOfARefusedInput(ProblemDetailsContext context)
+{
+    if (context.ProblemDetails is not HttpValidationProblemDetails validation)
+        return;
 
-        if (validation.Type is null || validation.Type.StartsWith(LinkOfTheFramework, StringComparison.Ordinal))
-            validation.Type = ProblemTypes.Validation;
-        if (context.Exception is null)
-            validation.Errors = MemberNames.InJson(
-                validation.Errors, context.HttpContext.RequestServices.GetRequiredService<IOptions<JsonOptions>>().Value);
-    }
+    if (validation.Type is null || validation.Type.StartsWith(LinkOfTheFramework, StringComparison.Ordinal))
+        validation.Type = ProblemTypes.Validation;
+
+    // An input that cannot be read already has the names that the client sent. All others come from C# members.
+    if (context.Exception is not BadHttpRequestException)
+        validation.Errors = validation.Errors
+            .GroupBy(error => MemberNames.InJson(error.Key, context.HttpContext), error => error.Value)
+            .ToDictionary(member => member.Key, codes => codes.SelectMany(each => each).Distinct().ToArray());
+}
 ```
 
 **The enum check of the Api package reports like the framework**, so the same code finds the name of the parameter:
@@ -174,6 +152,7 @@ that do not come from an exception, such as those of `TypedResults.ValidationPro
 ## What changes for a caller
 
 - The log category is `FailureHandler` instead of one of five. A log filter on an old category stops matching.
+- A parameter with a name in its attribute has that name in `errors`: `X-Page`, not `page`.
 - A member that is sent twice in another case is named as the client wrote it: `DELIVERY`, not `delivery`.
 - Several wrong enum parameters are reported one at a time, as the framework does for other types.
 

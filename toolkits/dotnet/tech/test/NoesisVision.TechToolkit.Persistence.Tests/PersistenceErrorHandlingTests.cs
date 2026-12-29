@@ -29,6 +29,15 @@ public sealed class PersistenceErrorHandlingTests(Postgres postgres)
     }
 
     [Fact]
+    public async Task The_message_of_a_concurrent_change_cannot_forge_a_line_of_the_log()
+    {
+        await AnswerTo(() => throw new ConcurrentChangeException("Customer", "7\nforged"));
+
+        var (_, message) = Assert.Single(_logged, entry => entry.Item2.StartsWith("A request lost"));
+        Assert.Contains("7�forged", message);
+    }
+
+    [Fact]
     public async Task A_row_that_exists_is_a_409_that_names_no_table()
     {
         const string insert = "insert into customers (id, name, version) values (@id, 'Ann', 1)";

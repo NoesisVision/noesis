@@ -18,7 +18,7 @@ internal sealed partial class ConcurrentChangeExceptionHandler(
         if (exception is not ConcurrentChangeException concurrentChange)
             return false;
 
-        LogConcurrentChange(logger, concurrentChange.Message);
+        LogConcurrentChange(logger, LoggedText.Of(concurrentChange.Message));
         await problems.WriteProblem(httpContext, exception, new ProblemDetails
         {
             Type = ProblemTypes.ConcurrentChange,
