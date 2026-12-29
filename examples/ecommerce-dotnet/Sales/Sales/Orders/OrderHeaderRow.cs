@@ -14,20 +14,6 @@ internal sealed partial record OrderHeaderRow(
     string? InvoicedName,
     int Version)
 {
-    public static OrderHeaderRow From(OrderHeader.Created created) => new(
-        created.Id.Value,
-        created.ClientId.Value,
-        created.SalesChannel.ToStoredName(),
-        created.InvoicingDetails?.TaxId.Value,
-        created.InvoicingDetails?.Name,
-        Version: 0);
-
-    public OrderHeaderRow WithInvoicing(InvoicingDetails? invoicingDetails) => this with
-    {
-        TaxId = invoicingDetails?.TaxId.Value,
-        InvoicedName = invoicingDetails?.Name
-    };
-
     public InvoicingDetails? GetInvoicingDetails()
     {
         if (TaxId is null)

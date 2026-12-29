@@ -14,7 +14,7 @@ internal sealed partial class SqlOrderRepository
 {
     [TechnicalService]
     private sealed class Orders(TransactionProvider transaction, CancellationProvider cancellation)
-        : StateChangeRepository<Order, OrderId, Order.StateChanged, OrderRows>(transaction, cancellation)
+        : StateChangeRepository<Order, OrderId, Order.StateChanged, Order.Rows>(transaction, cancellation)
     {
         private static readonly OrderRow.Table StoredOrders = new();
         private static readonly OrderItemRow.Table StoredItems = new();
@@ -57,24 +57,21 @@ internal sealed partial class SqlOrderRepository
 
         protected override object IdParameter(OrderId id) => id.Value;
 
-        protected override async Task<OrderRows?> ReadRows(SqlMapper.GridReader results)
+        protected override async Task<Order.Rows?> ReadRows(SqlMapper.GridReader results)
         {
             var root = await results.ReadSingleOrDefaultAsync<OrderRow>();
             var items = await results.ReadAsync<OrderItemRow>();
-            return root is null ? null : new OrderRows(root, items.AsList());
+            return root is null ? null : new Order.Rows(root, items.AsList());
         }
 
-        protected override Order ToAggregate(OrderRows rows) => rows.ToOrder();
+        protected override Order ToAggregate(Order.Rows rows) => rows.ToOrder();
 
-        protected override OrderRows Apply(OrderRows? rows, Order.StateChanged stateChange) => OrderRows.Apply(rows, stateChange);
+        protected override Order.Rows ToRows(Order order, int version) => Order.Rows.From(order, version);
 
-        protected override OrderRows WithVersion(OrderRows rows, int version) =>
-            rows with { Root = rows.Root with { Version = version } };
-
-        protected override Task Insert(OrderRows rows) =>
+        protected override Task Insert(Order.Rows rows) =>
             Execute(InsertOrder, new DynamicParameters(rows.Root).WithColumns("Items", rows.Items));
 
-        protected override async Task<bool> UpdateIfVersionMatches(OrderRows tracked, OrderRows current)
+        protected override async Task<bool> UpdateIfVersionMatches(Order.Rows tracked, Order.Rows current)
         {
             var changes = CollectionChanges.Between(tracked.Items, current.Items, item => (item.ProductId, item.Unit));
             if (changes.IsEmpty)

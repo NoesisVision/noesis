@@ -33,13 +33,6 @@ internal sealed partial class Order : RootEntity<OrderId, Order.StateChanged>
 
     private Order(OrderId id) : base(id) { }
 
-    public static Order RestoreFrom(OrderId id, Money maxTotalCost, Instant? placedOn, IEnumerable<Item> items)
-    {
-        var order = new Order(id) { MaxTotalCost = maxTotalCost, PlacedOn = placedOn };
-        foreach (var item in items) order.AddItem(item);
-        return order;
-    }
-
     public static Order RestoreFrom(OrderId id, IEnumerable<StateChanged> stateChanges)
     {
         var order = new Order(id);

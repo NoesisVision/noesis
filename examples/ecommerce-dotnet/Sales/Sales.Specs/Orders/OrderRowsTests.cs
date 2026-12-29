@@ -9,19 +9,18 @@ namespace MyCompany.ECommerce.Sales.Specs.Orders;
 public sealed class OrderRowsTests
 {
     [Fact]
-    public void AnOrderAndItsRowsReachTheSameStateAfterEveryChange()
+    public void AnOrderIsRestoredFromItsRowsAsItWasAfterEveryChange()
     {
         HashSet<string> applied = [];
         for (var seed = 0; seed < 200; seed++)
         {
             var id = OrderId.New();
             var stateChanges = RandomChangesOf(id, new Random(seed));
-            OrderRows? rows = null;
             for (var count = 1; count <= stateChanges.Count; count++)
             {
-                rows = OrderRows.Apply(rows, stateChanges[count - 1]);
+                var order = Order.RestoreFrom(id, stateChanges.Take(count));
                 applied.Add(stateChanges[count - 1].Value!.GetType().Name);
-                Assert.Equal(PrivateState.Of(Order.RestoreFrom(id, stateChanges.Take(count))), PrivateState.Of(rows.ToOrder()));
+                Assert.Equal(PrivateState.Of(order), PrivateState.Of(Order.Rows.From(order, version: 1).ToOrder()));
             }
         }
 

@@ -14,13 +14,13 @@ internal sealed partial record OrderNoteRow(
     Instant? ModifiedOn,
     string Text)
 {
-    public static OrderNoteRow From(OrderId orderId, OrderHeader.NoteAdded added) => new(
-        orderId.Value,
-        added.NoteId.Value,
-        added.AuthorId,
-        added.AddedOn,
-        ModifiedOn: null,
-        added.Text);
+    public static OrderNoteRow From(OrderNote note) => new(
+        note.OrderId.Value,
+        note.Id.Value,
+        note.AuthorId,
+        note.AddedOn,
+        note.ModifiedOn,
+        note.Text);
 
     public OrderNote ToNote() => new(
         new OrderNoteId(Id),

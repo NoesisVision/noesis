@@ -13,22 +13,18 @@ internal sealed partial record OrderItemRow(
     Guid ProductId,
     string Unit,
     int Amount,
-    decimal? AgreedPrice = null,
-    string? AgreedCurrency = null,
-    Instant? AgreementExpiresOn = null)
+    decimal? AgreedPrice,
+    string? AgreedCurrency,
+    Instant? AgreementExpiresOn)
 {
-    public static OrderItemRow From(OrderId orderId, ProductAmount productAmount) => new(
+    public static OrderItemRow From(OrderId orderId, Order.Item item) => new(
         orderId.Value,
-        productAmount.ProductId.Value,
-        productAmount.Amount.Unit.ToStoredName(),
-        productAmount.Amount.Value);
-
-    public OrderItemRow WithAgreement(Order.PriceAgreement agreement) => this with
-    {
-        AgreedPrice = agreement.Price?.Value,
-        AgreedCurrency = agreement.Price?.Currency.ToStoredName(),
-        AgreementExpiresOn = agreement is Order.TemporaryAgreement temporary ? temporary.ExpiresOn : null
-    };
+        item.ProductAmount.ProductId.Value,
+        item.ProductAmount.Amount.Unit.ToStoredName(),
+        item.ProductAmount.Amount.Value,
+        item.PriceAgreement.Price?.Value,
+        item.PriceAgreement.Price?.Currency.ToStoredName(),
+        item.PriceAgreement is Order.TemporaryAgreement temporary ? temporary.ExpiresOn : null);
 
     public Order.Item ToItem() => new(
         ProductAmount.Of(new ProductId(ProductId), Amount, Unit.FromStoredName<AmountUnit>()),

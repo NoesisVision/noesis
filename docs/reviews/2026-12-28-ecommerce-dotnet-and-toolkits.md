@@ -42,8 +42,8 @@ One item at a time: fixed, accepted by the owner, committed, then the next.
 | 4.2  | A red spec does not say why                                                      | done, `a5318800` |
 | 4.5  | Smaller readability items                                                        | done, `b100278c` |
 | D9   | Analyzer: `default` of a value object struct                                     | done, `f9dc43fb` |
-| D10  | `toolkits/dotnet/nuget.config` with `<clear/>` and source mapping                | done             |
-| 4.3  | Explain in more detail, after the fixes                                          | pending          |
+| D10  | `toolkits/dotnet/nuget.config` with `<clear/>` and source mapping                | done, `d213b654` |
+| 4.3  | One state change is written twice                                                | done             |
 
 ---
 
@@ -192,8 +192,7 @@ private Item GetItem(ProductUnit unit) => _itemsByUnit[unit];
 ```
 
 Also bound `TaxId` and the `text` columns. On the rows side, the toolkit's `ReplaceSingle`
-([RowLists.cs:12](../../toolkits/dotnet/tech/src/NoesisVision.TechToolkit.Persistence/RowLists.cs#L12)) copies the
-list per change by design; see [4.3](#43-one-state-change-is-written-twice-and-sql-is-linked-by-strings-re-run)
+(`RowLists.cs`, removed with 4.3) copied the list per change by design; see [4.3](#43-one-state-change-is-written-twice-and-sql-is-linked-by-strings-re-run)
 for the option that removes it. With the index and keyed rows, confirming 5000 items went from 655 ms to 62 ms.
 
 **Fixed in `7e4876b4`.**
@@ -210,7 +209,7 @@ The checks of the items were a second amplifier. Measured on one online order, b
 | 200 000 `null`s    | 1.4 s, 664 MB allocated, 14 MB answer   | 13 ms, 7 MB  |
 | 10 000 quotes      | reached the use case (1.4 s, see above) | 400 in 53 ms |
 
-Left as they are: `OrderRows` still copies the list per change (see 4.3), and the body limit is still Kestrel's 30 MB.
+`OrderRows` copied the list per change until 4.3. Left as it is: the body limit is still Kestrel's 30 MB.
 A wholesale order grows by one product per request without a limit; with more than 200 products its offer is confirmed
 in parts.
 
@@ -457,12 +456,12 @@ subject, such as `_order.IsPlaced`, is not shown either.
 
 - "What `ProductAmountIncreased` does" lives in
   [Order.cs:50-61](../../examples/ecommerce-dotnet/Sales/Sales/Orders/Order.cs#L50) and again in
-  [OrderRows.cs:13-25](../../examples/ecommerce-dotnet/Sales/Sales/Orders/OrderRows.cs#L13). Two test classes exist
+  `OrderRows.cs:13-25`. Two test classes exist
   only to keep them in step. A new state change needs five edits, and a missed `.Set(…)` still compiles.
 - In [SqlOrderRepository.Orders.cs](../../examples/ecommerce-dotnet/Sales/Sales/Orders/SqlOrderRepository.Orders.cs#L29),
   `"orders"` repeats `[Table("orders")]`; `WithChanges("Items", …)` (`:57`) must match `"ChangedItems"` (`:76`) and
-  `"AddedItems"` by naming convention. Changing the header statement's names to `"TypoNotes"` compiles and all 159
-  specs pass: nothing executes that statement.
+  `"AddedItems"` by naming convention. At the time of the review, changing the header statement's names to
+  `"TypoNotes"` compiled and all 159 specs passed.
 
 Options: (a) use the snapshot base `TrackingRepository<Order, OrderId, OrderRows>` with `ToRows(order, version)`.
 It deletes `OrderRows.Apply`, both agreement tests and the replay in `InMemoryOrders`, and removes the per-change
@@ -474,6 +473,31 @@ private static readonly RowChanges<OrderItemRow> ItemChanges = StoredItems.Chang
 var changedItem = ItemChanges.Changed;                         // unnest(@ChangedItems…) as changed_item
 … new DynamicParameters(current.Root).With(ItemChanges, changes)
 ```
+
+**Correction: the specs do execute the SQL now.** `SqlOrderRepositoryTests`, added with 3.2 in `142a3255`, saves and
+loads orders and headers after each kind of change. Two mistakes planted together, `"TypoNotes"` and a removed
+`.Set(…AgreementExpiresOn…)`, compile and make 4 of 170 specs fail.
+
+**First half, the state change written twice: fixed.** `StateChangeRepository` takes the rows from the
+root, with the `ToRows(aggregate, version)` of every other repository. The state changes only tell whether there is
+anything to save, so placing a placed order still writes nothing. This is neither (a), which writes on every `Save`,
+nor (b).
+
+- Both roots keep their state private. The rows are types nested in them, `Order.Rows` and `OrderHeader.Rows`, in the
+  layer `Adapters`. They read the private state and restore it. Getters on `Order` were tried first and rejected:
+  they gave out items that other code could change without a state change.
+- `RestoreFrom(id, stateChanges)` is now the only other way to restore a root, and a scenario describes its order with it.
+- `OrderNote` is immutable, so code that reads `OrderHeader.Notes` can no longer edit a note past the header.
+- Removed: `Apply` and `WithVersion` of the repository, `OrderRows.Apply`, `OrderHeaderRows.Apply`, `RestoreFrom` with
+  the state as arguments, the replay in `InMemoryOrders`, and `ReplaceSingle`, which nothing else used.
+- The agreement tests now check that a root restored from its rows has the same state after every kind of change.
+- A column that the domain does not know must stay out of the rows. Before, `Apply` carried its value along.
+- A root that another repository loaded and that has new changes is refused by the primary key, as in a
+  `TrackingRepository`, and no longer with a `DesignError`.
+
+**Second half, SQL linked by names: open.** `RootTable`, the names of the change sets and the hand-written `.Set(…)`
+stay as they are. A test that saves and loads after every kind of change finds such a mistake, and the README asks
+for one.
 
 ### 4.5 Smaller items (read)
 
@@ -566,7 +590,7 @@ value that a serializer or Dapper makes, so the `NotEmpty` rules of the validato
 startup of the example have no such mistake. Its specs send `default` on purpose in 3 places, so `Sales.Specs.csproj`
 turns the rule off.
 
-**D10. Fixed.** `toolkits/dotnet/nuget.config` clears the inherited sources and maps every package to
+**D10. Fixed in `d213b654`.** `toolkits/dotnet/nuget.config` clears the inherited sources and maps every package to
 nuget.org. Before, a restore also used the sources of the machine: with an empty package folder, `NoesisVision.Annotations`
 0.2.3 came from a local feed of the owner, and not from nuget.org. Now it comes from nuget.org, also when `--source` adds
 that feed. To try an unpublished package, add its source and its pattern to this file. A copy that is already in the

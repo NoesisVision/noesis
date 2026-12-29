@@ -23,6 +23,21 @@ public sealed class SqlOrderRepositoryTests(SalesAtApiLevel sales) : IClassFixtu
     }
 
     [Fact]
+    public async Task AnOrderPlacedAtOnceIsLoadedWithItsFinalPrices()
+    {
+        var order = new Order.Factory(new SampleRiskLimits()).ImmediatelyPlacedBasedOn(StandardOffer, Today);
+
+        await InUnitOfWork(async orders =>
+        {
+            await orders.Save(order);
+            await orders.Save(OrderHeader.New(order.Id, AClient, SalesChannel.Wholesale, Invoicing));
+            return order.Id;
+        });
+
+        Assert.Equal(PrivateState.Of(order), PrivateState.Of(await LoadOrder(order.Id)));
+    }
+
+    [Fact]
     public async Task AHeaderIsLoadedAsItWasSavedWithNotesChangedOrNot()
     {
         var id = await AddOrder();

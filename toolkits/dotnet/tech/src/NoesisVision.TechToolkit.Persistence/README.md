@@ -10,7 +10,7 @@ that the compiler checks, and the library adds no ORM between it and the databas
   serves a single-table anemic entity and a DDD aggregate with nested child tables. Only the rows record and the SQL
   differ. One `Save` inserts and updates.
 - **Repositories of roots with state changes** (`NoesisVision.TechToolkit.Persistence.Dapper.StateChangeRepository<TAggregate, TId, TStateChange, TRows>`),
-  a `TrackingRepository` that applies the root's state changes to the loaded rows, so the root need not show its state.
+  a `TrackingRepository` that writes only when the root has new state changes.
 - **SQL in C#** (`NoesisVision.TechToolkit.Persistence.PostgreSql`). PostgreSQL's `select`, `insert`, `update`, `delete`
   and `merge`, written as in SQL, with names, types and the order of clauses checked by the compiler. See
   [SQL in C#](#sql-in-c).
@@ -387,46 +387,61 @@ Full examples: `test/NoesisVision.TechToolkit.Persistence.Tests/Support` (`Custo
 
 ## A root with state changes
 
-`StateChangeRepository` is a `TrackingRepository`: it loads, compares and writes rows as above. Only the current rows
-come from elsewhere: not from the state of the root, but from the tracked rows and the root's `NewStateChanges`. In
-place of `ToRows`, write `Apply` and `WithVersion`:
+`StateChangeRepository` is a `TrackingRepository`: it loads, compares and writes rows as above. The root's
+`NewStateChanges` only tell whether there is anything to save.
+
+The root keeps its state private. Nest the rows in it, in a file of their own, `Order.Rows.cs`: a nested type sees the
+private state, and nobody else does. With its own `[Layer]` it is an adapter, although the root is domain.
 
 ```csharp
-public sealed class SqlOrderRepository(TransactionProvider transaction, CancellationProvider cancellation)
-    : StateChangeRepository<Order, OrderId, Order.StateChanged, OrderRows>(transaction, cancellation)
+public sealed partial class Order
 {
-    protected override OrderRows Apply(OrderRows? rows, Order.StateChanged stateChange) => stateChange switch
+    [Layer("Adapters")]
+    [Dto]
+    public sealed record Rows(OrderRow Root, IReadOnlyList<OrderItemRow> Items) : AggregateRows<OrderId>
     {
-        Order.Created created => new OrderRows(new OrderRow(created.Id.Value, PlacedOn: null, Version: 0), Items: []),
-        _ when rows is null => throw new DesignError("A new order starts with Created."),
-        Order.AmountIncreased increased => rows with
+        public OrderId Id => new(Root.Id);
+        public int Version => Root.Version;
+
+        public static Rows From(Order order, int version) => new(
+            new OrderRow(order.Id.Value, order._placedOn, version),
+            [.. order._items.Select(item => new OrderItemRow(item.Key, item.Value))]);
+
+        public Order ToOrder()
         {
-            Items = rows.Items.ReplaceSingle(item => item.Sku == increased.Sku, item => item with { Amount = item.Amount + increased.By })
-        },
-        Order.Placed placed => rows with { Root = rows.Root with { PlacedOn = placed.PlacedOn } },
-    };
+            var order = new Order(Id) { _placedOn = Root.PlacedOn };
+            foreach (var item in Items)
+                order._items.Add(item.Sku, item.Amount);
 
-    protected override OrderRows WithVersion(OrderRows rows, int version) =>
-        rows with { Root = rows.Root with { Version = version } };
+            return order;
+        }
+    }
+}
 
-    // RootTable, LoadSql, ReadRows, ToAggregate, Insert and UpdateIfVersionMatches as in any repository
+public sealed class SqlOrderRepository(TransactionProvider transaction, CancellationProvider cancellation)
+    : StateChangeRepository<Order, OrderId, Order.StateChanged, Order.Rows>(transaction, cancellation)
+{
+    protected override Order.Rows ToRows(Order order, int version) => Order.Rows.From(order, version);
+
+    protected override Order ToAggregate(Order.Rows rows) => rows.ToOrder();
+
+    // RootTable, LoadSql, ReadRows, Insert and UpdateIfVersionMatches as in any repository
 }
 ```
 
-- The first change of a new root creates its rows. A root that this repository did not load and that does not start
-  with that change is refused with `DesignError`, not inserted.
-- **No new state changes, no write**, and the version stays.
-- A column that the domain does not know keeps its value, because `Apply` copies the row.
-- The state changes are not stored. To load, `ToAggregate` restores the root from rows.
-- **Test that both `Apply` methods agree**, the root's and the repository's. Nothing else finds a change that one of
-  them applies in another way. Copy `Rows_and_root_reach_the_same_state_after_every_change` from
+- **The root does not use its rows.** The compiler does not check it.
+- When the domain and the adapters are separate projects, a class cannot be `partial` across them. The root must then
+  show what is stored.
+- **Test that the rows hold the whole state.** Nothing else finds a field that they forget. Copy
+  `A_root_is_restored_from_its_rows_as_it_was_after_every_change` from
   `test/NoesisVision.TechToolkit.Persistence.Tests/StateChangeRepositoryTests.cs`.
+- **No new state changes, no write**, and the version stays. A root that this repository did not load and that has no
+  new state changes is refused with `DesignError`.
+- The state changes are not stored.
 - After `ConcurrentChangeException`, run the whole use case again. Do not apply the changes to the new rows: the rules
   were checked against the old ones.
-- Every `ReplaceSingle` copies the list of rows. That is cheap for a few changes, but 1000 changes to 1000 rows in one save
-  take a few milliseconds.
 
-Full example: `Support/BasketRepository.cs` and `Support/BasketRows.cs` in the same test project.
+Full example: `Support/BasketRepository.cs` and `Support/Basket.Rows.cs` in the same test project.
 
 ## Rules the base classes enforce
 
@@ -446,8 +461,10 @@ Full example: `Support/BasketRepository.cs` and `Support/BasketRows.cs` in the s
 
 ## Rules the derived class must keep
 
-- Outside a `StateChangeRepository`, `ToRows(ToAggregate(rows))` must equal `rows`: no trimming, rounding or padding on the way. Otherwise every save
-  rewrites unchanged rows.
+- `ToRows(ToAggregate(rows))` must equal `rows`: no trimming, rounding or padding on the way. Otherwise every save
+  rewrites unchanged rows. Save, load and compare an aggregate after every kind of change in a test.
+- Leave a column that the domain does not know out of the rows and out of the `update`. It then keeps its value. In the
+  rows it would be overwritten, because `ToRows` cannot fill it.
 - The root update compares the version (`and version = @Version - 1`), and child statements run only when the root
   row was updated. The method name `UpdateIfVersionMatches` states the contract. Run the stale-save test from
   `test/NoesisVision.TechToolkit.Persistence.Tests` against your own repository.

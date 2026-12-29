@@ -7,7 +7,7 @@ namespace NoesisVision.TechToolkit.Persistence.Tests.Support;
 
 /// <summary>A repository of a root with state changes.</summary>
 public sealed class BasketRepository(TransactionProvider transaction, CancellationProvider cancellation)
-    : StateChangeRepository<Basket, BasketId, BasketChanged, BasketRows>(transaction, cancellation)
+    : StateChangeRepository<Basket, BasketId, BasketChanged, Basket.Rows>(transaction, cancellation)
 {
     public Task<Basket?> Find(BasketId id) => LoadById(id);
 
@@ -17,35 +17,32 @@ public sealed class BasketRepository(TransactionProvider transaction, Cancellati
 
     protected override string LoadSql => """
         select id, owner, version from baskets where id = @Id;
-        select sku, quantity, shelf from basket_items where basket_id = @Id order by sku;
+        select sku, quantity from basket_items where basket_id = @Id order by sku;
         """;
 
-    protected override async Task<BasketRows?> ReadRows(SqlMapper.GridReader results)
+    protected override async Task<Basket.Rows?> ReadRows(SqlMapper.GridReader results)
     {
         var basket = await results.ReadSingleOrDefaultAsync<BasketRow>();
         var items = await results.ReadAsync<BasketItemRow>();
 
-        return basket is null ? null : new BasketRows(basket, items.AsList());
+        return basket is null ? null : new Basket.Rows(basket, items.AsList());
     }
 
-    protected override Basket ToAggregate(BasketRows rows) => rows.ToBasket();
+    protected override Basket ToAggregate(Basket.Rows rows) => rows.ToBasket();
 
-    protected override BasketRows Apply(BasketRows? rows, BasketChanged stateChange) => BasketRows.Apply(rows, stateChange);
+    protected override Basket.Rows ToRows(Basket basket, int version) => Basket.Rows.From(basket, version);
 
-    protected override BasketRows WithVersion(BasketRows rows, int version) =>
-        rows with { Basket = rows.Basket with { Version = version } };
-
-    protected override Task Insert(BasketRows rows) => Execute(
+    protected override Task Insert(Basket.Rows rows) => Execute(
         """
         insert into baskets (id, owner, version) values (@Id, @Owner, @Version);
 
-        insert into basket_items (basket_id, sku, quantity, shelf)
-        select @Id, item.sku, item.quantity, item.shelf
-        from unnest(@ItemsSku, @ItemsQuantity, @ItemsShelf) as item (sku, quantity, shelf);
+        insert into basket_items (basket_id, sku, quantity)
+        select @Id, item.sku, item.quantity
+        from unnest(@ItemsSku, @ItemsQuantity) as item (sku, quantity);
         """,
-        new DynamicParameters(rows.Basket).WithColumns("Items", rows.Items));
+        new DynamicParameters(rows.Root).WithColumns("Items", rows.Items));
 
-    protected override async Task<bool> UpdateIfVersionMatches(BasketRows tracked, BasketRows current) => await ExecuteScalar<int>(
+    protected override async Task<bool> UpdateIfVersionMatches(Basket.Rows tracked, Basket.Rows current) => await ExecuteScalar<int>(
         """
         with root as (
             update baskets set owner = @Owner, version = @Version
@@ -57,20 +54,20 @@ public sealed class BasketRepository(TransactionProvider transaction, Cancellati
             where stored.basket_id = root.id and stored.sku = any(@RemovedItemsSku)
         ),
         changed as (
-            update basket_items as stored set quantity = item.quantity, shelf = item.shelf
-            from root, unnest(@ChangedItemsSku, @ChangedItemsQuantity, @ChangedItemsShelf) as item (sku, quantity, shelf)
+            update basket_items as stored set quantity = item.quantity
+            from root, unnest(@ChangedItemsSku, @ChangedItemsQuantity) as item (sku, quantity)
             where stored.basket_id = root.id and stored.sku = item.sku
         ),
         added as (
-            insert into basket_items (basket_id, sku, quantity, shelf)
-            select root.id, item.sku, item.quantity, item.shelf
-            from root, unnest(@AddedItemsSku, @AddedItemsQuantity, @AddedItemsShelf) as item (sku, quantity, shelf)
+            insert into basket_items (basket_id, sku, quantity)
+            select root.id, item.sku, item.quantity
+            from root, unnest(@AddedItemsSku, @AddedItemsQuantity) as item (sku, quantity)
         )
         select count(*)::int from root;
         """,
-        new DynamicParameters(current.Basket)
+        new DynamicParameters(current.Root)
             .WithChanges("Items", CollectionChanges.Between(tracked.Items, current.Items, item => item.Sku))) == 1;
 
-    protected override async Task<bool> DeleteIfVersionMatches(BasketRows tracked) =>
-        await Execute("delete from baskets where id = @Id and version = @Version", tracked.Basket) == 1;
+    protected override async Task<bool> DeleteIfVersionMatches(Basket.Rows tracked) =>
+        await Execute("delete from baskets where id = @Id and version = @Version", tracked.Root) == 1;
 }

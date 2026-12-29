@@ -36,23 +36,6 @@ internal sealed partial class OrderHeader : RootEntity<OrderId, OrderHeader.Stat
         return header;
     }
 
-    public static OrderHeader RestoreFrom(
-        OrderId id,
-        ClientId clientId,
-        SalesChannel salesChannel,
-        InvoicingDetails? invoicingDetails,
-        IEnumerable<OrderNote> notes)
-    {
-        var header = new OrderHeader(id)
-        {
-            ClientId = clientId,
-            SalesChannel = salesChannel,
-            _invoicingDetails = invoicingDetails
-        };
-        header._notes.AddRange(notes);
-        return header;
-    }
-
     public static OrderHeader RestoreFrom(OrderId id, IEnumerable<StateChanged> stateChanges)
     {
         var header = new OrderHeader(id);
@@ -71,11 +54,13 @@ internal sealed partial class OrderHeader : RootEntity<OrderId, OrderHeader.Stat
                 break;
             case InvoicingDetailsChanged changed: _invoicingDetails = changed.InvoicingDetails; break;
             case NoteAdded added: _notes.Add(OrderNote.From(Id, added)); break;
-            case NoteEdited edited: GetNote(edited.NoteId).Edit(edited.Text, edited.ModifiedOn); break;
+            case NoteEdited edited: Replace(GetNote(edited.NoteId), note => note.WithText(edited.Text, edited.ModifiedOn)); break;
             case NoteRemoved removed: _notes.Remove(GetNote(removed.NoteId)); break;
             default: throw new DesignError($"{stateChange} is not applied to an order header.");
         }
     }
+
+    private void Replace(OrderNote note, Func<OrderNote, OrderNote> change) => _notes[_notes.IndexOf(note)] = change(note);
 
     public NoteAdded AddNote(Guid authorId, string text, Instant now)
     {

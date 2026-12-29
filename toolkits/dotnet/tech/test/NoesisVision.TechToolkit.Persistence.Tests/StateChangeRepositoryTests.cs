@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using NoesisVision.TechToolkit.Persistence.Tests.Support;
 
 namespace NoesisVision.TechToolkit.Persistence.Tests;
@@ -70,7 +71,7 @@ public sealed class StateChangeRepositoryTests(Postgres postgres) : IAsyncDispos
     }
 
     [Fact]
-    public async Task A_column_that_the_domain_does_not_know_keeps_its_value()
+    public async Task A_column_that_the_rows_leave_out_keeps_its_value()
     {
         var id = await Saved();
         await postgres.Execute("update basket_items set shelf = 'A1' where basket_id = @id", new { id = id.Value });
@@ -130,6 +131,24 @@ public sealed class StateChangeRepositoryTests(Postgres postgres) : IAsyncDispos
     }
 
     [Fact]
+    public async Task A_new_root_whose_save_was_rolled_back_can_be_saved_again_without_another_change()
+    {
+        var basket = Basket.New("Ada");
+        basket.Add("pen", 2);
+        await using var scope = _services.CreateAsyncScope();
+        var baskets = scope.Get<BasketRepository>();
+        await Assert.ThrowsAsync<InvalidTimeZoneException>(() => scope.InUnitOfWork(async () =>
+        {
+            await baskets.Save(basket);
+            throw new InvalidTimeZoneException();
+        }));
+
+        await scope.InUnitOfWork(() => baskets.Save(basket));
+
+        Assert.Equal("Ada: 2 pen", await Stored(basket.Id));
+    }
+
+    [Fact]
     public async Task A_loaded_root_cannot_be_saved_after_a_rollback()
     {
         var id = await Saved();
@@ -150,20 +169,22 @@ public sealed class StateChangeRepositoryTests(Postgres postgres) : IAsyncDispos
     [Fact]
     public async Task A_root_that_was_not_loaded_here_and_has_no_changes_cannot_be_saved()
     {
-        var restored = Basket.RestoreFrom(new BasketId(Guid.NewGuid()), "Ada", []);
+        var restored = Basket.RestoreFrom(new BasketId(Guid.NewGuid()), []);
 
         await Assert.ThrowsAsync<DesignError>(() => InScope(baskets => baskets.Save(restored)));
     }
 
     [Fact]
-    public async Task A_root_loaded_by_another_repository_is_not_inserted()
+    public async Task A_root_loaded_by_another_repository_is_refused_by_the_primary_key()
     {
         var id = await Saved();
         Basket loadedElsewhere = null!;
         await InScope(async baskets => loadedElsewhere = (await baskets.Find(id))!);
         loadedElsewhere.Add("pen", 1);
 
-        await Assert.ThrowsAsync<DesignError>(() => InScope(baskets => baskets.Save(loadedElsewhere)));
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => InScope(baskets => baskets.Save(loadedElsewhere)));
+
+        Assert.Equal(PostgresErrorCodes.UniqueViolation, refused.SqlState);
         Assert.Equal("Ada: 1 ink, 1 paper, 2 pen", await Stored(id));
     }
 
@@ -177,9 +198,9 @@ public sealed class StateChangeRepositoryTests(Postgres postgres) : IAsyncDispos
         Assert.Equal(0, await postgres.Scalar<int>("select count(*)::int from baskets where id = @id", new { id = id.Value }));
     }
 
-    /// <summary>The test to copy for a repository of your own: both <c>Apply</c> methods must agree.</summary>
+    /// <summary>The test to copy for an aggregate of your own: its rows must hold the whole state.</summary>
     [Fact]
-    public void Rows_and_root_reach_the_same_state_after_every_change()
+    public void A_root_is_restored_from_its_rows_as_it_was_after_every_change()
     {
         string[] skus = ["pen", "ink", "paper"];
         for (var seed = 0; seed < 200; seed++)
@@ -192,17 +213,9 @@ public sealed class StateChangeRepositoryTests(Postgres postgres) : IAsyncDispos
                     basket.Remove(skus[random.Next(skus.Length)]);
                 else
                     basket.Add(skus[random.Next(skus.Length)], random.Next(1, 9));
-            }
 
-            BasketRows? rows = null;
-            foreach (var (index, change) in basket.NewStateChanges.Index())
-            {
-                rows = BasketRows.Apply(rows, change);
-                var replayed = Basket.RestoreFrom(basket.Id, basket.NewStateChanges.Take(index + 1));
-                Assert.Equal(replayed.Describe(), rows.ToBasket().Describe());
+                Assert.Equal(basket.Describe(), Basket.Rows.From(basket, version: 1).ToBasket().Describe());
             }
-
-            Assert.Equal(basket.Describe(), rows!.ToBasket().Describe());
         }
     }
 

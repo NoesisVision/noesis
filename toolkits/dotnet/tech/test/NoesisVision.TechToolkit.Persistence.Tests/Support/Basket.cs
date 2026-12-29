@@ -3,7 +3,7 @@ using NoesisVision.TechToolkit.Domain;
 namespace NoesisVision.TechToolkit.Persistence.Tests.Support;
 
 /// <summary>A root with state changes. Only <see cref="Describe"/>, made for assertions, shows its state.</summary>
-public sealed class Basket : RootEntity<BasketId, BasketChanged>
+public sealed partial class Basket : RootEntity<BasketId, BasketChanged>
 {
     private string _owner = "";
     private readonly SortedDictionary<string, int> _items = new(StringComparer.Ordinal);
@@ -14,15 +14,6 @@ public sealed class Basket : RootEntity<BasketId, BasketChanged>
     {
         var basket = new Basket(new BasketId(Guid.NewGuid()));
         basket.Record(new BasketChanged.Created(basket.Id, owner));
-
-        return basket;
-    }
-
-    public static Basket RestoreFrom(BasketId id, string owner, IEnumerable<(string Sku, int Quantity)> items)
-    {
-        var basket = new Basket(id) { _owner = owner };
-        foreach (var (sku, quantity) in items)
-            basket._items.Add(sku, quantity);
 
         return basket;
     }

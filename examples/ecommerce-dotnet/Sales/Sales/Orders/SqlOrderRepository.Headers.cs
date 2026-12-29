@@ -12,7 +12,7 @@ internal sealed partial class SqlOrderRepository
 {
     [TechnicalService]
     private sealed class Headers(TransactionProvider transaction, CancellationProvider cancellation)
-        : StateChangeRepository<OrderHeader, OrderId, OrderHeader.StateChanged, OrderHeaderRows>(transaction, cancellation)
+        : StateChangeRepository<OrderHeader, OrderId, OrderHeader.StateChanged, OrderHeader.Rows>(transaction, cancellation)
     {
         private static readonly OrderHeaderRow.Table StoredHeaders = new();
         private static readonly OrderNoteRow.Table StoredNotes = new();
@@ -35,25 +35,21 @@ internal sealed partial class SqlOrderRepository
 
         protected override object IdParameter(OrderId id) => id.Value;
 
-        protected override async Task<OrderHeaderRows?> ReadRows(SqlMapper.GridReader results)
+        protected override async Task<OrderHeader.Rows?> ReadRows(SqlMapper.GridReader results)
         {
             var root = await results.ReadSingleOrDefaultAsync<OrderHeaderRow>();
             var notes = await results.ReadAsync<OrderNoteRow>();
-            return root is null ? null : new OrderHeaderRows(root, notes.AsList());
+            return root is null ? null : new OrderHeader.Rows(root, notes.AsList());
         }
 
-        protected override OrderHeader ToAggregate(OrderHeaderRows rows) => rows.ToHeader();
+        protected override OrderHeader ToAggregate(OrderHeader.Rows rows) => rows.ToHeader();
 
-        protected override OrderHeaderRows Apply(OrderHeaderRows? rows, OrderHeader.StateChanged stateChange) =>
-            OrderHeaderRows.Apply(rows, stateChange);
+        protected override OrderHeader.Rows ToRows(OrderHeader header, int version) => OrderHeader.Rows.From(header, version);
 
-        protected override OrderHeaderRows WithVersion(OrderHeaderRows rows, int version) =>
-            rows with { Root = rows.Root with { Version = version } };
-
-        protected override Task Insert(OrderHeaderRows rows) =>
+        protected override Task Insert(OrderHeader.Rows rows) =>
             Execute(InsertHeader, new DynamicParameters(rows.Root).WithColumns("Notes", rows.Notes));
 
-        protected override async Task<bool> UpdateIfVersionMatches(OrderHeaderRows tracked, OrderHeaderRows current)
+        protected override async Task<bool> UpdateIfVersionMatches(OrderHeader.Rows tracked, OrderHeader.Rows current)
         {
             var changes = CollectionChanges.Between(tracked.Notes, current.Notes, note => note.Id);
             if (changes.IsEmpty)

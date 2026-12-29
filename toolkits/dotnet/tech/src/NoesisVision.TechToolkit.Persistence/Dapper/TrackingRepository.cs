@@ -31,9 +31,9 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
     where TId : notnull, IEquatable<TId>
     where TRows : class, AggregateRows<TId>
 {
-    private protected static string AggregateName => typeof(TAggregate).Name;
+    private static string AggregateName => typeof(TAggregate).Name;
 
-    private protected const int FirstVersion = 1;
+    private const int FirstVersion = 1;
 
     private const int LoadAttempts = 3;
 
@@ -64,6 +64,8 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
         {
             if (_untracked.TryGetValue(aggregate, out _))
                 throw new DesignError($"{AggregateName} was removed, or its transaction was rolled back. Load it again.");
+            if (!HasChanges(aggregate, tracked: null))
+                throw new DesignError($"{AggregateName} was not loaded by this repository and has no new state changes to save.");
 
             var rows = ToRows(aggregate, FirstVersion);
             await Insert(rows);
@@ -71,7 +73,7 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
             return;
         }
 
-        if (!HasChanges(aggregate))
+        if (!HasChanges(aggregate, tracked))
             return;
 
         var current = ToRows(aggregate, tracked.Rows.Version + 1);
@@ -153,7 +155,7 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
     protected TAggregate ToTrackedAggregate(TRows rows)
     {
         var aggregate = ToAggregate(rows);
-        Track(aggregate, new Tracked(rows, InsertedIn: null));
+        _tracked.AddOrUpdate(aggregate, new Tracked(rows, InsertedIn: null, StateChangesOf(aggregate)));
 
         return aggregate;
     }
@@ -194,23 +196,21 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
     protected async Task<T?> QuerySingleOrDefault<T>(string sql, object? parameters) =>
         await (await Transaction()).QuerySingleOrDefaultAsync<T>(sql, parameters, Cancellation);
 
-    /// <summary>Whether a tracked aggregate has anything to write.</summary>
-    private protected virtual bool HasChanges(TAggregate aggregate) => true;
+    /// <summary>Whether the aggregate has anything to write. A new one is not tracked.</summary>
+    private protected virtual bool HasChanges(TAggregate aggregate, Tracked? tracked) => true;
 
-    private protected TRows? TrackedRowsOrNull(TAggregate aggregate) =>
-        _tracked.TryGetValue(aggregate, out var tracked) ? tracked.Rows : null;
+    /// <summary>The number of state changes the aggregate has now.</summary>
+    private protected virtual int StateChangesOf(TAggregate aggregate) => 0;
 
-    private protected TRows TrackedRowsOf(TAggregate aggregate) =>
+    private TRows TrackedRowsOf(TAggregate aggregate) =>
         _tracked.TryGetValue(aggregate, out var tracked)
             ? tracked.Rows
             : throw new DesignError(
                 $"{AggregateName} must be loaded or saved by this repository; after a rollback, load it again.");
 
-    private protected virtual void Track(TAggregate aggregate, Tracked tracked) => _tracked.AddOrUpdate(aggregate, tracked);
-
     private void TrackSaved(TAggregate aggregate, TRows rows, object? insertedIn)
     {
-        Track(aggregate, new Tracked(rows, insertedIn));
+        _tracked.AddOrUpdate(aggregate, new Tracked(rows, insertedIn, StateChangesOf(aggregate)));
         _savedVersions[rows.Id] = rows.Version;
     }
 
@@ -256,5 +256,5 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
             _currentTransaction = new object();
     }
 
-    private protected sealed record Tracked(TRows Rows, object? InsertedIn);
+    private protected sealed record Tracked(TRows Rows, object? InsertedIn, int StateChanges);
 }

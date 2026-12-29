@@ -10,8 +10,8 @@ internal sealed class OrderNote
     public OrderId OrderId { get; }
     public Guid AuthorId { get; }
     public Instant AddedOn { get; }
-    public Instant? ModifiedOn { get; private set; }
-    public string Text { get; private set; }
+    public Instant? ModifiedOn { get; }
+    public string Text { get; }
 
     public OrderNote(
         OrderNoteId id,
@@ -37,9 +37,5 @@ internal sealed class OrderNote
         modifiedOn: null,
         added.Text);
 
-    internal void Edit(string text, Instant now)
-    {
-        Text = text;
-        ModifiedOn = now;
-    }
+    public OrderNote WithText(string text, Instant modifiedOn) => new(Id, OrderId, AuthorId, AddedOn, modifiedOn, text);
 }

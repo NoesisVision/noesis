@@ -20,11 +20,9 @@ public sealed class PriceConfirmation
 
     private readonly Order _order = EmptyOrder();
 
-    private readonly Order _orderWithAFinalPrice = Order.RestoreFrom(
-        OrderId.New(),
-        maxTotalCost: Pln(10_000),
-        placedOn: null,
-        [new Order.Item(TenBoxesOfPaper, new Order.FinalAgreement(Pln(1000)))]);
+    private readonly Order _orderWithAFinalPrice = OrderAfter(
+        new Order.ProductAdded(TenBoxesOfPaper),
+        new Order.PriceAgreementSet(BoxOf(Paper), new Order.FinalAgreement(Pln(1000))));
 
     [Fact]
     public Task PricesCanBeConfirmedBeforeOrderIsPlaced() => Bdd.Scenario()

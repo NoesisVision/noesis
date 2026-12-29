@@ -37,7 +37,7 @@ internal sealed class InMemoryOrders : Order.Repository
     public bool TryGetStored(
         OrderId id,
         SalesChannel salesChannel,
-        [NotNullWhen(true)] out OrderRows? rows,
+        [NotNullWhen(true)] out Order.Rows? rows,
         [NotNullWhen(true)] out OrderHeader? header)
     {
         rows = null;
@@ -46,9 +46,7 @@ internal sealed class InMemoryOrders : Order.Repository
         if (!_orders.TryGetValue(id, out var order))
             return false;
 
-        foreach (var stateChange in order.NewStateChanges)
-            rows = OrderRows.Apply(rows, stateChange);
-
-        return rows is not null;
+        rows = Order.Rows.From(order, version: 1);
+        return true;
     }
 }

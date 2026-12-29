@@ -337,8 +337,8 @@ The compiler does not check that a `switch` statement covers every case of a
 union, hence the `default`. `Instant` is a point in time, of NodaTime.
 
 This is not event sourcing: the changes need not be stored.
-`StateChangeRepository`, in `NoesisVision.TechToolkit.Persistence`, applies
-them to the rows that it loaded and saves the rows.
+`StateChangeRepository`, in `NoesisVision.TechToolkit.Persistence`, saves the
+state of the root as rows, and only when the root has new state changes.
 
 A case holds only what its behavior changed. A behavior that changes
 nothing, such as placing an order placed before, returns no changes. A

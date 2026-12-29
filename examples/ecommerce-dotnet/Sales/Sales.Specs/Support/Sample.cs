@@ -59,6 +59,12 @@ internal static class Sample
 
     public static Order OrderUpTo(Money maxTotalCost) => new Order.Factory(new SampleRiskLimits()).NewWith(maxTotalCost);
 
+    public static Order OrderAfter(params Order.StateChanged[] stateChanges)
+    {
+        var id = OrderId.New();
+        return Order.RestoreFrom(id, stateChanges.Prepend(new Order.Created(id, Pln(10_000))));
+    }
+
     public static Task<IReadOnlyList<Order.StateChanged>> Add(this Order order, ProductAmount productAmount) =>
         order.Add(productAmount, AClient, SalesChannel.Wholesale, FreePrices, RoundExchangeRates);
 

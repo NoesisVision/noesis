@@ -9,22 +9,20 @@ namespace MyCompany.ECommerce.Sales.Specs.Orders;
 public sealed class OrderHeaderRowsTests
 {
     [Fact]
-    public void AHeaderAndItsRowsReachTheSameStateAfterEveryChange()
+    public void AHeaderIsRestoredFromItsRowsAsItWasAfterEveryChange()
     {
         HashSet<string> applied = [];
         for (var seed = 0; seed < 200; seed++)
         {
             var header = RandomlyChanged(new Random(seed));
-            OrderHeaderRows? rows = null;
             for (var count = 1; count <= header.NewStateChanges.Count; count++)
             {
-                rows = OrderHeaderRows.Apply(rows, header.NewStateChanges[count - 1]);
                 applied.Add(header.NewStateChanges[count - 1].Value!.GetType().Name);
                 var replayed = OrderHeader.RestoreFrom(header.Id, header.NewStateChanges.Take(count));
-                Assert.Equal(PrivateState.Of(replayed), PrivateState.Of(rows.ToHeader()));
+                Assert.Equal(PrivateState.Of(replayed), PrivateState.Of(OrderHeader.Rows.From(replayed, version: 1).ToHeader()));
             }
 
-            Assert.Equal(PrivateState.Of(header), PrivateState.Of(rows!.ToHeader()));
+            Assert.Equal(PrivateState.Of(header), PrivateState.Of(OrderHeader.RestoreFrom(header.Id, header.NewStateChanges)));
         }
 
         Assert.Equal(StateChanges.GetCaseNames<OrderHeader.StateChanged>(), applied.Order());

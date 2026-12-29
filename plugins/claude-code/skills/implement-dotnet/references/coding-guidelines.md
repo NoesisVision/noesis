@@ -19,8 +19,8 @@ infrastructure. Where existing project code differs, follow the project.
 - `internal` and `sealed` by default. One type per file; a nested type of an
   aggregate in `Order.Item.cs`.
 - Namespaces name business concepts, never technical layers.
-- Every type has its `NoesisVision.Annotations` stereotype and, unless
-  nested, its `[Layer]`.
+- Every type has its `NoesisVision.Annotations` stereotype and its `[Layer]`.
+  A nested type needs a `[Layer]` only when it differs from the outer one.
 - No `I` prefix, no `Async` suffix, no `Entity`, `VO`, `Mapper` or `Helper`
   names.
 - Primitives do not cross a domain signature when a value object exists.
@@ -67,6 +67,9 @@ infrastructure. Where existing project code differs, follow the project.
   pattern matching, not by polymorphism.
 - Pass collaborators to the behavior as arguments; a root holds none.
 - The domain knows no DTO, row, SQL or HTTP.
+- A root keeps its state private. Its rows are a nested `Order.Rows` in the
+  layer of the adapters, which maps the state both ways. The root itself never
+  uses it.
 
 ## Errors
 
