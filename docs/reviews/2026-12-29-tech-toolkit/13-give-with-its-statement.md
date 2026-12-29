@@ -4,7 +4,8 @@
 **Breaking:** `With(…)` takes its statement as an argument. A few statements that were always wrong are now refused.
 
 These changes were part of [proposal 9](09-save-an-aggregate-in-two-steps.md). They do not depend on it. Built and tested without
-`SaveAggregate` on `main` at `0156ba98`: commit `a69b5b7d`, worktree `.claude/worktrees/save-aggregate`.
+`SaveAggregate` on `main` at `0156ba98`: commit `a69b5b7d`, worktree `.claude/worktrees/save-aggregate`. The change also applies to `main` at
+`8bbf82a7` without a conflict, and the tests pass there.
 
 ## What is wrong today
 
@@ -40,7 +41,7 @@ private static string WithText(string keyword, IEnumerable<RecursiveCommonTable>
 }
 ```
 
-With proposal 9 applied, the example application no longer uses `With`. The change then affects only your other code.
+Since proposal 9 is applied, nothing in this repository uses `With` except the tests of the DSL. The change affects only your other code.
 
 ## Mistakes that the DSL lets through
 

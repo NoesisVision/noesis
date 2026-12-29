@@ -1,6 +1,6 @@
 # 2. TECH101: ask what a method returns, not only what it is called
 
-**Component:** `DefaultValueObjectAnalyzer`. The analyzer was uncommitted work in progress at the time of the review.
+**Component:** `DefaultValueObjectAnalyzer`. Committed as `f9dc43fb`.
 **Kind:** fewer false reports, two more cases found.
 
 ## What is wrong today
@@ -10,6 +10,8 @@ The rule reports every method whose name ends with `OrDefault`.
 - It reports a hand-written `OrderId FindOrDefault() => OrderId.New();`, which never gives a default. If the method did
   contain a `default`, the rule would report it there.
 - It misses `ids.Find(…)`, `ids.FindLast(…)` and `Array.Find(…)`, which give `default` when nothing matches.
+
+Checked again on `main` at `8bbf82a7`: both points are still there, and three of the four tests below fail.
 
 ## Proposal
 
@@ -38,13 +40,11 @@ also a common name for a method that throws, so for it the return type must be `
 | `OrderId FindOrDefault() => OrderId.New()` | no       |
 | `T Find<T>(int id) => throw …`             | no       |
 
-## The README was wrong about tests
+The last one passes today. It keeps the new check of `Find` from reporting too much.
 
-It said that a test project which has the package only through another one needs no exception. That is true for a package that depends
-on the toolkit, but a project reference passes the analyzer on. `Sales.Specs` of the example fails with three `TECH101` errors without
-`<NoWarn>$(NoWarn);TECH101</NoWarn>`. The README now names this line.
+The part about the README is settled: `main` already tells a project of specs to set `<NoWarn>$(NoWarn);TECH101</NoWarn>`.
 
 ## Not proposed
 
 `DefaultIfEmpty().First()`, `await rows.FirstOrDefaultAsync()`, the items of `new OrderId[3]` and a method group stay unseen.
-Each would need its own code for a rare case. The README lists what the rule does not see, now with the async case.
+Each would need its own code for a rare case. The README lists what the rule does not see. Add the async case and `ids.Find(…)` there.

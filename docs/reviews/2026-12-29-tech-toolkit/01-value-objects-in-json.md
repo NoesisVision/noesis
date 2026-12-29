@@ -3,6 +3,9 @@
 **Component:** `ValueObjectJsonConverterFactory`, `ValueObjects`.
 **Kind:** bug fix, performance, new capability. **Breaking:** one detail, see "What changes for a caller".
 
+Checked again on `main` at `8bbf82a7`: all four points are still there. The code below fits the current `ValueObjects`, which has
+`ValueOf` since `2fbd17e9`.
+
 ## What is wrong today
 
 1. **A value of the wrong type loses the path of its member.** The converter calls `JsonSerializer.Deserialize` for the
@@ -70,63 +73,23 @@ internal sealed class ValueObjectJsonConverter<TValueObject, TValue>(JsonConvert
 }
 ```
 
-`ValueObjects` compiles the call of the constructor once, and reports a missing one when the value is created:
+In `ValueObjects`, only the nested class `Constructor` changes. It reports a missing constructor when the value is created:
 
 ```csharp
-using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
-using System.Linq.Expressions;
-using NoesisVision.Annotations.Logical;
-
-namespace NoesisVision.TechToolkit.Domain;
-
-/// <summary>Creates value objects from their values.</summary>
-[TechnicalService]
-public static class ValueObjects
+private static class Constructor<TValueObject, TValue> where TValueObject : ValueObject<TValue>
 {
-    /// <summary>
-    /// Parses the value of <typeparamref name="TValueObject"/> from <paramref name="text"/>, in the invariant culture, and
-    /// calls the constructor that takes the value. False when the text cannot be parsed, or when the constructor refuses
-    /// the value with a <see cref="DomainError"/>.
-    /// </summary>
-    public static bool TryParse<TValueObject, TValue>(string? text, [MaybeNullWhen(false)] out TValueObject valueObject)
-        where TValueObject : ValueObject<TValue>
-        where TValue : IParsable<TValue>
+    private static readonly Func<TValue, TValueObject>? Compiled = Compile();
+
+    public static Func<TValue, TValueObject> Create => Compiled ?? throw new DesignError(
+        $"{typeof(TValueObject).Name} needs a public constructor that takes its {typeof(TValue).Name} value.");
+
+    private static Func<TValue, TValueObject>? Compile()
     {
-        valueObject = default;
-        if (!TValue.TryParse(text, CultureInfo.InvariantCulture, out var value))
-            return false;
+        if (typeof(TValueObject).GetConstructor([typeof(TValue)]) is not { } constructor)
+            return null;
 
-        try
-        {
-            valueObject = Constructor<TValueObject, TValue>.Create(value);
-            return true;
-        }
-        catch (DomainError)
-        {
-            return false;
-        }
-    }
-
-    /// <summary>Calls the constructor of <typeparamref name="TValueObject"/> that takes the value.</summary>
-    internal static TValueObject Create<TValueObject, TValue>(TValue value) where TValueObject : ValueObject<TValue> =>
-        Constructor<TValueObject, TValue>.Create(value);
-
-    private static class Constructor<TValueObject, TValue> where TValueObject : ValueObject<TValue>
-    {
-        private static readonly Func<TValue, TValueObject>? Compiled = Compile();
-
-        public static Func<TValue, TValueObject> Create => Compiled ?? throw new DesignError(
-            $"{typeof(TValueObject).Name} needs a public constructor that takes its {typeof(TValue).Name} value.");
-
-        private static Func<TValue, TValueObject>? Compile()
-        {
-            if (typeof(TValueObject).GetConstructor([typeof(TValue)]) is not { } constructor)
-                return null;
-
-            var value = Expression.Parameter(typeof(TValue));
-            return Expression.Lambda<Func<TValue, TValueObject>>(Expression.New(constructor, value), value).Compile();
-        }
+        var value = Expression.Parameter(typeof(TValue));
+        return Expression.Lambda<Func<TValue, TValueObject>>(Expression.New(constructor, value), value).Compile();
     }
 }
 ```

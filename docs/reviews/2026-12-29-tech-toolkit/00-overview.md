@@ -6,69 +6,55 @@ and another one checked all proposals together. I reproduced their findings befo
 
 ## State after the review
 
-- **Proposal 8** is applied on `main`, commit `b00b3ca1`.
-- **Proposal 9** is new, and applied on `main` by the commit that adds these documents. `SaveAggregate` is withdrawn: two plain steps do the
-  same with no code in the toolkit.
-- **Proposal 10** is applied on `main`, together with one form of `ToString` for each value object over one value.
-- **Proposal 13** holds the changes of the SQL DSL that were part of the old proposal 9. It is not applied. It is built on `main` at
-  `0156ba98`, commit `a69b5b7d`, in the worktree `.claude/worktrees/save-aggregate`.
-- **Proposal 7** was written before `0156ba98`, which already maps the rows from the root. That settles decision 3 and changes the code that
-  the proposal starts from, so check it again before you use it.
-- Commit `ce28ef26` and the results below still contain `SaveAggregate`.
+| Proposal                                                               | Commit on `main`                                              |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [8. Failed unit of work](08-refuse-to-commit-a-failed-unit-of-work.md) | `b00b3ca1`                                                    |
+| [9. Save of an aggregate](09-save-an-aggregate-in-two-steps.md)        | `fb2703af`, as two plain steps. `SaveAggregate` is withdrawn. |
+| [10. Link to a created resource](10-link-to-the-named-version.md)      | `2fbd17e9`, and `8bbf82a7` for the rule `TECH102`             |
 
-## Proposals
+## Second check of the other ten
 
-| Document                                                               | What it gives                                                            | Breaking                      |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------- |
-| [8. Failed unit of work](08-refuse-to-commit-a-failed-unit-of-work.md) | a use case no longer reports success when its work is lost or half saved | lost saves throw              |
-| [9. Save of an aggregate](09-save-an-aggregate-in-two-steps.md)        | an added row can take the unique value of a removed one; simpler SQL     | no                            |
-| [10. Link to a created resource](10-link-to-the-named-version.md)      | no 500 after a commit; no `.Value` and no `version` in the call          | no                            |
-| [4. One failure handler](04-one-handler-for-every-failure.md)          | one place for all answers; members named as in the JSON                  | category of log entries       |
-| [5. Decorators](05-decorate-when-created.md)                           | decorators work in any order of registration                             | registrations by hand         |
-| [7. Tracking of aggregates](07-track-aggregates-in-one-table.md)       | one table instead of three; a short comparison of rows                   | rows are classes              |
-| [1. Value objects in JSON](01-value-objects-in-json.md)                | the right member in an error; value objects as keys                      | one detail                    |
-| [6. Value objects in OpenAPI](06-openapi-of-value-objects.md)          | the schema of the framework for the wrapped value                        | no                            |
-| [12. Small fixes](12-small-fixes.md)                                   | nulls of NodaTime, OpenAPI names, strict parameters, secret files        | schema names of generic types |
-| [13. `with` and its statement](13-give-with-its-statement.md)          | 264 lines less; statements that are always wrong are refused             | `With` takes its statement    |
-| [2. TECH101](02-default-value-object-analyzer.md)                      | fewer false reports, two more cases found                                | no                            |
-| [11. `MessageHandler`](11-remove-message-handler.md)                   | removal of a type that nobody calls                                      | yes                           |
-| [3. `ToDomainModel`](03-remove-to-domain-model.md)                     | removal of a method that nobody needs                                    | yes                           |
+On 2026-12-29 I applied the other ten proposals to `main` at `8bbf82a7`: commit `a325c8ad`, worktree `.claude/worktrees/reanalysis`. Then I ran their
+new tests against the source of `main`, to see which mistakes are still there. The proposals are in the order in which I would adopt them.
 
-The order is the one in which I would adopt them. The first three fix lost or wrong data, or an error after a commit.
-
-The documents show the code that matters. For the complete change of a part, ask Git, for example
-`git diff b100278c ce28ef26 -- toolkits/dotnet/tech/src/NoesisVision.TechToolkit.Persistence`. The commits have no branch, so they last
-only as long as the worktree `.claude/worktrees/tech-toolkit-review`.
+| Proposal                                                         | Still needed | What changed                                                                                     | Breaking                      |
+| ---------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------ | ----------------------------- |
+| [1. Value objects in JSON](01-value-objects-in-json.md)          | yes          | nothing                                                                                          | one detail                    |
+| [4. One failure handler](04-one-handler-for-every-failure.md)    | yes          | nothing                                                                                          | category of log entries       |
+| [7. Tracking of aggregates](07-track-aggregates-in-one-table.md) | in part      | **rewritten**: one half is on `main`, the new comparison of rows is withdrawn, three bugs remain | rows are classes              |
+| [12. Small fixes](12-small-fixes.md)                             | yes          | point 8 was missing in the document                                                              | schema names of generic types |
+| [6. Value objects in OpenAPI](06-openapi-of-value-objects.md)    | yes          | nothing                                                                                          | no                            |
+| [5. Decorators](05-decorate-when-created.md)                     | yes          | nothing                                                                                          | registrations by hand         |
+| [13. `with` and its statement](13-give-with-its-statement.md)    | yes          | a stronger case: nothing in this repository uses `With` any more                                 | `With` takes its statement    |
+| [2. TECH101](02-default-value-object-analyzer.md)                | in part      | the note about tests is already in the README                                                    | no                            |
+| [11. `MessageHandler`](11-remove-message-handler.md)             | yes          | nothing                                                                                          | yes                           |
+| [3. `ToDomainModel`](03-remove-to-domain-model.md)               | yes          | nothing; it still has no caller                                                                  | yes                           |
 
 ## Your decisions
 
-1. **A caught failure of a nested unit of work** ([8](08-refuse-to-commit-a-failed-unit-of-work.md)). Settled by `b00b3ca1`: the whole commit is refused.
-2. **`UnfixableDomainError`** ([4](04-one-handler-for-every-failure.md)). Do you need two kinds of domain errors?
-3. **State changes** ([7](07-track-aggregates-in-one-table.md)). Settled by `0156ba98`: one mapping that sees the state of the root.
-4. **Command and query handlers** ([11](11-remove-message-handler.md)). Nothing outside of tests calls them.
-5. **Numbers for enums in parameters** ([12](12-small-fixes.md)). Refusing `?status=1` costs about 75 lines.
-6. **Values of clients in the log** ([12](12-small-fixes.md)). Validation messages can quote the input.
+1. **`UnfixableDomainError`** ([4](04-one-handler-for-every-failure.md)). Do you need two kinds of domain errors?
+2. **Command and query handlers** ([11](11-remove-message-handler.md)). Nothing outside of tests calls them.
+3. **Numbers for enums in parameters** ([12](12-small-fixes.md)). Refusing `?status=1` costs about 75 lines.
+4. **Values of clients in the log** ([12](12-small-fixes.md)). Validation messages can quote the input.
 
 ## Result
 
-| Suite                                                    | Tests before | Tests now | Mutation score before | Now    |
-| -------------------------------------------------------- | ------------ | --------- | --------------------- | ------ |
-| Core                                                     | 169          | 208       | 80.4 %                | 86.7 % |
-| `TECH101` analyzer (tests in the core suite)             |              |           | 72.1 %                | 74.5 % |
-| Api, on .NET 10 and .NET 11                              | 65           | 88        | 59.3 %                | 80.1 % |
-| Persistence, the files that changed                      | 402          | 445       | 83.7 %                | 82.5 % |
-| Generators and `SQL102` (tests in the Persistence suite) |              |           | 70.7 %                | 73.5 % |
+| Suite                       | Tests on `main` | With the ten proposals | New tests that fail on `main` |
+| --------------------------- | --------------- | ---------------------- | ----------------------------- |
+| Core                        | 188             | 225                    | 31                            |
+| Api, on .NET 10 and .NET 11 | 65              | 88                     | 10                            |
+| Persistence                 | 411             | 436                    | 17                            |
 
-All of them pass, and so do the 187 tests of the BDD toolkit and the 170 specs of the example application, which I built against local
-packages of the changed toolkits.
+All of them pass with the proposals, and so do the 187 tests of the BDD toolkit and the 171 specs of the example application, built against local
+packages. The number of failures in Persistence does not contain the tests of `with`, because they do not compile on `main`. The source of the toolkit gets
+about 270 lines shorter.
 
-The score of Persistence did not rise. It was measured before the last seven tests. Five of them close the gaps it showed, and two
-belong to a later change of proposal 8. I repeated two of its surviving mutants by hand, and both are found now. Many of the others look out of reach for the tool: it seems not to switch code that runs only
-once per process, such as the NodaTime mapping and the registration of services, and a third one that I repeated by hand was found although
-the report says it survived. The rest are mostly texts of error messages.
+The mutation scores of the first review were measured on the prototype, commit `ce28ef26` in the worktree `.claude/worktrees/tech-toolkit-review`, and
+were not repeated: core 80.4 % to 86.7 %, Api 59.3 % to 80.1 %, Persistence 83.7 % to 82.5 %.
 
-The source of the toolkit has about 145 lines less in total, with `SaveAggregate` included. The example application has about 45 lines
-less.
+The documents show the code that matters. For the complete change of a part, ask Git, for example
+`git diff 8bbf82a7 a325c8ad -- toolkits/dotnet/tech/src/NoesisVision.TechToolkit.Api`. The commits have no branch, so they last only as long as their
+worktrees. The README changes are not in `a325c8ad`, except the one of proposal 13.
 
 ## Components without a proposal
 

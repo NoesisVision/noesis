@@ -119,6 +119,11 @@ private static IEnumerable<Type> TypesOf(ParameterInfo parameter) => parameter.I
 measured an answer after 3 s with a timeout of 300 ms. The other order works. The documentation says it now, and
 `Work_is_cancelled_by_a_request_timeout_that_is_set_before` keeps it.
 
+## 8. Two enum members with one value
+
+`[StoredAs]` on two members that have the same number throws an `ArgumentException` about a duplicate key.
+`StoredNames` now throws a `DesignError` that names the member, as it does for two members with one stored name.
+
 ## Checked and left as it is
 
 - **Validation messages in the log.** `InclusiveBetween` logs "You entered 123456", and the README says that messages can quote the
@@ -131,5 +136,5 @@ measured an answer after 3 s with a timeout of 300 ms. The other order works. Th
 
 ## Verified
 
-Each point has a test that fails without the fix, except the date in point 4. The suites of all packages and the specs of the example
+Each point has a test that fails on `main` at `8bbf82a7`, except the date in point 4 and the documentation in point 7. The suites of all packages and the specs of the example
 application pass.
