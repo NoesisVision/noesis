@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using NoesisVision.TechToolkit.Api.Endpoints;
 using NoesisVision.TechToolkit.Api.Tests.Support;
+using NoesisVision.TechToolkit.Domain;
 
 namespace NoesisVision.TechToolkit.Api.Tests;
 
@@ -46,6 +47,54 @@ public sealed class OpenApiTests
             (string?)schemas["NoesisVision.TechToolkit.Api.Tests.Support.PlaceOrder"]!["properties"]!["customerId"]!["$ref"]);
         Assert.Equal("""{"type":"string","format":"uuid"}""", schemas["NoesisVision.TechToolkit.Api.Tests.Support.CustomerId"]!.ToJsonString());
         Assert.Equal("An order as the customer places it.", (string?)schemas["NoesisVision.TechToolkit.Api.Tests.Support.PlaceOrder"]!["description"]);
+    }
+
+    [Fact]
+    public async Task A_value_object_is_described_as_the_value_it_wraps()
+    {
+        await using var shop = await Shop.Started(app => app.MapPost(1, "/parcels", (Parcel parcel) => parcel));
+
+        var schemas = (await Document(shop, "current"))["components"]!["schemas"]!;
+
+        Assert.Equal("""{"type":"boolean"}""", SchemaOf(nameof(Fragile)));
+        Assert.Equal("""{"type":"number","format":"double"}""", SchemaOf(nameof(Weight)));
+        Assert.Equal("""{"type":"integer","format":"int16"}""", SchemaOf(nameof(Pieces)));
+        Assert.Equal("""{"type":"string","format":"date-time"}""", SchemaOf(nameof(SentAt)));
+        Assert.Equal("""{"enum":["small-box","Crate"]}""", SchemaOf(nameof(BoxSize)));
+        Assert.Equal("""{"type":"array","items":{"type":"string"}}""", SchemaOf(nameof(Labels)));
+        Assert.Equal("""{"type":"object","additionalProperties":{"type":"integer","format":"int32"}}""", SchemaOf(nameof(Stamps)));
+
+        string SchemaOf(string name) => schemas[$"NoesisVision.TechToolkit.Api.Tests.OpenApiTests.{name}"]!.ToJsonString();
+    }
+
+    [Fact]
+    public async Task A_value_object_that_only_a_nullable_member_has_is_described_too()
+    {
+        await using var shop = await Shop.Started(app => app.MapPost(1, "/returns", (Return @return) => @return));
+
+        var schemas = (await Document(shop, "current"))["components"]!["schemas"]!;
+
+        Assert.Equal("""{"type":"integer","format":"int16"}""", schemas["NoesisVision.TechToolkit.Api.Tests.OpenApiTests.Pieces"]!.ToJsonString());
+        Assert.Equal("""{"oneOf":[{"type":"null"},{"$ref":"#/components/schemas/NoesisVision.TechToolkit.Api.Tests.OpenApiTests.Pieces"}]}""",
+            schemas["NoesisVision.TechToolkit.Api.Tests.OpenApiTests.Return"]!["properties"]!["pieces"]!.ToJsonString());
+    }
+
+    [Theory]
+    [InlineData("weights", """{"type":"array","items":{"$ref":"OpenApiTests.Weight"}}""")]
+    [InlineData("grid", """{"type":"array","items":{"type":"array","items":{"$ref":"OpenApiTests.Weight"}}}""")]
+    [InlineData("boxes", """{"type":"array","items":{"$ref":"StrictJsonTests.Box"}}""")]
+    [InlineData("byName", """{"type":"object","additionalProperties":{"$ref":"OpenApiTests.Weight"}}""")]
+    [InlineData("gaps", """{"type":"array","items":{"oneOf":[{"type":"null"},{"$ref":"OpenApiTests.Weight"}]}}""")]
+    [InlineData("boxGaps", """{"type":"array","items":{"oneOf":[{"type":"null"},{"$ref":"StrictJsonTests.Box"}]}}""")]
+    [InlineData("parts", """{"type":"array","items":{"$ref":"OpenApiTests.Shipment"}}""")]
+    public async Task The_items_of_a_list_and_the_values_of_a_dictionary_are_described(string member, string schema)
+    {
+        await using var shop = await Shop.Started(app => app.MapPost(1, "/shipments", (Shipment shipment) => shipment));
+
+        var schemas = (await Document(shop, "current"))["components"]!["schemas"]!;
+
+        Assert.Equal(schema, schemas["NoesisVision.TechToolkit.Api.Tests.OpenApiTests.Shipment"]!["properties"]![member]!.ToJsonString()
+            .Replace("#/components/schemas/NoesisVision.TechToolkit.Api.Tests.", "", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -144,6 +193,54 @@ public sealed class OpenApiTests
             ["properties"]!.AsObject().Select(member => member.Key)];
         static Page<T> PageOf<T>(T item) => new([item]);
     }
+
+    public readonly record struct Fragile(bool Value) : ValueObject<bool>
+    {
+        public override string ToString() => $"{Value}";
+    }
+
+    public readonly record struct Weight(double Value) : ValueObject<double>
+    {
+        public override string ToString() => $"{Value}";
+    }
+
+    public readonly record struct Pieces(short Value) : ValueObject<short>
+    {
+        public override string ToString() => $"{Value}";
+    }
+
+    public readonly record struct SentAt(DateTime Value) : ValueObject<DateTime>
+    {
+        public override string ToString() => $"{Value}";
+    }
+
+    public readonly record struct BoxSize(StrictJsonTests.Box Value) : ValueObject<StrictJsonTests.Box>
+    {
+        public override string ToString() => $"{Value}";
+    }
+
+    public readonly record struct Labels(IReadOnlyList<string> Value) : ValueObject<IReadOnlyList<string>>
+    {
+        public override string ToString() => $"{Value}";
+    }
+
+    public readonly record struct Stamps(IReadOnlyDictionary<string, int> Value) : ValueObject<IReadOnlyDictionary<string, int>>
+    {
+        public override string ToString() => $"{Value}";
+    }
+
+    public sealed record Parcel(Fragile Fragile, Weight Weight, Pieces Pieces, SentAt SentAt, BoxSize Size, Labels Labels, Stamps Stamps);
+
+    public sealed record Return(Pieces? Pieces);
+
+    public sealed record Shipment(
+        IReadOnlyList<Weight> Weights,
+        Weight[][] Grid,
+        IReadOnlyList<StrictJsonTests.Box> Boxes,
+        IReadOnlyDictionary<string, Weight> ByName,
+        IReadOnlyList<Weight?> Gaps,
+        IReadOnlyList<StrictJsonTests.Box?> BoxGaps,
+        IReadOnlyList<Shipment> Parts);
 
     public sealed record Page<T>(IReadOnlyList<T> Items);
 

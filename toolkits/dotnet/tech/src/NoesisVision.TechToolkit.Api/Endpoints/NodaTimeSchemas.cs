@@ -22,7 +22,7 @@ internal sealed class NodaTimeSchemas : IOpenApiSchemaTransformer
 
     public static bool Describes(Type type) => Formats.ContainsKey(type);
 
-    public static string? FormatOf(Type type) => Formats.GetValueOrDefault(type);
+    private static string? FormatOf(Type type) => Formats.GetValueOrDefault(type);
 
     public Task TransformAsync(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {

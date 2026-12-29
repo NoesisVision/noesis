@@ -5,30 +5,28 @@ using NoesisVision.TechToolkit.Json;
 
 namespace NoesisVision.TechToolkit.Api.Endpoints;
 
+/// <summary>Describes a value object as the value it wraps, which is what JSON has in its place.</summary>
 [TechnicalService]
 internal sealed class ValueObjectSchemas : IOpenApiSchemaTransformer
 {
-    public Task TransformAsync(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
+    public async Task TransformAsync(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {
-        if (ValueObjectJsonConverterFactory.ValueTypeOf(context.JsonTypeInfo.Type) is { } value)
-        {
-            schema.Properties?.Clear();
-            schema.Required?.Clear();
-            (schema.Type, schema.Format) = SchemaOf(value);
-        }
+        // One of null and the value object, which has its own schema.
+        if (schema.OneOf is { Count: > 0 })
+            return;
 
-        return Task.CompletedTask;
+        var type = Nullable.GetUnderlyingType(context.JsonTypeInfo.Type) ?? context.JsonTypeInfo.Type;
+        if (ValueObjectJsonConverterFactory.ValueTypeOf(type) is not { } wrapped)
+            return;
+
+        var value = await context.GetOrCreateSchemaAsync(wrapped, parameterDescription: null, cancellationToken);
+        schema.Properties = value.Properties;
+        schema.Required = value.Required;
+        schema.Type = value.Type;
+        schema.Format = value.Format;
+        schema.Pattern = value.Pattern;
+        schema.Enum = value.Enum;
+        schema.Items = value.Items;
+        schema.AdditionalProperties = value.AdditionalProperties;
     }
-
-    private static (JsonSchemaType, string?) SchemaOf(Type value) => value switch
-    {
-        _ when value == typeof(Guid) => (JsonSchemaType.String, "uuid"),
-        _ when value == typeof(string) => (JsonSchemaType.String, null),
-        _ when value == typeof(int) => (JsonSchemaType.Integer, "int32"),
-        _ when value == typeof(long) => (JsonSchemaType.Integer, "int64"),
-        _ when value == typeof(decimal) => (JsonSchemaType.Number, "double"),
-        _ when value == typeof(DateOnly) => (JsonSchemaType.String, "date"),
-        _ when value == typeof(DateTimeOffset) => (JsonSchemaType.String, "date-time"),
-        _ => (JsonSchemaType.String, NodaTimeSchemas.FormatOf(value))
-    };
 }

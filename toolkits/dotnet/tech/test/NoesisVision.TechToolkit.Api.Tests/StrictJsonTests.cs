@@ -312,6 +312,24 @@ public sealed class StrictJsonTests
         Assert.Equal($$"""{"orderId":"{{customer}}"}""", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
+    [Theory]
+    [InlineData("""{ "width": 1 }""", """{"height":["required"]}""")]
+    [InlineData("""{ "height": 1 }""", """{"width":["required"]}""")]
+    [InlineData("""{ "width": 1, "height": 2 }""", null)]
+    public async Task A_struct_needs_each_parameter_of_its_constructor_that_has_no_default_value(string body, string? errors)
+    {
+        await using var shop = await Shop.Started(app => app.MapPost(1, "/sizes", (Size size) => size));
+
+        var response = await shop.Client().PostAsync("/sizes/v1", Shop.Json(body), TestContext.Current.CancellationToken);
+
+        if (errors is null)
+            Assert.True(response.IsSuccessStatusCode);
+        else
+            Assert.Equal(errors, (await Shop.Problem(response, 400))["errors"]!.ToJsonString());
+    }
+
+    public readonly record struct Size(int Width, int Height, int Depth = 1);
+
     public enum Delivery
     {
         Standard,

@@ -81,6 +81,8 @@ orders.MapGet(1, "/{orderId:guid}", …).WithName("GetOrder");
 - A schema is named after its type with the namespace, such as `Shop.Ordering.PlaceOrder`, so that two types of one
   name in two modules have a schema each. A generic type has the full names of its arguments too:
   `Shop.PageOfShop.Ordering.Order`. An anonymous type is described where it is used.
+- A value object is described as the value it wraps: one over `double` is a `number`, one over an enum is the names of its
+  members.
 
 ## Strict JSON
 
@@ -91,7 +93,8 @@ orders.MapGet(1, "/{orderId:guid}", …).WithName("GetOrder");
 - a value that its value object refuses, with the code of its `DomainError`; the message goes to the log;
 - a number, a name of no member, or a list of names such as `"Box, Pallet"`, for an enum, which is written as the
   name of its member and read from the name of one member, in any case; the schema lists the names. `[JsonStringEnumMemberName("small-box")]`
-  gives a member another name, for reading, writing and the schema;
+  gives a member another name, for reading, writing and the schema. The schema of a list or a dictionary refers to the
+  schema of its value objects and enums;
 - a member of the constructor that the body leaves out, of a class and of a struct with one public constructor:
   `"required"` under each member. When many are left out, `System.Text.Json` names only the first of them, about 60
   characters of names;
