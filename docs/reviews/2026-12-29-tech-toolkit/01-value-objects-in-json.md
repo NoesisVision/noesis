@@ -109,7 +109,8 @@ Allocations do not change (7.8 KB and 23.4 KB). A value object now costs the sam
 
 - `NumberHandling` of the options no longer reaches a wrapped number: with web defaults and without `AddStrictJson`, the
   text `"3"` is refused for a value object over `int`. `AddStrictJson` sets `Strict`, so nothing changes there.
-- A malformed value object is reported under its own member.
+- A malformed value object is reported under its own member. When it wraps an object or a list, the path ends at that member, `$.address`.
+  Before, it was the path inside the wrapped value, `$.number`, which names a member that the client did not send there.
 
 ## Tests added
 

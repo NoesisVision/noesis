@@ -209,7 +209,10 @@ internal sealed class OrderPlacedHandler : NoesisVision.TechToolkit.Application.
   reads it through its constructor that takes the value. The constructor
   checks the value, so a value it refuses never enters the application: its
   `DomainError` becomes a `JsonException` with the error's message and the
-  member's path, and `AddErrorHandling` answers it as a refused input.
+  member's path, and `AddErrorHandling` answers it as a refused input. A value
+  of the wrong type is reported under the same member. A value object can also
+  be the key of a dictionary. A wrapped number is never read from text such as
+  `"3"`, whatever the `NumberHandling` of the options.
 - `ValueObjects.TryParse`, in `NoesisVision.TechToolkit.Domain`, reads a
   value object from text through the same constructor. Minimal APIs bind a
   value object from the route or the query string through a static

@@ -136,6 +136,20 @@ public sealed class ErrorHandlingTests
     }
 
     [Fact]
+    public async Task A_value_object_of_the_wrong_type_is_unreadable_under_the_name_of_its_member()
+    {
+        await using var app = await Started(Environments.Production, builder => builder.Services.ConfigureHttpJsonOptions(
+            json => json.SerializerOptions.Converters.Add(new ValueObjectJsonConverterFactory())));
+
+        var response = await app.GetTestClient().PostAsync("/returns",
+            new StringContent("""{ "reason": 7 }""", Encoding.UTF8, "application/json"),
+            TestContext.Current.CancellationToken);
+
+        var problem = await ProblemOf(response, 400);
+        Assert.Equal("""{"reason":["unreadable"]}""", problem.GetProperty("errors").GetRawText());
+    }
+
+    [Fact]
     public async Task In_development_a_problem_shows_the_exception()
     {
         await using var app = await Started(Environments.Development);

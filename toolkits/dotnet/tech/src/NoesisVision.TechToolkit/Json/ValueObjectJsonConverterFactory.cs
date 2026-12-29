@@ -9,15 +9,23 @@ namespace NoesisVision.TechToolkit.Json;
 /// Writes a <see cref="ValueObject{T}"/> as its value, e.g. <c>"6f1b…"</c> and not <c>{ "value": "6f1b…" }</c>, and
 /// reads it through its constructor that takes the value, so that its own checks run. A <see cref="DomainError"/> of
 /// that constructor becomes a <see cref="JsonException"/> with the message of the error and the path of the member.
+/// <para>
+/// A value object can be the key of a dictionary when its value can. A wrapped number is always written and read as a
+/// number, whatever <see cref="JsonSerializerOptions.NumberHandling"/> says.
+/// </para>
 /// </summary>
 [TechnicalService]
 public sealed class ValueObjectJsonConverterFactory : JsonConverterFactory
 {
     public override bool CanConvert(Type typeToConvert) => ValueTypeOf(typeToConvert) is not null;
 
-    public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options) =>
-        (JsonConverter)Activator.CreateInstance(
-            typeof(ValueObjectJsonConverter<,>).MakeGenericType(typeToConvert, ValueTypeOf(typeToConvert)!))!;
+    public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options)
+    {
+        var value = ValueTypeOf(typeToConvert)!;
+
+        return (JsonConverter)Activator.CreateInstance(
+            typeof(ValueObjectJsonConverter<,>).MakeGenericType(typeToConvert, value), options.GetConverter(value))!;
+    }
 
     /// <summary>The type of the value that <paramref name="type"/> wraps, or null when it is no value object.</summary>
     public static Type? ValueTypeOf(Type type) =>
@@ -27,15 +35,25 @@ public sealed class ValueObjectJsonConverterFactory : JsonConverterFactory
 }
 
 [TechnicalService]
-internal sealed class ValueObjectJsonConverter<TValueObject, TValue> : JsonConverter<TValueObject>
+internal sealed class ValueObjectJsonConverter<TValueObject, TValue>(JsonConverter<TValue> value) : JsonConverter<TValueObject>
     where TValueObject : ValueObject<TValue>
 {
-    public override TValueObject Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        if (reader.TokenType == JsonTokenType.Null)
-            throw new JsonException("A value is required.");
+    public override TValueObject Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        reader.TokenType == JsonTokenType.Null
+            ? throw new JsonException("A value is required.")
+            : Created(value.Read(ref reader, typeof(TValue), options)!);
 
-        var value = JsonSerializer.Deserialize<TValue>(ref reader, options)!;
+    public override void Write(Utf8JsonWriter writer, TValueObject valueObject, JsonSerializerOptions options) =>
+        value.Write(writer, valueObject.Value, options);
+
+    public override TValueObject ReadAsPropertyName(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        Created(value.ReadAsPropertyName(ref reader, typeof(TValue), options));
+
+    public override void WriteAsPropertyName(Utf8JsonWriter writer, TValueObject valueObject, JsonSerializerOptions options) =>
+        value.WriteAsPropertyName(writer, valueObject.Value!, options);
+
+    private static TValueObject Created(TValue value)
+    {
         try
         {
             return ValueObjects.Create<TValueObject, TValue>(value);
@@ -45,7 +63,4 @@ internal sealed class ValueObjectJsonConverter<TValueObject, TValue> : JsonConve
             throw new JsonException(error.Message, error);
         }
     }
-
-    public override void Write(Utf8JsonWriter writer, TValueObject valueObject, JsonSerializerOptions options) =>
-        JsonSerializer.Serialize(writer, valueObject.Value, options);
 }

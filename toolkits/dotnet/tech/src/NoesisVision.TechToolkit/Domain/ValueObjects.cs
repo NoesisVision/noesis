@@ -42,15 +42,17 @@ public static class ValueObjects
 
     private static class Constructor<TValueObject, TValue> where TValueObject : ValueObject<TValue>
     {
-        public static readonly Func<TValue, TValueObject> Create = ThatTakesTheValue();
+        private static readonly Func<TValue, TValueObject>? Compiled = Compile();
 
-        private static Func<TValue, TValueObject> ThatTakesTheValue()
+        public static Func<TValue, TValueObject> Create => Compiled ?? throw new DesignError(
+            $"{typeof(TValueObject).Name} needs a public constructor that takes its {typeof(TValue).Name} value.");
+
+        private static Func<TValue, TValueObject>? Compile()
         {
-            var constructor = typeof(TValueObject).GetConstructor([typeof(TValue)])
-                ?? throw new NotSupportedException(
-                    $"{typeof(TValueObject).Name} needs a public constructor that takes its {typeof(TValue).Name} value.");
-            var value = Expression.Parameter(typeof(TValue));
+            if (typeof(TValueObject).GetConstructor([typeof(TValue)]) is not { } constructor)
+                return null;
 
+            var value = Expression.Parameter(typeof(TValue));
             return Expression.Lambda<Func<TValue, TValueObject>>(Expression.New(constructor, value), value).Compile();
         }
     }
