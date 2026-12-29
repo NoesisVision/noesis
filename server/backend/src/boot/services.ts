@@ -13,8 +13,10 @@ import type { AgentFiles } from '#backend/app/agent/agent-files';
 import type { AgentHost } from '#backend/app/agent/agent-host';
 import type { AgentSessionListener } from '#backend/app/agent/agent-transcript';
 import { answerAgentQuestionHandler } from '#backend/app/agent/answer-agent-question';
+import { changeAgentSettingsHandler } from '#backend/app/agent/change-agent-settings';
 import { decideAgentPermissionHandler } from '#backend/app/agent/decide-agent-permission';
 import { findAgentSessionHandler } from '#backend/app/agent/find-agent-session';
+import { findAgentUsageHandler } from '#backend/app/agent/find-agent-usage';
 import { interruptAgentHandler } from '#backend/app/agent/interrupt-agent';
 import { joinAgentSessionHandler } from '#backend/app/agent/join-agent-session';
 import { sendAgentMessageHandler } from '#backend/app/agent/send-agent-message';
@@ -160,6 +162,8 @@ export function createServices(
     answerAgentQuestion: answerAgentQuestionHandler(agent.host),
     decideAgentPermission: decideAgentPermissionHandler(agent.host),
     interruptAgent: interruptAgentHandler(agent.host),
+    changeAgentSettings: changeAgentSettingsHandler(agent.host),
+    findAgentUsage: findAgentUsageHandler(agent.host),
     joinAgentSession: joinAgentSessionHandler(agent.host),
     uploadAgentFile: uploadAgentFileHandler(agent.files),
     followGraphChanges: (listener: GraphChangeListener) =>

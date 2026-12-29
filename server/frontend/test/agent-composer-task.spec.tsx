@@ -22,6 +22,7 @@ function session(setUp: boolean): AgentSession {
     sessionId: null,
     hint: null,
     joinCommand: null,
+    settings: null,
     entries: setUp
       ? [
           {
@@ -50,7 +51,7 @@ async function composerOnAChange(
     getParentRoute: () => root,
     path: '/changes/$changeId',
     component: () => (
-      <AgentComposer layout="card" busy={false} disabled={false} />
+      <AgentComposer layout="side" busy={false} disabled={false} />
     ),
   });
   const router = createRouter({
@@ -70,7 +71,7 @@ async function composerOnAChange(
 }
 
 describe('the composer on an exploration', () => {
-  it('makes views there, about the view that is open', async () => {
+  it('asks what a view should show', async () => {
     explorationPlace.set({
       shelf: {
         changeId: '2026-10-02-create-a-qdoc',
@@ -81,8 +82,6 @@ describe('the composer on an exploration', () => {
     try {
       const html = await composerOnAChange(false, 'ready');
       expect(html).toContain('What should a view show?');
-      expect(html).toContain('Making views');
-      expect(html).toContain('Orders');
     } finally {
       explorationPlace.set(null);
     }
@@ -93,7 +92,6 @@ describe('the composer on a change', () => {
   it('goes on with a setup that is not finished, rather than designing', async () => {
     const html = await composerOnAChange(true, 'missing');
     expect(html).toContain('Anything the setup should know?');
-    expect(html).toContain('Setting up Java scanning');
   });
 
   it('designs once scanning is ready, or when no setup was asked for', async () => {

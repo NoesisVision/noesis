@@ -63,6 +63,14 @@ export class AttachedAgentHost implements AgentHost {
     return Promise.resolve();
   }
 
+  configure(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  usage(): Promise<null> {
+    return Promise.resolve(null);
+  }
+
   stop(): Promise<void> {
     return Promise.resolve();
   }

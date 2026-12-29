@@ -10,6 +10,7 @@ const session = (more: Partial<AgentSession>): AgentSession => ({
   sessionId: null,
   hint: null,
   joinCommand: null,
+  settings: null,
   entries: [],
   ...more,
 });

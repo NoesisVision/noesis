@@ -82,6 +82,62 @@
   }
 }
 
+/* Boxed as the diagrams' legend is (canvas-legend.module.css). */
+.toolBox {
+  border: 1px solid
+    light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
+  border-radius: 14px;
+  background: var(--mantine-color-body);
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+}
+
+.toolGroup.toolGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 14px;
+  font-size: 12px;
+  color: var(--noesis-secondary-text);
+
+  & svg {
+    flex: none;
+  }
+
+  &:hover {
+    color: var(--mantine-color-text);
+    background: light-dark(
+      var(--mantine-color-gray-0),
+      var(--mantine-color-dark-6)
+    );
+  }
+
+  &:focus-visible {
+    outline: var(--noesis-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.chevron {
+  transition: transform 150ms ease;
+}
+
+.chevron[data-open] {
+  transform: rotate(90deg);
+}
+
+.toolList {
+  padding: 0 12px 8px 33px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
 .toolName {
   flex: none;
   font-weight: 600;

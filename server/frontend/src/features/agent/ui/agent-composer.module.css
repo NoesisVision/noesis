@@ -9,8 +9,6 @@
 }
 
 .line {
-  width: min(880px, 100%);
-  margin-inline: auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -18,11 +16,17 @@
 
 .above {
   min-height: 0;
+  padding-inline: 8px;
 }
 
 .after {
   flex: none;
-  padding-bottom: 2px;
+}
+
+.mark {
+  flex: none;
+  margin-inline: 6px 2px;
+  color: var(--mantine-color-brand-6);
 }
 
 .box {
@@ -39,14 +43,12 @@
   }
 }
 
-.box[data-layout='bar'] {
+.field {
   flex: 1;
   min-width: 0;
-  padding: 5px 12px;
-  border-radius: 999px;
 }
 
-.field.field {
+.input.input {
   border: 0;
   padding: 2px 0;
   background: transparent;
@@ -58,36 +60,14 @@
   }
 }
 
-.task.task {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  padding: 0 4px 8px;
-  font-size: 11px;
-
-  & svg {
-    flex: none;
-    color: var(--mantine-color-brand-6);
-  }
+.field[data-layout='dock'] .input.input {
+  padding-block: 7px;
+  font-size: var(--mantine-font-size-md);
+  line-height: 22px;
 }
 
-.line .task.task {
-  flex: 0 1 240px;
-  padding: 0 0 10px 4px;
-}
-
-.taskVerb {
-  flex: none;
-  font-weight: 600;
-}
-
-.taskSubject {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--noesis-secondary-text);
+.line:not([data-active]) .more {
+  display: none;
 }
 
 .hint.hint {
@@ -100,15 +80,4 @@
   padding: 2px 4px;
   font-size: 11px;
   color: var(--mantine-color-red-6);
-}
-
-@media (max-width: 47.99em) {
-  .line > :last-child {
-    flex-wrap: wrap;
-  }
-
-  .line .task.task {
-    flex: 1 0 100%;
-    padding-bottom: 2px;
-  }
 }

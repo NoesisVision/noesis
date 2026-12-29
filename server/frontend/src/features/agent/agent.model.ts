@@ -106,3 +106,39 @@ export function stacksToOffer(found: ScannerStack | null): ScannerStack[] {
     ? stacks
     : [found, ...stacks.filter((stack) => stack !== found)];
 }
+
+export type ToolEntry = Extract<AgentEntry, { kind: 'tool' }>;
+
+export type TranscriptItem =
+  | { kind: 'entry'; id: string; entry: AgentEntry }
+  | { kind: 'tools'; id: string; tools: ToolEntry[] };
+
+export function groupTools(entries: readonly AgentEntry[]): TranscriptItem[] {
+  const items: TranscriptItem[] = [];
+  let run: ToolEntry[] = [];
+  const flush = () => {
+    const [first] = run;
+    if (first === undefined) return;
+    items.push(
+      run.length === 1
+        ? { kind: 'entry', id: first.id, entry: first }
+        : { kind: 'tools', id: first.id, tools: run },
+    );
+    run = [];
+  };
+  for (const entry of entries) {
+    if (entry.kind === 'tool') {
+      run.push(entry);
+      continue;
+    }
+    flush();
+    items.push({ kind: 'entry', id: entry.id, entry });
+  }
+  flush();
+  return items;
+}
+
+export function toolsSummary(tools: readonly ToolEntry[]): string {
+  const names = [...new Set(tools.map(({ tool }) => toolLabel(tool)))];
+  return names.join(', ');
+}

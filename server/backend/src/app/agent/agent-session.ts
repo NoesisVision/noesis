@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AgentSettings } from './agent-settings';
 import { AgentTask } from './agent-task';
 
 export const AgentMode = z.enum(['own', 'joining', 'joined']);
@@ -88,6 +89,9 @@ export const AgentSession = z.object({
   sessionId: z.string().nullable(),
   hint: z.string().nullable(),
   joinCommand: z.string().nullable(),
+  settings: AgentSettings.nullable().describe(
+    "null where the session is not the page's own, as a joined terminal.",
+  ),
   entries: z.array(AgentEntry),
 });
 export type AgentSession = z.infer<typeof AgentSession>;

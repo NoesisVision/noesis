@@ -12,6 +12,7 @@ import type {
   AgentSession,
   PermissionDecision,
 } from '#backend/app/agent/agent-session.ts';
+import type { ChangeAgentSettings } from '#backend/app/agent/agent-settings.ts';
 import type { AgentTask } from '#backend/app/agent/agent-task.ts';
 import {
   isTextFile,
@@ -116,6 +117,36 @@ export function useInterruptAgent() {
       return data.session;
     },
     onSuccess: (session) => queryClient.setQueryData(AGENT_KEY, session),
+  });
+}
+
+export function useChangeAgentSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (change: ChangeAgentSettings) => {
+      const data = await api.agent.settings.$post({ json: change });
+      return data.session;
+    },
+    onSuccess: (session) => queryClient.setQueryData(AGENT_KEY, session),
+  });
+}
+
+const USAGE_KEY = ['agent-usage'] as const;
+
+/** What the session has used, while it is in sight: asked again each minute and whenever a turn ends. */
+export function useAgentUsage(turnEnded: boolean, inSight: boolean) {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (turnEnded) void queryClient.invalidateQueries({ queryKey: USAGE_KEY });
+  }, [turnEnded, queryClient]);
+  return useQuery({
+    queryKey: USAGE_KEY,
+    queryFn: async ({ signal }) => {
+      const data = await api.agent.usage.$get({}, { init: { signal } });
+      return data.usage;
+    },
+    refetchInterval: 60_000,
+    enabled: inSight,
   });
 }
 

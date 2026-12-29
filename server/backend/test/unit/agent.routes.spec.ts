@@ -29,9 +29,31 @@ describe('ui agent routes', () => {
         sessionId: null,
         hint: null,
         joinCommand: null,
+        settings: null,
         entries: [],
       },
     });
+  });
+
+  it('passes a settings change through and refuses an unknown mode', async () => {
+    const changed = await app.request(
+      '/agent/settings',
+      json({ model: 'sonnet', effort: null, permission: 'plan' }),
+    );
+    expect(changed.status).toBe(200);
+    expect(t.agent.configured).toEqual([
+      { model: 'sonnet', effort: null, permission: 'plan' },
+    ]);
+    const refused = await app.request(
+      '/agent/settings',
+      json({ permission: 'bypassPermissions' }),
+    );
+    expect(refused.status).toBe(400);
+  });
+
+  it('answers no usage where there is no session to ask', async () => {
+    const response = await app.request('/agent/usage');
+    expect(await response.json()).toEqual({ usage: null });
   });
 
   it('hands a message with its attachments to the agent and answers 202', async () => {

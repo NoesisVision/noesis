@@ -137,6 +137,8 @@ function idle(transcript: AgentTranscript): AgentHost {
     answer: nothing,
     decide: nothing,
     interrupt: nothing,
+    configure: nothing,
+    usage: () => Promise.resolve(null),
     stop: nothing,
   };
 }

@@ -1,6 +1,7 @@
 import {
   type CanUseTool,
   type HookCallback,
+  type ModelInfo,
   type PermissionResult,
   type PermissionUpdate,
   type Query,
@@ -16,6 +17,15 @@ import {
   AgentQuestion,
   type PermissionDecision,
 } from '#backend/app/agent/agent-session';
+import {
+  type AgentModel,
+  type AgentSettings,
+  type AgentUsage,
+  type ChangeAgentSettings,
+  DEFAULT_MODEL,
+  INITIAL_SETTINGS,
+  settingsAfter,
+} from '#backend/app/agent/agent-settings';
 import { isCommand, promptOf, startsTask } from '#backend/app/agent/agent-task';
 import type { AgentTranscript } from '#backend/app/agent/agent-transcript';
 import type { SendAgentMessage } from '#backend/app/agent/send-agent-message';
@@ -23,6 +33,7 @@ import { serverLogger } from '#backend/platform/logging/logging';
 import { AsyncQueue } from './async-queue';
 import { judgeToolUse, type ToolPolicyScope } from './tool-policy';
 import { describeToolInput, summarizeToolInput } from './tool-summary';
+import { usageOf } from './usage-of';
 
 const log = serverLogger('agent');
 
@@ -57,9 +68,59 @@ export class ClaudeCodeAgentHost implements AgentHost {
   constructor(options: ClaudeCodeAgentHostOptions) {
     this.options = options;
     this.transcript = options.transcript;
+    this.transcript.setSettings(INITIAL_SETTINGS);
   }
 
-  join(): void {}
+  /** Starts Claude Code before the first message, so the page can offer its models. */
+  join(): void {
+    if (!this.alive()) return;
+    this.ensureStarted();
+  }
+
+  async configure(change: ChangeAgentSettings): Promise<void> {
+    const before = this.settings();
+    const after = settingsAfter(before, change);
+    this.transcript.setSettings(after);
+    const session = this.session;
+    if (session === undefined) return;
+    try {
+      if (after.model !== before.model) {
+        await session.setModel(
+          after.model === DEFAULT_MODEL ? undefined : after.model,
+        );
+      }
+      if (after.effort !== before.effort) {
+        await session.applyFlagSettings({ effortLevel: after.effort });
+      }
+      if (after.permission !== before.permission) {
+        await session.setPermissionMode(after.permission);
+      }
+    } catch (error) {
+      log.warn('the agent refused the settings: {error}', {
+        error: String(error),
+      });
+      this.transcript.setSettings(before);
+      this.transcript.note(
+        `Claude Code did not take that setting: ${String(error)}`,
+        'error',
+      );
+    }
+  }
+
+  async usage(): Promise<AgentUsage | null> {
+    const session = this.session;
+    if (session === undefined) return null;
+    const [usage, context] = await Promise.all([
+      session.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({
+        skipBehaviors: true,
+      }),
+      session
+        .getContextUsage({ detail: 'summary' })
+        .then(({ percentage }) => percentage)
+        .catch(() => null),
+    ]);
+    return usageOf(usage, context);
+  }
 
   async send(given: SendAgentMessage): Promise<void> {
     const message = isCommand(given.text)
@@ -132,6 +193,23 @@ export class ClaudeCodeAgentHost implements AgentHost {
     if (this.session !== undefined) return;
     this.session = this.open();
     void this.follow(this.session);
+    void this.loadModels(this.session);
+  }
+
+  private settings(): AgentSettings {
+    return this.transcript.view().settings ?? INITIAL_SETTINGS;
+  }
+
+  private async loadModels(session: Query): Promise<void> {
+    try {
+      const { models } = await session.initializationResult();
+      this.transcript.setSettings({
+        ...this.settings(),
+        models: models.map(modelOf),
+      });
+    } catch (error) {
+      log.warn('could not read the models: {error}', { error: String(error) });
+    }
   }
 
   private alive(): boolean {
@@ -142,6 +220,7 @@ export class ClaudeCodeAgentHost implements AgentHost {
   private open(): Query {
     const { cwd, claudeExecutable, pluginRoot, env, allowedTools } =
       this.options;
+    const { model, effort, permission } = this.settings();
     return query({
       prompt: this.inbox,
       options: {
@@ -149,7 +228,9 @@ export class ClaudeCodeAgentHost implements AgentHost {
         pathToClaudeCodeExecutable: claudeExecutable,
         plugins: [{ type: 'local', path: pluginRoot }],
         env,
-        permissionMode: 'default',
+        permissionMode: permission,
+        ...(model === DEFAULT_MODEL ? {} : { model }),
+        ...(effort === null ? {} : { effort }),
         allowedTools,
         hooks: { PreToolUse: [{ hooks: [this.judge] }] },
         includePartialMessages: true,
@@ -456,6 +537,16 @@ function userMessage(
       content: promptOf(text, attachments, task, starts),
     },
     parent_tool_use_id: null,
+  };
+}
+
+function modelOf(model: ModelInfo): AgentModel {
+  return {
+    value: model.value,
+    label: model.displayName,
+    description: model.description,
+    efforts:
+      model.supportsEffort === true ? (model.supportedEffortLevels ?? []) : [],
   };
 }
 

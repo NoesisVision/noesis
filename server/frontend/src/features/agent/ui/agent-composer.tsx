@@ -5,8 +5,13 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { type KeyboardEvent, type ReactNode, useEffect, useState } from 'react';
-import { useChangesWithEntries } from '#/features/changes/changes.api.ts';
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { ActionIcon } from '#/shared/design-system/action-icon.tsx';
 import { Box } from '#/shared/design-system/box.tsx';
 import { Button } from '#/shared/design-system/button.tsx';
@@ -17,28 +22,38 @@ import { Text } from '#/shared/design-system/text.tsx';
 import { Textarea } from '#/shared/design-system/textarea.tsx';
 import { Tooltip } from '#/shared/design-system/tooltip.tsx';
 import type { AgentAttachment } from '#backend/app/agent/agent-session.ts';
-import type { AgentTask } from '#backend/app/agent/agent-task.ts';
+import { useAgentPanel } from '../agent-panel-context.tsx';
 import { useAgentTask } from '../agent-place.ts';
 import {
   useInterruptAgent,
   useSendAgentMessage,
   useUploadAgentFile,
 } from '../agent.api.ts';
-import { AgentIcon, taskPlaceholder, taskVerb } from '../agent.model.ts';
+import { AgentIcon, taskPlaceholder } from '../agent.model.ts';
 import classes from './agent-composer.module.css';
 
 interface AgentComposerProps {
-  layout: 'bar' | 'card';
+  layout: 'dock' | 'side';
   busy: boolean;
   disabled: boolean;
+  placeholder?: string;
+  active?: boolean;
   trailing?: ReactNode;
+  /** In the side panel: what sits beside the attach button, as the pickers. */
+  tools?: ReactNode;
+  /** In the side panel: what stands under the box in place of the key hint. */
+  footer?: ReactNode;
 }
 
 export function AgentComposer({
   layout,
   busy,
   disabled,
+  placeholder,
+  active = true,
   trailing,
+  tools,
+  footer,
 }: AgentComposerProps) {
   const taskNow = useAgentTask();
   const task = taskNow();
@@ -54,6 +69,11 @@ export function AgentComposer({
   const upload = useUploadAgentFile();
   const mac = ['macos', 'ios'].includes(useOs());
   const enter = mac ? 'Return' : 'Enter';
+  const input = useRef<HTMLTextAreaElement>(null);
+  const { focusRequest } = useAgentPanel();
+  useEffect(() => {
+    if (focusRequest > 0) input.current?.focus();
+  }, [focusRequest]);
 
   const canSend = text.trim() !== '' && !disabled && !send.isPending;
 
@@ -82,6 +102,7 @@ export function AgentComposer({
       event.preventDefault();
       submit();
     }
+    if (event.key === 'Escape' && layout === 'dock') input.current?.blur();
   };
 
   const attach = async (files: File[]) => {
@@ -122,11 +143,13 @@ export function AgentComposer({
 
   const field = (
     <Textarea
-      className={classes.field}
-      classNames={{ input: classes.field }}
+      ref={input}
+      classNames={{ input: classes.input }}
       aria-label="Message to the agent"
       placeholder={
-        disabled ? 'The agent is not available.' : taskPlaceholder(task)
+        disabled
+          ? 'The agent is not available.'
+          : (placeholder ?? taskPlaceholder(task))
       }
       value={text}
       onChange={(event) => setText(event.currentTarget.value)}
@@ -134,33 +157,37 @@ export function AgentComposer({
       disabled={disabled}
       autosize
       minRows={1}
-      maxRows={layout === 'bar' ? 5 : 8}
+      maxRows={layout === 'dock' ? 5 : 8}
       variant="unstyled"
     />
   );
 
-  const buttons = (
+  const attachButton = (
+    <FileButton
+      onChange={(files) => void attach(files)}
+      multiple
+      disabled={disabled}
+    >
+      {(props) => (
+        <Tooltip label="Attach files">
+          <ActionIcon
+            {...props}
+            variant="subtle"
+            color="gray"
+            size="md"
+            className={classes.more}
+            aria-label="Attach files"
+            loading={upload.isPending}
+          >
+            <IconPaperclip size={16} aria-hidden />
+          </ActionIcon>
+        </Tooltip>
+      )}
+    </FileButton>
+  );
+
+  const actions = (
     <>
-      <FileButton
-        onChange={(files) => void attach(files)}
-        multiple
-        disabled={disabled}
-      >
-        {(props) => (
-          <Tooltip label="Attach files">
-            <ActionIcon
-              {...props}
-              variant="subtle"
-              color="gray"
-              size="md"
-              aria-label="Attach files"
-              loading={upload.isPending}
-            >
-              <IconPaperclip size={16} aria-hidden />
-            </ActionIcon>
-          </Tooltip>
-        )}
-      </FileButton>
       {busy && (
         <Tooltip label="Stop the agent">
           <ActionIcon
@@ -180,6 +207,7 @@ export function AgentComposer({
           variant="filled"
           size="md"
           radius="xl"
+          className={classes.more}
           aria-label="Send"
           onClick={submit}
           disabled={!canSend}
@@ -197,22 +225,28 @@ export function AgentComposer({
     </Text>
   );
 
-  if (layout === 'bar') {
+  if (layout === 'dock') {
     return (
-      <Box className={classes.line}>
+      <Box className={classes.line} data-active={active || undefined}>
         {(chips || note) && (
           <Group gap="sm" className={classes.above}>
             {chips}
             {note}
           </Group>
         )}
-        <Group gap="sm" wrap="nowrap" align="flex-end">
-          <TaskChip task={task} />
-          <Box className={classes.box} data-layout="bar">
+        <Group gap={6} wrap="nowrap" align="center">
+          <AgentIcon
+            size={18}
+            stroke={1.7}
+            aria-hidden
+            className={classes.mark}
+          />
+          <Box className={classes.field} data-layout="dock">
             {field}
           </Box>
           <Group gap={4} wrap="nowrap" className={classes.after}>
-            {buttons}
+            {attachButton}
+            {actions}
             {trailing}
           </Group>
         </Group>
@@ -222,51 +256,24 @@ export function AgentComposer({
 
   return (
     <Box className={classes.composer}>
-      <TaskChip task={task} />
       <Box className={classes.box}>
         {chips}
         {field}
-        <Group justify="flex-end" gap={4}>
-          {buttons}
+        <Group justify="space-between" gap={4} wrap="nowrap">
+          <Group gap={2} wrap="nowrap" miw={0}>
+            {attachButton}
+            {tools}
+          </Group>
+          <Group gap={4} wrap="nowrap">
+            {actions}
+          </Group>
         </Group>
       </Box>
-      {note || (
+      {note || footer || (
         <Text className={classes.hint}>
           {enter} to send · Shift+{enter} for a new line
         </Text>
       )}
     </Box>
   );
-}
-
-function TaskChip({ task }: { task: AgentTask | undefined }) {
-  const { changes } = useChangesWithEntries();
-  if (task === undefined) {
-    return (
-      <Text className={classes.task} c="dimmed">
-        Open a change to design in it, or ask about the project.
-      </Text>
-    );
-  }
-  const subject = subjectOf(task, changes);
-  return (
-    <Text className={classes.task} title={`${taskVerb(task)}: ${subject}`}>
-      <AgentIcon size={12} stroke={1.8} aria-hidden />
-      <span className={classes.taskVerb}>{taskVerb(task)}</span>
-      <span className={classes.taskSubject}>{subject}</span>
-    </Text>
-  );
-}
-
-function subjectOf(
-  task: AgentTask,
-  changes: ReturnType<typeof useChangesWithEntries>['changes'],
-): string {
-  if (task.kind === 'setup') return 'this project';
-  if (task.kind === 'views') return task.open?.name ?? 'Main';
-  const change = changes.find((c) => c.id === task.change);
-  return task.designDoc === undefined
-    ? (change?.name ?? task.change)
-    : (change?.entries.find((entry) => entry.id === task.designDoc)?.name ??
-        task.designDoc);
 }

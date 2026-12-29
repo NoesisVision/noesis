@@ -5,6 +5,7 @@ import {
   useAgentPanel,
 } from '#/features/agent/agent-panel-context.tsx';
 import { useAgentPlace } from '#/features/agent/agent-place.ts';
+import { AgentSide } from '#/features/agent/ui/agent-side.tsx';
 import { AgentSurface } from '#/features/agent/ui/agent-surface.tsx';
 import { useSetupOnOpen } from '#/features/agent/use-setup-on-open.ts';
 import { AppShell } from '#/shared/design-system/app-shell';
@@ -35,7 +36,7 @@ function ShellFrame() {
   useGraphChanges();
   useSetupOnOpen();
   const [navbarOpened, navbar] = useDisclosure(false);
-  const { placement } = useAgentPanel();
+  const { placement, shown: agentOpen } = useAgentPanel();
   const { shown: agentShown } = useAgentPlace();
   const [railCollapsed, setRailCollapsed] = useLocalStorage<boolean>({
     key: 'noesis.rail-collapsed',
@@ -43,6 +44,7 @@ function ShellFrame() {
     getInitialValueInEffect: false,
   });
   const collapsed = railCollapsed && !navbarOpened;
+  const side = agentShown && agentOpen && placement === 'side';
   const { activeItem } = useActiveRoute();
   const { ref, toggle, fullscreen } = useFullscreenElement<HTMLElement>();
   const shellFullscreen = useMemo(
@@ -60,6 +62,11 @@ function ShellFrame() {
         width: collapsed ? 64 : 268,
         breakpoint: 'md',
         collapsed: { mobile: !navbarOpened },
+      }}
+      aside={{
+        width: 400,
+        breakpoint: 'md',
+        collapsed: { desktop: !side, mobile: !side },
       }}
       padding="lg"
     >
@@ -79,7 +86,6 @@ function ShellFrame() {
         ref={ref}
         className={classes.main}
         data-page-tone={activeItem?.tone}
-        data-agent-foot={(agentShown && placement === 'bar') || undefined}
       >
         <ShellFullscreenContext value={shellFullscreen}>
           <Outlet />
@@ -87,6 +93,11 @@ function ShellFrame() {
           {agentShown && <AgentSurface />}
         </ShellFullscreenContext>
       </AppShell.Main>
+      {agentShown && (
+        <AppShell.Aside withBorder inert={!side}>
+          <AgentSide />
+        </AppShell.Aside>
+      )}
     </AppShell>
   );
 }

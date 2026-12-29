@@ -1,6 +1,7 @@
 import type { AgentFiles } from '#backend/app/agent/agent-files';
 import type { AgentHost } from '#backend/app/agent/agent-host';
 import type { PermissionDecision } from '#backend/app/agent/agent-session';
+import type { ChangeAgentSettings } from '#backend/app/agent/agent-settings';
 import { AgentTranscript } from '#backend/app/agent/agent-transcript';
 import type { SendAgentMessage } from '#backend/app/agent/send-agent-message';
 import type { Clock } from '#backend/app/clock';
@@ -11,6 +12,7 @@ export interface FakeAgent {
   sent: SendAgentMessage[];
   answered: { toolUseId: string; answers: Record<string, string> }[];
   decided: { toolUseId: string; decision: PermissionDecision }[];
+  configured: ChangeAgentSettings[];
   interrupted: number;
   stopped: number;
   joined: number;
@@ -23,6 +25,7 @@ export function fakeAgent(clock: Clock): FakeAgent {
     sent: [],
     answered: [],
     decided: [],
+    configured: [],
     interrupted: 0,
     stopped: 0,
     saved: [],
@@ -51,6 +54,11 @@ export function fakeAgent(clock: Clock): FakeAgent {
         fake.decided.push({ toolUseId, decision });
         return Promise.resolve();
       },
+      configure: (change) => {
+        fake.configured.push(change);
+        return Promise.resolve();
+      },
+      usage: () => Promise.resolve(null),
       interrupt: () => {
         fake.interrupted += 1;
         return Promise.resolve();

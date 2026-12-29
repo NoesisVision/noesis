@@ -1,5 +1,9 @@
 import type { AgentHost } from '#backend/app/agent/agent-host';
 import type { PermissionDecision } from '#backend/app/agent/agent-session';
+import type {
+  AgentUsage,
+  ChangeAgentSettings,
+} from '#backend/app/agent/agent-settings';
 import type { AgentTranscript } from '#backend/app/agent/agent-transcript';
 import type { SendAgentMessage } from '#backend/app/agent/send-agent-message';
 import type { AttachedAgentHost } from './attached-agent-host';
@@ -75,6 +79,14 @@ export class JoiningAgentHost implements AgentHost, PageReplies {
     return this.current.interrupt();
   }
 
+  configure(change: ChangeAgentSettings): Promise<void> {
+    return this.current.configure(change);
+  }
+
+  usage(): Promise<AgentUsage | null> {
+    return this.current.usage();
+  }
+
   async stop(): Promise<void> {
     this.settle?.();
     await this.own?.stop();
@@ -100,6 +112,7 @@ export class JoiningAgentHost implements AgentHost, PageReplies {
     if (this.transcript.view().mode === 'joined') return;
     this.current = this.attached;
     this.leaveOwn();
+    this.transcript.setSettings(null);
     this.transcript.setMode('joined');
   }
 
@@ -116,6 +129,7 @@ export class JoiningAgentHost implements AgentHost, PageReplies {
   private fallBack(): void {
     this.own ??= this.makeOwn();
     this.current = this.own;
+    this.own.join();
     this.transcript.setMode('own', JOIN_COMMAND);
   }
 }

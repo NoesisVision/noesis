@@ -1,16 +1,19 @@
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import { z } from 'zod';
+import { ChangeAgentSettings } from '#backend/app/agent/agent-settings';
 import type { AgentSessionListener } from '#backend/app/agent/agent-transcript';
 import {
   AnswerAgentQuestion,
   type AnswerAgentQuestionHandler,
 } from '#backend/app/agent/answer-agent-question';
+import type { ChangeAgentSettingsHandler } from '#backend/app/agent/change-agent-settings';
 import {
   DecideAgentPermission,
   type DecideAgentPermissionHandler,
 } from '#backend/app/agent/decide-agent-permission';
 import type { FindAgentSessionHandler } from '#backend/app/agent/find-agent-session';
+import type { FindAgentUsageHandler } from '#backend/app/agent/find-agent-usage';
 import type { InterruptAgentHandler } from '#backend/app/agent/interrupt-agent';
 import type { JoinAgentSessionHandler } from '#backend/app/agent/join-agent-session';
 import {
@@ -30,6 +33,8 @@ export interface AgentDeps {
   answerAgentQuestion: AnswerAgentQuestionHandler;
   decideAgentPermission: DecideAgentPermissionHandler;
   interruptAgent: InterruptAgentHandler;
+  changeAgentSettings: ChangeAgentSettingsHandler;
+  findAgentUsage: FindAgentUsageHandler;
   joinAgentSession: JoinAgentSessionHandler;
   uploadAgentFile: UploadAgentFileHandler;
 }
@@ -42,6 +47,8 @@ export function createAgentApp(deps: AgentDeps) {
     answerAgentQuestion,
     decideAgentPermission,
     interruptAgent,
+    changeAgentSettings,
+    findAgentUsage,
     joinAgentSession,
     uploadAgentFile,
   } = deps;
@@ -96,6 +103,16 @@ export function createAgentApp(deps: AgentDeps) {
 
     .post('/interrupt', jsonBody(z.object({})), async (c) => {
       return c.json({ session: await interruptAgent.handle() });
+    })
+
+    .post('/settings', jsonBody(ChangeAgentSettings), async (c) => {
+      return c.json({
+        session: await changeAgentSettings.handle(c.req.valid('json')),
+      });
+    })
+
+    .get('/usage', async (c) => {
+      return c.json({ usage: await findAgentUsage.handle() });
     })
 
     .post('/join', jsonBody(z.object({})), async (c) => {

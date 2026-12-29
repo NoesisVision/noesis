@@ -132,21 +132,22 @@ function SearchTool() {
 }
 
 function AgentTool() {
-  const { opened, toggle } = useAgentPanel();
+  const { shown: open, toggleShown } = useAgentPanel();
   const { shown } = useAgentPlace();
   const mac = ['macos', 'ios'].includes(useOs());
-  useHotkeys([['mod+.', () => shown && toggle()]], []);
+  useHotkeys([['mod+.', () => shown && toggleShown()]], []);
   if (!shown) return null;
+  const label = open ? 'Hide the agent' : 'Show the agent';
   return (
-    <Tooltip label={`Agent conversation (${mac ? '⌘.' : 'Ctrl .'})`}>
+    <Tooltip label={`${label} (${mac ? '⌘.' : 'Ctrl .'})`}>
       <ActionIcon
-        variant={opened ? 'light' : 'subtle'}
-        color={opened ? undefined : 'gray'}
+        variant={open ? 'light' : 'subtle'}
+        color={open ? undefined : 'gray'}
         size={34}
-        aria-label="Agent conversation"
-        aria-pressed={opened}
+        aria-label="Agent"
+        aria-pressed={open}
         aria-keyshortcuts="Meta+. Control+."
-        onClick={toggle}
+        onClick={toggleShown}
       >
         <AgentIcon size={18} stroke={1.7} aria-hidden />
       </ActionIcon>

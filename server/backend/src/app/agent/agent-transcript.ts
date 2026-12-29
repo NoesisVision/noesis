@@ -6,6 +6,7 @@ import {
   type AgentSession,
   type AgentStatus,
 } from './agent-session';
+import type { AgentSettings } from './agent-settings';
 import type { AgentTask } from './agent-task';
 
 export type AgentSessionListener = (session: AgentSession) => void;
@@ -21,6 +22,7 @@ export class AgentTranscript {
   private status: AgentStatus;
   private sessionId: string | null = null;
   private hint: string | null = null;
+  private settings: AgentSettings | null = null;
   private entries: AgentEntry[] = [];
   private scheduled: ReturnType<typeof setTimeout> | undefined;
 
@@ -37,6 +39,7 @@ export class AgentTranscript {
       sessionId: this.sessionId,
       hint: this.hint,
       joinCommand: this.joinCommand,
+      settings: this.settings,
       entries: this.entries,
     };
   }
@@ -91,6 +94,11 @@ export class AgentTranscript {
   setMode(mode: AgentMode, joinCommand: string | null = null): void {
     this.mode = mode;
     this.joinCommand = joinCommand;
+    this.changed();
+  }
+
+  setSettings(settings: AgentSettings | null): void {
+    this.settings = settings;
     this.changed();
   }
 
