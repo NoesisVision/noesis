@@ -26,7 +26,7 @@ namespace NoesisVision.TechToolkit.Persistence.Dapper;
 /// </summary>
 [Repository]
 public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProvider transactionProvider, CancellationProvider cancellation)
-    where TAggregate : RootEntity<TId>
+    where TAggregate : Entity<TId>
     where TId : notnull, IEquatable<TId>
     where TRows : class, AggregateRows<TId>
 {

@@ -13,6 +13,7 @@ infrastructure. Where existing project code differs, follow the project.
 | Command, query, event, DTO, row       | positional `sealed record`                                         |
 | Closed set of alternatives            | `union` of `sealed record` cases, behavior in `switch` expressions |
 | Aggregate, root entity                | `sealed partial class : RootEntity<TId, StateChanged>`             |
+| Entity inside an aggregate            | `sealed class : Entity<TId>`                                       |
 | Repository, provider, gateway, policy | interface named by its role                                        |
 | Domain service, factory, adapter      | `sealed class` with a primary constructor                          |
 

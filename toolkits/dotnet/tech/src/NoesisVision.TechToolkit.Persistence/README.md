@@ -65,7 +65,7 @@ made in between. After the first write, a load runs in the transaction and sees 
 A load that locks rows with `for update` needs the transaction from the start: call `TransactionProvider.GetCurrent()`
 before it, or the locks end with the load.
 
-The aggregate of a `TrackingRepository` is a `RootEntity<TId>` (`NoesisVision.TechToolkit.Domain`). For a
+The aggregate of a `TrackingRepository` is an `Entity<TId>` (`NoesisVision.TechToolkit.Domain`). For a
 `RootEntity<TId, TStateChange>`, use a [`StateChangeRepository`](#a-root-with-state-changes).
 
 ## Failed requests

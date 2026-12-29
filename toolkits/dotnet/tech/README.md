@@ -301,14 +301,31 @@ builder.Services
   C# name here. A member of the body that cannot be read has the name that the
   client sent.
 
+## Entities
+
+`Entity<TId>`, in `NoesisVision.TechToolkit.Domain`, is the base class of every
+entity: the root of an aggregate and the entities inside it. It has the `Id`,
+and two entities of the same type with the same id are equal, whatever their
+state:
+
+```csharp
+public sealed class OrderLine(ProductId productId, int amount) : Entity<ProductId>(productId)
+{
+    public int Amount { get; private set; } = amount;
+}
+```
+
+A root with state changes derives from `RootEntity<TId, TStateChange>`, which
+is an `Entity<TId>` too. A root without them derives from `Entity<TId>`
+directly.
+
 ## Root entities and state changes
 
 `RootEntity<TId, TStateChange>`, in `NoesisVision.TechToolkit.Domain`, is the
-base class of an aggregate or a root entity: it has its `Id` and keeps in
+base class of an aggregate or a root entity: an `Entity<TId>` that keeps in
 `NewStateChanges` the state changes its behaviors made since it was created
 or loaded. A behavior ends with the protected `Record`, which applies the
-changes, keeps them and gives them back for the behavior to return. Two roots of the same type with
-the same id are equal.
+changes, keeps them and gives them back for the behavior to return.
 
 `StateChange` is a change of the state of a root. The root declares all its
 changes as one union that implements it. Each behavior returns the changes it
@@ -366,11 +383,6 @@ A case holds only what its behavior changed. A behavior that changes
 nothing, such as placing an order placed before, returns no changes. A
 refusal is never a state change: the behavior throws `DomainError` and
 changes nothing.
-
-`RootEntity<TId, TStateChange>` is a `RootEntity<TId>`: the id and the
-equality by id, without state changes. Code that needs only the id, such as
-a repository, takes `RootEntity<TId>`, and a root without state changes
-derives from it directly.
 
 ## Decorators of use cases
 

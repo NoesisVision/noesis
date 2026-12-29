@@ -1,12 +1,12 @@
 using NodaTime;
+using NoesisVision.TechToolkit.Domain;
 
 namespace MyCompany.ECommerce.Sales.Orders;
 
 [Layer("Domain")]
 [Entity]
-internal sealed class OrderNote
+internal sealed class OrderNote : Entity<OrderNoteId>
 {
-    public OrderNoteId Id { get; }
     public OrderId OrderId { get; }
     public Guid AuthorId { get; }
     public Instant AddedOn { get; }
@@ -20,8 +20,8 @@ internal sealed class OrderNote
         Instant addedOn,
         Instant? modifiedOn,
         string text)
+        : base(id)
     {
-        Id = id;
         OrderId = orderId;
         AuthorId = authorId;
         AddedOn = addedOn;
