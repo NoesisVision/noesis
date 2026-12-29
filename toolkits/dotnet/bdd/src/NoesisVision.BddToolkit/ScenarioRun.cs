@@ -3,7 +3,7 @@ using System.Text;
 
 namespace NoesisVision.BddToolkit;
 
-[Entity]
+[TechnicalService]
 internal class ScenarioRun(string title, Driver driver, CancellationToken cancellationToken)
 {
     private readonly List<Step> _steps = [];

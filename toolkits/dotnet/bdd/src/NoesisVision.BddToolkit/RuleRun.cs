@@ -2,7 +2,7 @@ using NoesisVision.Annotations.Logical;
 
 namespace NoesisVision.BddToolkit;
 
-[Entity]
+[TechnicalService]
 internal sealed class RuleRun<TInput, TOutput>(string name, Rule<TInput, TOutput> rule, Driver driver,
     CancellationToken cancellationToken)
     : ScenarioRun($"Scenario \"{name}\" of rule \"{rule.Name}\"", driver, cancellationToken)
