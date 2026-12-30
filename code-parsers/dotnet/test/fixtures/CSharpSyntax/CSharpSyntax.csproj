@@ -23,7 +23,7 @@
   <ItemGroup>
     <!-- Type usage from NuGet packages: attribute types from JetBrains.Annotations, value types, classes,
          interfaces, enums and operators from NodaTime. -->
-    <PackageReference Include="JetBrains.Annotations" Version="2025.2.4" />
+    <PackageReference Include="JetBrains.Annotations" Version="2026.2.0" />
     <PackageReference Include="NodaTime" Version="3.3.9" />
   </ItemGroup>
 
