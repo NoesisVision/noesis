@@ -1,11 +1,13 @@
 import { type BuildingBlockId, LibraryId } from '#backend/app/element-id';
 import type { ScannedLibrary } from '#backend/app/system-model/system-model';
+import type { CodeArtifact } from '../code/code-index';
 import { type BlocksByArtifact, artifactElementsOf } from './artifact';
 import type { BuildContext } from './build-context';
 
 export interface Libraries {
   readonly records: readonly ScannedLibrary[];
   readonly blocksByLibrary: ReadonlyMap<LibraryId, readonly BuildingBlockId[]>;
+  readonly byArtifact: ReadonlyMap<CodeArtifact, LibraryId>;
 }
 
 export function librariesOf(
@@ -32,6 +34,9 @@ export function librariesOf(
         record.id,
         [...(declared.get(artifact) ?? [])],
       ]),
+    ),
+    byArtifact: new Map(
+      libraries.map(({ artifact, record }) => [artifact, record.id]),
     ),
   };
 }

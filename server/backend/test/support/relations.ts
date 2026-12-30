@@ -85,6 +85,14 @@ export const layersHolding = (model: Built, block: string): string[] =>
 export const blocksOfLibrary = (model: Built, library: string): string[] =>
   from(model, 'library_contains_block', library).map((r) => r.to);
 
+export const librariesEmbeddedBy = (model: Built, module: string): string[] =>
+  from(model, 'module_embeds_library', module).map((r) => r.to);
+
+export const modulesEmbedding = (model: Built, library: string): string[] =>
+  model.relations
+    .filter((r) => r.kind === 'module_embeds_library' && r.to === library)
+    .map((r) => r.from);
+
 export const modulesOfUnit = (model: Built, unit: string): string[] =>
   from(model, 'unit_contains_module', unit).map((r) => r.to);
 

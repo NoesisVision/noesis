@@ -767,6 +767,35 @@ export const IN_NEITHER_LIBRARY_NOR_UNIT = {
   module: 'module|UnreferencedExecutable',
 } as const;
 
+const WITH_BLOCKS_IN_OTHER_PROJECT_ONLY = [
+  'module|OtherProject.Projection',
+  'module|OtherProject.Projection.Layers',
+  'module|OtherProject.Projection.Layers.WithNamespaceLayer',
+  'module|Projection.Exclusions.ExcludedByNamespace',
+];
+const WITHOUT_BLOCKS_OF_THEIR_OWN = [
+  'module|OtherProject',
+  'module|Projection',
+];
+
+export const EMBEDDING_MODULES: Record<string, string[]> = {
+  'library|CSharpSyntax.OtherProject': MODULES.filter(
+    (module) =>
+      ![
+        ...WITH_BLOCKS_IN_OTHER_PROJECT_ONLY,
+        ...WITHOUT_BLOCKS_OF_THEIR_OWN,
+        'module|TransitiveLibrary',
+        IN_NEITHER_LIBRARY_NOR_UNIT.module,
+      ].includes(module),
+  ),
+  'library|Named library': [
+    ...WITH_BLOCKS_IN_OTHER_PROJECT_ONLY,
+    'module|Projection.Layers.NamespaceLayerFromMainProject',
+    'module|Projection.Layers.NamespaceLayerFromMainProject.SubNamespace',
+    'module|Projection.Layers.NamespaceLayerFromOtherProject',
+  ],
+};
+
 export const UNITS: { name: string; sourcePath: string; modules: string[] }[] =
   [
     {

@@ -210,6 +210,7 @@ export class CodeIndex {
   private readonly artifactByNode = new Map<DeclarationNode, IndexedArtifact>();
   private readonly indexedBySummary = new Map<CodeArtifact, IndexedArtifact>();
   private readonly summaries: readonly CodeArtifact[];
+  private readonly indexedById: ReadonlyMap<NodeId, IndexedArtifact>;
   private readonly platformTypes = new Map<string, PlatformType>();
   private readonly exclusions = new Map<
     DeclarationNode,
@@ -220,6 +221,7 @@ export class CodeIndex {
     const byId = new Map(
       files.map((file) => [file.artifact.id, new IndexedArtifact(file)]),
     );
+    this.indexedById = byId;
     this.indexedArtifacts = manifest.artifacts.flatMap(({ id }) => {
       const artifact = byId.get(id);
       return artifact === undefined ? [] : [artifact];
@@ -430,6 +432,12 @@ export class CodeIndex {
 
   withSourceDependenciesOf(artifact: CodeArtifact): readonly CodeArtifact[] {
     return this.indexedOf(artifact).lookupOrder.map(({ summary }) => summary);
+  }
+
+  sourceDependenciesOf(artifact: CodeArtifact): readonly CodeArtifact[] {
+    return this.indexedOf(artifact).sourceDependencies.flatMap(
+      (id) => this.indexedById.get(id)?.summary ?? [],
+    );
   }
 
   private indexedOf(artifact: CodeArtifact): IndexedArtifact {

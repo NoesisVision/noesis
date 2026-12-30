@@ -22,6 +22,7 @@ import {
   INVOKES,
   LAYERS,
   LAYER_OF,
+  EMBEDDING_MODULES,
   LIBRARIES,
   MODULES,
   SOURCE_OF_TRUTH_FALSE,
@@ -34,6 +35,7 @@ import {
 } from '../support/csharp-fixture-expectations';
 import {
   blocksOfLibrary,
+  modulesEmbedding,
   blocksUnder,
   copiedStateOf,
   extendsOf,
@@ -302,6 +304,11 @@ describe('the fixture solution through the C# parser (e2e)', () => {
           blocks: [...library.blocks].sort(byCodeUnit),
         })),
       );
+      for (const [library, modules] of Object.entries(EMBEDDING_MODULES))
+        expect<unknown>([library, modulesEmbedding(model, library)]).toEqual([
+          library,
+          [...modules].sort(byCodeUnit),
+        ]);
       expect<unknown>(
         model.deployableUnits.map((unit) => ({
           name: unit.name,

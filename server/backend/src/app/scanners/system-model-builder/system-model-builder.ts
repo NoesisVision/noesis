@@ -3,6 +3,7 @@ import type { ParsedCode } from '../code-parsers/code-parser';
 import { actorsOf } from './builders/actor';
 import { blocksByArtifactOf } from './builders/artifact';
 import {
+  embedsRelationsOf,
   libraryRelationsOf,
   unitRelationsOf,
 } from './builders/artifact-relation';
@@ -103,6 +104,7 @@ export class SystemModelBuilder {
           ...layerRelationsOf(layers),
           ...libraryRelationsOf(libraries),
           ...unitRelationsOf(deployableUnits),
+          ...embedsRelationsOf(libraries, blocksByArtifact, context),
           ...extendsRelationsOf(buildingBlocks, context),
           ...memberRelationsOf(buildingBlocks, context),
           ...exposesRelationsOf(behaviors),

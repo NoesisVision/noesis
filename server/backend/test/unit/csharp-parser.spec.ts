@@ -26,6 +26,7 @@ import {
   LAYERS_NOT_WRITTEN,
   LAYER_OF,
   LAYER_WARNINGS,
+  EMBEDDING_MODULES,
   LIBRARIES,
   MODULES,
   SOURCE_OF_TRUTH_FALSE,
@@ -41,6 +42,7 @@ import {
 import { fixedClock } from '../support/fixed-clock';
 import {
   blocksOfLibrary,
+  modulesEmbedding,
   blocksUnder,
   copiedStateOf,
   extendsOf,
@@ -734,6 +736,16 @@ describe('Scanning through the C# parser', () => {
     expect<unknown>(contained).not.toContain(
       IN_NEITHER_LIBRARY_NOR_UNIT.module,
     );
+  });
+
+  it('has the modules of a project embed the libraries it depends on, not one a dependency keeps to itself (S7)', async () => {
+    const model = SystemModel.parse(await scanner.scan());
+
+    for (const [library, modules] of Object.entries(EMBEDDING_MODULES))
+      expect<unknown>([library, modulesEmbedding(model, library)]).toEqual([
+        library,
+        [...modules].sort(byCodeUnit),
+      ]);
   });
 
   it('maps every namespace to itself without namespace settings', async () => {

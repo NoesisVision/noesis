@@ -48,6 +48,7 @@ import {
   inputOf,
   invokesOf,
   layersHolding,
+  librariesEmbeddedBy,
   outputOf,
   stateOf,
 } from '../support/relations';
@@ -6816,6 +6817,55 @@ describe('14. libraries and deployable units', () => {
       'building_block|Sales.Pricing.Quote',
     ]);
     expect<unknown>(model.deployableUnits).toEqual([]);
+  });
+
+  it('has a module embed each library a project that declares its blocks depends on, once, whether it uses it or not, and no parent module', () => {
+    const { model } = buildFrom([
+      artifact('Kit', { annotations: [library()] }).type('T:Kit.Money', {
+        annotations: [valueObject()],
+      }),
+      artifact('Audit', {
+        annotations: [library()],
+        dependsOn: ['A:Kit'],
+      }).type('T:Audit.Entry', { annotations: [entity()] }),
+      artifact('Plain').type('T:Plain.Thing', {
+        annotations: [valueObject()],
+      }),
+      artifact('Shop', { dependsOn: ['A:Audit', 'A:Plain', 'A:Outside'] })
+        .type('T:Shop.Orders.Order', { annotations: [aggregate()] })
+        .type('T:Shop.Orders.Line', { annotations: [entity()] })
+        .type('T:Shop.Stock.Item', { annotations: [entity()] }),
+      artifact('Shop.Sql', { dependsOn: ['A:Kit', 'A:Audit'] }).type(
+        'T:Shop.Orders.SqlOrders',
+        { annotations: [repository()] },
+      ),
+    ]);
+
+    expect<unknown>(
+      model.modules.map(({ id }) => [id, librariesEmbeddedBy(model, id)]),
+    ).toEqual([
+      ['module|Audit', ['library|Kit']],
+      ['module|Kit', []],
+      ['module|Plain', []],
+      ['module|Shop', []],
+      ['module|Shop.Orders', ['library|Audit', 'library|Kit']],
+      ['module|Shop.Stock', ['library|Audit']],
+    ]);
+  });
+
+  it('has no module embed a library that is not written', () => {
+    const { model } = buildFrom([
+      artifact('Empty', { annotations: [library()] }).type('T:Empty.Plain'),
+      artifact('Excluded', {
+        annotations: [library(), excludeFromScan()],
+      }).type('T:Excluded.Money', { annotations: [valueObject()] }),
+      artifact('Shop', { dependsOn: ['A:Empty', 'A:Excluded'] }).type(
+        'T:Shop.Order',
+        { annotations: [aggregate()] },
+      ),
+    ]);
+
+    expect<unknown>(librariesEmbeddedBy(model, 'module|Shop')).toEqual([]);
   });
 
   it('writes no library that holds no block, whether it declares none or the settings drop them all, and such a one takes no id', () => {
