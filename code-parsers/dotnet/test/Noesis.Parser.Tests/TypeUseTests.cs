@@ -91,9 +91,9 @@ public class TypeUseTests(ParsedFixture parsed)
     public void StubsCoverEveryReachedExternalSymbolWithContainersAndBases()
     {
         var instant = parsed.Main.Stub("T:NodaTime.Instant");
-        Assert.Equal((StubKind.Type, "Instant", TypeKind.Struct, "A:NodaTime@3.3.2.0"), (instant.Kind, instant.Name, instant.TypeKind, instant.Artifact!.Value.Value));
+        Assert.Equal((StubKind.Type, "Instant", TypeKind.Struct, "A:NodaTime@3.3.9.0"), (instant.Kind, instant.Name, instant.TypeKind, instant.Artifact!.Value.Value));
         var ns = parsed.Main.Stub("N:NodaTime");
-        Assert.Equal((StubKind.Namespace, "NodaTime", (TypeKind?)null, "A:NodaTime@3.3.2.0"), (ns.Kind, ns.Name, ns.TypeKind, ns.Artifact!.Value.Value));
+        Assert.Equal((StubKind.Namespace, "NodaTime", (TypeKind?)null, "A:NodaTime@3.3.9.0"), (ns.Kind, ns.Name, ns.TypeKind, ns.Artifact!.Value.Value));
         parsed.Main.Stub("N:NodaTime.Text");
         Assert.Equal(TypeKind.Interface, parsed.Main.Stub("T:NodaTime.Text.IPattern`1").TypeKind);
         Assert.Equal(TypeKind.Class, parsed.Main.Stub("T:NodaTime.DateTimeZone").TypeKind);

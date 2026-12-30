@@ -24,6 +24,14 @@
         "package": null
       },
       {
+        "id": "A:FluentValidation@12.0.0.0",
+        "kind": "library",
+        "package": {
+          "id": "FluentValidation",
+          "version": "12.2.0"
+        }
+      },
+      {
         "id": "A:JetBrains.Annotations@4242.42.42.42",
         "kind": "library",
         "package": {
@@ -745,11 +753,11 @@
         "package": null
       },
       {
-        "id": "A:NodaTime@3.3.2.0",
+        "id": "A:NodaTime@3.3.9.0",
         "kind": "library",
         "package": {
           "id": "NodaTime",
-          "version": "3.3.2"
+          "version": "3.3.9"
         }
       },
       {
@@ -248779,21 +248787,21 @@
       "kind": "field",
       "name": "Friday",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "F:NodaTime.IsoDayOfWeek.Monday",
       "kind": "field",
       "name": "Monday",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "F:NodaTime.Offset.Zero",
       "kind": "field",
       "name": "Zero",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "F:NoesisVision.BddToolkit.RuleKind.Computation",
@@ -248856,175 +248864,175 @@
       "kind": "method",
       "name": ".ctor",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.DateTimeZone#GetZoneInterval(NodaTime.Instant)",
       "kind": "method",
       "name": "GetZoneInterval",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.Duration#FromHours(int)",
       "kind": "method",
       "name": "FromHours",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.IClock#GetCurrentInstant()",
       "kind": "method",
       "name": "GetCurrentInstant",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.Instant#FromUnixTimeSeconds(long)",
       "kind": "method",
       "name": "FromUnixTimeSeconds",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.Instant#FromUtc(int,int,int,int,int)",
       "kind": "method",
       "name": "FromUtc",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.Instant#InUtc()",
       "kind": "method",
       "name": "InUtc",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.Instant#InZone(NodaTime.DateTimeZone)",
       "kind": "method",
       "name": "InZone",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.Instant#Max(NodaTime.Instant,NodaTime.Instant)",
       "kind": "method",
       "name": "Max",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.Instant#ToDateTimeOffset()",
       "kind": "method",
       "name": "ToDateTimeOffset",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.LocalDate#.ctor(int,int,int)",
       "kind": "method",
       "name": ".ctor",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.Period#FromDays(int)",
       "kind": "method",
       "name": "FromDays",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.Text.IPattern`1#AppendFormat(!0,System.Text.StringBuilder)",
       "kind": "method",
       "name": "AppendFormat",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.Text.IPattern`1#Format(!0)",
       "kind": "method",
       "name": "Format",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.Text.IPattern`1#Parse(string)",
       "kind": "method",
       "name": "Parse",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.Text.InstantPattern#AppendFormat(NodaTime.Instant,System.Text.StringBuilder)",
       "kind": "method",
       "name": "AppendFormat",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.Text.InstantPattern#Format(NodaTime.Instant)",
       "kind": "method",
       "name": "Format",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.Text.InstantPattern#Parse(string)",
       "kind": "method",
       "name": "Parse",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.Text.LocalDatePattern#AppendFormat(NodaTime.LocalDate,System.Text.StringBuilder)",
       "kind": "method",
       "name": "AppendFormat",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.Text.LocalDatePattern#Format(NodaTime.LocalDate)",
       "kind": "method",
       "name": "Format",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.Text.LocalDatePattern#Parse(string)",
       "kind": "method",
       "name": "Parse",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.TimeZones.DateTimeZoneNotFoundException#.ctor(string)",
       "kind": "method",
       "name": ".ctor",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.TimeZones.IZoneIntervalMap#GetZoneInterval(NodaTime.Instant)",
       "kind": "method",
       "name": "GetZoneInterval",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.TimeZones.ZoneInterval#.ctor(string,System.Nullable`1[NodaTime.Instant],System.Nullable`1[NodaTime.Instant],NodaTime.Offset,NodaTime.Offset)",
       "kind": "method",
       "name": ".ctor",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NodaTime.ZonedDateTime#ToInstant()",
       "kind": "method",
       "name": "ToInstant",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "M:NoesisVision.BddToolkit.Actor#.ctor(string)",
@@ -250438,21 +250446,21 @@
       "kind": "namespace",
       "name": "NodaTime",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "N:NodaTime.Text",
       "kind": "namespace",
       "name": "Text",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "N:NodaTime.TimeZones",
       "kind": "namespace",
       "name": "TimeZones",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "N:NoesisVision",
@@ -250683,126 +250691,126 @@
       "kind": "property",
       "name": "Iso",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "P:NodaTime.DateTimeZone.MaxOffset",
       "kind": "property",
       "name": "MaxOffset",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "P:NodaTime.DateTimeZone.MinOffset",
       "kind": "property",
       "name": "MinOffset",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "P:NodaTime.DateTimeZone.Utc",
       "kind": "property",
       "name": "Utc",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "P:NodaTime.DateTimeZoneProviders.Tzdb",
       "kind": "property",
       "name": "Tzdb",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "P:NodaTime.Duration.Zero",
       "kind": "property",
       "name": "Zero",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "P:NodaTime.IDateTimeZoneProvider.this[string]",
       "kind": "property",
       "name": "this[]",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "P:NodaTime.Instant.System.Numerics.IMinMaxValue`1[NodaTime.Instant].MinValue",
       "kind": "property",
       "name": "MinValue",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "P:NodaTime.LocalDate.Year",
       "kind": "property",
       "name": "Year",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "P:NodaTime.Period.Days",
       "kind": "property",
       "name": "Days",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "P:NodaTime.Period.Zero",
       "kind": "property",
       "name": "Zero",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "P:NodaTime.SystemClock.Instance",
       "kind": "property",
       "name": "Instance",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "P:NodaTime.Text.InstantPattern.General",
       "kind": "property",
       "name": "General",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "P:NodaTime.Text.LocalDatePattern.Iso",
       "kind": "property",
       "name": "Iso",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "P:NodaTime.TimeZones.IZoneIntervalMap.MaxOffset",
       "kind": "property",
       "name": "MaxOffset",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "P:NodaTime.TimeZones.IZoneIntervalMap.MinOffset",
       "kind": "property",
       "name": "MinOffset",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "P:NodaTime.ZonedDateTime.Date",
       "kind": "property",
       "name": "Date",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "P:NodaTime.ZonedDateTime.DayOfWeek",
       "kind": "property",
       "name": "DayOfWeek",
       "typeKind": null,
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "P:System.Array.Length",
@@ -251369,140 +251377,140 @@
       "kind": "type",
       "name": "CalendarSystem",
       "typeKind": "class",
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "T:NodaTime.DateTimeZone",
       "kind": "type",
       "name": "DateTimeZone",
       "typeKind": "class",
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "T:NodaTime.DateTimeZoneProviders",
       "kind": "type",
       "name": "DateTimeZoneProviders",
       "typeKind": "class",
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "T:NodaTime.Duration",
       "kind": "type",
       "name": "Duration",
       "typeKind": "struct",
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "T:NodaTime.IClock",
       "kind": "type",
       "name": "IClock",
       "typeKind": "interface",
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "T:NodaTime.IDateTimeZoneProvider",
       "kind": "type",
       "name": "IDateTimeZoneProvider",
       "typeKind": "interface",
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "T:NodaTime.Instant",
       "kind": "type",
       "name": "Instant",
       "typeKind": "struct",
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "T:NodaTime.IsoDayOfWeek",
       "kind": "type",
       "name": "IsoDayOfWeek",
       "typeKind": "enum",
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "T:NodaTime.LocalDate",
       "kind": "type",
       "name": "LocalDate",
       "typeKind": "struct",
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "T:NodaTime.Offset",
       "kind": "type",
       "name": "Offset",
       "typeKind": "struct",
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "T:NodaTime.Period",
       "kind": "type",
       "name": "Period",
       "typeKind": "class",
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "T:NodaTime.SystemClock",
       "kind": "type",
       "name": "SystemClock",
       "typeKind": "class",
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "T:NodaTime.Text.IPattern`1",
       "kind": "type",
       "name": "IPattern",
       "typeKind": "interface",
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "T:NodaTime.Text.InstantPattern",
       "kind": "type",
       "name": "InstantPattern",
       "typeKind": "class",
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "T:NodaTime.Text.LocalDatePattern",
       "kind": "type",
       "name": "LocalDatePattern",
       "typeKind": "class",
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "T:NodaTime.Text.ParseResult`1",
       "kind": "type",
       "name": "ParseResult",
       "typeKind": "class",
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "T:NodaTime.TimeZones.DateTimeZoneNotFoundException",
       "kind": "type",
       "name": "DateTimeZoneNotFoundException",
       "typeKind": "class",
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "T:NodaTime.TimeZones.IZoneIntervalMap",
       "kind": "type",
       "name": "IZoneIntervalMap",
       "typeKind": "interface",
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "T:NodaTime.TimeZones.ZoneInterval",
       "kind": "type",
       "name": "ZoneInterval",
       "typeKind": "class",
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "T:NodaTime.ZonedDateTime",
       "kind": "type",
       "name": "ZonedDateTime",
       "typeKind": "struct",
-      "artifact": "A:NodaTime@3.3.2.0"
+      "artifact": "A:NodaTime@3.3.9.0"
     },
     {
       "id": "T:NoesisVision.Annotations.ExcludeFromScanAttribute",

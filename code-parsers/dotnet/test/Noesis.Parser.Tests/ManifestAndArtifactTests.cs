@@ -96,9 +96,9 @@ public class ManifestAndArtifactTests(ParsedFixture parsed)
         Assert.Equal(ArtifactKind.Source, other.Kind);
         Assert.Null(other.Package);
 
-        var nodaTime = Assert.Single(dependencies, dependency => dependency.Id.Value == "A:NodaTime@3.3.2.0");
+        var nodaTime = Assert.Single(dependencies, dependency => dependency.Id.Value == "A:NodaTime@3.3.9.0");
         Assert.Equal(ArtifactKind.Library, nodaTime.Kind);
-        Assert.Equal(new PackageReference("NodaTime", "3.3.2"), nodaTime.Package);
+        Assert.Equal(new PackageReference("NodaTime", "3.3.9"), nodaTime.Package);
 
         var annotations = Assert.Single(dependencies, dependency => dependency.Id.Value.StartsWith("A:JetBrains.Annotations@", StringComparison.Ordinal));
         Assert.Equal(new PackageReference("JetBrains.Annotations", "2025.2.4"), annotations.Package);
@@ -110,12 +110,17 @@ public class ManifestAndArtifactTests(ParsedFixture parsed)
     }
 
     [Fact]
-    public void OtherArtifactDependsOnItsProjectReferenceTheAnnotationsLibraryAndThePlatformOnly()
+    public void OtherArtifactDependsOnItsProjectReferencesTheLibrariesTheyBringAndThePlatformOnly()
     {
         var dependencies = parsed.Other.Artifact.Dependencies;
         Assert.Equal([Library, TransitiveLibrary, BddToolkit, TechToolkit], SourceDependenciesOf(parsed.Other));
-        var annotations = Assert.Single(dependencies, dependency => dependency.Kind == ArtifactKind.Library);
-        Assert.Equal(new PackageReference("NoesisVision.Annotations", "0.2.3"), annotations.Package);
+        PackageReference?[] expected =
+        [
+            new("FluentValidation", "12.2.0"),
+            new("NodaTime", "3.3.9"),
+            new("NoesisVision.Annotations", "0.2.3"),
+        ];
+        Assert.Equal(expected, dependencies.Where(dependency => dependency.Kind == ArtifactKind.Library).Select(dependency => dependency.Package));
     }
 
     [Fact]
