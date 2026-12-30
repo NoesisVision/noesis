@@ -300,6 +300,24 @@ public sealed class ErrorHandlingTests
         Assert.Empty(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
+    [Theory]
+    [InlineData("/unavailable", "urn:shop:problems:service-unavailable", "5")]
+    [InlineData("/timed-out", "urn:shop:problems:outcome-unknown", null)]
+    [InlineData("/busy", "urn:shop:problems:service-unavailable", "5")]
+    public async Task A_failure_that_can_pass_is_a_503_that_says_whether_to_retry_and_is_logged_once(string path, string type, string? retryAfter)
+    {
+        await using var app = await Started(Environments.Production, builder => builder.Services.AddRetryRule(
+            exception => exception is NotSupportedException ? Retry.Later : Retry.Unknown));
+
+        var response = await app.GetTestClient().GetAsync(path, TestContext.Current.CancellationToken);
+
+        var problem = await ProblemOf(response, 503);
+        Assert.Equal(type, problem.GetProperty("type").GetString());
+        Assert.Equal(retryAfter, response.Headers.RetryAfter?.ToString());
+        Assert.DoesNotContain("The bank", problem.GetRawText());
+        Assert.Single(app.Services.GetRequiredService<LoggedErrors>());
+    }
+
     [Fact]
     public async Task Only_a_server_fault_is_logged_as_an_error_and_only_once()
     {
@@ -385,6 +403,9 @@ public sealed class ErrorHandlingTests
         app.MapGet("/numbered/{id}", (int id) => id);
         app.MapGet("/overdrawn", () => TypedResults.Problem(type: "insufficient-funds", statusCode: 409));
         app.MapGet("/unexpected", IResult () => throw new InvalidOperationException("The till is closed."));
+        app.MapGet("/unavailable", IResult () => throw new TemporaryError("The bank does not answer."));
+        app.MapGet("/timed-out", IResult () => throw new TimeoutException("The bank did not answer in time."));
+        app.MapGet("/busy", IResult () => throw new NotSupportedException("The bank is busy."));
         app.MapGet("/cancelled", IResult () => throw new OperationCanceledException());
         app.MapGet("/waiting", async (CancellationProvider cancellation, Waiting waiting) =>
         {

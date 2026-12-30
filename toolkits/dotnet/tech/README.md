@@ -109,6 +109,8 @@ Every failed request is answered with problem details (RFC 9457):
 | `InputValidationException`, or a body or a parameter that cannot be read | 400, with `errors`  | `urn:shop:problems:validation`          |
 | A request refused before that, such as a body that is too large          | its own, mostly 4xx | link to RFC 9110                        |
 | Work that the shutdown cancelled                                         | 503, `Retry-After`  | `urn:shop:problems:service-unavailable` |
+| `TemporaryError`, or another failure that can pass                       | 503, `Retry-After`  | `urn:shop:problems:service-unavailable` |
+| `TimeoutException`, or another failure with an unknown outcome           | 503                 | `urn:shop:problems:outcome-unknown`     |
 | `DesignError`, or any other exception                                    | 500, no `detail`    | link to RFC 9110                        |
 | An empty 4xx or 5xx of the framework, such as 401, 404 or 405            | unchanged           | link to RFC 9110                        |
 
@@ -176,6 +178,35 @@ Every failed request is answered with problem details (RFC 9457):
   `logger.LogFailedRequest(level, kind, reason)`, unless it is a 5xx, which the
   middleware logs.
 
+### Repeating work that failed
+
+`RetryAdvice.For(exception)` tells code that repeats work by itself, such as the
+processing of an outbox, whether that can help. `AddErrorHandling` registers it,
+and so does `services.AddRetryAdvice()` without an API.
+
+| `Retry`            | Meaning                                          | Example                                         |
+| ------------------ | ------------------------------------------------ | ----------------------------------------------- |
+| `Later`            | the cause can pass, and nothing has taken effect | `TemporaryError`, a deadlock                    |
+| `OnlyIfIdempotent` | the work may or may not have taken effect        | `TimeoutException`                              |
+| `Never`            | it fails again until a person changes something  | the five classes of errors, `NotFoundException` |
+| `Unknown`          | nobody knows: repeat it a few times at most      | any other exception                             |
+
+- Limit the attempts for `Later` as well: a full disk is a failure that can
+  pass, but not by itself.
+- An adapter of another system throws `TemporaryError` when that system is not
+  available and has done nothing.
+- Add the exceptions of your libraries, or overrule the toolkit. The rule that was
+  added last and knows the exception decides:
+
+  ```csharp
+  services.AddRetryRule(exception =>
+      exception is HttpRequestException { HttpRequestError: HttpRequestError.ConnectionError } ? Retry.Later : Retry.Unknown);
+  ```
+
+- The API answers by the same advice, unless an `IExceptionHandler` takes the
+  exception: `Later` is a 503 with `Retry-After`, and `OnlyIfIdempotent` a 503
+  without it.
+
 ## Messages
 
 `Command` and `Query` are the inputs of use cases, and `Event` something
@@ -192,17 +223,19 @@ internal sealed class OrderPlacedHandler : EventSubscriber<OrderPlaced>
 
 Choose the class by what happened:
 
-| Class                   | What happened                                          | Example                             |
-| ----------------------- | ------------------------------------------------------ | ----------------------------------- |
-| `InvalidValueError`     | the value is never valid                               | an empty id, an amount below zero   |
-| `OperationRefusedError` | the operation is not allowed now                       | a product added to a placed order   |
-| `CorruptedDataError`    | data that was read breaks a rule                       | a stored price without its currency |
-| `ImpossibleStateError`  | this cannot happen while all code and data are correct | prices of one order in PLN and EUR  |
-| `DesignError`           | a mistake in the code for certain, whatever the data   | a state change that nothing applies |
+| Class                   | What happened                                                | Example                             |
+| ----------------------- | ------------------------------------------------------------ | ----------------------------------- |
+| `InvalidValueError`     | the value is never valid                                     | an empty id, an amount below zero   |
+| `OperationRefusedError` | the operation is not allowed now                             | a product added to a placed order   |
+| `CorruptedDataError`    | data that was read breaks a rule                             | a stored price without its currency |
+| `ImpossibleStateError`  | this cannot happen while all code and data are correct       | prices of one order in PLN and EUR  |
+| `DesignError`           | a mistake in the code for certain, whatever the data         | a state change that nothing applies |
+| `TemporaryError`        | something is not available now, and nothing has taken effect | another system does not answer      |
 
 - Can it happen when all code and all data are correct? Then the domain
   refuses: `InvalidValueError` or `OperationRefusedError`, which are both a
-  `DomainError`. Otherwise it is one of the other three.
+  `DomainError`. Otherwise something is wrong or not available, and it is one
+  of the other classes.
 - A `DomainError` has a message for the log and a code for the client. The code
   is a part of the API, so it stays when the type is renamed. An error that a
   scenario expects has a subclass:

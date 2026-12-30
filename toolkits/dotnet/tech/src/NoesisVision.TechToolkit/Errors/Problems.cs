@@ -28,4 +28,12 @@ public static class Problems
         Status = StatusCodes.Status503ServiceUnavailable,
         Detail = detail
     };
+
+    internal static ProblemDetails OutcomeUnknown() => new()
+    {
+        Type = ProblemTypes.OutcomeUnknown,
+        Title = "Outcome unknown",
+        Status = StatusCodes.Status503ServiceUnavailable,
+        Detail = "The request may or may not have taken effect. Check it before you repeat the request."
+    };
 }

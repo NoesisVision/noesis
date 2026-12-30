@@ -85,6 +85,8 @@ infrastructure. Where existing project code differs, follow the project.
   correct, such as prices of one order in two currencies.
 - `DesignError`: a mistake in the code for certain, whatever the data.
   `NotFoundException`: a missing resource.
+- `TemporaryError`: another system is not available now and has done nothing.
+  An adapter throws it, so that the work can be repeated later.
 - Each `InvalidValueError` and `OperationRefusedError` has a stable kebab-case
   `code` for clients, named after the reason. The message is for the log only.
 - Validation rules of your own, `Must` and `Custom`, set an error code.

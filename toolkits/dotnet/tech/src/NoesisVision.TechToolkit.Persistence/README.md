@@ -83,6 +83,10 @@ failures. Call it with `builder.AddErrorHandling(prefix)` of `NoesisVision.TechT
 A unit of work throws `CommitOutcomeUnknownException` when the connection breaks during the commit: the work may or may not
 have been saved, so the answer has no `Retry-After` and tells the client to check before it repeats the request.
 
+`RetryAdvice` knows these failures too: `ConcurrentChangeException` and a transient failure are `Later`,
+`CommitOutcomeUnknownException` is `OnlyIfIdempotent`, and a unique violation, wrong SQL or a value out of range is
+`Never`. Any other one is `Unknown`, such as a foreign key violation: the missing row may come later.
+
 The client never sees PostgreSQL's message. The log names the violated constraint, as information. The 409 for a unique violation is a safety net: for a rule that the user can
 fix, such as an e-mail address already taken, check it and throw an `OperationRefusedError`.
 

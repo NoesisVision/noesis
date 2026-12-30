@@ -75,6 +75,27 @@ public sealed class PersistenceErrorHandlingTests(Postgres postgres)
         Assert.Equal("urn:shop:problems:outcome-unknown", problem.GetProperty("type").GetString());
     }
 
+    public static TheoryData<Exception, Retry> Failures() => new()
+    {
+        { new ConcurrentChangeException("Customer", 7), Retry.Later },
+        { Refused(PostgresErrorCodes.DeadlockDetected), Retry.Later },
+        { Refused(PostgresErrorCodes.SerializationFailure), Retry.Later },
+        { new NpgsqlException("Exception while reading from stream", new IOException()), Retry.Later },
+        { new CommitOutcomeUnknownException(new NpgsqlException("Exception while reading from stream", new IOException())), Retry.OnlyIfIdempotent },
+        { Refused(PostgresErrorCodes.UniqueViolation), Retry.Never },
+        { Refused(PostgresErrorCodes.UndefinedTable), Retry.Never },
+        { Refused(PostgresErrorCodes.NumericValueOutOfRange), Retry.Never },
+        { Refused(PostgresErrorCodes.ForeignKeyViolation), Retry.Unknown },
+        { Refused(PostgresErrorCodes.QueryCanceled), Retry.Unknown }
+    };
+
+    [Theory]
+    [MemberData(nameof(Failures), DisableDiscoveryEnumeration = true)]
+    public void The_failures_of_the_database_tell_whether_to_repeat_the_work(Exception exception, Retry retry) =>
+        Assert.Equal(retry, PersistenceRetryRule.For(exception));
+
+    private static PostgresException Refused(string sqlState) => new("failed", "ERROR", "ERROR", sqlState);
+
     [Theory]
     [InlineData(PostgresErrorCodes.TransactionResolutionUnknown, true)]
     [InlineData(PostgresErrorCodes.SerializationFailure, false)]
