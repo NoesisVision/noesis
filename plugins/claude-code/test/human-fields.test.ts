@@ -4,13 +4,10 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { humanFields } from '../skills/update-design-doc/scripts/human-fields';
+import { humanFields } from '../skills/shared/scripts/human-fields';
 
 const script = fileURLToPath(
-  new URL(
-    '../skills/update-design-doc/scripts/human-fields.ts',
-    import.meta.url,
-  ),
+  new URL('../skills/shared/scripts/human-fields.ts', import.meta.url),
 );
 
 const byHuman = (value: unknown) => ({ changed: true, value, author: 'human' });

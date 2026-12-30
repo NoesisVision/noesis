@@ -61,12 +61,13 @@ browser UI once at start on an ephemeral port. Set `NOESIS_OPEN_BROWSER=0`
 in the environment to keep it closed. The UI lives as long as the session:
 when Claude Code exits, the service exits with it.
 
-The service exposes sixteen MCP tools: `create_change`, `update_change`,
+The service exposes eighteen MCP tools: `create_change`, `update_change`,
 `delete_change`, `list_changes`, `create_document_in_change`, `update_document_in_change`,
 `list_documents_in_change`, `get_document_in_change`,
 `create_design_doc_in_change`, `update_design_doc_in_change`,
 `list_design_docs_in_change`, `get_design_doc_in_change`,
-`get_design_doc_dependencies_in_change`, `scan_system_model`,
+`get_design_doc_dependencies_in_change`, `get_design_buffer`,
+`update_design_buffer`, `scan_system_model`,
 `get_newest_system_model`, `get_newest_dependencies`, and the view tools
 `search_elements`, `most_connected`, `get_relations`, `list_views`, `get_view`, `create_view`,
 `add_to_view`, `remove_from_view`, `rename_view`, `delete_view` and
@@ -107,22 +108,21 @@ nothing.
   change from `list_changes` it belongs to and adds it through
   `create_document_in_change`, building the working file with its
   `scripts/write-working-file.ts` so the text is copied, not retyped;
-  `create-design-doc` reads a change's documents and the newest system
-  model, designs the change as a diff against that model, with the
-  modelling guidance in its `references/`, and stores it through
-  `create_design_doc_in_change` — or, asked for several alternatives, hands
-  each option to a subagent of its own with the brief in its `references/`
-  and compares what they saved; `implement-java-spring` turns a design
+  `prepare-requirements` questions the user about an idea or raw notes,
+  checks the answers against the system model and pending designs and keeps
+  the result, open questions marked, in the design buffer through
+  `update_design_buffer`; `prepare-design-doc` questions them until nothing
+  that affects the design is open, takes up what the buffer holds about the
+  change and stores a complete design through `create_design_doc_in_change`,
+  or revises an existing one through `update_design_doc_in_change`, asking
+  before it touches a field a person accepted — or, asked for alternatives,
+  hands each to a subagent of its own and compares what they saved. The two
+  share `skills/shared/`: how to interview, how to model, the format of the
+  file and `scripts/human-fields.ts`; `implement-java-spring` turns a design
   document into Java domain code for a Spring Boot project, each module,
   building block and behavior carrying the stereotype the Java parser
   reads, with one JUnit test asserted with AssertJ per scenario, following
-  the mapping, building block and testing rules in its `references/`. A skill
-  and compares what they saved; `update-design-doc` fetches a design
-  document as stored now through `get_design_doc_in_change` into a working
-  file, lists the fields a person accepted with its `scripts/human-fields.ts`,
-  asks before changing any of them, edits it as the user asks and stores it
-  in place through `update_design_doc_in_change`, which keeps an accepted
-  field the agent left alone in the person's name; `setup-java-scanner`
+  the mapping, building block and testing rules in its `references/`; `setup-java-scanner`
   adds the Noesis parser plugin and the `noesis-annotations` dependency, both
   from Maven Central, to a Maven or Gradle build and writes the `parser` of `.noesis/settings.json`
   that runs it, and moves the parser to a release the plugin reads when a

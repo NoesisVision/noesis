@@ -5,6 +5,8 @@ import type { CreateChangeHandler } from '#backend/app/changes/create-change';
 import type { DeleteChangeHandler } from '#backend/app/changes/delete-change';
 import type { ListChangesHandler } from '#backend/app/changes/list-changes';
 import type { UpdateChangeHandler } from '#backend/app/changes/update-change';
+import type { FindDesignBufferHandler } from '#backend/app/design-buffer/find-design-buffer';
+import type { UpdateDesignBufferHandler } from '#backend/app/design-buffer/update-design-buffer';
 import type { CreateDesignDocInChangeHandler } from '#backend/app/design-docs/create-design-doc-in-change';
 import type { FindDesignDocHandler } from '#backend/app/design-docs/find-design-doc';
 import type { FindDesignDocDependenciesHandler } from '#backend/app/design-docs/find-design-doc-dependencies';
@@ -26,6 +28,7 @@ import { createChangeTool } from './tools/create-change.tool';
 import { createDesignDocInChangeTool } from './tools/create-design-doc-in-change.tool';
 import { createDocumentInChangeTool } from './tools/create-document-in-change.tool';
 import { deleteChangeTool } from './tools/delete-change.tool';
+import { getDesignBufferTool } from './tools/get-design-buffer.tool';
 import { getDesignDocDependenciesInChangeTool } from './tools/get-design-doc-dependencies-in-change.tool';
 import { getDesignDocInChangeTool } from './tools/get-design-doc-in-change.tool';
 import { getDocumentInChangeTool } from './tools/get-document-in-change.tool';
@@ -40,6 +43,7 @@ import {
 } from './tools/reply-to-noesis-page.tool';
 import { scanSystemModelTool } from './tools/scan-system-model.tool';
 import { updateChangeTool } from './tools/update-change.tool';
+import { updateDesignBufferTool } from './tools/update-design-buffer.tool';
 import { updateDesignDocInChangeTool } from './tools/update-design-doc-in-change.tool';
 import { updateDocumentInChangeTool } from './tools/update-document-in-change.tool';
 import { viewTools } from './tools/view-tools.tool';
@@ -61,6 +65,8 @@ export interface McpServerDeps {
   listDesignDocsInChange: ListDesignDocsInChangeHandler;
   findDesignDoc: FindDesignDocHandler;
   findDesignDocDependencies: FindDesignDocDependenciesHandler;
+  findDesignBuffer: FindDesignBufferHandler;
+  updateDesignBuffer: UpdateDesignBufferHandler;
   scanSystemModel: ScanSystemModelHandler;
   findNewestSystemModel: FindNewestSystemModelHandler;
   findNewestDependencies: FindNewestDependenciesHandler;
@@ -112,8 +118,10 @@ function tools(deps: McpServerDeps): ToolRegistration[] {
     listDesignDocsInChangeTool(deps.listDesignDocsInChange),
     getDesignDocInChangeTool(deps.findDesignDoc, deps.sessionFiles),
     getDesignDocDependenciesInChangeTool(deps.findDesignDocDependencies),
+    getDesignBufferTool(deps.findDesignBuffer, deps.sessionFiles),
+    updateDesignBufferTool(deps.updateDesignBuffer, deps.sessionFiles),
     scanSystemModelTool(deps.scanSystemModel),
-    getNewestSystemModelTool(deps.findNewestSystemModel),
+    getNewestSystemModelTool(deps.findNewestSystemModel, deps.sessionFiles),
     getNewestDependenciesTool(deps.findNewestDependencies),
     ...viewTools(deps.useViewTool),
     ...(deps.page ? [replyToNoesisPageTool(deps.page.replies)] : []),

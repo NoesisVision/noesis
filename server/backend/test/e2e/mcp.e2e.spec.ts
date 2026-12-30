@@ -99,7 +99,7 @@ describe('MCP over stdio on the 2026-07-28 revision (e2e)', () => {
     expect(await exists(dir)).toBe(true);
   });
 
-  it('offers the twenty-seven tools it was started with and the reply to the page', async () => {
+  it('offers the twenty-nine tools it was started with and the reply to the page', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       'add_to_view',
@@ -109,6 +109,7 @@ describe('MCP over stdio on the 2026-07-28 revision (e2e)', () => {
       'create_view',
       'delete_change',
       'delete_view',
+      'get_design_buffer',
       'get_design_doc_dependencies_in_change',
       'get_design_doc_in_change',
       'get_document_in_change',
@@ -128,6 +129,7 @@ describe('MCP over stdio on the 2026-07-28 revision (e2e)', () => {
       'scan_system_model',
       'search_elements',
       'update_change',
+      'update_design_buffer',
       'update_design_doc_in_change',
       'update_document_in_change',
     ]);
@@ -240,6 +242,7 @@ describe('MCP over stdio for a 2025-era host (e2e)', () => {
       'create_view',
       'delete_change',
       'delete_view',
+      'get_design_buffer',
       'get_design_doc_dependencies_in_change',
       'get_design_doc_in_change',
       'get_document_in_change',
@@ -259,6 +262,7 @@ describe('MCP over stdio for a 2025-era host (e2e)', () => {
       'scan_system_model',
       'search_elements',
       'update_change',
+      'update_design_buffer',
       'update_design_doc_in_change',
       'update_document_in_change',
     ]);

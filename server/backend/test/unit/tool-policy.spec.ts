@@ -41,7 +41,7 @@ describe('judgeToolUse', () => {
 
   it('lets only the plugin’s own skills run', () => {
     expect(
-      verdictOf(design, 'Skill', { skill: 'noesis:create-design-doc' }),
+      verdictOf(design, 'Skill', { skill: 'noesis:prepare-design-doc' }),
     ).toBe('allow');
     expect(verdictOf(design, 'Skill', { skill: 'archify' })).toBe('refuse');
   });
@@ -87,7 +87,7 @@ describe('judgeToolUse', () => {
     expect(
       verdictOf(design, 'Bash', {
         command:
-          'bun "/plugins/claude-code/skills/update-design-doc/scripts/human-fields.ts" "/repo/.noesis/sessions/s/design-doc.json"',
+          'bun "/plugins/claude-code/skills/shared/scripts/human-fields.ts" "/repo/.noesis/sessions/s/design-doc.json"',
       }),
     ).toBe('allow');
     expect(
@@ -98,8 +98,8 @@ describe('judgeToolUse', () => {
     for (const command of [
       'bun "/plugins/claude-code/skills/add-document-to-change/scripts/write-working-file.ts" ~/.ssh/id_rsa "/repo/.noesis/sessions/s/key.json"',
       'bun "/plugins/claude-code/skills/add-document-to-change/scripts/write-working-file.ts" "/repo/README.md" "/Users/me/.zshrc"',
-      'bun "/plugins/claude-code/skills/update-design-doc/scripts/human-fields.ts" /etc/hosts',
-      'bun "/plugins/claude-code/skills/update-design-doc/scripts/human-fields.ts" /repo/.noesis/sessions/s/*.json',
+      'bun "/plugins/claude-code/skills/shared/scripts/human-fields.ts" /etc/hosts',
+      'bun "/plugins/claude-code/skills/shared/scripts/human-fields.ts" /repo/.noesis/sessions/s/*.json',
       'bun /tmp/evil.ts "/repo/.noesis/sessions/s/design-doc.json"',
       'bun "/plugins/claude-code/skills/add-document-to-change/scripts/write-working-file.ts" "/repo/.noesis/sessions/s/a.md" "/repo/.noesis/sessions/s/a.json" --title',
       'bun "/plugins/claude-code/skills/add-document-to-change/scripts/write-working-file.ts" "/repo/.noesis/sessions/s/a.md" --title /etc/hosts "/repo/.noesis/sessions/s/a.json"',

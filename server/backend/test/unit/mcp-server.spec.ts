@@ -7,6 +7,7 @@ import { createMcpServer } from '#backend/adapters/in/mcp/mcp-server';
 import { SessionDir } from '#backend/adapters/in/mcp/session-dir';
 import type { SessionFiles } from '#backend/adapters/in/mcp/session-files';
 import { SystemModelsFileRepository } from '#backend/adapters/out/store/system-models.repository';
+import { DesignBuffer } from '#backend/app/design-buffer/design-buffer';
 import {
   DesignDocument,
   type DesignDocumentInput,
@@ -97,6 +98,7 @@ describe('the MCP surface', () => {
           'get_document_in_change',
           'list_design_docs_in_change',
           'get_design_doc_in_change',
+          'get_design_buffer',
           'scan_system_model',
           'get_newest_system_model',
           'get_newest_dependencies',
@@ -104,7 +106,7 @@ describe('the MCP surface', () => {
           ...VIEW_TOOL_NAMES,
         ].includes(tool.name),
     );
-    expect(writers).toHaveLength(6);
+    expect(writers).toHaveLength(7);
     for (const tool of writers) {
       const path = tool.inputSchema.properties?.path as { description: string };
       expect(path.description).toContain(files.dir);
@@ -129,7 +131,7 @@ describe('the MCP surface', () => {
     }
   });
 
-  it('offers exactly the twenty-seven tools, each with an input and an output schema', async () => {
+  it('offers exactly the twenty-nine tools, each with an input and an output schema', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       'add_to_view',
@@ -139,6 +141,7 @@ describe('the MCP surface', () => {
       'create_view',
       'delete_change',
       'delete_view',
+      'get_design_buffer',
       'get_design_doc_dependencies_in_change',
       'get_design_doc_in_change',
       'get_document_in_change',
@@ -157,6 +160,7 @@ describe('the MCP surface', () => {
       'scan_system_model',
       'search_elements',
       'update_change',
+      'update_design_buffer',
       'update_design_doc_in_change',
       'update_document_in_change',
     ]);
@@ -458,6 +462,24 @@ describe('get_newest_system_model', () => {
     expect(result.isError).toBeFalsy();
     expect(result.structuredContent).toEqual({ systemModel: newest });
     expect(textOf(result)).toContain(`System model shop (${NEWER})`);
+  });
+
+  it('writes the model to a working file, answering only its path and scan time', async () => {
+    const newest = scan(NEWER, 'shop', '2026-09-29T08:01:00.000Z');
+    await new SystemModelsFileRepository(noesis.noesis).save(newest);
+
+    const result = await call('get_newest_system_model', {
+      workingFile: 'system-model.json',
+    });
+
+    const workingFile = join(files.dir, 'system-model.json');
+    expect(result.structuredContent).toEqual({
+      scannedAt: newest.scanned_at,
+      workingFile,
+    });
+    expect(
+      SystemModel.parse(JSON.parse(await readFile(workingFile, 'utf8'))),
+    ).toEqual(newest);
   });
 
   it('is advertised as read-only', async () => {
@@ -1090,6 +1112,56 @@ describe('list_design_docs_in_change', () => {
       (tool) => tool.name === 'list_design_docs_in_change',
     );
     expect(list?.annotations?.readOnlyHint).toBe(true);
+  });
+});
+
+describe('the design buffer tools', () => {
+  const problem = {
+    id: 'problem|Refunds take days',
+    name: { value: 'Refunds take days' },
+    stakeholder: { value: 'Support agents' },
+    definition: { value: 'A customer waits days for the money.' },
+  };
+
+  it('writes the buffer as a working file, which the update reads back into it', async () => {
+    const empty = await call('get_design_buffer', {
+      workingFile: 'design-buffer.json',
+    });
+    const workingFile = join(files.dir, 'design-buffer.json');
+    expect(empty.structuredContent).toEqual({ elements: [], workingFile });
+    await writeFile(
+      workingFile,
+      JSON.stringify({ problems: { added: [problem] } }),
+    );
+
+    const updated = await call('update_design_buffer', { path: workingFile });
+
+    const elements = ['added problem|Refunds take days'];
+    expect(updated.isError).toBeFalsy();
+    expect(updated.structuredContent).toEqual({ elements });
+    const found = await call('get_design_buffer', {});
+    expect(found.structuredContent).toEqual({
+      elements,
+      designBuffer: DesignBuffer.parse({ problems: { added: [problem] } }),
+    });
+  });
+
+  it('refuses a buffer that breaks the rules of a design, saying how to fix it', async () => {
+    const path = join(files.dir, 'design-buffer.json');
+    await writeFile(
+      path,
+      JSON.stringify({
+        problems: { added: [{ ...problem, stakeholder: undefined }] },
+      }),
+    );
+
+    const result = await call('update_design_buffer', { path });
+
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain('stakeholder');
+    expect(await noesis.findDesignBuffer.handle()).toEqual(
+      DesignBuffer.empty(),
+    );
   });
 });
 

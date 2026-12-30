@@ -57,10 +57,10 @@ describe('agent task', () => {
 
   it('invokes the plugin skill the page is about', () => {
     expect(invocationOf(design)).toBe(
-      '/noesis:create-design-doc 2026-09-17-weather 1',
+      '/noesis:prepare-design-doc 2026-09-17-weather',
     );
     expect(invocationOf(revision)).toBe(
-      '/noesis:update-design-doc 2026-09-17-weather 2026-11-05-sketch',
+      '/noesis:prepare-design-doc 2026-09-17-weather 2026-11-05-sketch',
     );
     expect(invocationOf(javaSetup)).toBe('/noesis:setup-java-scanner');
     expect(invocationOf(dotnetSetup)).toBe('/noesis:setup-dotnet-scanner');
@@ -86,7 +86,7 @@ describe('agent task', () => {
         true,
       ),
     ).toBe(
-      '/noesis:create-design-doc 2026-09-17-weather 1\nKeep it small.\n\nAttached files (read them by path):\n- a.md: /s/a.md',
+      '/noesis:prepare-design-doc 2026-09-17-weather\nKeep it small.\n\nAttached files (read them by path):\n- a.md: /s/a.md',
     );
     expect(promptOf('And then?', [], design, false)).toBe('And then?');
   });

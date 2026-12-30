@@ -31,8 +31,7 @@ export const AgentTask = z.discriminatedUnion('kind', [
 ]);
 export type AgentTask = z.infer<typeof AgentTask>;
 
-const CREATE_DESIGN_DOC_SKILL = '/noesis:create-design-doc';
-const UPDATE_DESIGN_DOC_SKILL = '/noesis:update-design-doc';
+const PREPARE_DESIGN_DOC_SKILL = '/noesis:prepare-design-doc';
 const MAKE_VIEWS_SKILL = '/noesis:make-views';
 const SETUP_SKILLS = {
   java: '/noesis:setup-java-scanner',
@@ -46,8 +45,8 @@ export function invocationOf(task: AgentTask): string {
       ? `${MAKE_VIEWS_SKILL} system-model`
       : `${MAKE_VIEWS_SKILL} ${task.shelf.changeId} ${task.shelf.docId}`;
   return task.designDoc === undefined
-    ? `${CREATE_DESIGN_DOC_SKILL} ${task.change} 1`
-    : `${UPDATE_DESIGN_DOC_SKILL} ${task.change} ${task.designDoc}`;
+    ? `${PREPARE_DESIGN_DOC_SKILL} ${task.change}`
+    : `${PREPARE_DESIGN_DOC_SKILL} ${task.change} ${task.designDoc}`;
 }
 
 function samePlace(a: AgentTask, b: AgentTask): boolean {

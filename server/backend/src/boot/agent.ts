@@ -5,6 +5,7 @@ import { JoiningAgentHost } from '#backend/adapters/in/mcp/joining-agent-host';
 import type { AttachedPage } from '#backend/adapters/in/mcp/mcp-server';
 import {
   DELETE_CHANGE,
+  GET_DESIGN_BUFFER,
   GET_DESIGN_DOC_IN_CHANGE,
   GET_DOCUMENT_IN_CHANGE,
   GET_NEWEST_SYSTEM_MODEL,
@@ -41,6 +42,7 @@ function allowedTools(pluginRoot: string): string[] {
       GET_DOCUMENT_IN_CHANGE,
       LIST_DESIGN_DOCS_IN_CHANGE,
       GET_DESIGN_DOC_IN_CHANGE,
+      GET_DESIGN_BUFFER,
       GET_NEWEST_SYSTEM_MODEL,
       ...Object.keys(VIEW_TOOLS),
     ].map((tool) => `${NOESIS_TOOL_PREFIX}${tool}`),

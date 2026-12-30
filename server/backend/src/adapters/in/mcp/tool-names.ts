@@ -12,6 +12,8 @@ export const LIST_DESIGN_DOCS_IN_CHANGE = 'list_design_docs_in_change';
 export const GET_DESIGN_DOC_IN_CHANGE = 'get_design_doc_in_change';
 export const GET_DESIGN_DOC_DEPENDENCIES_IN_CHANGE =
   'get_design_doc_dependencies_in_change';
+export const GET_DESIGN_BUFFER = 'get_design_buffer';
+export const UPDATE_DESIGN_BUFFER = 'update_design_buffer';
 export const SCAN_SYSTEM_MODEL = 'scan_system_model';
 export const GET_NEWEST_SYSTEM_MODEL = 'get_newest_system_model';
 export const GET_NEWEST_DEPENDENCIES = 'get_newest_dependencies';
