@@ -31,4 +31,16 @@ internal static class Descriptors
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: ConstantOfSqlTitle + ".");
+
+    private const string ConditionOfSqlTitle = "A condition of the SQL does not decide in C#";
+
+    public static readonly DiagnosticDescriptor ConditionOfSql = new(
+        "SQL103",
+        ConditionOfSqlTitle,
+        "'{0}' is a condition of the SQL, and in C# it is always false; "
+        + "write Case().When(…).Then(…).Else(…).End() to let the database choose",
+        Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: ConditionOfSqlTitle + ".");
 }

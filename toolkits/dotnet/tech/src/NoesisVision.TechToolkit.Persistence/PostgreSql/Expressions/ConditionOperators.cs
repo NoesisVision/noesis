@@ -17,7 +17,10 @@ public static class ConditionOperators
         public static SqlExpression<bool> operator !(SqlExpression<bool> operand) =>
             new($"not {operand.AtLeast(Precedence.Not)}", Precedence.Not);
 
-        /// <summary>Only makes <c>||</c> compile. The database knows the value, C# does not.</summary>
+        /// <summary>
+        /// Only makes <c>||</c> compile. The database knows the value, C# does not, so <c>if</c> and <c>?:</c> with a condition
+        /// of SQL are a compiler error, <c>SQL103</c>.
+        /// </summary>
         public static bool operator true(SqlExpression<bool> _) => false;
 
         /// <summary>Only makes <c>&amp;&amp;</c> compile. The database knows the value, C# does not.</summary>

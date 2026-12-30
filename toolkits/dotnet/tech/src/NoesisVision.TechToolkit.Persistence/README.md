@@ -209,6 +209,8 @@ never what a user has typed. A lambda that uses a variable from around it, or a 
   Nothing is equal to `Null`, greater or less, so `o.Status == Null`, `NotIn("paid", Null)` and `Case(o.Status).When(Null)` are
   refused with `DesignError`.
 - `DateTime.MaxValue` and `DateOnly.MaxValue` are `infinity`, and their `MinValue` is `-infinity`, in a constant as in a parameter.
+- `SQL103` is the compiler error for a condition of the SQL that C# would have to decide, such as `o.Total > 100 ? a : b` or
+  `if (o.Id == 1)`: C# does not know the rows. Write `Case().When(o.Total > 100).Then(a).Else(b).End()`.
 
 ### NodaTime
 

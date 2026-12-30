@@ -22,12 +22,12 @@ internal static class Compilation
             .Distinct(),
     ];
 
-    /// <summary>What the analyzer reports, each with the text it stands at.</summary>
+    /// <summary>What the analyzers report, each with the text it stands at.</summary>
     public static async Task<string[]> ProblemsOf(string expression)
     {
         Assert.Empty(ErrorsOf(expression));
         var problems = await Of(expression)
-            .WithAnalyzers([new ConstantsAnalyzer()])
+            .WithAnalyzers([new ConstantsAnalyzer(), new ConditionsAnalyzer()])
             .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
 
         return [.. problems.Select(problem =>
