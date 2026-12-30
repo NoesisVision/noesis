@@ -11,7 +11,7 @@
   </PropertyGroup>
 
   <!-- The packages: a project that ships one sets IsPackable and its description. Both toolkits
-       release together, under one version. -->
+       release together, under one version. A package with a patch of its own sets its Version. -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
     <Version>0.4.0</Version>
