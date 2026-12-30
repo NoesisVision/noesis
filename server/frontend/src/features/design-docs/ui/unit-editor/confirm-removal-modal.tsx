@@ -9,6 +9,7 @@ import { Button } from '#/shared/design-system/button.tsx';
 import { Radio } from '#/shared/design-system/radio.tsx';
 import { Stack } from '#/shared/design-system/stack.tsx';
 import { Text } from '#/shared/design-system/text.tsx';
+import { nameOf } from '#/shared/model/element-id.ts';
 import {
   ModalBody,
   ModalFooter,
@@ -17,9 +18,9 @@ import {
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import type { SystemModel } from '#backend/app/system-model/system-model.ts';
 import {
+  decisionsSolving,
   type Removal,
   removalsOf,
-  rulesTracing,
   UNIT_LABEL,
   type UnitRef,
   type UnitState,
@@ -175,12 +176,12 @@ function Consequences({
   choice: Removal;
   state: UnitState;
 }) {
-  if (unit.kind === 'need') {
-    const rules = rulesTracing(doc, unit.id);
-    if (rules.length === 0) return null;
+  if (unit.kind === 'problem') {
+    const decisions = decisionsSolving(doc, unit.id).map(nameOf);
+    if (decisions.length === 0) return null;
     return (
       <Text size="sm" c="dimmed">
-        {`${counted(rules.length, 'rule')} stop answering it: ${rules.join(', ')}.`}
+        {`${counted(decisions.length, 'decision')} stop solving it: ${decisions.join(', ')}.`}
       </Text>
     );
   }

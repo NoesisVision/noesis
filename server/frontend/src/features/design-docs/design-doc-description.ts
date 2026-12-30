@@ -1,7 +1,6 @@
-import { NEED } from '#/shared/model/element-id.ts';
+import { isDecision, isProblem } from '#/shared/model/element-id.ts';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
-import { findById } from './change-set.ts';
-import { needPath } from './design-doc-requirements.ts';
+import { requirementPathOf } from './design-doc-requirements.ts';
 
 const DESCRIPTION_LINK =
   /\[([^\]]*)\]\((?:<noesis:([^>\n]+)>|noesis:([^)\s]+))\)/g;
@@ -34,11 +33,9 @@ export type DescriptionTarget =
 export const descriptionTargets =
   (rowOf: (id: string) => string | null, document: DesignDocumentInput) =>
   (target: string): DescriptionTarget | null => {
-    if (target.startsWith(NEED)) {
-      const need = target.slice(NEED.length);
-      return findById(document.needs, need) === null
-        ? null
-        : { view: 'requirements', entry: needPath(need) };
+    if (isProblem(target) || isDecision(target)) {
+      const entry = requirementPathOf(document, target);
+      return entry === null ? null : { view: 'requirements', entry };
     }
     const row = rowOf(target);
     return row === null ? null : { view: 'model', node: row };

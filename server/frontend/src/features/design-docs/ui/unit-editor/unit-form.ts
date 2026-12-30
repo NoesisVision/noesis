@@ -11,13 +11,11 @@ export type UnitForm = UseFormReturnType<UnitDraft>;
 const LABEL: Record<UnitFieldName, string> = {
   name: 'Name',
   stakeholder: 'Stakeholder',
-  statement: 'Statement',
   definition: 'Definition',
   diagram: 'Diagram',
   type: 'Type',
   kind: 'Kind',
   description: 'Description',
-  needs: 'Answers the needs',
   rationale: 'Rationale',
   steps: 'Steps',
   ref: 'Type',

@@ -637,3 +637,101 @@ describe('A scanned scenario', () => {
     ).toBe(false);
   });
 });
+
+describe('The system, its problems and its decisions', () => {
+  const at = { path: '.' };
+  const SHOP = 'system|shop';
+  const SLOW = 'problem|Refunds take days';
+  const BY_LINE = 'decision|Refund by line';
+  const decision = {
+    id: BY_LINE,
+    name: 'Refund by line',
+    circumstances: 'Most returns are of a single line.',
+    options: [{ name: 'By line', description: 'Fits returns.' }],
+    choice: { option: 'By line', rationale: 'Customers wait less.' },
+  };
+  const scan = (patch: object) => ({
+    id: '01a0d22d-7f47-76b9-abd4-bd21d66a1d17',
+    name: 'shop',
+    scanned_at: '2026-12-30T10:00:00.000Z',
+    ...patch,
+  });
+  const relates = (kind: string, from: string, to: string) =>
+    Relation.safeParse({ kind, from, to }).success;
+
+  it('are none in a model saved before a model had them', () => {
+    expect(SystemModel.parse(scan({}))).toMatchObject({
+      systems: [],
+      problems: [],
+      decisions: [],
+    });
+  });
+
+  it('may be several systems, each with deployable units of its own', () => {
+    expect(
+      SystemModel.safeParse(
+        scan({
+          systems: [
+            { id: SHOP, name: 'shop', source: at },
+            { id: 'system|billing', name: 'billing', source: at },
+          ],
+          relations: [
+            {
+              kind: 'system_contains_unit',
+              from: SHOP,
+              to: 'deployable_unit|Shop.Api',
+            },
+            {
+              kind: 'system_contains_unit',
+              from: 'system|billing',
+              to: 'deployable_unit|Billing.Api',
+            },
+          ],
+        }),
+      ).success,
+    ).toBe(true);
+  });
+
+  it('hold a decision only with its circumstances, options and choice, and a choice only with its rationale', () => {
+    const holds = (written: object) =>
+      SystemModel.safeParse(scan({ decisions: [written] })).success;
+
+    expect(holds(decision)).toBe(true);
+    for (const part of ['circumstances', 'options', 'choice'])
+      expect(holds({ ...decision, [part]: undefined })).toBe(false);
+    expect(holds({ ...decision, choice: { option: 'By line' } })).toBe(false);
+  });
+
+  it('join a decision to the problems it solves', () => {
+    expect(relates('decision_solves_problem', BY_LINE, SLOW)).toBe(true);
+    expect(relates('decision_solves_problem', SLOW, BY_LINE)).toBe(false);
+  });
+
+  it.each([
+    [SHOP, true],
+    [MODULE, true],
+    [ORDER, true],
+    [PLACE, true],
+    ['deployable_unit|Shop.Api', true],
+    ['deployment_container|Orders cluster', true],
+    ['library|Shop.Kit', true],
+    ['layer|domain', true],
+    ['manual_process|Refund a return', true],
+    ['rule|sales.orders.Paid only', false],
+    ['scenario|sales.orders.Paid only.Unpaid', false],
+    ['actor|Clerk', false],
+    [SLOW, false],
+    [BY_LINE, false],
+  ])('let a decision shape %s: %s', (to, allowed) => {
+    expect(relates('decision_shapes_element', BY_LINE, to)).toBe(allowed);
+  });
+
+  it('let a module embed a library', () => {
+    expect(relates('module_embeds_library', MODULE, 'library|Shop.Kit')).toBe(
+      true,
+    );
+    expect(relates('module_embeds_library', ORDER, 'library|Shop.Kit')).toBe(
+      false,
+    );
+  });
+});

@@ -1,11 +1,11 @@
 {
   "id": "2026-12-20-cancel-a-wholesale-order",
   "name": "Cancel a wholesale order",
-  "description": "This design lets a wholesale order be cancelled with a reason, cancelled late for a fee, and reinstated, and lets a client's cancellations shape their terms (spec \"Cancel a wholesale order\").\n\n# Where it lands\n\n- **Sales.WholesaleOrdering**: four use cases and their messages ([Close abandoned orders](noesis:need|close-abandoned-orders), [Take back a mistaken order](noesis:need|take-back-a-mistaken-order), [Cancel late at a cost](noesis:need|cancel-late-at-a-cost), [Bring back a cancelled order](noesis:need|bring-back-a-cancelled-order), [See how a client cancels](noesis:need|see-how-a-client-cancels)).\n- **Sales.Orders**: [Order](noesis:building_block|Sales.Orders.Order) is cancelled, cancelled with a fee and reinstated; [CancellationFee](noesis:building_block|Sales.Orders.CancellationFee) works out the fee ([Cover costs of late cancellations](noesis:need|cover-costs-of-late-cancellations)).\n- **Sales.Clients**: [CancellationRecord](noesis:building_block|Sales.Clients.CancellationRecord) counts a client's cancelled placed orders ([Discourage frequent cancellations](noesis:need|discourage-frequent-cancellations)); Sales.Pricing and Sales.Orders.PriceChanges read it.\n- **Sales.Fulfillment** and the Payments and Products Delivery gateways withdraw, charge and request again ([No charge or delivery for cancelled orders](noesis:need|no-charge-or-delivery-for-cancelled-orders)).\n\n# Where to start reading\n\n1. [WholesaleOrderingService.Cancel wholesale order](<noesis:behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order>) cancels free of charge within two hours ([Placed order is cancelled free of charge only within two hours of placing](<noesis:rule|Sales.WholesaleOrdering.Placed order is cancelled free of charge only within two hours of placing>)); [WholesaleOrderingService.Cancel wholesale order with fee](<noesis:behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order with fee>) cancels later through [Order.CancelWithFee](noesis:behavior|Sales.Orders.Order.CancelWithFee) and [CancellationFee.For](noesis:behavior|Sales.Orders.CancellationFee.For) (10%, at least 200 PLN). Both announce [OrderCancelled](noesis:building_block|Sales.WholesaleOrdering.OrderCancelled).\n2. [WholesaleOrderingService.Reinstate wholesale order](<noesis:behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Reinstate wholesale order>) brings a cancelled placed order back within 24 hours at the current prices through [Order.Reinstate](noesis:behavior|Sales.Orders.Order.Reinstate) and announces [OrderReinstated](noesis:building_block|Sales.WholesaleOrdering.OrderReinstated).\n3. [CancellationRecord.IsFrequentCancellerOn](noesis:behavior|Sales.Clients.CancellationRecord.IsFrequentCancellerOn) decides who cancels often; [WholesaleOrderingService.List client cancellations](<noesis:behavior|Sales.WholesaleOrdering.WholesaleOrderingService.List client cancellations>) shows the history.\n4. [OrderCancelledHandler.Withdraw wholesale order](<noesis:behavior|Sales.Fulfillment.OrderCancelledHandler.Withdraw wholesale order>) and [OrderReinstatedHandler.Fulfill reinstated wholesale order](<noesis:behavior|Sales.Fulfillment.OrderReinstatedHandler.Fulfill reinstated wholesale order>) react in fulfillment.\n\n# Around them\n\n- Messages: [CancelOrder](noesis:building_block|Sales.WholesaleOrdering.CancelOrder), [CancelOrderWithFee](noesis:building_block|Sales.WholesaleOrdering.CancelOrderWithFee), [ReinstateOrder](noesis:building_block|Sales.WholesaleOrdering.ReinstateOrder), [GetClientCancellations](noesis:building_block|Sales.WholesaleOrdering.GetClientCancellations), [ClientCancellationsListed](noesis:building_block|Sales.WholesaleOrdering.ClientCancellationsListed) with [CancellationDto](noesis:building_block|Sales.WholesaleOrdering.CancellationDto), read by [CancellationsFinder](noesis:building_block|Sales.WholesaleOrdering.CancellationsFinder). [CancellationRecordRepository](noesis:building_block|Sales.Clients.CancellationRecordRepository) stores the records.\n- [Order](noesis:building_block|Sales.Orders.Order) gets `CancelledOn`, `IsCancelled`, `CancellationReason`, `CancellationFee` and `ReinstatedOn`, which [Order.RestoreFrom](noesis:behavior|Sales.Orders.Order.RestoreFrom) takes back. [Order.Add](noesis:behavior|Sales.Orders.Order.Add), [Order.ConfirmPrices](noesis:behavior|Sales.Orders.Order.ConfirmPrices) and [Order.Place](noesis:behavior|Sales.Orders.Order.Place) are in the diff only for the rules they keep: a cancelled order takes no products, no prices and is never placed.\n- [OfferModifiers.ChooseFor](noesis:behavior|Sales.Pricing.OfferModifiers.ChooseFor) and [PriceChangesPolicies.ChooseFor](noesis:behavior|Sales.Orders.PriceChanges.PriceChangesPolicies.ChooseFor) now read the client's cancellation record, so a frequent canceller gets only product discounts and no VIP price guarantee; the calls of OfferModifiers.ChooseFor to the discounts repository move back to 8 and 9. [CalculatePrices.For](<noesis:behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ProductAmount, Currency)>) is in the diff for the new pricing rule it keeps.\n- [PaymentsModule.CancelPaymentRequestFor](noesis:behavior|Sales.Integrations.Payments.PaymentsModule.CancelPaymentRequestFor), [PaymentsModule.AddCancellationFeeRequestFor](noesis:behavior|Sales.Integrations.Payments.PaymentsModule.AddCancellationFeeRequestFor) and [ProductsDeliveryModule.CancelDeliveryRequestFor](noesis:behavior|Sales.Integrations.ProductsDelivery.ProductsDeliveryModule.CancelDeliveryRequestFor) are new gateway operations, implemented by their adapters.\n- Manual processes [Wholesale order cancellation](<noesis:manual_process|Wholesale order cancellation>) and [Wholesale order reinstatement](<noesis:manual_process|Wholesale order reinstatement>); the client agrees to the current prices by hand before reinstating.\n\n# Left for later\n\nCancelling online orders, refunds of payments already collected, cancelling single lines and waiving a late cancellation fee are out of scope (spec, \"Out of scope\").",
-  "needs": {
+  "description": "This design lets a wholesale order be cancelled with a reason, cancelled late for a fee, and reinstated, and lets a client's cancellations shape their terms (spec \"Cancel a wholesale order\").\n\n# Where it lands\n\n- **Sales.WholesaleOrdering**: four use cases and their messages ([Close abandoned orders](<noesis:problem|Close abandoned orders>), [Take back a mistaken order](<noesis:problem|Take back a mistaken order>), [Cancel late at a cost](<noesis:problem|Cancel late at a cost>), [Bring back a cancelled order](<noesis:problem|Bring back a cancelled order>), [See how a client cancels](<noesis:problem|See how a client cancels>)).\n- **Sales.Orders**: [Order](noesis:building_block|Sales.Orders.Order) is cancelled, cancelled with a fee and reinstated; [CancellationFee](noesis:building_block|Sales.Orders.CancellationFee) works out the fee ([Cover costs of late cancellations](<noesis:problem|Cover costs of late cancellations>)).\n- **Sales.Clients**: [CancellationRecord](noesis:building_block|Sales.Clients.CancellationRecord) counts a client's cancelled placed orders ([Discourage frequent cancellations](<noesis:problem|Discourage frequent cancellations>)); Sales.Pricing and Sales.Orders.PriceChanges read it.\n- **Sales.Fulfillment** and the Payments and Products Delivery gateways withdraw, charge and request again ([No charge or delivery for cancelled orders](<noesis:problem|No charge or delivery for cancelled orders>)).\n\n# Where to start reading\n\n1. [WholesaleOrderingService.Cancel wholesale order](<noesis:behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order>) cancels free of charge within two hours ([Placed order is cancelled free of charge only within two hours of placing](<noesis:rule|Sales.WholesaleOrdering.Placed order is cancelled free of charge only within two hours of placing>)); [WholesaleOrderingService.Cancel wholesale order with fee](<noesis:behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order with fee>) cancels later through [Order.CancelWithFee](noesis:behavior|Sales.Orders.Order.CancelWithFee) and [CancellationFee.For](noesis:behavior|Sales.Orders.CancellationFee.For) (10%, at least 200 PLN). Both announce [OrderCancelled](noesis:building_block|Sales.WholesaleOrdering.OrderCancelled).\n2. [WholesaleOrderingService.Reinstate wholesale order](<noesis:behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Reinstate wholesale order>) brings a cancelled placed order back within 24 hours at the current prices through [Order.Reinstate](noesis:behavior|Sales.Orders.Order.Reinstate) and announces [OrderReinstated](noesis:building_block|Sales.WholesaleOrdering.OrderReinstated).\n3. [CancellationRecord.IsFrequentCancellerOn](noesis:behavior|Sales.Clients.CancellationRecord.IsFrequentCancellerOn) decides who cancels often; [WholesaleOrderingService.List client cancellations](<noesis:behavior|Sales.WholesaleOrdering.WholesaleOrderingService.List client cancellations>) shows the history.\n4. [OrderCancelledHandler.Withdraw wholesale order](<noesis:behavior|Sales.Fulfillment.OrderCancelledHandler.Withdraw wholesale order>) and [OrderReinstatedHandler.Fulfill reinstated wholesale order](<noesis:behavior|Sales.Fulfillment.OrderReinstatedHandler.Fulfill reinstated wholesale order>) react in fulfillment.\n\n# Around them\n\n- Messages: [CancelOrder](noesis:building_block|Sales.WholesaleOrdering.CancelOrder), [CancelOrderWithFee](noesis:building_block|Sales.WholesaleOrdering.CancelOrderWithFee), [ReinstateOrder](noesis:building_block|Sales.WholesaleOrdering.ReinstateOrder), [GetClientCancellations](noesis:building_block|Sales.WholesaleOrdering.GetClientCancellations), [ClientCancellationsListed](noesis:building_block|Sales.WholesaleOrdering.ClientCancellationsListed) with [CancellationDto](noesis:building_block|Sales.WholesaleOrdering.CancellationDto), read by [CancellationsFinder](noesis:building_block|Sales.WholesaleOrdering.CancellationsFinder). [CancellationRecordRepository](noesis:building_block|Sales.Clients.CancellationRecordRepository) stores the records.\n- [Order](noesis:building_block|Sales.Orders.Order) gets `CancelledOn`, `IsCancelled`, `CancellationReason`, `CancellationFee` and `ReinstatedOn`, which [Order.RestoreFrom](noesis:behavior|Sales.Orders.Order.RestoreFrom) takes back. [Order.Add](noesis:behavior|Sales.Orders.Order.Add), [Order.ConfirmPrices](noesis:behavior|Sales.Orders.Order.ConfirmPrices) and [Order.Place](noesis:behavior|Sales.Orders.Order.Place) are in the diff only for the rules they keep: a cancelled order takes no products, no prices and is never placed.\n- [OfferModifiers.ChooseFor](noesis:behavior|Sales.Pricing.OfferModifiers.ChooseFor) and [PriceChangesPolicies.ChooseFor](noesis:behavior|Sales.Orders.PriceChanges.PriceChangesPolicies.ChooseFor) now read the client's cancellation record, so a frequent canceller gets only product discounts and no VIP price guarantee; the calls of OfferModifiers.ChooseFor to the discounts repository move back to 8 and 9. [CalculatePrices.For](<noesis:behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ProductAmount, Currency)>) is in the diff for the new pricing rule it keeps.\n- [PaymentsModule.CancelPaymentRequestFor](noesis:behavior|Sales.Integrations.Payments.PaymentsModule.CancelPaymentRequestFor), [PaymentsModule.AddCancellationFeeRequestFor](noesis:behavior|Sales.Integrations.Payments.PaymentsModule.AddCancellationFeeRequestFor) and [ProductsDeliveryModule.CancelDeliveryRequestFor](noesis:behavior|Sales.Integrations.ProductsDelivery.ProductsDeliveryModule.CancelDeliveryRequestFor) are new gateway operations, implemented by their adapters.\n- Manual processes [Wholesale order cancellation](<noesis:manual_process|Wholesale order cancellation>) and [Wholesale order reinstatement](<noesis:manual_process|Wholesale order reinstatement>); the client agrees to the current prices by hand before reinstating.\n\n# Left for later\n\nCancelling online orders, refunds of payments already collected, cancelling single lines and waiving a late cancellation fee are out of scope (spec, \"Out of scope\").",
+  "problems": {
     "added": [
       {
-        "id": "close-abandoned-orders",
+        "id": "problem|Close abandoned orders",
         "name": {
           "changed": true,
           "value": "Close abandoned orders",
@@ -16,14 +16,14 @@
           "value": "Sales representatives",
           "author": "agent"
         },
-        "statement": {
+        "definition": {
           "changed": true,
           "value": "Sales representatives need to cancel a wholesale order their client no longer wants, so that an order nobody wants is not placed later by mistake.",
           "author": "agent"
         }
       },
       {
-        "id": "know-why-orders-are-dropped",
+        "id": "problem|Know why orders are dropped",
         "name": {
           "changed": true,
           "value": "Know why orders are dropped",
@@ -34,14 +34,14 @@
           "value": "Sales representatives",
           "author": "agent"
         },
-        "statement": {
+        "definition": {
           "changed": true,
           "value": "Sales representatives need to know why an order was cancelled.",
           "author": "agent"
         }
       },
       {
-        "id": "take-back-a-mistaken-order",
+        "id": "problem|Take back a mistaken order",
         "name": {
           "changed": true,
           "value": "Take back a mistaken order",
@@ -52,14 +52,14 @@
           "value": "Clients",
           "author": "agent"
         },
-        "statement": {
+        "definition": {
           "changed": true,
           "value": "Clients need to take back an order they placed by mistake, shortly after placing it, without calling support.",
           "author": "agent"
         }
       },
       {
-        "id": "no-charge-or-delivery-for-cancelled-orders",
+        "id": "problem|No charge or delivery for cancelled orders",
         "name": {
           "changed": true,
           "value": "No charge or delivery for cancelled orders",
@@ -70,14 +70,14 @@
           "value": "Clients",
           "author": "agent"
         },
-        "statement": {
+        "definition": {
           "changed": true,
           "value": "Clients need not to be charged for, or sent, an order they cancelled.",
           "author": "agent"
         }
       },
       {
-        "id": "cancel-late-at-a-cost",
+        "id": "problem|Cancel late at a cost",
         "name": {
           "changed": true,
           "value": "Cancel late at a cost",
@@ -88,14 +88,14 @@
           "value": "Sales representatives",
           "author": "agent"
         },
-        "statement": {
+        "definition": {
           "changed": true,
           "value": "Sales representatives need to cancel a placed order even after the free period, when the client insists, at a cost to the client.",
           "author": "agent"
         }
       },
       {
-        "id": "cover-costs-of-late-cancellations",
+        "id": "problem|Cover costs of late cancellations",
         "name": {
           "changed": true,
           "value": "Cover costs of late cancellations",
@@ -106,14 +106,14 @@
           "value": "Sales managers",
           "author": "agent"
         },
-        "statement": {
+        "definition": {
           "changed": true,
           "value": "Sales managers need late cancellations to cover the costs already incurred for a placed order.",
           "author": "agent"
         }
       },
       {
-        "id": "bring-back-a-cancelled-order",
+        "id": "problem|Bring back a cancelled order",
         "name": {
           "changed": true,
           "value": "Bring back a cancelled order",
@@ -124,14 +124,14 @@
           "value": "Sales representatives",
           "author": "agent"
         },
-        "statement": {
+        "definition": {
           "changed": true,
           "value": "Sales representatives need to bring back an order a client cancelled and wants again, without building it anew.",
           "author": "agent"
         }
       },
       {
-        "id": "see-how-a-client-cancels",
+        "id": "problem|See how a client cancels",
         "name": {
           "changed": true,
           "value": "See how a client cancels",
@@ -142,14 +142,14 @@
           "value": "Sales representatives",
           "author": "agent"
         },
-        "statement": {
+        "definition": {
           "changed": true,
           "value": "Sales representatives need to see how often and why a client cancels.",
           "author": "agent"
         }
       },
       {
-        "id": "discourage-frequent-cancellations",
+        "id": "problem|Discourage frequent cancellations",
         "name": {
           "changed": true,
           "value": "Discourage frequent cancellations",
@@ -160,7 +160,7 @@
           "value": "Sales managers",
           "author": "agent"
         },
-        "statement": {
+        "definition": {
           "changed": true,
           "value": "Sales managers need to discourage clients from cancelling often, by taking away the individual terms they enjoy.",
           "author": "agent"
@@ -1112,13 +1112,6 @@
           "value": "A placed wholesale order is cancelled free of charge only if at most two hours have passed since it was placed; later, a free cancellation is refused and the order stays placed, and only a cancellation with a fee is possible.",
           "author": "agent"
         },
-        "needs": {
-          "changed": true,
-          "value": [
-            "take-back-a-mistaken-order"
-          ],
-          "author": "agent"
-        },
         "rationale": {
           "changed": true,
           "value": "A client who placed an order by mistake can take it back before the warehouse starts picking it.",
@@ -1142,13 +1135,6 @@
           "value": "A cancellation without a reason, or with a blank one, is refused; the reason given is kept with the order.",
           "author": "agent"
         },
-        "needs": {
-          "changed": true,
-          "value": [
-            "know-why-orders-are-dropped"
-          ],
-          "author": "agent"
-        },
         "rationale": {
           "changed": false
         }
@@ -1168,13 +1154,6 @@
         "description": {
           "changed": true,
           "value": "The first cancellation of an order is announced with an OrderCancelled event; cancelling the order again announces nothing.",
-          "author": "agent"
-        },
-        "needs": {
-          "changed": true,
-          "value": [
-            "no-charge-or-delivery-for-cancelled-orders"
-          ],
           "author": "agent"
         },
         "rationale": {
@@ -1198,13 +1177,6 @@
           "value": "An order that is not placed moves to cancelled whenever it is cancelled, whatever its confirmed prices.",
           "author": "agent"
         },
-        "needs": {
-          "changed": true,
-          "value": [
-            "close-abandoned-orders"
-          ],
-          "author": "agent"
-        },
         "rationale": {
           "changed": false
         }
@@ -1224,11 +1196,6 @@
         "description": {
           "changed": true,
           "value": "An order cancelled before keeps its cancellation time and reason when it is cancelled again.",
-          "author": "agent"
-        },
-        "needs": {
-          "changed": true,
-          "value": [],
           "author": "agent"
         },
         "rationale": {
@@ -1252,13 +1219,6 @@
           "value": "Adding a product to a cancelled order is refused and the order stays as it was.",
           "author": "agent"
         },
-        "needs": {
-          "changed": true,
-          "value": [
-            "close-abandoned-orders"
-          ],
-          "author": "agent"
-        },
         "rationale": {
           "changed": false
         }
@@ -1278,13 +1238,6 @@
         "description": {
           "changed": true,
           "value": "Confirming prices for a cancelled order is refused.",
-          "author": "agent"
-        },
-        "needs": {
-          "changed": true,
-          "value": [
-            "close-abandoned-orders"
-          ],
           "author": "agent"
         },
         "rationale": {
@@ -1308,13 +1261,6 @@
           "value": "Placing a cancelled order is refused, even when all its prices are confirmed and valid.",
           "author": "agent"
         },
-        "needs": {
-          "changed": true,
-          "value": [
-            "close-abandoned-orders"
-          ],
-          "author": "agent"
-        },
         "rationale": {
           "changed": false
         }
@@ -1334,13 +1280,6 @@
         "description": {
           "changed": true,
           "value": "When a placed wholesale order is cancelled, the payment request and the delivery request made for it are withdrawn.",
-          "author": "agent"
-        },
-        "needs": {
-          "changed": true,
-          "value": [
-            "no-charge-or-delivery-for-cancelled-orders"
-          ],
           "author": "agent"
         },
         "rationale": {
@@ -1364,13 +1303,6 @@
           "value": "When a wholesale order that was never placed is cancelled, no payment or delivery request is withdrawn, as none was made.",
           "author": "agent"
         },
-        "needs": {
-          "changed": true,
-          "value": [
-            "no-charge-or-delivery-for-cancelled-orders"
-          ],
-          "author": "agent"
-        },
         "rationale": {
           "changed": false
         }
@@ -1390,13 +1322,6 @@
         "description": {
           "changed": true,
           "value": "Cancelling a placed order with a fee is refused while its two free hours last; within them only the free cancellation applies.",
-          "author": "agent"
-        },
-        "needs": {
-          "changed": true,
-          "value": [
-            "cancel-late-at-a-cost"
-          ],
           "author": "agent"
         },
         "rationale": {
@@ -1420,13 +1345,6 @@
           "value": "Cancelling an order that is not placed with a fee is refused; such an order is cancelled free of charge.",
           "author": "agent"
         },
-        "needs": {
-          "changed": true,
-          "value": [
-            "cancel-late-at-a-cost"
-          ],
-          "author": "agent"
-        },
         "rationale": {
           "changed": false
         }
@@ -1446,13 +1364,6 @@
         "description": {
           "changed": true,
           "value": "The late cancellation fee is 10% of the agreed total price of the order, in the order's currency.",
-          "author": "agent"
-        },
-        "needs": {
-          "changed": true,
-          "value": [
-            "cover-costs-of-late-cancellations"
-          ],
           "author": "agent"
         },
         "rationale": {
@@ -1476,13 +1387,6 @@
           "value": "The late cancellation fee is never less than 200 PLN; for an order agreed in another currency the minimum is converted from zlotys at the current exchange rate.",
           "author": "agent"
         },
-        "needs": {
-          "changed": true,
-          "value": [
-            "cover-costs-of-late-cancellations"
-          ],
-          "author": "agent"
-        },
         "rationale": {
           "changed": false
         }
@@ -1502,13 +1406,6 @@
         "description": {
           "changed": true,
           "value": "When an order is cancelled with a fee, the fee is requested from Payments as a payment request of its own, besides withdrawing the order's payment and delivery requests.",
-          "author": "agent"
-        },
-        "needs": {
-          "changed": true,
-          "value": [
-            "cover-costs-of-late-cancellations"
-          ],
           "author": "agent"
         },
         "rationale": {
@@ -1532,13 +1429,6 @@
           "value": "A cancelled order is reinstated only if at most 24 hours have passed since it was cancelled; later the reinstatement is refused and the order stays cancelled.",
           "author": "agent"
         },
-        "needs": {
-          "changed": true,
-          "value": [
-            "bring-back-a-cancelled-order"
-          ],
-          "author": "agent"
-        },
         "rationale": {
           "changed": false
         }
@@ -1558,13 +1448,6 @@
         "description": {
           "changed": true,
           "value": "A reinstated order is agreed at the prices current when it is reinstated, after price lists, discounts and special offers, not at the prices confirmed before cancelling.",
-          "author": "agent"
-        },
-        "needs": {
-          "changed": true,
-          "value": [
-            "bring-back-a-cancelled-order"
-          ],
           "author": "agent"
         },
         "rationale": {
@@ -1588,14 +1471,6 @@
           "value": "Once an order is reinstated, its cancellation no longer counts against the client.",
           "author": "agent"
         },
-        "needs": {
-          "changed": true,
-          "value": [
-            "discourage-frequent-cancellations",
-            "bring-back-a-cancelled-order"
-          ],
-          "author": "agent"
-        },
         "rationale": {
           "changed": false
         }
@@ -1615,13 +1490,6 @@
         "description": {
           "changed": true,
           "value": "Reinstating an order that was cancelled before it was placed is refused.",
-          "author": "agent"
-        },
-        "needs": {
-          "changed": true,
-          "value": [
-            "bring-back-a-cancelled-order"
-          ],
           "author": "agent"
         },
         "rationale": {
@@ -1645,13 +1513,6 @@
           "value": "Reinstating an order that is not cancelled, including one already reinstated, is refused.",
           "author": "agent"
         },
-        "needs": {
-          "changed": true,
-          "value": [
-            "bring-back-a-cancelled-order"
-          ],
-          "author": "agent"
-        },
         "rationale": {
           "changed": false
         }
@@ -1671,13 +1532,6 @@
         "description": {
           "changed": true,
           "value": "Reinstating an order that was cancelled with a late cancellation fee is refused.",
-          "author": "agent"
-        },
-        "needs": {
-          "changed": true,
-          "value": [
-            "cover-costs-of-late-cancellations"
-          ],
           "author": "agent"
         },
         "rationale": {
@@ -1701,13 +1555,6 @@
           "value": "Reinstating is refused when the order would cost more than its maximum total cost at the current prices.",
           "author": "agent"
         },
-        "needs": {
-          "changed": true,
-          "value": [
-            "bring-back-a-cancelled-order"
-          ],
-          "author": "agent"
-        },
         "rationale": {
           "changed": false
         }
@@ -1727,13 +1574,6 @@
         "description": {
           "changed": true,
           "value": "A reinstated order is no longer cancelled and is placed at the time of reinstating, so its two free hours for cancelling count from then.",
-          "author": "agent"
-        },
-        "needs": {
-          "changed": true,
-          "value": [
-            "bring-back-a-cancelled-order"
-          ],
           "author": "agent"
         },
         "rationale": {
@@ -1757,13 +1597,6 @@
           "value": "When a wholesale order is reinstated, payment of its total at the current prices and delivery of its products are requested again.",
           "author": "agent"
         },
-        "needs": {
-          "changed": true,
-          "value": [
-            "bring-back-a-cancelled-order"
-          ],
-          "author": "agent"
-        },
         "rationale": {
           "changed": false
         }
@@ -1783,13 +1616,6 @@
         "description": {
           "changed": true,
           "value": "The sales representative reinstates an order only after the client has agreed to the prices current at that time.",
-          "author": "agent"
-        },
-        "needs": {
-          "changed": true,
-          "value": [
-            "bring-back-a-cancelled-order"
-          ],
           "author": "agent"
         },
         "rationale": {
@@ -1813,13 +1639,6 @@
           "value": "A cancellation of a placed order is recorded against the client; a cancellation of an order never placed is not.",
           "author": "agent"
         },
-        "needs": {
-          "changed": true,
-          "value": [
-            "discourage-frequent-cancellations"
-          ],
-          "author": "agent"
-        },
         "rationale": {
           "changed": false
         }
@@ -1839,13 +1658,6 @@
         "description": {
           "changed": true,
           "value": "A client's cancellation history lists the cancellations of their orders of the last 90 days, newest first, with reason, fee and reinstatement, and says whether the client is a frequent canceller.",
-          "author": "agent"
-        },
-        "needs": {
-          "changed": true,
-          "value": [
-            "see-how-a-client-cancels"
-          ],
           "author": "agent"
         },
         "rationale": {
@@ -1869,13 +1681,6 @@
           "value": "A client with three or more cancelled placed orders counted against them within the last 90 days is a frequent canceller.",
           "author": "agent"
         },
-        "needs": {
-          "changed": true,
-          "value": [
-            "discourage-frequent-cancellations"
-          ],
-          "author": "agent"
-        },
         "rationale": {
           "changed": false
         }
@@ -1897,13 +1702,6 @@
           "value": "In wholesale, a frequent canceller's prices take only product discounts; their client discounts do not apply.",
           "author": "agent"
         },
-        "needs": {
-          "changed": true,
-          "value": [
-            "discourage-frequent-cancellations"
-          ],
-          "author": "agent"
-        },
         "rationale": {
           "changed": false
         }
@@ -1923,13 +1721,6 @@
         "description": {
           "changed": true,
           "value": "A VIP client who is a frequent canceller gets the price changes of a normal client: no guarantee against a worse total price.",
-          "author": "agent"
-        },
-        "needs": {
-          "changed": true,
-          "value": [
-            "discourage-frequent-cancellations"
-          ],
           "author": "agent"
         },
         "rationale": {

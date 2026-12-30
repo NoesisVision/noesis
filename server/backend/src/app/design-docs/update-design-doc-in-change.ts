@@ -4,7 +4,9 @@ import type { ChangesReader } from '#backend/app/changes/changes.repository';
 import type { Clock } from '#backend/app/clock';
 import type { Handler } from '#backend/app/handler';
 import { NotFoundError } from '#backend/app/not-found-error';
-import type { SystemModelsReader } from '#backend/app/system-model/system-models.repository';
+import type { KnownSystemModels } from '#backend/app/problems-and-decisions/known-system-models';
+import { withDesignDoc } from '#backend/app/problems-and-decisions/problems-and-decisions';
+import type { ProblemsAndDecisionsRepository } from '#backend/app/problems-and-decisions/problems-and-decisions.repository';
 import {
   type DesignDocument,
   DesignDocumentContent,
@@ -35,16 +37,18 @@ export type UpdateDesignDocInChangeHandler = Handler<
 export function updateDesignDocInChangeHandler(
   designDocs: DesignDocsRepository,
   changes: ChangesReader,
-  systemModels: SystemModelsReader,
+  systemModels: KnownSystemModels,
+  problemsAndDecisions: ProblemsAndDecisionsRepository,
   clock: Clock,
 ): UpdateDesignDocInChangeHandler {
   return {
     async handle({ change, id, designDoc, writer }) {
       const before = await getDesignDocOrThrow(designDocs, changes, change, id);
-      await assertDesignDocFollowsRules(
+      const place = { change, designDoc: id };
+      assertDesignDocFollowsRules(
         designDoc,
         writer,
-        systemModels,
+        await systemModels.findNewestToDesignOn({ ...place, changes: before }),
         before,
       );
       const updated: DesignDocument = {
@@ -55,6 +59,9 @@ export function updateDesignDocInChangeHandler(
       if (!(await designDocs.replace(change, updated))) {
         throw new NotFoundError('design document', id, change);
       }
+      await problemsAndDecisions.update((known) =>
+        withDesignDoc(known, place, before, updated),
+      );
       return summarize(updated);
     },
   };

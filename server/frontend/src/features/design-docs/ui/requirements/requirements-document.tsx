@@ -6,23 +6,29 @@ import { List } from '#/shared/design-system/list.tsx';
 import { Stack } from '#/shared/design-system/stack.tsx';
 import { Text } from '#/shared/design-system/text.tsx';
 import { Title } from '#/shared/design-system/title.tsx';
-import type { DesignedNeedInput } from '#backend/app/design-docs/design-doc.ts';
 import { valueOf } from '../../design-doc-field.ts';
 import {
-  DESIGN_DECISIONS_PATH,
-  DESIGN_DECISIONS_TITLE,
-  needNameOf,
-  needPath,
+  decisionPath,
+  OTHER_DECISIONS_PATH,
+  OTHER_DECISIONS_TITLE,
+  type PlacedRule,
+  problemPath,
   REQUIREMENTS_SUMMARY,
   type RequirementsOutline,
   type RequirementsSummary,
   rulePath,
-  type TracedRule,
-  UNADDRESSED_NEEDS_PATH,
-  UNADDRESSED_NEEDS_TITLE,
+  RULES_PATH,
+  RULES_TITLE,
+  type StatedDecision,
+  type StatedProblem,
+  UNSOLVED_PROBLEMS_PATH,
+  UNSOLVED_PROBLEMS_TITLE,
 } from '../../design-doc-requirements.ts';
 import type { DesignDocDetail } from '../../design-docs.api.ts';
 import { scenarioEntriesOf } from '../element-details/body/scenarios-of.ts';
+import { ChangeBadge } from '../element-details/change-badge.tsx';
+import { MarkdownReading } from '../element-details/markdown-reading.tsx';
+import { DecisionEntry } from './decision-entry.tsx';
 import { type EntryMark, entryMark } from './entry-mark.ts';
 import { RuleEntry } from './rule-entry.tsx';
 import { Remark } from './statement.tsx';
@@ -41,16 +47,14 @@ export function RequirementsDocument({
   requirements: RequirementsOutline;
   selected: string | null;
 }) {
-  const entry = (traced: TracedRule, under: string) => {
-    const path = rulePath(traced, under);
+  const decisionEntry = (decision: StatedDecision, under: string) => {
+    const path = decisionPath(decision.id, under);
     return (
-      <RuleEntry
+      <DecisionEntry
         key={path}
         path={path}
         selected={selected === path}
-        traced={traced}
-        changeId={changeId}
-        docId={doc.id}
+        decision={decision}
       />
     );
   };
@@ -60,94 +64,118 @@ export function RequirementsDocument({
     <Stack ref={ref} gap={0} px="lg" pt="lg" className={classes.page}>
       <Summary summary={requirements.summary} />
 
-      {requirements.needs.map(({ need, rules }) => (
-        <Section key={need.id} {...mark(needPath(need.id))}>
+      {requirements.problems.map((problem) => (
+        <Section key={problem.id} {...mark(problemPath(problem.id))}>
           <SectionHead>
-            <NeedEyebrow need={need} />
-            <Title order={2} className={classes.needName}>
-              {needNameOf(need)}
+            <ProblemEyebrow problem={problem} />
+            <Title order={2} className={classes.problemName}>
+              {problem.name}
             </Title>
-            <NeedStatement need={need} />
-            {rules.length > 0 && <Coverage rules={rules} />}
+            <ProblemDefinition problem={problem} />
           </SectionHead>
-          <Box className={classes.rulesLabel}>Rules</Box>
-          {rules.length > 0 ? (
-            <Box className={classes.rules}>
-              {rules.map((traced) => entry(traced, needPath(need.id)))}
-            </Box>
-          ) : (
-            <Box className={classes.rules}>
-              <Text className={classes.emptyCard}>
-                No rule of this design answers this need.
-              </Text>
-            </Box>
+          {problem.change !== 'removed' && (
+            <>
+              <Box className={classes.decisionsLabel}>Decisions</Box>
+              <Box className={classes.rules}>
+                {problem.decisions.length > 0 ? (
+                  problem.decisions.map((decision) =>
+                    decisionEntry(decision, problemPath(problem.id)),
+                  )
+                ) : (
+                  <Text className={classes.emptyCard}>
+                    {problem.change === 'added'
+                      ? 'No decision of this design solves this problem.'
+                      : 'This design adds no decision that solves this problem.'}
+                  </Text>
+                )}
+              </Box>
+            </>
           )}
         </Section>
       ))}
 
-      <Section {...mark(DESIGN_DECISIONS_PATH)}>
-        <SectionHead>
-          <Title order={2} size="h3">
-            {DESIGN_DECISIONS_TITLE}
-          </Title>
-          <Remark>Rules the design adds that no need asks for.</Remark>
-        </SectionHead>
-        {requirements.designDecisions.length > 0 ? (
+      {requirements.otherDecisions.length > 0 && (
+        <Section {...mark(OTHER_DECISIONS_PATH)}>
+          <SectionHead>
+            <Title order={2} size="h3">
+              {OTHER_DECISIONS_TITLE}
+            </Title>
+            <Remark>Decisions that solve no problem this design states.</Remark>
+          </SectionHead>
           <Box className={classes.rules}>
-            {requirements.designDecisions.map((traced) =>
-              entry(traced, DESIGN_DECISIONS_PATH),
+            {requirements.otherDecisions.map((decision) =>
+              decisionEntry(decision, OTHER_DECISIONS_PATH),
             )}
           </Box>
-        ) : (
-          <Box className={classes.rules}>
+        </Section>
+      )}
+
+      <Section {...mark(RULES_PATH)}>
+        <SectionHead>
+          <Title order={2} size="h3">
+            {RULES_TITLE}
+          </Title>
+          <Coverage rules={requirements.rules} />
+        </SectionHead>
+        <Box className={classes.rules}>
+          {requirements.rules.length > 0 ? (
+            requirements.rules.map((placed) => {
+              const path = rulePath(placed.id);
+              return (
+                <RuleEntry
+                  key={path}
+                  path={path}
+                  selected={selected === path}
+                  placed={placed}
+                  changeId={changeId}
+                  docId={doc.id}
+                />
+              );
+            })
+          ) : (
             <Text className={classes.emptyCard}>
-              Every rule of this design answers a need.
+              This design changes no rules.
             </Text>
-          </Box>
-        )}
+          )}
+        </Box>
       </Section>
 
-      <Section {...mark(UNADDRESSED_NEEDS_PATH)}>
-        <SectionHead gap={requirements.unaddressedNeeds.length > 0}>
+      <Section {...mark(UNSOLVED_PROBLEMS_PATH)}>
+        <SectionHead gap={requirements.unsolvedProblems.length > 0}>
           <Title order={2} size="h3">
-            {UNADDRESSED_NEEDS_TITLE}
+            {UNSOLVED_PROBLEMS_TITLE}
           </Title>
-          <Remark>Needs no rule of this design traces to.</Remark>
+          <Remark>Problems this design adds that no decision solves.</Remark>
         </SectionHead>
-        {requirements.unaddressedNeeds.length > 0 ? (
-          <Box className={classes.rules}>
-            {requirements.unaddressedNeeds.map((need) => (
+        <Box className={classes.rules}>
+          {requirements.unsolvedProblems.length > 0 ? (
+            requirements.unsolvedProblems.map((problem) => (
               <Box
-                key={need.id}
+                key={problem.id}
                 component="article"
                 className={classes.rule}
-                {...entryMark(
-                  needPath(need.id, UNADDRESSED_NEEDS_PATH),
-                  selected === needPath(need.id, UNADDRESSED_NEEDS_PATH),
-                )}
+                {...mark(problemPath(problem.id, UNSOLVED_PROBLEMS_PATH))}
               >
                 <Box component="header" className={classes.ruleHead}>
-                  <NeedEyebrow need={need} />
+                  <ProblemEyebrow problem={problem} />
                   <Title
                     order={3}
                     className={`${classes.ruleName} ${classes.entryTitle}`}
                   >
-                    {needNameOf(need)}
+                    {problem.name}
                   </Title>
                 </Box>
                 <Box className={classes.cardBody}>
-                  <NeedStatement need={need} small />
+                  <ProblemDefinition problem={problem} small />
                 </Box>
               </Box>
-            ))}
-          </Box>
-        ) : (
-          <Box className={classes.rules}>
+            ))
+          ) : (
             <Text className={classes.emptyCard}>
-              Every need has a rule that answers it.
+              Every problem this design adds has a decision that solves it.
             </Text>
-          </Box>
-        )}
+          )}
+        </Box>
       </Section>
     </Stack>
   );
@@ -202,12 +230,16 @@ function Summary({ summary }: { summary: RequirementsSummary }) {
   );
 }
 
-function NeedEyebrow({ need }: { need: DesignedNeedInput }) {
-  const stakeholder = valueOf(need.stakeholder);
+function ProblemEyebrow({
+  problem: { change, written },
+}: {
+  problem: StatedProblem;
+}) {
+  const stakeholder = valueOf(written?.stakeholder);
   return (
-    <Text className={classes.needEyebrow}>
-      <Text span inherit className={classes.needKind}>
-        Need
+    <Text className={classes.problemEyebrow}>
+      <Text span inherit className={classes.problemKind}>
+        Problem
       </Text>
       {stakeholder !== null && stakeholder.trim() !== '' && (
         <>
@@ -216,33 +248,34 @@ function NeedEyebrow({ need }: { need: DesignedNeedInput }) {
             {stakeholder}
           </Text>
         </>
-      )}
+      )}{' '}
+      {change !== 'added' && <ChangeBadge change={change} inline />}
     </Text>
   );
 }
 
-function NeedStatement({
-  need,
+function ProblemDefinition({
+  problem: { written },
   small = false,
 }: {
-  need: DesignedNeedInput;
+  problem: StatedProblem;
   small?: boolean;
 }) {
-  const statement = valueOf(need.statement);
-  if (statement === null) return null;
+  const definition = valueOf(written?.definition);
+  if (definition === null) return null;
   return (
-    <Text className={classes.needStatement} data-small={small || undefined}>
-      {statement}
-    </Text>
+    <Box className={classes.problemDefinition} data-small={small || undefined}>
+      <MarkdownReading markdown={definition} />
+    </Box>
   );
 }
 
-function Coverage({ rules }: { rules: TracedRule[] }) {
-  const counted = rules.filter((traced) => traced.change !== 'removed');
+function Coverage({ rules }: { rules: PlacedRule[] }) {
+  const counted = rules.filter((placed) => placed.change !== 'removed');
   if (counted.length === 0) return null;
   const verified = counted.filter(
-    (traced) =>
-      traced.rule !== null && scenarioEntriesOf(traced.scenarios).length > 0,
+    (placed) =>
+      placed.rule !== null && scenarioEntriesOf(placed.scenarios).length > 0,
   ).length;
   const complete = verified === counted.length;
   return (

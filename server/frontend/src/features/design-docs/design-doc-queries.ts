@@ -14,11 +14,6 @@ import { rulesUnder } from './rules.ts';
 
 export function unitNameOf(doc: DesignDocumentInput, ref: UnitRef): string {
   switch (ref.kind) {
-    case 'need': {
-      const need = unitOf(doc, ref);
-      const name = need === null ? null : valueOf(fieldOf(need, 'name'));
-      return typeof name === 'string' ? name : ref.id;
-    }
     case 'rule':
     case 'scenario': {
       const unit = unitOf(doc, ref);
@@ -30,6 +25,7 @@ export function unitNameOf(doc: DesignDocumentInput, ref: UnitRef): string {
     case 'behavior':
     case 'actor':
     case 'manual_process':
+    case 'problem':
     case 'extends':
       return nameOf(ref.id);
     case 'result': {
@@ -42,13 +38,15 @@ export function unitNameOf(doc: DesignDocumentInput, ref: UnitRef): string {
   }
 }
 
-export function rulesTracing(
+export function decisionsSolving(
   doc: DesignDocumentInput,
-  needId: string,
+  problemId: string,
 ): string[] {
-  return writtenIn(doc.rules)
-    .filter((rule) => (valueOf(rule.needs) ?? []).includes(needId))
-    .map((rule) => valueOf(rule.name) ?? nameOf(rule.id));
+  return writtenIn(doc.relations).flatMap((relation) =>
+    relation.kind === 'decision_solves_problem' && relation.to === problemId
+      ? [relation.from]
+      : [],
+  );
 }
 
 export function unitsWithin(doc: DesignDocumentInput, ref: UnitRef): number {

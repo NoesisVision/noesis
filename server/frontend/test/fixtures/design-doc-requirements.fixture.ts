@@ -6,31 +6,57 @@ const ISSUE = 'behavior|sales.refunds.Refund.issue';
 const NOT_EXCEEDING = 'rule|sales.refunds.Refund never exceeds paid amount';
 const PAID_ONLY = 'rule|sales.refunds.Only paid orders are refundable';
 const COUNTS_REFUNDS = 'rule|sales.orders.Order total counts refunds';
+const WHOLE_ORDERS = 'problem|Only whole orders are refunded';
+const UNSEEN = 'problem|Refunds are not seen';
+const NO_RECORD = 'problem|No record of refunds';
+const BY_LINE = 'decision|Refund by line';
+const ONE_CURRENCY = 'decision|Refund in one currency';
 const FINAL = 'rule|sales.orders.Paid orders are final';
 
 export const requirementsFixture = {
   id: '2026-01-01-partial-refunds',
   name: 'Partial refunds',
   description: 'Refund single order lines.',
-  needs: {
+  problems: {
     added: [
       {
-        id: 'refund-single-lines',
-        name: agent('Refund single lines'),
+        id: WHOLE_ORDERS,
+        name: agent('Only whole orders are refunded'),
         stakeholder: agent('Support agents'),
-        statement: agent('Support agents need to refund one line of an order.'),
+        definition: agent('One line cannot be given back.'),
       },
       {
-        id: 'see-what-was-refunded',
-        name: agent('See what was refunded'),
+        id: UNSEEN,
+        name: agent('Refunds are not seen'),
         stakeholder: agent('Customers'),
-        statement: agent('Customers need to see what an order gave back.'),
+        definition: agent('An order does not say what it gave back.'),
       },
       {
-        id: 'audit-refunds',
-        name: agent('Audit refunds'),
+        id: NO_RECORD,
+        name: agent('No record of refunds'),
         stakeholder: agent('Finance'),
-        statement: agent('Finance needs every refund on record.'),
+        definition: agent('Finance cannot audit refunds.'),
+      },
+    ],
+  },
+  decisions: {
+    added: [
+      {
+        id: BY_LINE,
+        name: agent('Refund by line'),
+        circumstances: agent('Most returns are of a single line.'),
+        options: agent([
+          { name: 'By line', description: 'Fits returns.' },
+          { name: 'By order', description: 'Simple.' },
+        ]),
+        choice: agent({ option: 'By line', rationale: 'Less waiting.' }),
+      },
+      {
+        id: ONE_CURRENCY,
+        name: agent('Refund in one currency'),
+        circumstances: agent('Orders are paid in one currency.'),
+        options: agent([{ name: 'One', description: 'Simple.' }]),
+        choice: agent({ option: 'One', rationale: 'No conversion.' }),
       },
     ],
   },
@@ -63,14 +89,12 @@ export const requirementsFixture = {
         name: agent('A refund is issued within a second'),
         kind: agent('configuration'),
         description: agent('Issuing a refund answers within a second.'),
-        needs: agent(['refund-single-lines']),
       },
       {
         id: NOT_EXCEEDING,
         name: agent('Refund never exceeds paid amount'),
         kind: agent('validation'),
         description: agent('A refund gives back at most what was paid.'),
-        needs: agent(['refund-single-lines', 'see-what-was-refunded']),
         rationale: agent('Support never pays out more than came in.'),
       },
       {
@@ -78,14 +102,12 @@ export const requirementsFixture = {
         name: agent('Only paid orders are refundable'),
         kind: agent('state_change'),
         description: agent('A refund is issued against a paid order.'),
-        needs: agent([]),
       },
     ],
     modified: [
       {
         id: COUNTS_REFUNDS,
         description: agent('An order total subtracts what was refunded.'),
-        needs: agent(['see-what-was-refunded']),
       },
     ],
     removed: [FINAL],
@@ -121,6 +143,8 @@ export const requirementsFixture = {
         from: 'behavior|sales.orders.Order.total',
         to: COUNTS_REFUNDS,
       },
+      { kind: 'decision_solves_problem', from: BY_LINE, to: WHOLE_ORDERS },
+      { kind: 'decision_solves_problem', from: BY_LINE, to: UNSEEN },
     ],
     removed: [
       {

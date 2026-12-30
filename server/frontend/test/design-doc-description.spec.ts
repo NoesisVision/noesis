@@ -11,7 +11,7 @@ import {
 const OFFER = 'building_block|sales.offer.Offer';
 const PAGE = 'http://localhost:3000/changes/c/design-docs/d';
 const document = {
-  needs: { added: [{ id: 'refund-lines' }] },
+  problems: { added: [{ id: 'problem|Refunds' }] },
 } as unknown as DesignDocumentInput;
 const RULE = 'rule|sales.offer.Paid offers only';
 const RULE_ROW = `behavior|sales.offer.Offer.accept#rule:${RULE}`;
@@ -30,9 +30,9 @@ describe('readableDescription', () => {
     );
   });
 
-  it('turns a link to a need the design states into a link to the requirements', () => {
-    expect(read('[Refund lines](noesis:need|refund-lines)')).toBe(
-      `[Refund lines](${PAGE}?view=requirements&entry=need%3Arefund-lines "Opens in Requirements")`,
+  it('turns a link to a problem the design states into a link to the requirements', () => {
+    expect(read('[Refunds](noesis:problem|Refunds)')).toBe(
+      `[Refunds](${PAGE}?view=requirements&entry=problem%3Aproblem%7CRefunds "Opens in Requirements")`,
     );
   });
 
@@ -40,7 +40,7 @@ describe('readableDescription', () => {
     expect(read('as [Order](noesis:building_block|sales.Order) does')).toBe(
       'as Order does',
     );
-    expect(read('[Gone](noesis:need|gone)')).toBe('Gone');
+    expect(read('[Gone](noesis:problem|Gone)')).toBe('Gone');
   });
 
   it('reads an id with spaces in angle brackets, or percent-encoded, and opens a rule at its row', () => {
@@ -66,9 +66,10 @@ describe('targetOfHref', () => {
       view: 'model',
       node: OFFER,
     });
-    expect(targetOfHref(hrefIn('[R](noesis:need|refund-lines)'), PAGE)).toEqual(
-      { view: 'requirements', entry: 'need:refund-lines' },
-    );
+    expect(targetOfHref(hrefIn('[R](noesis:problem|Refunds)'), PAGE)).toEqual({
+      view: 'requirements',
+      entry: 'problem:problem|Refunds',
+    });
   });
 
   it('opens nothing for a link elsewhere', () => {
@@ -86,14 +87,14 @@ describe('linkedViews', () => {
   it('lists the views the links open, in the order of the tabs', () => {
     expect(
       linkedViews(
-        `[R](noesis:need|refund-lines) and [Offer](noesis:${OFFER})`,
+        `[R](noesis:problem|Refunds) and [Offer](noesis:${OFFER})`,
         resolve,
       ),
     ).toEqual(['requirements', 'model']);
   });
 
   it('leaves out a link that opens nothing', () => {
-    expect(linkedViews('[Gone](noesis:need|gone)', resolve)).toEqual([]);
+    expect(linkedViews('[Gone](noesis:problem|Gone)', resolve)).toEqual([]);
   });
 });
 
@@ -101,7 +102,7 @@ describe('linkedTargets', () => {
   it('lists each place once, under the words first used for it', () => {
     expect(
       linkedTargets(
-        `[Offer](noesis:${OFFER}), [R](noesis:need|refund-lines), [the offer](noesis:${OFFER})`,
+        `[Offer](noesis:${OFFER}), [R](noesis:problem|Refunds), [the offer](noesis:${OFFER})`,
         resolve,
       ),
     ).toEqual([
@@ -114,6 +115,6 @@ describe('linkedTargets', () => {
   });
 
   it('leaves out a link that opens nothing', () => {
-    expect(linkedTargets('[Gone](noesis:need|gone)', resolve)).toEqual([]);
+    expect(linkedTargets('[Gone](noesis:problem|Gone)', resolve)).toEqual([]);
   });
 });

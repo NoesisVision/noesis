@@ -1,0 +1,25 @@
+{
+  "problems": [
+    {
+      "id": "problem|Start a QDoc",
+      "name": "Start a QDoc",
+      "stakeholder": "Quality managers",
+      "definition": "The quality managers need to start a QDoc in the QDoc System when the organisation decides the QDoc is needed, naming the authors who will write the QDoc."
+    },
+    {
+      "id": "problem|Know about new QDocs",
+      "name": "Know about new QDocs",
+      "stakeholder": "Quality managers",
+      "definition": "The quality managers need to learn of each QDoc another quality manager creates."
+    },
+    {
+      "id": "problem|Ready to write",
+      "name": "Ready to write",
+      "stakeholder": "Authors",
+      "definition": "The authors need a version with a content file to write in from the moment the QDoc exists."
+    }
+  ],
+  "decisions": [],
+  "relations": [],
+  "overwritten": []
+}

@@ -27,7 +27,7 @@ Run everything from `server/frontend`.
 ## Known render warns (triaged, benign)
 - `[TOKENS_MISSING]` (~69 vars: `--affix-*`, `--app-shell-*`, `--mantine-text-wrap`, `--mantine-color-brand-4/-6`...) - set at runtime by MantineProvider / component inline styles. Verified `--mantine-color-brand-6`, `--mantine-spacing-md`, `--mantine-radius-sm`, `--mantine-color-dimmed`, `--mantine-color-body` resolve in a rendered card. A `--noesis-tone-*` var in this list is NOT benign: those come from the app's `page-tone.css`, which the DS does not ship - give the DS rule a fallback (theme.module.css's segmented icon falls back to brand 6 / 4, 2026-10-29).
 - `[RENDER_THIN]` Modal - fixed-position overlay measures 0px; screenshot shows the full dialog.
-- `[GRID_OVERFLOW]` fixed with `cardMode: column` for Grid, Group, MantineProvider, TextInput, Chip.
+- `[GRID_OVERFLOW]` fixed with `cardMode: column` for Grid, Group, MantineProvider, TextInput.
 
 ## Re-sync risks
 - `FALLBACK_DTS` in build-pkg.mjs hand-describes Button and Menu; it silently drifts if their wrappers gain props/statics.

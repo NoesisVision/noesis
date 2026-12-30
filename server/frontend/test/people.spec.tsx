@@ -63,7 +63,6 @@ const document = {
         name: plain('Receipt checked by hand'),
         kind: plain('validation'),
         description: plain('The agent checks the receipt before refunding.'),
-        needs: plain([]),
       },
     ],
   },

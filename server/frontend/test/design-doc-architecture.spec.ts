@@ -12,7 +12,6 @@ import {
   architectureTreeOf,
   checkPath,
   defaultArchitectureExpansion,
-  needAtPortsPath,
 } from '../src/features/design-docs/architecture-tree';
 import {
   architectureOf as architectureOfDesign,
@@ -570,33 +569,6 @@ describe('the qdoc design', () => {
     ]);
   });
 
-  it('finds each need at the ports whose rules answer it, and one at none', () => {
-    expect(
-      outline.needsAtPorts.map(({ need, ports }) => [need.id, ports]),
-    ).toEqual([
-      [
-        'start-a-qdoc',
-        [
-          behaviorIdAt(
-            'qdocmanagement.preparation.QDocCreationService.createQDoc',
-          ),
-        ],
-      ],
-      [
-        'know-about-new-qdocs',
-        [
-          behaviorIdAt(
-            'qdocmanagement.preparation.QDocCreationService.createQDoc',
-          ),
-          behaviorIdAt(
-            'qdocmanagement.notifications.NotificationService.notifyUsers',
-          ),
-        ],
-      ],
-      ['ready-to-write', []],
-    ]);
-  });
-
   it('infers that the number QDoc.create takes is the one the generator gives', () => {
     expect(
       inferredFlowOf(
@@ -655,14 +627,14 @@ describe('an inferred flow', () => {
 
 describe('architectureTreeOf', () => {
   const outline = architectureOf(qdocArchitectureFixture);
-  const nodes = architectureTreeOf(outline, new Set(['start-a-qdoc']));
+  const nodes = architectureTreeOf(outline);
   const byPath = new Map(nodes.map((node) => [node.path, node]));
   const unused = outline.checks[0];
 
-  it('lists the checks, then the needs at the ports', () => {
+  it('roots the checks alone', () => {
     expect(
       nodes.filter(({ depth }) => depth === 0).map(({ name }) => name),
-    ).toEqual(['Checks', 'Needs at the ports']);
+    ).toEqual(['Checks']);
   });
 
   it('puts each element a check concerns under it, by its element id', () => {
@@ -689,11 +661,10 @@ describe('architectureTreeOf', () => {
     });
   });
 
-  it('opens the checks that found something and every need, and leaves the passes shut', () => {
+  it('opens the checks that found something, and leaves the passes shut', () => {
     const open = defaultArchitectureExpansion(outline);
     expect(open.has(checkPath(outline.checks[0]!))).toBe(true);
     expect(open.has(checkPath(outline.checks.at(-1)!))).toBe(false);
-    expect(open.has(needAtPortsPath('ready-to-write'))).toBe(true);
   });
 });
 
@@ -717,7 +688,7 @@ describe('a behavior off an application service that a process calls', () => {
   )!;
 
   it('is a row that says what the design does to it', () => {
-    const row = architectureTreeOf(outline, new Set()).find(
+    const row = architectureTreeOf(outline).find(
       ({ path }) => path === `${checkPath(exposing)}/${CANCEL}`,
     );
     expect(row).toMatchObject({ change: 'added', pattern: null });

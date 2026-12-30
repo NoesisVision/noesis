@@ -76,13 +76,14 @@ describe('RequirementsView', () => {
     expect(first).toEqual([[1, 'Partial refunds']]);
   });
 
-  it('heads each need, then the design decisions and the unaddressed needs', () => {
+  it('heads each problem, then the other decisions, the rules and the unsolved problems', () => {
     expect(headings.filter(([level]) => level === 2)).toEqual([
-      [2, 'Refund single lines'],
-      [2, 'See what was refunded'],
-      [2, 'Audit refunds'],
-      [2, 'Design decisions'],
-      [2, 'Unaddressed needs'],
+      [2, 'Only whole orders are refunded'],
+      [2, 'Refunds are not seen'],
+      [2, 'No record of refunds'],
+      [2, 'Other decisions'],
+      [2, 'Rules'],
+      [2, 'Unsolved problems'],
     ]);
   });
 
@@ -93,20 +94,37 @@ describe('RequirementsView', () => {
     }
   });
 
-  it('lists a rule under every need it answers', () => {
-    const rule = headings.filter(
-      ([level, text]) =>
-        level === 3 && text === 'Refund never exceeds paid amount',
-    );
-    expect(rule).toHaveLength(2);
+  it('lists a decision under every problem it solves, and a rule once', () => {
+    const times = (name: string) =>
+      headings.filter(([level, text]) => level === 3 && text === name).length;
+    expect(times('Refund by line')).toBe(2);
+    expect(times('Refund never exceeds paid amount')).toBe(1);
   });
 
-  it('counts the needs, the rules and the gaps at the top', () => {
+  it('reads a decision by its circumstances, its choice and why', () => {
+    const decision = ruleNamed('Refund by line').replace(/<[^>]+>/g, ' ');
+    expect(decision).toMatch(
+      /Circumstances\s+Most returns are of a single line/,
+    );
+    expect(decision).toMatch(/Choice\s+By line/);
+    expect(decision).toMatch(/Rationale\s+Less waiting\./);
+  });
+
+  it('says so of a problem no decision solves', () => {
+    const problem = page.slice(
+      page.indexOf('data-entry="problem:problem|No record of refunds"'),
+    );
+    expect(problem).toContain(
+      'No decision of this design solves this problem.',
+    );
+  });
+
+  it('counts the problems, the decisions, the rules and the gaps at the top', () => {
     const text = page.replace(/<[^>]+>/g, '');
-    expect(text).toContain('3 needs');
+    expect(text).toContain('3 problems');
     expect(text).toContain('4 rules');
-    expect(text).toContain('1 design decision');
-    expect(text).toContain('1 unaddressed need');
+    expect(text).toContain('2 decisions');
+    expect(text).toContain('1 unsolved problem');
     expect(text).toContain('1 rule without verification');
     expect(page.match(/data-gap="true"/g)?.length).toBeGreaterThanOrEqual(2);
   });
@@ -134,12 +152,11 @@ describe('RequirementsView', () => {
     expect(rule).not.toMatch(/hidden=""/);
   });
 
-  it('shows of a modified rule what it changes, its needs left to the document', () => {
+  it('shows of a modified rule what it changes', () => {
     const rule = ruleNamed('Order total counts refunds');
     expect(rule).toContain('modified');
     expect(rule).toContain('An order total subtracts what was refunded.');
     expect(rule).not.toContain('>changed<');
-    expect(rule).not.toMatch(/<dt[^>]*>Needs<\/dt>/);
     expect(rule).not.toMatch(/<dt[^>]*>Kind<\/dt>/);
     expect(rule).toContain('Scenarios unchanged');
     expect(rule).not.toContain('No scenario verifies this rule');
@@ -168,8 +185,8 @@ describe('RequirementsView', () => {
     );
   });
 
-  it('names the module where a rule lives and marks a changed rationale, needs left out', () => {
-    const traced: Parameters<typeof Location>[0]['traced'] = {
+  it('names the module where a rule lives and marks a changed rationale', () => {
+    const placed: Parameters<typeof Location>[0]['placed'] = {
       id: 'rule|a.A rule',
       name: 'A rule',
       element: { id: 'behavior|a.B.do', name: 'do', kind: 'behavior' },
@@ -180,18 +197,16 @@ describe('RequirementsView', () => {
         id: 'rule|a.A rule',
         rationale: { value: 'Because.', author: 'agent' },
       },
-      trace: [],
     };
     const html = renderToStaticMarkup(
       <MantineProvider>
-        <Location traced={traced} element="do" />
-        <RuleBody rule={traced.rule} />
+        <Location placed={placed} element="do" />
+        <RuleBody rule={placed.rule} />
       </MantineProvider>,
     );
     expect(html.replace(/<[^>]+>/g, '')).toContain('a › do');
     expect(html).toContain('>changed<');
     expect(html).toMatch(/<dt[^>]*>Rationale<\/dt><dd[^>]*>Because\.<\/dd>/);
-    expect(html).not.toMatch(/<dt[^>]*>Needs<\/dt>/);
   });
 
   it('reads a rule written in parts part by part, its algorithm as steps', () => {
@@ -214,26 +229,27 @@ describe('RequirementsView', () => {
     expect(html.match(/<li/g)).toHaveLength(2);
   });
 
-  it('puts the needs and their rules in a tree beside the document', () => {
+  it('puts the problems, their decisions and the rules in a tree beside the document', () => {
     expect(page).toContain('role="tree" aria-label="Requirements outline"');
     const row = (name: string) =>
       new RegExp(
         `<li role="treeitem"[^>]*data-kind="([a-z]+)"[^>]*>(?:(?!</li>|<li).)*>${name}</span>`,
       ).exec(page)?.[1];
-    expect(row('Refund single lines')).toBe('need');
+    expect(row('Only whole orders are refunded')).toBe('problem');
+    expect(row('Refund by line')).toBe('decision');
     expect(row('A refund is issued within a second')).toBe('rule');
-    expect(row('Design decisions')).toBe('group');
+    expect(row('Rules')).toBe('group');
   });
 
   it('marks each entry with the path of its row in the tree', () => {
-    expect(page).toContain('data-entry="need:refund-single-lines"');
+    expect(page).toContain('data-entry="problem:problem|Refunds are not seen"');
     expect(page).toContain(
-      'data-entry="need:refund-single-lines/rule:rule|sales.refunds.Refund never exceeds paid amount"',
+      'data-entry="rules/rule:rule|sales.refunds.Refund never exceeds paid amount"',
     );
   });
 
   it('marks the entry the address names as the reader’s place, and the row of it in the tree', async () => {
-    const path = 'decisions/rule:rule|sales.orders.Paid orders are final';
+    const path = 'rules/rule:rule|sales.orders.Paid orders are final';
     const at = await render(path);
     expect(at).toMatch(
       new RegExp(
@@ -247,9 +263,9 @@ describe('RequirementsView', () => {
     );
   });
 
-  it('lists the need no rule answers among the gaps', () => {
-    const gaps = page.slice(page.indexOf('>Unaddressed needs</h2>'));
-    expect(gaps).toMatch(/<h3[^>]*>Audit refunds<\/h3>/);
+  it('lists the problem no decision solves among the gaps', () => {
+    const gaps = page.slice(page.indexOf('>Unsolved problems</h2>'));
+    expect(gaps).toMatch(/<h3[^>]*>No record of refunds<\/h3>/);
     expect(gaps).toContain('Finance');
   });
 });

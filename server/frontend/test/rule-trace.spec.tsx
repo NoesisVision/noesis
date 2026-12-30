@@ -7,7 +7,6 @@ import { MantineProvider } from '../src/shared/design-system/provider';
 import {
   changedEverywhereFixture,
   NOT_EXCEEDING,
-  PAID_ONLY,
   WITHIN_A_SECOND,
 } from './fixtures/design-doc-outline.fixture';
 
@@ -33,19 +32,15 @@ const show = (path: string) => {
 
 const ISSUE = 'behavior|sales.refunds.Refund.issue';
 const GOVERNED = `${ISSUE}#rule:${NOT_EXCEEDING}`;
-const DECISION = `${ISSUE}#rule:${PAID_ONLY}`;
 const MODULE = 'module|sales.refunds';
 const MODULE_RULE = `${MODULE}#rule:${WITHIN_A_SECOND}`;
 
 describe('A rule in the details panel', () => {
-  it('says its kind, the behaviors that govern it and the needs it answers, by name', () => {
+  it('says its kind and the behaviors that govern it', () => {
     const html = show(GOVERNED);
     expect(html).toMatch(/<dt[^>]*>Kind<\/dt><dd[^>]*>Validation<\/dd>/);
     expect(html).toMatch(
       /<dt[^>]*>Governed by<\/dt><dd[^>]*><ul[^>]*><li[^>]*>(?:<[^>]+>)*Refund\.issue(?:<\/[^>]+>)*<\/li>/,
-    );
-    expect(html).toMatch(
-      /<dt[^>]*>Needs<\/dt><dd[^>]*><ul[^>]*><li[^>]*>(?:<[^>]+>)*Refund single lines(?:<\/[^>]+>)*<\/li>/,
     );
   });
 
@@ -53,12 +48,6 @@ describe('A rule in the details panel', () => {
     const html = show(GOVERNED);
     expect(html).toMatch(/data-written-by="human"[^>]*>Rationale</);
     expect(show(MODULE_RULE)).not.toContain('>Rationale<');
-  });
-
-  it('marks a rule no need asks for as a design decision', () => {
-    expect(show(DECISION)).toMatch(
-      /<dt[^>]*>Needs<\/dt><dd[^>]*>Design decision/,
-    );
   });
 
   it('says unchanged for what the design leaves as it is', () => {
@@ -78,19 +67,13 @@ describe('A rule in the details panel', () => {
     );
     expect(html).toMatch(/<dt[^>]*>Kind<\/dt><dd[^>]*>unchanged<\/dd>/);
     expect(html).toMatch(/<dt[^>]*>Governed by<\/dt><dd[^>]*>unchanged<\/dd>/);
-    expect(html).toMatch(/<dt[^>]*>Needs<\/dt><dd[^>]*>unchanged<\/dd>/);
   });
 });
 
 describe('The rules an element lists', () => {
-  it('card each rule a behavior governs with its kind, and the needs it answers', () => {
+  it('card each rule a behavior governs with its kind', () => {
     const html = show(ISSUE);
     expect(html).toContain('>Validation<');
-    expect(html).toContain('>Answers Refund single lines<');
-  });
-
-  it('card a design decision as one', () => {
-    expect(show(ISSUE)).toContain('>Design decision<');
   });
 
   it('list no rules on a building block', () => {

@@ -13,7 +13,6 @@ import { cardinalitySuffixOf } from '../../cardinality.ts';
 import { changed } from '../../change-set.ts';
 import { valueOf } from '../../design-doc-field.ts';
 import { partPathOf } from '../../design-doc-outline.ts';
-import { needNamesOf } from '../../design-doc-requirements.ts';
 import { type InvocationKind, invokedBy, isInvocation } from '../../people.ts';
 import {
   OUTPUT_NAME,
@@ -43,7 +42,6 @@ export interface ChangeListItem {
   scenarios?: number;
   scenarioNames?: string[];
   classification?: string;
-  needs?: string[];
 }
 
 const declared = (name: string, type: string, cardinality: string | null) => ({
@@ -160,7 +158,6 @@ export const ruleItems = (
     );
     const scenarios = scenarioNames.length;
     const classification = ruleKindLabelOf(valueOf(rule.kind));
-    const traced = valueOf(rule.needs);
     return {
       change,
       label: ruleNameOf(rule),
@@ -169,7 +166,6 @@ export const ruleItems = (
       ...(description ? { description } : {}),
       ...(scenarios > 0 ? { scenarios, scenarioNames } : {}),
       ...(classification ? { classification } : {}),
-      ...(traced ? { needs: needNamesOf(traced, doc.needs) } : {}),
     };
   });
 

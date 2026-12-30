@@ -36,16 +36,6 @@ const document: DesignDocumentInput = {
   id: '2026-10-05-holds',
   name: 'Holds',
   description: '',
-  needs: {
-    added: [
-      {
-        id: 'hold-a-card',
-        name: { value: 'Hold a card' },
-        stakeholder: { value: 'Guest' },
-        statement: { value: 'A guest wants the card held.' },
-      },
-    ],
-  },
   buildingBlocks: {
     modified: [{ id: BLOCK, type: { value: 'aggregate', author: 'agent' } }],
     removed: ['building_block|pay.Old'],
@@ -129,7 +119,6 @@ function Fields({ kind, id }: { kind: UnitKind; id: string | null }) {
       original={original}
       state={state}
       document={document}
-      newNeed={kind === 'need' && id === null}
     />
   );
 }
@@ -164,21 +153,19 @@ describe('the fields of a unit', () => {
     );
   });
 
-  it('give a new need an id to choose', () => {
-    const html = render(<Fields kind="need" id={null} />);
+  it('say who has a problem', () => {
+    const html = render(<Fields kind="problem" id={null} />);
     expect(html).toMatch(/aria-label="Name"/);
-    expect(html).toMatch(/aria-label="Statement"/);
-    expect(html).toContain('Id');
+    expect(html).toMatch(/aria-label="Stakeholder"/);
+    expect(html).toContain('Definition');
   });
 });
 
 describe('the fields of a part', () => {
-  it('give a rule its kind and trace it to needs', () => {
+  it('give a rule its kind and its rationale', () => {
     const html = render(<Fields kind="rule" id={null} />);
     expect(html).toMatch(/aria-label="Kind"/);
     expect(html).not.toMatch(/aria-label="Category"/);
-    expect(html).toMatch(/<fieldset[^>]*aria-label="Answers the needs"/);
-    expect(html).toContain('>Hold a card<');
     expect(html).toMatch(/aria-label="Rationale"/);
   });
 
@@ -219,7 +206,6 @@ const parts: DesignDocumentInput = {
         name: { value: 'held once' },
         kind: { value: 'validation' },
         description: { value: 'Once.' },
-        needs: { value: [] },
       },
     ],
     removed: ['rule|pay.gone'],
@@ -279,18 +265,13 @@ const editable = (html: string) =>
 describe('a rule card', () => {
   const card = <RuleCards items={ruleItems(parts, SETTLE)} owner={settle} />;
 
-  it('writes its name, kind, description and needs in place', () => {
+  it('writes its name, kind and description in place', () => {
     const html = render(
       <UnitEditingContext.Provider value={writing}>
         {card}
       </UnitEditingContext.Provider>,
     );
-    expect(editable(html)).toEqual([
-      'name',
-      'kind',
-      'description',
-      'needs it answers',
-    ]);
+    expect(editable(html)).toEqual(['name', 'kind', 'description']);
     expect(html).toContain('>Validation<');
     expect(html).toContain('New scenario');
   });

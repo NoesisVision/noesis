@@ -30,6 +30,8 @@ const PAID_ONLY = 'rule|sales.refunds.Only paid orders are refundable';
 const ONE_LINE = `scenario|sales.refunds.Refund never exceeds paid amount.Refunding one line of a paid order`;
 const STAYS_CANCELLED = 'rule|sales.orders.Cancelled orders stay cancelled';
 const SUPPORT_AGENT = 'actor|Support agent';
+const SLOW_REFUNDS = 'problem|Customers wait for a whole-order refund';
+const REFUND_BY_LINE = 'decision|Refund by line';
 const REFUND_A_RETURN = 'manual_process|Refund a returned order';
 const RETURN_REFUNDED = `scenario|Refund a returned order.A returned line is refunded`;
 
@@ -89,6 +91,13 @@ const relationsWithinTheDesign = [
   { kind: 'actor_invokes_behavior', from: SUPPORT_AGENT, to: ISSUE },
   { kind: 'manual_process_invokes_behavior', from: REFUND_A_RETURN, to: ISSUE },
   { kind: 'process_governs_rule', from: REFUND_A_RETURN, to: PAID_ONLY },
+  {
+    kind: 'decision_solves_problem',
+    from: REFUND_BY_LINE,
+    to: SLOW_REFUNDS,
+  },
+  { kind: 'decision_shapes_element', from: REFUND_BY_LINE, to: REFUNDS },
+  { kind: 'decision_shapes_element', from: REFUND_BY_LINE, to: REFUND },
 ] as const;
 
 const relationsToTheModel = [
@@ -120,15 +129,34 @@ export const designDocFixture = {
   name: 'Partial refunds for orders',
   description:
     'Lets support refund individual order lines instead of the whole order, and retires the legacy credit note flow.',
-  needs: {
+  problems: {
     added: [
       {
-        id: 'refund-single-lines',
-        name: byAgent('Refund single lines'),
+        id: SLOW_REFUNDS,
+        name: byAgent('Customers wait for a whole-order refund'),
         stakeholder: byAgent('Support agents'),
-        statement: byHuman(
-          'Support agents need to refund one line of an order when the customer returns only part of it.',
+        definition: byHuman(
+          'A customer who returns one line waits until the whole order is settled.',
         ),
+      },
+    ],
+    removed: [],
+    modified: [],
+  },
+  decisions: {
+    added: [
+      {
+        id: REFUND_BY_LINE,
+        name: byAgent('Refund by line'),
+        circumstances: byAgent('Most returns are of a single line.'),
+        options: byAgent([
+          { name: 'By line', description: 'Fits returns; needs a new model.' },
+          { name: 'By order', description: 'Simple; customers keep waiting.' },
+        ]),
+        choice: byHuman({
+          option: 'By line',
+          rationale: 'The wait is what customers complain about.',
+        }),
       },
     ],
     removed: [],
@@ -237,7 +265,6 @@ export const designDocFixture = {
         description: byHuman(
           'The sum of all refunds of an order is at most what the customer paid for it.',
         ),
-        needs: byAgent(['refund-single-lines']),
         rationale: byAgent(
           'Support may not pay out more than the order brought in.',
         ),
@@ -247,7 +274,6 @@ export const designDocFixture = {
         name: byAgent('Only paid orders are refundable'),
         kind: byAgent('state_change'),
         description: byAgent('An unpaid order has nothing to refund.'),
-        needs: byAgent([]),
         rationale: unchanged,
       },
     ],
@@ -258,7 +284,6 @@ export const designDocFixture = {
         name: unchanged,
         kind: byAgent('post'),
         description: unchanged,
-        needs: unchanged,
         rationale: unchanged,
       },
     ],
@@ -375,7 +400,8 @@ export const decodedDesignDocFixture = DesignDocument.decode(designDocFixture);
 const byAgentOnly = asAgent(designDocFixture) as typeof designDocFixture;
 export const greenFieldDesignDocFixture: DesignDocumentInput = {
   ...byAgentOnly,
-  needs: { added: byAgentOnly.needs.added },
+  problems: { added: byAgentOnly.problems.added },
+  decisions: { added: byAgentOnly.decisions.added },
   modules: { added: [salesRoot, ...byAgentOnly.modules.added] },
   buildingBlocks: { added: byAgentOnly.buildingBlocks.added },
   behaviors: { added: byAgentOnly.behaviors.added },
@@ -393,7 +419,8 @@ export const greenFieldDesignDocFixture: DesignDocumentInput = {
 
 export const humanEditedDesignDocFixture: DesignDocumentInput = {
   ...designDocFixture,
-  needs: { added: designDocFixture.needs.added },
+  problems: { added: designDocFixture.problems.added },
+  decisions: { added: designDocFixture.decisions.added },
   modules: { added: [salesRoot, ...designDocFixture.modules.added] },
   buildingBlocks: { added: designDocFixture.buildingBlocks.added },
   behaviors: { added: designDocFixture.behaviors.added },

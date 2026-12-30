@@ -41,7 +41,6 @@ export function newRuleOf(
       name: written(name),
       kind: written('validation'),
       description: written(''),
-      needs: written([]),
     },
   };
 }

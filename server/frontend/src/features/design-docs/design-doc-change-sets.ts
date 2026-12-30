@@ -48,7 +48,7 @@ export function unitOf(doc: DesignDocumentInput, ref: UnitRef): Unit | null {
 }
 
 export const isRemoved = (doc: DesignDocumentInput, id: string) =>
-  topSetOf(doc, kindOf(id) as 'need' | ContainedKind).removed?.some(
+  topSetOf(doc, kindOf(id) as 'problem' | ContainedKind).removed?.some(
     (key) => keyOf(key) === id,
   ) ?? false;
 
@@ -62,11 +62,6 @@ export interface LooseSet {
 }
 
 export type Container = Record<string, unknown>;
-
-export interface RuleInput {
-  id: string;
-  needs?: DesignDocFieldInput<string[]>;
-}
 
 export const keysOf = (set: LooseSet): string[] =>
   [...(set.added ?? []), ...(set.modified ?? []), ...(set.removed ?? [])].map(
@@ -97,7 +92,7 @@ function locationOf(ref: UnitRef): { sets: string[]; keys: string[] } {
 
 export const topSetOf = (
   doc: DesignDocumentInput,
-  kind: 'need' | ContainedKind,
+  kind: 'problem' | ContainedKind,
 ) => (doc[SET_OF[kind]] ?? {}) as LooseSet;
 
 function setAt(doc: DesignDocumentInput, ref: UnitRef): LooseSet | null {

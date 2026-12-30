@@ -1,13 +1,21 @@
 import type { Clock } from '#backend/app/clock';
+import { SystemId } from '#backend/app/element-id';
 import { normalizeCode } from '#backend/app/scanners/code-normalizer/code-normalizer';
 import type {
   CodeParser,
   ParsedCode,
 } from '#backend/app/scanners/code-parsers/code-parser';
 import { readMetadata } from '#backend/app/scanners/metadata-reader/metadata-reader';
+import { byRelation } from '#backend/app/scanners/system-model-builder/shared/relation-order';
+import { artifactLocation } from '#backend/app/scanners/system-model-builder/shared/source-location';
 import type { SystemModelBuildResult } from '#backend/app/scanners/system-model-builder/system-model-builder';
 import type { SystemModelBuilder } from '#backend/app/scanners/system-model-builder/system-model-builder';
-import type { SystemModel } from '#backend/app/system-model/system-model';
+import type {
+  Relation,
+  ScannedDeployableUnit,
+  ScannedSystem,
+  SystemModel,
+} from '#backend/app/system-model/system-model';
 import { SystemModelId } from '#backend/app/system-model/system-model-id';
 import type { ScanLog } from './scan-log';
 import type { SourceRepository } from './source-repository';
@@ -44,13 +52,22 @@ export class Scanner {
     const annotated = await timed(async () => readMetadata(normalized.result));
     const built = await timed(async () => this.builder.build(annotated.result));
     this.report(parsed, normalized, annotated, built);
+    const { model } = built.result;
+    const system = systemNamed(this.repository.name);
     return {
       id,
       name: this.repository.name,
       scanned_at: scannedAt,
       commit,
+      systems: [system],
+      problems: [],
+      decisions: [],
       deploymentContainers: [],
-      ...built.result.model,
+      ...model,
+      relations: [
+        ...model.relations,
+        ...unitsOf(system, model.deployableUnits),
+      ].sort(byRelation),
     };
   }
 
@@ -75,6 +92,26 @@ export class Scanner {
       buildMs: built.ms,
     });
   }
+}
+
+function systemNamed(name: string): ScannedSystem {
+  return {
+    id: SystemId.of(name),
+    name,
+    definition: null,
+    source: artifactLocation(''),
+  };
+}
+
+function unitsOf(
+  system: ScannedSystem,
+  units: readonly ScannedDeployableUnit[],
+): Relation[] {
+  return units.map(({ id }) => ({
+    kind: 'system_contains_unit',
+    from: system.id,
+    to: id,
+  }));
 }
 
 interface Timed<T> {

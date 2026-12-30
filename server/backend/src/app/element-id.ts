@@ -16,6 +16,9 @@ export const ElementName = z
 export type ElementName = z.infer<typeof ElementName>;
 
 export const ElementKind = z.enum([
+  'system',
+  'problem',
+  'decision',
   'module',
   'building_block',
   'behavior',
@@ -192,18 +195,60 @@ export const DeploymentContainerId = Object.assign(
 );
 export type DeploymentContainerId = z.infer<typeof deploymentContainerIdSchema>;
 
+const PROBLEM_KIND = ElementKind.enum.problem;
+const problemIdSchema = z
+  .string()
+  .regex(topLevelIdPattern(PROBLEM_KIND), 'Invalid ProblemId')
+  .describe(
+    "A problem's id: 'problem|', then its name, e.g. 'problem|Customers wait days for a refund'; problems belong to no module.",
+  )
+  .brand<'ProblemId'>();
+export const ProblemId = Object.assign(problemIdSchema, {
+  of: (name: string) =>
+    problemIdSchema.parse(`${PROBLEM_KIND}|${ElementName.parse(name)}`),
+});
+export type ProblemId = z.infer<typeof problemIdSchema>;
+
+const DECISION_KIND = ElementKind.enum.decision;
+const decisionIdSchema = z
+  .string()
+  .regex(topLevelIdPattern(DECISION_KIND), 'Invalid DecisionId')
+  .describe(
+    "A decision's id: 'decision|', then its name, e.g. 'decision|Refund single lines'; decisions belong to no module.",
+  )
+  .brand<'DecisionId'>();
+export const DecisionId = Object.assign(decisionIdSchema, {
+  of: (name: string) =>
+    decisionIdSchema.parse(`${DECISION_KIND}|${ElementName.parse(name)}`),
+});
+export type DecisionId = z.infer<typeof decisionIdSchema>;
+
 const ARTIFACT_NAME = String.raw`[^|\s](?:[^|]*[^|\s])?`;
 
 export const ArtifactName = z
   .string()
   .regex(new RegExp(`^${ARTIFACT_NAME}$`))
   .describe(
-    "The name of a deployable unit or a library: the name its annotation gives, else the one its build gives, e.g. 'MyCompany.Sales.Api' or 'shop-domain': never empty, never padded with whitespace, never containing '|'; dots are part of the name.",
+    "The name of a system, a deployable unit or a library: a system's is the name of its repository; a unit's or a library's is the one its annotation gives, else the one its build gives, e.g. 'MyCompany.Sales.Api' or 'shop-domain': never empty, never padded with whitespace, never containing '|'; dots are part of the name.",
   );
 export type ArtifactName = z.infer<typeof ArtifactName>;
 
 const artifactIdPattern = (kind: string) =>
   new RegExp(`^${kind}\\|${ARTIFACT_NAME}$`);
+
+const SYSTEM_KIND = ElementKind.enum.system;
+const systemIdSchema = z
+  .string()
+  .regex(artifactIdPattern(SYSTEM_KIND), 'Invalid SystemId')
+  .describe(
+    "A system's id: 'system|', then its name, e.g. 'system|shop'; dots are part of the name.",
+  )
+  .brand<'SystemId'>();
+export const SystemId = Object.assign(systemIdSchema, {
+  of: (name: string) =>
+    systemIdSchema.parse(`${SYSTEM_KIND}|${ArtifactName.parse(name)}`),
+});
+export type SystemId = z.infer<typeof systemIdSchema>;
 
 const DEPLOYABLE_UNIT_KIND = ElementKind.enum.deployable_unit;
 const deployableUnitIdSchema = z
@@ -236,6 +281,9 @@ export const LibraryId = Object.assign(libraryIdSchema, {
 export type LibraryId = z.infer<typeof libraryIdSchema>;
 
 const elementIdSchema = z.union([
+  systemIdSchema,
+  problemIdSchema,
+  decisionIdSchema,
   moduleIdSchema,
   buildingBlockIdSchema,
   behaviorIdSchema,
@@ -250,9 +298,16 @@ const elementIdSchema = z.union([
 ]);
 export const ElementId = Object.assign(elementIdSchema, {
   nameOf: (id: ElementId): string =>
-    ElementId.isDeployableUnit(id) || ElementId.isLibrary(id)
+    ElementId.isSystem(id) ||
+    ElementId.isDeployableUnit(id) ||
+    ElementId.isLibrary(id)
       ? pathOf(id)
       : pathOf(id).split('.').at(-1)!,
+  isSystem: (id: ElementId): id is SystemId => id.startsWith(`${SYSTEM_KIND}|`),
+  isProblem: (id: ElementId): id is ProblemId =>
+    id.startsWith(`${PROBLEM_KIND}|`),
+  isDecision: (id: ElementId): id is DecisionId =>
+    id.startsWith(`${DECISION_KIND}|`),
   isModule: (id: ElementId): id is ModuleId => id.startsWith(`${MODULE_KIND}|`),
   isBuildingBlock: (id: ElementId): id is BuildingBlockId =>
     id.startsWith(`${BUILDING_BLOCK_KIND}|`),
@@ -272,6 +327,9 @@ export const ElementId = Object.assign(elementIdSchema, {
   isDeploymentContainer: (id: ElementId): id is DeploymentContainerId =>
     id.startsWith(`${DEPLOYMENT_CONTAINER_KIND}|`),
   match: <R>(id: ElementId, on: ElementIdHandlers<R>): R => {
+    if (ElementId.isSystem(id)) return on.system(id);
+    if (ElementId.isProblem(id)) return on.problem(id);
+    if (ElementId.isDecision(id)) return on.decision(id);
     if (ElementId.isModule(id)) return on.module(id);
     if (ElementId.isBuildingBlock(id)) return on.buildingBlock(id);
     if (ElementId.isRule(id)) return on.rule(id);
@@ -288,6 +346,9 @@ export const ElementId = Object.assign(elementIdSchema, {
 export type ElementId = z.infer<typeof elementIdSchema>;
 
 type ElementIdHandlers<R> = {
+  system: (id: SystemId) => R;
+  problem: (id: ProblemId) => R;
+  decision: (id: DecisionId) => R;
   module: (id: ModuleId) => R;
   buildingBlock: (id: BuildingBlockId) => R;
   behavior: (id: BehaviorId) => R;

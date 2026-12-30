@@ -32,10 +32,7 @@ export function RequirementsView({
     () => requirementsOf(doc, detail.outline),
     [doc, detail.outline],
   );
-  const nodes = useMemo(
-    () => requirementsTreeOf(requirements, doc),
-    [requirements, doc],
-  );
+  const nodes = useMemo(() => requirementsTreeOf(requirements), [requirements]);
   const memory = useMemo(
     () => expansionMemory(`noesis.designDocs.${doc.id}.requirements.expanded`),
     [doc.id],

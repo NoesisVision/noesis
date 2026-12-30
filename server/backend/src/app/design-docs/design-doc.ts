@@ -4,10 +4,12 @@ import {
   ActorId,
   BehaviorId,
   BuildingBlockId,
+  DecisionId,
   ElementId,
   ElementName,
   ManualProcessId,
   ModuleId,
+  ProblemId,
   RuleId,
   ScenarioId,
 } from '#backend/app/element-id';
@@ -20,6 +22,11 @@ import {
   BehaviorInvokesBehaviorRelation,
   BuildingBlockKind,
   Cardinality,
+  DecisionChoice,
+  DecisionCircumstances,
+  DecisionOptions,
+  DecisionShapesElementRelation,
+  DecisionSolvesProblemRelation,
   ExposesRelation,
   ExtendsRelation,
   HasInputRelation,
@@ -40,15 +47,31 @@ import {
 import { type ChangedDesignDocField, DesignDocField } from './design-doc-field';
 import { DesignDocId } from './design-doc-id';
 import { MermaidSource } from './mermaid-source';
-import { NeedId } from './need-id';
 
-export const DesignedNeed = z.strictObject({
-  id: NeedId,
-  name: DesignDocField(ElementName),
-  stakeholder: DesignDocField(z.string()),
-  statement: DesignDocField(z.string()),
-});
-export type DesignedNeed = z.infer<typeof DesignedNeed>;
+export const DesignedProblem = z
+  .strictObject({
+    id: ProblemId,
+    name: DesignDocField(ElementName),
+    stakeholder: DesignDocField(z.string().describe('Who has the problem.')),
+    definition: DesignDocField(z.string()),
+  })
+  .describe(
+    "A business problem the system should solve, in the words of the people who have it: the job to be done or the pain, never a solution to it; 'decision_solves_problem' relations name the decisions that solve it.",
+  );
+export type DesignedProblem = z.infer<typeof DesignedProblem>;
+
+export const DesignedDecision = z
+  .strictObject({
+    id: DecisionId,
+    name: DesignDocField(ElementName),
+    circumstances: DesignDocField(DecisionCircumstances),
+    options: DesignDocField(DecisionOptions),
+    choice: DesignDocField(DecisionChoice),
+  })
+  .describe(
+    "A choice between options, with the circumstances it was made in; 'decision_solves_problem' relations name the problems it solves, 'decision_shapes_element' relations the elements it shapes, in the design or the model.",
+  );
+export type DesignedDecision = z.infer<typeof DesignedDecision>;
 
 export const DesignedScenario = z
   .strictObject({
@@ -86,6 +109,8 @@ export const DesignedRelation = z.discriminatedUnion('kind', [
   ProcessGovernsRuleRelation,
   ScenarioIllustratesRuleRelation,
   ScenarioIllustratesManualProcessRelation,
+  DecisionSolvesProblemRelation,
+  DecisionShapesElementRelation,
 ]);
 export type DesignedRelation = z.infer<typeof DesignedRelation>;
 
@@ -113,6 +138,8 @@ export const DesignedRelationKey = z
       from: true,
       to: true,
     }),
+    DecisionSolvesProblemRelation.pick({ kind: true, from: true, to: true }),
+    DecisionShapesElementRelation.pick({ kind: true, from: true, to: true }),
   ])
   .describe(
     "What a design removes a relation by: its kind and both ends, and for a named slot ('has_state', 'has_input', 'has_output') its name too, so the key says what was removed in full.",
@@ -125,13 +152,6 @@ export const DesignedRule = z
     name: DesignDocField(ElementName),
     kind: DesignDocField(RuleKind),
     description: DesignDocField(z.string()),
-    needs: DesignDocField(
-      z
-        .array(NeedId)
-        .describe(
-          'The needs of this design document the rule answers; empty for a design decision no need asks for.',
-        ),
-    ),
     rationale: DesignDocField(z.string()),
   })
   .describe(
@@ -186,17 +206,9 @@ export const DesignedManualProcess = z
   );
 export type DesignedManualProcess = z.infer<typeof DesignedManualProcess>;
 
-const designDocumentSchema = z.strictObject({
-  id: DesignDocId.describe(
-    "The design document id: its creation date, then its name as lower-case kebab-case, e.g. '2026-09-24-partial-refunds'; unique within the change. Minted by the server when the design document is created and never changed, even when the name is.",
-  ),
-  name: z.string().describe('The design document name.'),
-  description: z
-    .string()
-    .describe(
-      "The design's overview, read first when it is opened: a short guide to its changes in the model, from the general to the particular, in Markdown of at most about 60 lines and no diagrams. States facts the design shows or its sources state, and cites the source for every reason. Links elements with 'noesis:' and the element's id, e.g. '[Refund](noesis:building_block|sales.refunds.Refund)', an id with a space in angle brackets, e.g. '[Paid orders only](<noesis:rule|sales.orders.Paid orders only>)', and needs with 'noesis:need|' and the need's id.",
-    ),
-  needs: changeSet(DesignedNeed, NeedId),
+export const DesignChanges = z.strictObject({
+  problems: changeSet(DesignedProblem, ProblemId),
+  decisions: changeSet(DesignedDecision, DecisionId),
   modules: changeSet(DesignedDomainModule, ModuleId),
   buildingBlocks: changeSet(DesignedBuildingBlock, BuildingBlockId),
   behaviors: changeSet(DesignedBehavior, BehaviorId),
@@ -205,8 +217,22 @@ const designDocumentSchema = z.strictObject({
   actors: changeSet(DesignedActor, ActorId),
   manualProcesses: changeSet(DesignedManualProcess, ManualProcessId),
   relations: changeSet(DesignedRelation, DesignedRelationKey).describe(
-    "The relations the design adds, removes or changes between elements of the design or the model: what a module contains ('module_contains_module', 'module_contains_block'), what a block extends, holds ('has_state') and exposes, what a behavior takes ('has_input'), gives back ('has_output') and calls ('behavior_invokes_behavior'), which rules a behavior follows ('behavior_governs_rule') or a manual process keeps by hand ('process_governs_rule'), which scenarios illustrate a rule ('scenario_illustrates_rule') or a manual process ('scenario_illustrates_manual_process'), which behaviors a manual process invokes ('manual_process_invokes_behavior') and which behaviors an actor invokes ('actor_invokes_behavior'). Both ends of an added or modified relation exist, in the design or the model; a containment or an illustration agrees with the ids, whose paths already say what holds what; an added rule is governed by a behavior or a manual process.",
+    "The relations the design adds, removes or changes between elements of the design or the model: what a module contains ('module_contains_module', 'module_contains_block'), what a block extends, holds ('has_state') and exposes, what a behavior takes ('has_input'), gives back ('has_output') and calls ('behavior_invokes_behavior'), which rules a behavior follows ('behavior_governs_rule') or a manual process keeps by hand ('process_governs_rule'), which scenarios illustrate a rule ('scenario_illustrates_rule') or a manual process ('scenario_illustrates_manual_process'), which behaviors a manual process invokes ('manual_process_invokes_behavior'), which behaviors an actor invokes ('actor_invokes_behavior'), which problems a decision solves ('decision_solves_problem') and which elements it shapes ('decision_shapes_element'). Both ends of an added or modified relation exist, in the design or the model; a containment or an illustration agrees with the ids, whose paths already say what holds what; an added rule is governed by a behavior or a manual process.",
   ),
+});
+export type DesignChanges = z.infer<typeof DesignChanges>;
+
+const designDocumentSchema = z.strictObject({
+  id: DesignDocId.describe(
+    "The design document id: its creation date, then its name as lower-case kebab-case, e.g. '2026-09-24-partial-refunds'; unique within the change. Minted by the server when the design document is created and never changed, even when the name is.",
+  ),
+  name: z.string().describe('The design document name.'),
+  description: z
+    .string()
+    .describe(
+      "The design's overview, read first when it is opened: a short guide to its changes in the model, from the general to the particular, in Markdown of at most about 60 lines and no diagrams. States facts the design shows or its sources state, and cites the source for every reason. Links elements with 'noesis:' and the element's id, e.g. '[Refund](noesis:building_block|sales.refunds.Refund)', an id with a space in angle brackets, e.g. '[Paid orders only](<noesis:rule|sales.orders.Paid orders only>)', and problems the same way, e.g. '[Slow refunds](<noesis:problem|Slow refunds>)'.",
+    ),
+  ...DesignChanges.shape,
   implemented: z
     .boolean()
     .default(false)
@@ -223,9 +249,9 @@ const designDocumentSchema = z.strictObject({
 export const DesignDocument = Object.assign(designDocumentSchema, {
   validateHumanEdited: rulesOfEveryDesign,
   validateAgentGenerated: (
-    document: DesignDocumentContent,
+    document: DesignChanges,
     systemModel?: SystemModel,
-    before?: DesignDocumentContent,
+    before?: DesignChanges,
   ): DesignDocViolation[] => [
     ...rulesOfEveryDesign(document, systemModel),
     ...humanAuthoredFieldsNotKept(document, before),
@@ -242,11 +268,11 @@ export interface DesignDocViolation {
     | 'unchangedFieldInAddedItem'
     | 'humanAuthor'
     | 'diagramInDefinition'
-    | 'unknownNeed'
     | 'ungovernedRule'
     | 'uncontained'
     | 'unknownRelationEnd'
-    | 'containmentOutsideIdPath';
+    | 'containmentOutsideIdPath'
+    | 'choiceOutsideOptions';
 }
 
 export type DesignDocumentInput = z.input<typeof designDocumentSchema>;
@@ -274,7 +300,8 @@ export type DesignedManualProcessInput = z.input<typeof DesignedManualProcess>;
 export type DesignedRelationInput = z.input<typeof DesignedRelation>;
 export type DesignedRelationKeyInput = z.input<typeof DesignedRelationKey>;
 export type DesignedRuleInput = z.input<typeof DesignedRule>;
-export type DesignedNeedInput = z.input<typeof DesignedNeed>;
+export type DesignedProblemInput = z.input<typeof DesignedProblem>;
+export type DesignedDecisionInput = z.input<typeof DesignedDecision>;
 export type DesignedScenarioInput = z.input<typeof DesignedScenario>;
 type ChangeSet<
   Item extends z.ZodType,
@@ -320,7 +347,7 @@ function changeSet(item: z.ZodType, key?: z.ZodType) {
 
 function changesMissingFrom(
   systemModel: SystemModel | undefined,
-  document: DesignDocumentContent,
+  document: DesignChanges,
 ): DesignDocViolation[] {
   const reason =
     systemModel === undefined ? 'changedInGreenField' : 'unknownElement';
@@ -397,28 +424,38 @@ function isObject(value: unknown): value is object {
 }
 
 function rulesOfEveryDesign(
-  document: DesignDocumentContent,
+  document: DesignChanges,
   systemModel?: SystemModel,
 ): DesignDocViolation[] {
   return [
     ...changesMissingFrom(systemModel, document),
     ...uncontainedElements(document),
     ...unchangedFieldsInAddedItems(document),
-    ...unknownNeeds(document),
     ...ungovernedRules(document),
     ...unknownRelationEnds(document, systemModel),
     ...containmentsOutsideIdPaths(document),
+    ...choicesOutsideOptions(document, systemModel),
   ];
 }
 
 const ELEMENT_COLLECTIONS = ['modules', 'buildingBlocks', 'behaviors'] as const;
 
-const ELEMENT_LISTS = [
+const DESIGNED_LISTS = [
+  'problems',
+  'decisions',
   ...ELEMENT_COLLECTIONS,
   'rules',
   'scenarios',
   'actors',
   'manualProcesses',
+] as const;
+
+const SCANNED_ONLY_LISTS = [
+  'systems',
+  'deployableUnits',
+  'libraries',
+  'layers',
+  'deploymentContainers',
 ] as const;
 
 const CONTAINMENT_KINDS: ReadonlySet<string> = new Set([
@@ -427,9 +464,7 @@ const CONTAINMENT_KINDS: ReadonlySet<string> = new Set([
   ExposesRelation.shape.kind.value,
 ]);
 
-function uncontainedElements(
-  document: DesignDocumentContent,
-): DesignDocViolation[] {
+function uncontainedElements(document: DesignChanges): DesignDocViolation[] {
   const contained = new Set<string>(
     document.relations.added.flatMap((relation) => {
       const to = targetOf(relation);
@@ -449,12 +484,14 @@ function uncontainedElements(
 }
 
 function unknownRelationEnds(
-  document: DesignDocumentContent,
+  document: DesignChanges,
   systemModel: SystemModel | undefined,
 ): DesignDocViolation[] {
   const known = new Set<string>();
-  for (const list of ELEMENT_LISTS) {
+  for (const list of [...DESIGNED_LISTS, ...SCANNED_ONLY_LISTS]) {
     for (const { id } of systemModel?.[list] ?? []) known.add(id);
+  }
+  for (const list of DESIGNED_LISTS) {
     for (const { id } of document[list].added) known.add(id);
   }
   const isUnknown = (id: string | undefined) =>
@@ -482,7 +519,7 @@ const targetOf = (relation: DesignedRelation): string | undefined => {
 };
 
 function containmentsOutsideIdPaths(
-  document: DesignDocumentContent,
+  document: DesignChanges,
 ): DesignDocViolation[] {
   return document.relations.added
     .filter((relation) => {
@@ -506,6 +543,9 @@ function containmentsOutsideIdPaths(
 
 const parentOf = (id: ElementId): ElementId | null =>
   ElementId.match<ElementId | null>(id, {
+    system: () => null,
+    problem: () => null,
+    decision: () => null,
     module: (module) => ModuleId.parentOf(module),
     buildingBlock: (block) => ModuleId.containing(block),
     behavior: (behavior) => BuildingBlockId.containing(behavior),
@@ -526,9 +566,34 @@ const parentPathOf = (id: string): string =>
     .slice(0, -1)
     .join('.');
 
-function ungovernedRules(
-  document: DesignDocumentContent,
+function choicesOutsideOptions(
+  document: DesignChanges,
+  systemModel: SystemModel | undefined,
 ): DesignDocViolation[] {
+  const scanned = new Map(
+    (systemModel?.decisions ?? []).map((decision) => [decision.id, decision]),
+  );
+  return (['added', 'modified'] as const).flatMap((change) =>
+    document.decisions[change]
+      .filter(({ id, options, choice }) => {
+        const offered = options.changed
+          ? options.value
+          : scanned.get(id)?.options;
+        const chosen = choice.changed ? choice.value : scanned.get(id)?.choice;
+        return (
+          offered !== undefined &&
+          chosen !== undefined &&
+          !offered.some(({ name }) => name === chosen.option)
+        );
+      })
+      .map(({ id }) => ({
+        path: `decisions.${change}[${id}].choice`,
+        reason: 'choiceOutsideOptions' as const,
+      })),
+  );
+}
+
+function ungovernedRules(document: DesignChanges): DesignDocViolation[] {
   const governed = new Set<string>(
     document.relations.added.flatMap((relation) =>
       relation.kind === 'behavior_governs_rule' ||
@@ -545,26 +610,10 @@ function ungovernedRules(
     }));
 }
 
-function unknownNeeds(document: DesignDocumentContent): DesignDocViolation[] {
-  const stated = new Set<string>(document.needs.added.map(({ id }) => id));
-  return (['added', 'modified'] as const).flatMap((change) =>
-    document.rules[change].flatMap(({ id, needs }) =>
-      needs.changed
-        ? needs.value
-            .filter((need) => !stated.has(need))
-            .map((need) => ({
-              path: `rules.${change}[${id}].needs[${need}]`,
-              reason: 'unknownNeed' as const,
-            }))
-        : [],
-    ),
-  );
-}
-
-const OPTIONAL_FIELDS = new Set(['diagram', 'rationale']);
+const OPTIONAL_FIELD = /\.diagram$|^rules\..*\.rationale$/;
 
 function unchangedFieldsInAddedItems(
-  document: DesignDocumentContent,
+  document: DesignChanges,
 ): DesignDocViolation[] {
   return [...fieldsOf(document, '')]
     .filter(
@@ -575,14 +624,12 @@ function unchangedFieldsInAddedItems(
 }
 
 function isOptionalField(path: string): boolean {
-  return OPTIONAL_FIELDS.has(path.slice(path.lastIndexOf('.') + 1));
+  return OPTIONAL_FIELD.test(path);
 }
 
 const MERMAID_FENCE = /^ {0,3}(?:`{3,}|~{3,})[^\n]*\bmermaid\b/mu;
 
-function diagramsInDefinitions(
-  document: DesignDocumentContent,
-): DesignDocViolation[] {
+function diagramsInDefinitions(document: DesignChanges): DesignDocViolation[] {
   const collections = {
     modules: document.modules,
     buildingBlocks: document.buildingBlocks,
@@ -604,8 +651,8 @@ function diagramsInDefinitions(
 }
 
 function humanAuthoredFieldsNotKept(
-  document: DesignDocumentContent,
-  before: DesignDocumentContent | undefined,
+  document: DesignChanges,
+  before: DesignChanges | undefined,
 ): DesignDocViolation[] {
   const kept = new Map(
     before === undefined

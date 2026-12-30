@@ -5,6 +5,7 @@ import type {
   GraphPart,
 } from '#backend/app/graph-changes';
 import type { NoesisDir } from '#backend/platform/files/noesis-dir';
+import { PROBLEMS_AND_DECISIONS_FILE } from './problems-and-decisions.repository';
 
 const SETTLE_MS = 150;
 
@@ -73,5 +74,6 @@ export class GraphWatcher implements GraphChanges {
 function partOf(file: string | Buffer | null): GraphPart | null {
   if (file === null) return null;
   const first = String(file).split(/[\\/]/)[0];
+  if (first === PROBLEMS_AND_DECISIONS_FILE) return 'system-models';
   return PARTS.find((part) => part === first) ?? null;
 }

@@ -4,6 +4,7 @@ import {
   type DesignDocumentInput,
 } from '#backend/app/design-docs/design-doc.ts';
 import {
+  decisionsSolving,
   applyEdit,
   draftErrors,
   canMove,
@@ -16,7 +17,6 @@ import {
   unitNameOf,
   unitsWithin,
   removalsOf,
-  rulesTracing,
   unitFromDraft,
   unitOf,
   unitStateOf,
@@ -30,18 +30,31 @@ const HOLD = 'building_block|pay.Hold';
 const SETTLE = 'behavior|pay.Hold.settle';
 const LEDGER = 'building_block|pay.Ledger';
 const HELD_ONCE = 'rule|pay.held once';
+const UNHELD = 'problem|Cards are not held';
+const HOLD_FIRST = 'decision|Hold first';
 
 const doc = (): DesignDocumentInput => ({
   id: '2026-10-05-holds',
   name: 'Holds',
   description: '',
-  needs: {
+  problems: {
     added: [
       {
-        id: 'hold-a-card',
-        name: agent('Hold a card'),
+        id: UNHELD,
+        name: agent('Cards are not held'),
         stakeholder: agent('Guest'),
-        statement: agent('A guest wants the card held.'),
+        definition: agent('A guest pays twice.'),
+      },
+    ],
+  },
+  decisions: {
+    added: [
+      {
+        id: HOLD_FIRST,
+        name: agent('Hold first'),
+        circumstances: agent('Guests cancel.'),
+        options: agent([{ name: 'Hold', description: 'Then settle.' }]),
+        choice: agent({ option: 'Hold', rationale: 'No refunds.' }),
       },
     ],
   },
@@ -76,7 +89,6 @@ const doc = (): DesignDocumentInput => ({
         name: agent('held once'),
         kind: agent('validation'),
         description: agent('Once.'),
-        needs: agent(['hold-a-card']),
       },
     ],
   },
@@ -90,6 +102,7 @@ const doc = (): DesignDocumentInput => ({
         cardinality: agent('1'),
       },
       { kind: 'behavior_governs_rule', from: SETTLE, to: HELD_ONCE },
+      { kind: 'decision_solves_problem', from: HOLD_FIRST, to: UNHELD },
     ],
   },
 });
@@ -169,17 +182,26 @@ describe('an edit', () => {
     expect(next.buildingBlocks?.removed).toEqual([]);
   });
 
-  it('untraces the rules that answered a discarded need', () => {
-    expect(rulesTracing(doc(), 'hold-a-card')).toEqual(['held once']);
+  it('leaves a decision unrelated to a discarded problem it solved', () => {
+    expect(decisionsSolving(doc(), UNHELD)).toEqual([HOLD_FIRST]);
     const next = applyEdit(doc(), {
       op: 'discard',
-      ref: { kind: 'need', id: 'hold-a-card' },
+      ref: { kind: 'problem', id: UNHELD },
     });
-    expect(next.needs?.added).toEqual([]);
-    expect(next.rules?.added?.[0]?.needs).toEqual({
-      changed: true,
-      value: [],
-      author: 'human',
+    expect(next.problems?.added).toEqual([]);
+    expect(next.decisions?.added).toHaveLength(1);
+    expect(decisionsSolving(next, UNHELD)).toEqual([]);
+  });
+
+  it('knows a new problem by its name', () => {
+    const target = { mode: 'add', kind: 'problem', parent: null } as const;
+    const draft = draftOfUnit('problem', null, 'added');
+    draft.fields.name = { written: true, value: 'Holds expire' };
+    expect(draftErrors(doc(), target, draft)).toEqual({});
+    expect(idOfDraft(doc(), target, draft)).toBe('problem|Holds expire');
+    draft.fields.name = { written: true, value: 'Cards are not held' };
+    expect(draftErrors(doc(), target, draft)).toEqual({
+      'fields.name.value': 'This design already has this problem here.',
     });
   });
 
@@ -468,7 +490,6 @@ describe('a part', () => {
         value: 'Debits meet credits.',
         author: 'human',
       },
-      needs: { changed: true, value: [], author: 'human' },
       rationale: { changed: false },
     });
     expect(next.relations?.added).toContainEqual({
@@ -760,12 +781,12 @@ describe('a part', () => {
   it('has the violations on it laid on its fields', () => {
     const { fields } = violationsOf(holdRule, 'added', [
       {
-        path: `rules.added[${HELD_ONCE}].needs[gone]`,
-        reason: 'unknownNeed',
+        path: `rules.added[${HELD_ONCE}].kind`,
+        reason: 'unchangedFieldInAddedItem',
       },
     ]);
     expect(fields).toEqual({
-      'fields.needs.value': 'It answers a need this design does not state.',
+      'fields.kind.value': 'A new element has to say this.',
     });
   });
 });

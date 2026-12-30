@@ -78,10 +78,9 @@ describe('ArchitectureView', () => {
     ]);
   });
 
-  it('lists the checks and the needs at the ports in a tree', () => {
+  it('lists the checks in a tree', () => {
     expect(page).toContain('aria-label="Architecture outline"');
     expect(page).toContain('Type in no contract');
-    expect(page).toContain('Needs at the ports');
   });
 
   it('reads nothing on the canvas when nothing is in hand', () => {
@@ -120,11 +119,6 @@ describe('ArchitectureView', () => {
     expect(html).toMatch(
       /data-state="related"[^>]*aria-label="notifyUsers, driving port/,
     );
-  });
-
-  it('says so of a need no port answers', () => {
-    const html = render('needs/need:ready-to-write');
-    expect(html).toContain('No port answers it');
   });
 
   it('reads the element in hand in a panel on the canvas, outlining its card', () => {

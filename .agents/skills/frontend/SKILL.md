@@ -168,7 +168,7 @@ thing is selected and opens the panel again when another is, since the reader
 picked it to read.
 
 What the panel says is built from the model's own section pieces, whatever is
-selected — an element, a check, a need, a placeholder: a part under a title is
+selected — an element, a check, a placeholder: a part under a title is
 the model's `DetailSection` (`element-details/body/sections/detail-section.tsx`,
 with `count` and, in the panel, `order={3}`), the elements something is about
 are an `ElementRelations` box (`ElementLinks` builds one), a statement is plain
@@ -268,8 +268,12 @@ a small `[]` for many or ? for optional, with no background, always **after**
 the type's name — on a type's tag, its right end. Exactly one has no mark.
 
 ```tsx
-{typeName}
-{isMarked(cardinality) && <CardinalityMark cardinality={cardinality} />}
+{
+  typeName;
+}
+{
+  isMarked(cardinality) && <CardinalityMark cardinality={cardinality} />;
+}
 ```
 
 Where the type's name is cut short to fit, only the name is: the mark sits

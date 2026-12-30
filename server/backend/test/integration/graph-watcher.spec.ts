@@ -42,6 +42,13 @@ describe('GraphWatcher', () => {
       await writeFile(noesis.resolve('graph', 'system-models', 'm.json'), '{}');
       await until(() => heard.length > 1);
       expect(heard.at(-1)).toBe('system-models');
+
+      await writeFile(
+        noesis.resolve('graph', 'problems-and-decisions.json'),
+        '{}',
+      );
+      await until(() => heard.length > 2);
+      expect(heard.at(-1)).toBe('system-models');
     } finally {
       unfollow();
     }

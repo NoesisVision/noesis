@@ -1,32 +1,55 @@
 import {
   BARE_ROW,
+  type OutlineChange,
   type OutlineKind,
   type OutlineNode,
 } from '#/features/design-docs/ui/model-tree/model-outline.ts';
+import { nameOf } from '#/shared/model/element-id.ts';
 import { kindInProseOf } from '#/shared/model/element-words.ts';
 import type {
   DesignDocumentInput,
-  DesignedNeedInput,
+  DesignedDecisionInput,
+  DesignedProblemInput,
   DesignedRuleInput,
 } from '#backend/app/design-docs/design-doc.ts';
-import { type ChangeSetInput, findById, writtenIn } from './change-set.ts';
-import { valueOf } from './design-doc-field.ts';
+import {
+  type ChangeSetInput,
+  changed,
+  findById,
+  writtenIn,
+} from './change-set.ts';
+import { type DesignDocFieldInput, valueOf } from './design-doc-field.ts';
 import { outlineOf, partKeyOf } from './design-doc-outline.ts';
+import { decisionsSolving } from './design-doc-queries.ts';
 import { ruleKindLabelOf, type ScenarioSet, scenariosUnder } from './rules.ts';
 
 export interface RequirementsOutline {
-  needs: { need: DesignedNeedInput; rules: TracedRule[] }[];
-  designDecisions: TracedRule[];
-  unaddressedNeeds: DesignedNeedInput[];
+  problems: StatedProblem[];
+  otherDecisions: StatedDecision[];
+  rules: PlacedRule[];
+  unsolvedProblems: StatedProblem[];
   summary: RequirementsSummary;
 }
 
 export interface RequirementsSummary {
-  needs: number;
+  problems: number;
+  decisions: number;
   rules: number;
-  designDecisions: number;
-  unaddressedNeeds: number;
+  unsolvedProblems: number;
   rulesWithoutVerification: number;
+}
+
+interface Stated<Item> {
+  id: string;
+  name: string;
+  change: OutlineChange;
+  written: Item | null;
+}
+
+export type StatedDecision = Stated<DesignedDecisionInput>;
+
+export interface StatedProblem extends Stated<DesignedProblemInput> {
+  decisions: StatedDecision[];
 }
 
 interface RulePlace {
@@ -37,17 +60,11 @@ interface RulePlace {
   module: { id: string; name: string };
 }
 
-export type TracedRule = RulePlace &
+export type PlacedRule = RulePlace &
   (
-    | {
-        change: 'added' | 'modified';
-        rule: DesignedRuleInput;
-        trace: string[] | null;
-      }
-    | { change: 'removed'; rule: null; trace: null }
+    | { change: 'added' | 'modified'; rule: DesignedRuleInput }
+    | { change: 'removed'; rule: null }
   );
-
-export type NeedsInput = ChangeSetInput<DesignedNeedInput, string> | undefined;
 
 export const REQUIREMENTS_SUMMARY: readonly {
   key: keyof RequirementsSummary;
@@ -55,18 +72,13 @@ export const REQUIREMENTS_SUMMARY: readonly {
   many: string;
   gap: boolean;
 }[] = [
-  { key: 'needs', one: 'need', many: 'needs', gap: false },
+  { key: 'problems', one: 'problem', many: 'problems', gap: false },
+  { key: 'decisions', one: 'decision', many: 'decisions', gap: false },
   { key: 'rules', one: 'rule', many: 'rules', gap: false },
   {
-    key: 'designDecisions',
-    one: 'design decision',
-    many: 'design decisions',
-    gap: false,
-  },
-  {
-    key: 'unaddressedNeeds',
-    one: 'unaddressed need',
-    many: 'unaddressed needs',
+    key: 'unsolvedProblems',
+    one: 'unsolved problem',
+    many: 'unsolved problems',
     gap: true,
   },
   {
@@ -77,13 +89,6 @@ export const REQUIREMENTS_SUMMARY: readonly {
   },
 ];
 
-export const DESIGN_DECISION = 'Design decision';
-
-export const DESIGN_DECISION_REASON = 'no need asks for it';
-
-export const tracedTo = (needs: string[]): string =>
-  needs.length === 0 ? DESIGN_DECISION : `Answers ${needs.join(', ')}`;
-
 export const classificationOf = (rule: DesignedRuleInput): string | null =>
   ruleKindLabelOf(valueOf(rule.kind));
 
@@ -93,65 +98,78 @@ export const RULE_PLACE_KIND: Partial<Record<OutlineKind, string>> = {
   behavior: kindInProseOf('behavior'),
 };
 
-export const changesDetails = (traced: TracedRule): boolean =>
-  traced.change === 'modified' &&
-  (classificationOf(traced.rule) !== null ||
-    valueOf(traced.rule.rationale) !== null);
-
-export const needNameOf = (need: DesignedNeedInput): string =>
-  valueOf(need.name) ?? need.id;
-
-export const needNamesOf = (ids: string[], needs: NeedsInput): string[] =>
-  ids.map((id) => {
-    const need = findById(needs, id);
-    return need === null ? id : needNameOf(need);
-  });
+export const changesDetails = (placed: PlacedRule): boolean =>
+  placed.change === 'modified' &&
+  (classificationOf(placed.rule) !== null ||
+    valueOf(placed.rule.rationale) !== null);
 
 export function requirementsOf(
   document: DesignDocumentInput,
   outline: readonly OutlineNode[] = outlineOf(document),
 ): RequirementsOutline {
-  const needs = writtenIn(document.needs);
-  const rules = [...tracedRules(document, outline)];
-  const answering = (need: DesignedNeedInput) =>
-    rules.filter(
-      ({ rule }) =>
-        rule !== null && (valueOf(rule.needs) ?? []).includes(need.id),
-    );
-  const stated = new Set(needs.map(({ id }) => id));
-  const designDecisions = rules.filter(
-    ({ rule }) =>
-      rule === null ||
-      !(valueOf(rule.needs) ?? []).some((id) => stated.has(id)),
+  const decisions = statedIn(document.decisions);
+  const decisionOf = new Map(decisions.map((one) => [one.id, one]));
+  const problems = statedIn(document.problems).map((problem) => ({
+    ...problem,
+    decisions: decisionsSolving(document, problem.id).map(
+      (id): StatedDecision =>
+        decisionOf.get(id) ?? {
+          id,
+          name: nameOf(id),
+          change: 'unchanged',
+          written: null,
+        },
+    ),
+  }));
+  const placed = new Set(
+    problems.flatMap((problem) => problem.decisions.map(({ id }) => id)),
   );
-  const byNeed = needs.map((need) => ({ need, rules: answering(need) }));
-  const unaddressedNeeds = byNeed
-    .filter(({ rules: answered }) => answered.length === 0)
-    .map(({ need }) => need);
+  const rules = [...placedRules(document, outline)];
   const live = rules.filter(({ change }) => change !== 'removed');
+  const unsolvedProblems = problems.filter(
+    (problem) => problem.change === 'added' && problem.decisions.length === 0,
+  );
   return {
-    needs: byNeed,
-    designDecisions,
-    unaddressedNeeds,
+    problems,
+    otherDecisions: decisions.filter(({ id }) => !placed.has(id)),
+    rules,
+    unsolvedProblems,
     summary: {
-      needs: needs.length,
+      problems: problems.filter(isLive).length,
+      decisions: decisions.filter(isLive).length,
       rules: live.length,
-      designDecisions: designDecisions.filter(
-        ({ change }) => change !== 'removed',
-      ).length,
-      unaddressedNeeds: unaddressedNeeds.length,
+      unsolvedProblems: unsolvedProblems.length,
       rulesWithoutVerification: live.filter(isUnverified).length,
     },
   };
 }
 
-const isUnverified = (traced: TracedRule): boolean =>
-  traced.change === 'added' && writtenIn(traced.scenarios).length === 0;
+const isLive = ({ change }: { change: OutlineChange }): boolean =>
+  change !== 'removed';
 
-function* tracedRules(
+const statedIn = <
+  Item extends { id: string; name?: DesignDocFieldInput<string> },
+>(
+  set: ChangeSetInput<Item, string> | undefined,
+): Stated<Item>[] =>
+  [...changed(set)].map(([item, change]) =>
+    typeof item === 'string'
+      ? { id: item, name: nameOf(item), change, written: null }
+      : {
+          id: item.id,
+          name: valueOf(item.name) ?? nameOf(item.id),
+          change,
+          written: item,
+        },
+  );
+
+const isUnverified = (placed: PlacedRule): boolean =>
+  placed.change === 'added' && writtenIn(placed.scenarios).length === 0;
+
+function* placedRules(
   document: DesignDocumentInput,
   outline: readonly OutlineNode[],
-): Generator<TracedRule> {
+): Generator<PlacedRule> {
   const byPath = new Map(outline.map((node) => [node.path, node]));
   const seen = new Set<string>();
 
@@ -166,17 +184,15 @@ function* tracedRules(
       scenarios: scenariosUnder(document, id),
     };
     if (node.change === 'removed') {
-      yield { ...place, change: 'removed', rule: null, trace: null };
+      yield { ...place, change: 'removed', rule: null };
       continue;
     }
     const rule = findById(document.rules, id);
     if (rule === null) continue;
-    const traced = valueOf(rule.needs);
     yield {
       ...place,
       change: node.change === 'added' ? 'added' : 'modified',
       rule,
-      trace: traced === null ? null : needNamesOf(traced, document.needs),
     };
   }
 }
@@ -202,70 +218,106 @@ function placeOf(
   };
 }
 
-export const DESIGN_DECISIONS_PATH = 'decisions';
-export const UNADDRESSED_NEEDS_PATH = 'unaddressed';
+export const OTHER_DECISIONS_PATH = 'decisions';
+export const RULES_PATH = 'rules';
+export const UNSOLVED_PROBLEMS_PATH = 'unsolved';
 
-export const DESIGN_DECISIONS_TITLE = 'Design decisions';
-export const UNADDRESSED_NEEDS_TITLE = 'Unaddressed needs';
+export const OTHER_DECISIONS_TITLE = 'Other decisions';
+export const RULES_TITLE = 'Rules';
+export const UNSOLVED_PROBLEMS_TITLE = 'Unsolved problems';
 
-export const NO_REQUIREMENTS = 'This design states no needs or rules yet.';
+export const NO_REQUIREMENTS =
+  'This design states no problems, decisions or rules yet.';
 
-export const needPath = (needId: string, under?: string): string =>
-  under === undefined ? `need:${needId}` : `${under}/need:${needId}`;
+export const problemPath = (problemId: string, under?: string): string =>
+  under === undefined
+    ? `problem:${problemId}`
+    : `${under}/problem:${problemId}`;
 
-export const needRow = (
-  need: DesignedNeedInput,
-  added: ReadonlySet<string>,
-  under?: string,
-): OutlineNode => ({
-  ...BARE_ROW,
-  path: needPath(need.id, under),
-  parentPath: under ?? null,
-  kind: 'need',
-  name: needNameOf(need),
-  depth: under === undefined ? 0 : 1,
-  change: added.has(need.id) ? 'added' : 'modified',
-});
+export const decisionPath = (decisionId: string, under: string): string =>
+  `${under}/decision:${decisionId}`;
 
-export const rulePath = (traced: TracedRule, under: string): string =>
-  `${under}/rule:${traced.id}`;
+export const rulePath = (ruleId: string): string =>
+  `${RULES_PATH}/rule:${ruleId}`;
+
+export function requirementPathOf(
+  document: DesignDocumentInput,
+  id: string,
+): string | null {
+  const { problems, otherDecisions } = requirementsOf(document, []);
+  if (problems.some((problem) => problem.id === id)) return problemPath(id);
+  const solved = problems.find(({ decisions }) =>
+    decisions.some((decision) => decision.id === id),
+  );
+  if (solved !== undefined) return decisionPath(id, problemPath(solved.id));
+  return otherDecisions.some((decision) => decision.id === id)
+    ? decisionPath(id, OTHER_DECISIONS_PATH)
+    : null;
+}
 
 export function requirementsTreeOf(
   requirements: RequirementsOutline,
-  document: DesignDocumentInput,
 ): OutlineNode[] {
-  const added = new Set(document.needs?.added?.map(({ id }) => id));
   const nodes: OutlineNode[] = [];
-  const needNode = (need: DesignedNeedInput, under?: string) => {
-    nodes.push(needRow(need, added, under));
-  };
-  const ruleNode = (traced: TracedRule, under: string) => {
-    const pattern = traced.rule === null ? null : valueOf(traced.rule.kind);
+  const problemNode = (
+    { id, name, change }: StatedProblem,
+    under: string | null,
+  ) => {
     nodes.push({
       ...BARE_ROW,
-      path: rulePath(traced, under),
+      path: problemPath(id, under ?? undefined),
       parentPath: under,
-      kind: 'rule',
-      name: traced.name,
+      kind: 'problem',
+      name,
+      depth: under === null ? 0 : 1,
+      change,
+    });
+  };
+  const decisionNode = (
+    { id, name, change }: StatedDecision,
+    under: string,
+  ) => {
+    nodes.push({
+      ...BARE_ROW,
+      path: decisionPath(id, under),
+      parentPath: under,
+      kind: 'decision',
+      name,
       depth: 1,
-      change: traced.change,
-      pattern,
-      patternLabel: ruleKindLabelOf(pattern),
+      change,
     });
   };
   const groupNode = (path: string, name: string) => {
     nodes.push({ ...BARE_ROW, path, parentPath: null, kind: 'group', name });
   };
 
-  for (const { need, rules } of requirements.needs) {
-    needNode(need);
-    for (const traced of rules) ruleNode(traced, needPath(need.id));
+  for (const problem of requirements.problems) {
+    problemNode(problem, null);
+    for (const decision of problem.decisions)
+      decisionNode(decision, problemPath(problem.id));
   }
-  groupNode(DESIGN_DECISIONS_PATH, DESIGN_DECISIONS_TITLE);
-  for (const traced of requirements.designDecisions)
-    ruleNode(traced, DESIGN_DECISIONS_PATH);
-  groupNode(UNADDRESSED_NEEDS_PATH, UNADDRESSED_NEEDS_TITLE);
-  for (const need of requirements.unaddressedNeeds)
-    needNode(need, UNADDRESSED_NEEDS_PATH);
+  if (requirements.otherDecisions.length > 0) {
+    groupNode(OTHER_DECISIONS_PATH, OTHER_DECISIONS_TITLE);
+    for (const decision of requirements.otherDecisions)
+      decisionNode(decision, OTHER_DECISIONS_PATH);
+  }
+  groupNode(RULES_PATH, RULES_TITLE);
+  for (const placed of requirements.rules) {
+    const pattern = placed.rule === null ? null : valueOf(placed.rule.kind);
+    nodes.push({
+      ...BARE_ROW,
+      path: rulePath(placed.id),
+      parentPath: RULES_PATH,
+      kind: 'rule',
+      name: placed.name,
+      depth: 1,
+      change: placed.change,
+      pattern,
+      patternLabel: ruleKindLabelOf(pattern),
+    });
+  }
+  groupNode(UNSOLVED_PROBLEMS_PATH, UNSOLVED_PROBLEMS_TITLE);
+  for (const problem of requirements.unsolvedProblems)
+    problemNode(problem, UNSOLVED_PROBLEMS_PATH);
   return nodes;
 }

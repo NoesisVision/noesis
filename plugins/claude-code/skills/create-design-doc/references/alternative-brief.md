@@ -21,6 +21,11 @@ where designs diverge, and what it trades>
 **Decided with the user; hold to it:** <every answer from the question
 round, or "nothing">
 
+**Problems and decisions of every option:** <each problem with its
+stakeholder and definition, each decision with its circumstances, options and
+choice, or "none">. Add them to your design exactly as written here, even
+when the system model has them already from an option saved before yours.
+
 **The user's instructions, verbatim:** <the user's message, or "none">
 
 **Files the user pointed at:** <absolute paths, or "none">
@@ -54,8 +59,8 @@ Where this brief says otherwise, the brief wins:
 
 - `id`: the id the tool answered with, or `failed:` with the reason and the
   path of your working file.
-- `counts`: what the design adds, modifies and removes, per modules,
-  building blocks and behaviors.
+- `counts`: what the design adds, modifies and removes, per problems,
+  decisions, modules, building blocks and behaviors.
 - `dependencies`: the module dependencies the design adds and removes, as
   `get_design_doc_dependencies_in_change` marks them.
 - `design`: three to five lines on what the design does.

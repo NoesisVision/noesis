@@ -2,6 +2,7 @@ import {
   IconActivity,
   IconAdjustments,
   IconAlertTriangle,
+  IconArrowsSplit2,
   IconBlocks,
   IconBooks,
   IconBuildingFactory2,
@@ -51,7 +52,7 @@ import { RULE_KINDS } from '../../rules.ts';
 import type { OutlineKind, OutlineNode } from './model-outline.ts';
 import classes from './model-tree.module.css';
 
-type IconKind = OutlineKind | ElementKind;
+type IconKind = OutlineKind | Exclude<ElementKind, 'system'>;
 
 const KIND_ICONS = {
   module: IconFolder,
@@ -63,7 +64,8 @@ const KIND_ICONS = {
   rule: IconScale,
   scenario: IconListCheck,
   group: IconCategory,
-  need: IconTarget,
+  problem: IconTarget,
+  decision: IconArrowsSplit2,
   check: IconChecklist,
   deployable_unit: IconPackage,
   library: IconBooks,

@@ -14,7 +14,7 @@ blocks and behaviors as the design does, and links them.
 
 Readers learn the domain from the requirements view and the change's
 documents; the overview does not teach it again. It says what changes in the
-model and which need or requirement each change answers, nothing more.
+model and which problem or requirement each change answers, nothing more.
 
 ## Facts only
 
@@ -22,7 +22,8 @@ model and which need or requirement each change answers, nothing more.
   building block, a behavior, a rule, an event) or something a source
   states.
 - Give a reason only when a source states it, and cite the source: link the
-  need (`noesis:need|…`), or name the requirement or decision id the
+  problem (`<noesis:problem|…>`) or the decision (`<noesis:decision|…>`),
+  or name the requirement or decision id the
   document carries (`FR-PRE-009`, "spec, A3"). Without a source, state the
   fact and no reason.
 - Cite a source only for what it states itself. A choice the design makes
@@ -36,7 +37,7 @@ model and which need or requirement each change answers, nothing more.
 
 1. **In one or two sentences**, what the change does to the model.
 2. **Where it lands**: the modules the design adds or changes, each with
-   the need or requirement it serves.
+   the problem or requirement it serves.
 3. **Where to start reading**: the two to five elements the rest hangs on
    (an aggregate, the service that runs the use case, the port to another
    context, the union a variant joins), in the order to read them, one line
@@ -56,7 +57,7 @@ model and which need or requirement each change answers, nothing more.
 
 ## Links
 
-Write links as the contract says, to elements and to needs.
+Write links as the contract says, to elements, problems and decisions.
 
 - **Elements:** the label is the element's name, or `Block.behavior` for a
   behavior. An element opens in the model view. A piece of state, an input
@@ -67,9 +68,9 @@ Write links as the contract says, to elements and to needs.
   sentence, or a block's like `Order Repository` — goes in angle brackets:
   `[Paid orders only](<noesis:rule|sales.orders.Paid orders only>)`. A
   link's target holds no space otherwise.
-- **Needs:** link every need the design states where a change answers it.
-  A need opens in the requirements view.
-- Link what the design adds, modifies or removes, or a need it states. Link
+- **Problems and decisions:** link every problem and decision the design
+  states where a change answers it. Both open in the requirements view.
+- Link what the design adds, modifies or removes. Link
   an element of the system model the design leaves unchanged only when the
   overview names it; never an id the design and the model do not have.
-- Link each element or need the first time it is named.
+- Link each element, problem or decision the first time it is named.

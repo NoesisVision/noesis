@@ -11,18 +11,14 @@ import {
   CHECK_LEVEL_META,
   placedById,
 } from './architecture-outline.ts';
-import { needPath, needRow } from './design-doc-requirements.ts';
 
-export const CHECKS_PATH = 'checks';
-const NEEDS_PATH = 'needs';
+const CHECKS_PATH = 'checks';
 
 export const checkPath = (check: ArchitectureCheck) =>
   `${CHECKS_PATH}/check:${check.id}`;
-export const needAtPortsPath = (needId: string) => needPath(needId, NEEDS_PATH);
 
 export function architectureTreeOf(
   outline: ArchitectureOutline,
-  addedNeeds: ReadonlySet<string>,
 ): OutlineNode[] {
   const placed = placedById(outline);
   const modules = new Map<ElementId, string>(
@@ -67,19 +63,6 @@ export function architectureTreeOf(
     });
     for (const id of check.elementIds) elementRow(id, path);
   }
-
-  nodes.push({
-    ...BARE_ROW,
-    path: NEEDS_PATH,
-    parentPath: null,
-    kind: 'group',
-    name: 'Needs at the ports',
-  });
-  for (const { need, ports } of outline.needsAtPorts) {
-    const path = needAtPortsPath(need.id);
-    nodes.push(needRow(need, addedNeeds, NEEDS_PATH));
-    for (const id of ports) elementRow(id, path);
-  }
   return nodes;
 }
 
@@ -88,8 +71,6 @@ export function defaultArchitectureExpansion(
 ): Set<string> {
   return new Set([
     CHECKS_PATH,
-    NEEDS_PATH,
     ...outline.checks.filter(({ level }) => level !== 'pass').map(checkPath),
-    ...outline.needsAtPorts.map(({ need }) => needAtPortsPath(need.id)),
   ]);
 }

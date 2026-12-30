@@ -1,5 +1,6 @@
 import { IconAlertCircle } from '@tabler/icons-react';
 import { Fragment, type ReactNode } from 'react';
+import type { OutlineChange } from '#/features/design-docs/ui/model-tree/model-outline.ts';
 import { Box } from '#/shared/design-system/box.tsx';
 import { Button } from '#/shared/design-system/button.tsx';
 import { Group } from '#/shared/design-system/group.tsx';
@@ -11,7 +12,7 @@ import { valueOf } from '../../design-doc-field.ts';
 import {
   changesDetails,
   classificationOf,
-  type TracedRule,
+  type PlacedRule,
 } from '../../design-doc-requirements.ts';
 import { ruleParts } from '../../rule-sections.ts';
 import { ScenarioColumn } from '../element-details/body/scenario-column.tsx';
@@ -32,7 +33,7 @@ import classes from './requirements-view.module.css';
 export function RuleEntry({
   path,
   selected,
-  traced,
+  placed,
   changeId,
   docId,
 }: ElementLinkProps & {
@@ -40,32 +41,32 @@ export function RuleEntry({
   selected: boolean;
 }) {
   const element = (
-    <ElementLink traced={traced} changeId={changeId} docId={docId} />
+    <ElementLink placed={placed} changeId={changeId} docId={docId} />
   );
   const mark = entryMark(path, selected);
-  if (traced.change === 'removed')
+  if (placed.change === 'removed')
     return (
       <Box component="article" className={classes.rule} {...mark}>
-        <RuleHead name={traced.name} change="removed" />
+        <RuleHead name={placed.name} change="removed" />
         <RuleFields>
-          <RuleField name="Module">{traced.module.name}</RuleField>
+          <RuleField name="Module">{placed.module.name}</RuleField>
           <RuleField name="Element">{element}</RuleField>
         </RuleFields>
       </Box>
     );
 
-  const { rule, change } = traced;
+  const { rule, change } = placed;
   return (
     <Box component="article" className={classes.rule} {...mark}>
       <RuleHead
-        name={traced.name}
+        name={placed.name}
         change={change}
         location={
           <Location
-            traced={traced}
+            placed={placed}
             element={
               <ElementLink
-                traced={traced}
+                placed={placed}
                 changeId={changeId}
                 docId={docId}
                 bare
@@ -75,18 +76,18 @@ export function RuleEntry({
         }
       />
       <RuleBody rule={rule} />
-      <Verification traced={traced} change={change} />
+      <Verification placed={placed} change={change} />
     </Box>
   );
 }
 
-function RuleHead({
+export function RuleHead({
   name,
   change,
   location,
 }: {
   name: string;
-  change: TracedRule['change'];
+  change: OutlineChange;
   location?: ReactNode;
 }) {
   return (
@@ -107,18 +108,18 @@ function RuleHead({
 }
 
 export function Location({
-  traced,
+  placed,
   element,
 }: {
-  traced: Extract<TracedRule, { change: 'added' | 'modified' }>;
+  placed: Extract<PlacedRule, { change: 'added' | 'modified' }>;
   element: ReactNode;
 }) {
-  const kind = classificationOf(traced.rule);
+  const kind = classificationOf(placed.rule);
   return (
     <Text className={classes.location}>
       {kind !== null && `${kind} · `}
-      {traced.module.name} › {element}
-      {changesDetails(traced) && (
+      {placed.module.name} › {element}
+      {changesDetails(placed) && (
         <ChangeBadge change="modified" inline>
           changed
         </ChangeBadge>
@@ -179,13 +180,13 @@ export function RuleBody({ rule }: { rule: DesignedRuleInput }) {
 }
 
 function Verification({
-  traced,
+  placed,
   change,
 }: {
-  traced: TracedRule;
+  placed: PlacedRule;
   change: 'added' | 'modified';
 }) {
-  const scenarios = scenarioEntriesOf(traced.scenarios, { id: traced.id });
+  const scenarios = scenarioEntriesOf(placed.scenarios, { id: placed.id });
   if (scenarios.length === 0)
     return change === 'added' ? (
       <Box className={classes.unverified}>
@@ -193,7 +194,7 @@ function Verification({
           <IconAlertCircle size={16} aria-hidden />
           No scenario verifies this rule
         </Box>
-        <AddScenario traced={traced} />
+        <AddScenario placed={placed} />
       </Box>
     ) : (
       <Box className={classes.footNote}>Scenarios unchanged</Box>
@@ -205,18 +206,18 @@ function Verification({
   );
 }
 
-function AddScenario({ traced }: { traced: TracedRule }) {
+function AddScenario({ placed }: { placed: PlacedRule }) {
   const editing = useUnitEditing();
-  const { kind, id } = traced.element;
+  const { kind, id } = placed.element;
   const preset = useNewScenarioOwner(
-    isElementKind(kind) ? { kind, id, rule: traced.id } : undefined,
+    isElementKind(kind) ? { kind, id, rule: placed.id } : undefined,
   );
   if (editing === null || preset === null) return null;
   return (
     <Button
       variant="default"
       size="xs"
-      aria-label={`Add a scenario for the rule ${traced.name}`}
+      aria-label={`Add a scenario for the rule ${placed.name}`}
       onClick={() =>
         editing.write({ mode: 'add', kind: 'scenario', owner: preset })
       }

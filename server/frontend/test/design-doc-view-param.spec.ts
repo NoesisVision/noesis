@@ -63,12 +63,12 @@ describe('the view of a design document', () => {
   it('keeps the place in the requirements apart from the place in the model', () => {
     const search = searchOf(
       routerAt(
-        `${DOC}?view=requirements&node=building_block%7Csales.refunds.Refund&entry=need%3Arefund-single-lines&entryQ=refund`,
+        `${DOC}?view=requirements&node=building_block%7Csales.refunds.Refund&entry=problem%3Aproblem%7CRefunds&entryQ=refund`,
       ),
     );
     expect(search).toMatchObject({
       node: 'building_block|sales.refunds.Refund',
-      entry: 'need:refund-single-lines',
+      entry: 'problem:problem|Refunds',
       entryQ: 'refund',
     });
     expect(search?.q).toBeUndefined();

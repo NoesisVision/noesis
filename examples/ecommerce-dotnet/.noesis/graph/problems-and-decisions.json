@@ -1,0 +1,61 @@
+{
+  "problems": [
+    {
+      "id": "problem|Close abandoned orders",
+      "name": "Close abandoned orders",
+      "stakeholder": "Sales representatives",
+      "definition": "Sales representatives need to cancel a wholesale order their client no longer wants, so that an order nobody wants is not placed later by mistake."
+    },
+    {
+      "id": "problem|Know why orders are dropped",
+      "name": "Know why orders are dropped",
+      "stakeholder": "Sales representatives",
+      "definition": "Sales representatives need to know why an order was cancelled."
+    },
+    {
+      "id": "problem|Take back a mistaken order",
+      "name": "Take back a mistaken order",
+      "stakeholder": "Clients",
+      "definition": "Clients need to take back an order they placed by mistake, shortly after placing it, without calling support."
+    },
+    {
+      "id": "problem|No charge or delivery for cancelled orders",
+      "name": "No charge or delivery for cancelled orders",
+      "stakeholder": "Clients",
+      "definition": "Clients need not to be charged for, or sent, an order they cancelled."
+    },
+    {
+      "id": "problem|Cancel late at a cost",
+      "name": "Cancel late at a cost",
+      "stakeholder": "Sales representatives",
+      "definition": "Sales representatives need to cancel a placed order even after the free period, when the client insists, at a cost to the client."
+    },
+    {
+      "id": "problem|Cover costs of late cancellations",
+      "name": "Cover costs of late cancellations",
+      "stakeholder": "Sales managers",
+      "definition": "Sales managers need late cancellations to cover the costs already incurred for a placed order."
+    },
+    {
+      "id": "problem|Bring back a cancelled order",
+      "name": "Bring back a cancelled order",
+      "stakeholder": "Sales representatives",
+      "definition": "Sales representatives need to bring back an order a client cancelled and wants again, without building it anew."
+    },
+    {
+      "id": "problem|See how a client cancels",
+      "name": "See how a client cancels",
+      "stakeholder": "Sales representatives",
+      "definition": "Sales representatives need to see how often and why a client cancels."
+    },
+    {
+      "id": "problem|Discourage frequent cancellations",
+      "name": "Discourage frequent cancellations",
+      "stakeholder": "Sales managers",
+      "definition": "Sales managers need to discourage clients from cancelling often, by taking away the individual terms they enjoy."
+    }
+  ],
+  "decisions": [],
+  "relations": [],
+  "overwritten": []
+}

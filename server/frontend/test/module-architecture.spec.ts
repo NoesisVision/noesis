@@ -30,7 +30,6 @@ describe('the changes on a module’s architecture', () => {
       ],
       unplaced: [],
       checks: [],
-      needsAtPorts: [],
     } as unknown as ArchitectureOutline;
     const [marked] = withChanges(
       outline,
