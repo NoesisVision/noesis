@@ -2,9 +2,11 @@ import type {
   ActorId,
   BehaviorId,
   BuildingBlockId,
+  DecisionId,
   ElementId,
   ManualProcessId,
   ModuleId,
+  ProblemId,
   RuleId,
   ScenarioId,
 } from '#backend/app/element-id.ts';
@@ -16,7 +18,8 @@ const RULE = 'rule|';
 const SCENARIO = 'scenario|';
 const ACTOR = 'actor|';
 const MANUAL_PROCESS = 'manual_process|';
-export const NEED = 'need|';
+const PROBLEM = 'problem|';
+const DECISION = 'decision|';
 
 export type IdKind =
   | 'module'
@@ -25,7 +28,9 @@ export type IdKind =
   | 'rule'
   | 'scenario'
   | 'actor'
-  | 'manual_process';
+  | 'manual_process'
+  | 'problem'
+  | 'decision';
 
 type IdOrWire<Expected extends ElementId, Given extends string> =
   Given extends Exclude<ElementId, Expected> ? never : Given;
@@ -45,6 +50,8 @@ export function kindOf(id: string): IdKind {
   if (isScenario(id)) return 'scenario';
   if (isActor(id)) return 'actor';
   if (isManualProcess(id)) return 'manual_process';
+  if (isProblem(id)) return 'problem';
+  if (isDecision(id)) return 'decision';
   throw new Error(`Not an element id: ${id}`);
 }
 
@@ -104,9 +111,12 @@ export const isElementId = (value: string): boolean =>
   isRule(value) ||
   isScenario(value) ||
   isActor(value) ||
-  isManualProcess(value);
+  isManualProcess(value) ||
+  isProblem(value) ||
+  isDecision(value);
 
-const isTopLevel = (id: string): boolean => isActor(id) || isManualProcess(id);
+const isTopLevel = (id: string): boolean =>
+  isActor(id) || isManualProcess(id) || isProblem(id) || isDecision(id);
 
 const PREFIX_OF = {
   module: MODULE,
@@ -116,6 +126,8 @@ const PREFIX_OF = {
   scenario: SCENARIO,
   actor: ACTOR,
   manual_process: MANUAL_PROCESS,
+  problem: PROBLEM,
+  decision: DECISION,
 } as const satisfies Record<IdKind, string>;
 
 export const prefixOf = (kind: IdKind): string => PREFIX_OF[kind];
@@ -177,6 +189,14 @@ function isActor(id: string): id is ActorId {
 
 function isManualProcess(id: string): id is ManualProcessId {
   return id.startsWith(MANUAL_PROCESS);
+}
+
+export function isProblem(id: string): id is ProblemId {
+  return id.startsWith(PROBLEM);
+}
+
+export function isDecision(id: string): id is DecisionId {
+  return id.startsWith(DECISION);
 }
 
 function asModule(id: string): ModuleId {

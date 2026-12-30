@@ -1,7 +1,7 @@
 import type { ChangeId } from '#backend/app/changes/change-id';
 import type { ChangesReader } from '#backend/app/changes/changes.repository';
+import type { KnownSystemModels } from '#backend/app/problems-and-decisions/known-system-models';
 import type { SystemModel } from '#backend/app/system-model/system-model';
-import type { SystemModelsReader } from '#backend/app/system-model/system-models.repository';
 import {
   type AppliedDesign,
   applyDesignDoc,
@@ -21,14 +21,22 @@ export interface DesignOverScan {
 export async function designOverNewestScan(
   designDocs: DesignDocsReader,
   changes: ChangesReader,
-  systemModels: SystemModelsReader,
+  systemModels: KnownSystemModels,
   change: ChangeId,
   id: DesignDocId,
 ): Promise<DesignOverScan> {
   const designDoc = await getDesignDocOrThrow(designDocs, changes, change, id);
   const scan = await systemModels.findNewest();
+  const designedOn = await systemModels.findNewestToDesignOn({
+    change,
+    designDoc: id,
+    changes: designDoc,
+  });
   return {
     scan,
-    applied: applyDesignDoc(scan ?? emptyModelFor(designDoc.name), designDoc),
+    applied: applyDesignDoc(
+      designedOn ?? emptyModelFor(designDoc.name),
+      designDoc,
+    ),
   };
 }

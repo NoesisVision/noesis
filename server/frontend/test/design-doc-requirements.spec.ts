@@ -1,55 +1,83 @@
 import { describe, expect, it } from 'bun:test';
 import {
+  requirementPathOf,
   requirementsOf,
   requirementsTreeOf,
 } from '../src/features/design-docs/design-doc-requirements';
 import { requirementsFixture } from './fixtures/design-doc-requirements.fixture';
 
 const outline = requirementsOf(requirementsFixture);
-const rulesOf = (need: string) =>
-  outline.needs
-    .find((entry) => entry.need.id === need)
-    ?.rules.map(({ name }) => name);
+const ruleNamed = (name: string) =>
+  outline.rules.find((rule) => rule.name === name);
 
 describe('requirementsOf', () => {
-  it('groups the rules under the needs they answer, in the order of the model view', () => {
-    expect(outline.needs.map(({ need }) => need.id)).toEqual([
-      'refund-single-lines',
-      'see-what-was-refunded',
-      'audit-refunds',
+  it('lists each problem with the decisions that solve it, a decision under each it solves', () => {
+    expect(
+      outline.problems.map(({ name, decisions }) => [
+        name,
+        decisions.map((decision) => decision.name),
+      ]),
+    ).toEqual([
+      ['Only whole orders are refunded', ['Refund by line']],
+      ['Refunds are not seen', ['Refund by line']],
+      ['No record of refunds', []],
     ]);
-    expect(rulesOf('refund-single-lines')).toEqual([
+  });
+
+  it('sets apart the decisions that solve no problem of the design', () => {
+    expect(outline.otherDecisions.map(({ name }) => name)).toEqual([
+      'Refund in one currency',
+    ]);
+  });
+
+  it('lists the added problems no decision solves', () => {
+    expect(outline.unsolvedProblems.map(({ name }) => name)).toEqual([
+      'No record of refunds',
+    ]);
+  });
+
+  it('counts no problem it only changes or removes as unsolved, and keeps a removed one by its name', () => {
+    const { problems, unsolvedProblems } = requirementsOf({
+      ...requirementsFixture,
+      problems: {
+        modified: [{ id: 'problem|Slow', definition: { value: 'Days.' } }],
+        removed: ['problem|Gone'],
+      },
+    });
+    expect(problems.map(({ name, change }) => [name, change])).toEqual([
+      ['Slow', 'modified'],
+      ['Gone', 'removed'],
+    ]);
+    expect(unsolvedProblems).toEqual([]);
+  });
+
+  it('names a decision of the model that solves a problem of the design', () => {
+    const { problems } = requirementsOf({
+      ...requirementsFixture,
+      decisions: {},
+    });
+    expect(problems[0]?.decisions).toEqual([
+      {
+        id: 'decision|Refund by line',
+        name: 'Refund by line',
+        change: 'unchanged',
+        written: null,
+      },
+    ]);
+  });
+
+  it('lists every rule once, in the order of the model view', () => {
+    expect(outline.rules.map(({ name }) => name)).toEqual([
+      'Paid orders are final',
+      'Order total counts refunds',
+      'Only paid orders are refundable',
       'Refund never exceeds paid amount',
       'A refund is issued within a second',
     ]);
   });
 
-  it('lists a rule under each need it answers', () => {
-    expect(rulesOf('see-what-was-refunded')).toContain(
-      'Refund never exceeds paid amount',
-    );
-    expect(rulesOf('refund-single-lines')).toContain(
-      'Refund never exceeds paid amount',
-    );
-  });
-
-  it('sets apart the rules no need asks for as design decisions', () => {
-    expect(outline.designDecisions.map(({ name }) => name)).toEqual([
-      'Paid orders are final',
-      'Only paid orders are refundable',
-    ]);
-  });
-
-  it('lists the needs no rule answers', () => {
-    expect(outline.unaddressedNeeds.map(({ id }) => id)).toEqual([
-      'audit-refunds',
-    ]);
-  });
-
   it('reads a rule no behavior of the design governs on its module, the module being its element and its subsystem', () => {
-    const rule = outline.needs[0]?.rules.find(
-      ({ name }) => name === 'A refund is issued within a second',
-    );
+    const rule = ruleNamed('A refund is issued within a second');
     expect(rule?.element).toEqual({
       id: 'module|sales.refunds',
       name: 'refunds',
@@ -62,9 +90,7 @@ describe('requirementsOf', () => {
   });
 
   it('places a rule in the module of the behavior that governs it', () => {
-    const rule = outline.designDecisions.find(
-      ({ name }) => name === 'Only paid orders are refundable',
-    );
+    const rule = ruleNamed('Only paid orders are refundable');
     expect(rule?.element).toEqual({
       id: 'behavior|sales.refunds.Refund.issue',
       name: 'issue',
@@ -73,90 +99,83 @@ describe('requirementsOf', () => {
     expect(rule?.module.name).toBe('refunds');
   });
 
-  it('carries a modified rule with the trace the design gives it', () => {
-    const rule = outline.needs[1]?.rules[0];
-    expect(rule?.change).toBe('modified');
-    expect(rule?.trace).toEqual(['See what was refunded']);
-  });
-
   it('keeps a removed rule by its name, on the behavior that governed it', () => {
-    const rule = outline.designDecisions[0];
+    const rule = ruleNamed('Paid orders are final');
     expect(rule?.change).toBe('removed');
     expect(rule?.rule).toBeNull();
     expect(rule?.element.name).toBe('pay');
   });
 
   it('names an element and its module the document only implies', () => {
-    const rule = outline.needs[1]?.rules[0];
+    const rule = ruleNamed('Order total counts refunds');
+    expect(rule?.change).toBe('modified');
     expect(rule?.element.name).toBe('total');
     expect(rule?.module).toEqual({ id: 'module|sales.orders', name: 'orders' });
   });
 
-  describe('summary', () => {
-    it('counts every rule once, however many needs it answers, and no removed one', () => {
-      expect(outline.summary.rules).toBe(4);
-      expect(outline.summary.designDecisions).toBe(1);
-    });
-
-    it('counts the needs and the gaps', () => {
-      expect(outline.summary.needs).toBe(3);
-      expect(outline.summary.unaddressedNeeds).toBe(1);
-    });
-
-    it('counts an added rule with no scenario as without verification, not a modified one', () => {
-      expect(outline.summary.rulesWithoutVerification).toBe(1);
+  it('counts what the design states and its gaps: no removed rule, and no modified one as without verification', () => {
+    expect(outline.summary).toEqual({
+      problems: 3,
+      decisions: 2,
+      rules: 4,
+      unsolvedProblems: 1,
+      rulesWithoutVerification: 1,
     });
   });
+});
 
-  it('reads a document without needs as design decisions alone', () => {
-    const { needs: _, ...rest } = requirementsFixture;
-    const bare = requirementsOf(rest);
-    expect(bare.needs).toEqual([]);
-    expect(bare.designDecisions).toHaveLength(5);
-    expect(bare.summary.designDecisions).toBe(4);
+describe('requirementPathOf', () => {
+  it('finds a problem, a decision under the first problem it solves, and one that solves none', () => {
+    const pathOf = (id: string) => requirementPathOf(requirementsFixture, id);
+    expect(pathOf('problem|Refunds are not seen')).toBe(
+      'problem:problem|Refunds are not seen',
+    );
+    expect(pathOf('decision|Refund by line')).toBe(
+      'problem:problem|Only whole orders are refunded/decision:decision|Refund by line',
+    );
+    expect(pathOf('decision|Refund in one currency')).toBe(
+      'decisions/decision:decision|Refund in one currency',
+    );
+    expect(pathOf('problem|Gone')).toBeNull();
   });
 });
 
 describe('requirementsTreeOf', () => {
-  const tree = requirementsTreeOf(outline, requirementsFixture);
-  const row = (path: string) => tree.find((node) => node.path === path);
+  const tree = requirementsTreeOf(outline);
   const childrenOf = (path: string) =>
     tree.filter((node) => node.parentPath === path).map(({ name }) => name);
 
-  it('roots each need, then the design decisions and the unaddressed needs', () => {
+  it('roots each problem, then the other decisions, the rules and the unsolved problems', () => {
     expect(
       tree.filter((node) => node.parentPath === null).map(({ name }) => name),
     ).toEqual([
-      'Refund single lines',
-      'See what was refunded',
-      'Audit refunds',
-      'Design decisions',
-      'Unaddressed needs',
+      'Only whole orders are refunded',
+      'Refunds are not seen',
+      'No record of refunds',
+      'Other decisions',
+      'Rules',
+      'Unsolved problems',
     ]);
   });
 
-  it('hangs the rules under the need they answer, a shared rule under each', () => {
-    expect(childrenOf('need:refund-single-lines')).toEqual([
-      'Refund never exceeds paid amount',
-      'A refund is issued within a second',
-    ]);
-    expect(childrenOf('need:see-what-was-refunded')).toContain(
-      'Refund never exceeds paid amount',
-    );
+  it('hangs each decision under the problems it solves, and the rules together', () => {
+    expect(
+      childrenOf('problem:problem|Only whole orders are refunded'),
+    ).toEqual(['Refund by line']);
+    expect(childrenOf('decisions')).toEqual(['Refund in one currency']);
+    expect(childrenOf('rules')).toHaveLength(5);
+    expect(childrenOf('unsolved')).toEqual(['No record of refunds']);
   });
 
   it('gives every row a path of its own', () => {
     expect(new Set(tree.map(({ path }) => path)).size).toBe(tree.length);
   });
 
-  it('groups the design decisions and the unaddressed needs', () => {
-    expect(childrenOf('decisions')).toEqual([
-      'Paid orders are final',
-      'Only paid orders are refundable',
-    ]);
-    expect(childrenOf('unaddressed')).toEqual(['Audit refunds']);
+  it('has no group of other decisions when every decision solves a problem', () => {
     expect(
-      row('decisions/rule:rule|sales.orders.Paid orders are final')?.change,
-    ).toBe('removed');
+      requirementsTreeOf({ ...outline, otherDecisions: [] }).map(
+        ({ name }) => name,
+      ),
+    ).not.toContain('Other decisions');
   });
 });

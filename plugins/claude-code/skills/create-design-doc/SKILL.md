@@ -31,7 +31,7 @@ Both are JSON Schema. Read them at step 6, not from memory.
 ## Modelling guidance
 
 `${CLAUDE_PLUGIN_ROOT}/skills/create-design-doc/references/modelling.md`:
-definitions, needs, modules, building block types, use cases, actors and
+definitions, problems, decisions, modules, building block types, use cases, actors and
 manual processes, rules, scenarios. Read it at step 5.
 
 ## Steps
@@ -53,8 +53,9 @@ manual processes, rules, scenarios. Read it at step 5.
    material, offering the `add-document-to-change` skill. When sources
    disagree, trust them in this order: the user's message, files the user
    pointed at, the change's documents (newer before older), the system
-   model. Note the needs as you read: who needs what, in the stakeholder's
-   words, one need per distinct goal.
+   model. Note the problems as you read: who has which one, in the
+   stakeholder's words, one per distinct problem. Note the decisions the
+   sources record too: what was chosen, between which options and why.
 4. **Load the baseline.** Call `get_newest_system_model`. Scan first with
    `scan_system_model`, then call `get_newest_system_model` again, when
    there is no scan yet or the code has moved on since `scanned_at`: the
@@ -64,10 +65,15 @@ manual processes, rules, scenarios. Read it at step 5.
    the only baseline; its ids are the only ones `modified` and `removed` may
    name.
 5. **Design.** Read the modelling guidance now, then work through:
-   - **Needs.** The stakeholder goals the change answers, each with the
-     stakeholder the sources name, or none, and a statement of what is
-     needed and when. A need is a
-     goal, never a solution.
+   - **Problems.** The business problems the change should solve, each
+     with the stakeholder the sources name, or none, and a definition in
+     their words. A problem is a pain or a job to be done, never a
+     solution. The system model keeps the problems and decisions of earlier
+     designs: refer to one it has rather than add it again.
+   - **Decisions.** The choices a source records or the user makes while
+     you design: the circumstances, the options, and the choice with its
+     rationale. Each solves problems (`decision_solves_problem`) and shapes
+     elements of the design (`decision_shapes_element`).
    - **Modules.** Place the work in existing modules first. A new module
      only for a cohesive group of building blocks, under the module closest
      to it in meaning. A new root module needs the user's approval, always.
@@ -84,8 +90,7 @@ manual processes, rules, scenarios. Read it at step 5.
      has no type), the state of each block, the inputs and output of each behavior, and the calls
      between them. Take ready solutions from the sources, diagrams
      especially.
-   - **Rules**, one per requirement statement, each with its kind, the
-     needs it answers (none for a design decision) and, when a source gives
+   - **Rules**, one per requirement statement, each with its kind and, when a source gives
      one, its rationale, and the behaviors that follow it
      (`behavior_governs_rule`). A rule the actor keeps by hand, which no
      behavior enforces for them, is governed by the manual process instead
@@ -112,8 +117,9 @@ manual processes, rules, scenarios. Read it at step 5.
    [Several designs](#several-designs) instead of step 6.
 
 6. **Diff against the baseline.** Read both contracts now. A design has
-   two halves: the elements (`modules`, `buildingBlocks`, `behaviors`,
-   `rules`, `scenarios`, `actors`, `manualProcesses`), each carrying only what is its own, and
+   two halves: the elements (`problems`, `decisions`, `modules`,
+   `buildingBlocks`, `behaviors`, `rules`, `scenarios`, `actors`,
+   `manualProcesses`), each carrying only what is its own, and
    `relations`, one list beside them of every tie between two elements. For
    every element and every relation, ask whether the system model has it:
    - **Not in the model:** `added`, with every field given a value except
@@ -161,6 +167,10 @@ manual processes, rules, scenarios. Read it at step 5.
      process runs a behavior. `actor_invokes_behavior`: an actor runs a
      behavior in such a step. One relation for each pair, however many
      steps run it; neither has an order.
+   - `decision_solves_problem`: a decision solves a problem.
+     `decision_shapes_element`: a decision shapes a system, a module, a
+     building block, a behavior, a deployable unit, a deployment container,
+     a library, a layer or a manual process.
 
    The three `has_*` relations are slots: `to` is the building block or
    primitive the slot is typed by, never a collection, and `cardinality` how
@@ -184,10 +194,12 @@ manual processes, rules, scenarios. Read it at step 5.
    added `behavior_governs_rule` from a behavior that follows it, or a
    `process_governs_rule` from a manual process that does, and every added
    scenario a `scenario_illustrates_rule` to the rule its id is under, or a
-   `scenario_illustrates_manual_process` to the process. Actors and manual
-   processes belong to no module and need no containment. Needs are only
-   ever `added`: no scan holds one, so there is nothing to modify or
-   remove; nor are manual processes, which no scan finds. A
+   `scenario_illustrates_manual_process` to the process. Problems, decisions,
+   actors and manual processes belong to no module and need no containment.
+   Problems and decisions enter the system model when a design document is
+   saved and stay there over every scan, so one the model has is `modified`
+   or `removed` like any other element. Manual processes are only ever
+   `added`: no scan finds one, so there is nothing to modify or remove. A
    rename of an element in the model is a removal of the old id and an
    addition of the new one, and every reference to the old id, in the
    relations too, moves to the new one.
@@ -201,7 +213,7 @@ manual processes, rules, scenarios. Read it at step 5.
    change's), `description` (the overview, as the contract states it;
    read
    `${CLAUDE_PLUGIN_ROOT}/skills/create-design-doc/references/description.md`
-   before writing it), `needs`, `modules`, `buildingBlocks`, `behaviors`,
+   before writing it), `problems`, `decisions`, `modules`, `buildingBlocks`, `behaviors`,
    `rules`, `scenarios`, `actors`, `manualProcesses` and `relations`. No
    `id`, no `implemented`. Write every field as
    `{ "value": … }` and never with `author`: you are the agent. Leave out a
@@ -213,10 +225,10 @@ manual processes, rules, scenarios. Read it at step 5.
    or a `process_governs_rule` and every added
    scenario a `scenario_illustrates_rule` or a
    `scenario_illustrates_manual_process` to what its id is under; that nothing refers to an id the design removes; that
-   every input of a behavior has its own `position`; that every rule's `needs`
-   names only needs the design adds, and that every `noesis:` link in
-   `description` names an element this design adds, modifies or removes,
-   one the system model has, or a need the design states.
+   every input of a behavior has its own `position`; that every decision's
+   `choice` names one of its own `options`, and that every `noesis:` link in
+   `description` names an element this design adds, modifies or removes, or
+   one the system model has.
 9. **Save it.** Call `create_design_doc_in_change` with the change's id and
    the working file's `path`.
 10. **Read its dependencies.** Call `get_design_doc_dependencies_in_change`
@@ -224,9 +236,9 @@ manual processes, rules, scenarios. Read it at step 5.
     design done with the newest scan. Note each module dependency it marks
     `added` or `removed`.
 11. **Report** the id the tool answered with, what the design adds, modifies
-    and removes (counted per modules, building blocks, behaviors, rules and
-    scenarios), the module dependencies it adds and removes, the needs no
-    rule answers, the rules no need asks for, the requirements left to the
+    and removes (counted per problems, decisions, modules, building blocks,
+    behaviors, rules and scenarios), the module dependencies it adds and
+    removes, the problems no decision solves, the requirements left to the
     documents because no behavior follows them, and every assumption you
     made that no source stated. Report the dependencies; do not change the
     design for them on your own.
@@ -269,7 +281,9 @@ results.
   `behavior|sales.refunds.Refund.issue`. A building block always sits in a
   module and a behavior in a building block; its `name` is the last
   segment of its id. An actor and a manual process belong to no module:
-  `actor|Support agent`, `manual_process|Refund a returned order`.
+  `actor|Support agent`, `manual_process|Refund a returned order`. Nor do
+  a problem and a decision: `problem|Slow refunds`,
+  `decision|Refund by line`.
 - A rule's id is the path of the module of the behavior that governs it,
   then its name: `rule|sales.refunds.Refund never exceeds paid amount`. A
   scenario's is its rule's path, then its name:
@@ -301,8 +315,8 @@ results.
   - _the item is new, so this field needs a value_: give that field of the
     added item a `{ "value" }`.
   - _write every field as the agent_: remove `author` from the field.
-  - _the design document states no such need_: add the need to `needs`, or
-    take its id out of the rule's `needs`.
+  - _a decision chooses one of its own options_: write the `name` of one of
+    its `options` as the `option` of its `choice`, or add the option.
   - _a rule enters the model only through a behavior or a manual process
     that follows it_: add a `behavior_governs_rule` relation from that
     behavior, or a `process_governs_rule` from that process, to the rule,
@@ -326,6 +340,7 @@ results.
 
 - Design only what the sources support. A rule, scenario or piece of
   state no source states is an assumption: ask about it, or name it in the report.
+  A decision is one only when a source or the user made it.
   Choosing building blocks and behaviors that realise the sources is the
   design's job.
 - Never write under `.noesis/` yourself, except the working file in the

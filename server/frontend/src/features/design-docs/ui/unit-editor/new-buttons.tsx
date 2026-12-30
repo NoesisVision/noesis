@@ -59,7 +59,7 @@ export function NewRuleButton({ owner }: { owner: PartOwner }) {
       <Textarea
         ref={field}
         label="Rule name"
-        description="What must always hold. Its kind, description and needs are written on its card after."
+        description="What must always hold. Its kind and description are written on its card after."
         placeholder="e.g. Value must not be empty"
         autosize
         minRows={2}

@@ -60,6 +60,8 @@ const systemModel = {
       source,
     },
   ],
+  problems: [],
+  decisions: [],
   scenarios: [],
   actors: [
     { id: 'actor|Customer', name: 'Customer', description: null, source },

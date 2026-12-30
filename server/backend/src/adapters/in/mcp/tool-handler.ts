@@ -73,8 +73,6 @@ const FIXES: Record<DesignDocViolation['reason'], string> = {
     'a human wrote or accepted this field with another value, or not at all; keep a human\'s field exactly as stored, or, to change it, write it as the agent: leave "author" out',
   diagramInDefinition:
     'move the ```mermaid fence out of the definition: write its source, without the fence, to the element\'s "diagram"',
-  unknownNeed:
-    'the design document states no such need; add it to "needs", or leave it out of the rule\'s "needs"',
   ungovernedRule:
     "a rule enters the model only through a behavior or a manual process that follows it; add a 'behavior_governs_rule' relation from that behavior, or a 'process_governs_rule' from that process, to the rule",
   uncontained:
@@ -83,6 +81,8 @@ const FIXES: Record<DesignDocViolation['reason'], string> = {
     'this end of the relation is no element of the design or the scanned model; add the element, or point the relation at one that exists',
   containmentOutsideIdPath:
     'what holds what is in the ids too: a module\'s "to" must be "from"\'s path and its own name, a scenario\'s "from" must be the path of the rule or manual process it illustrates and its own name; point the relation at the element its id names',
+  choiceOutsideOptions:
+    'a decision chooses one of its own options; write the "name" of one of its "options" as the "option" of its "choice", or add the option',
 };
 
 function message(error: unknown): string {

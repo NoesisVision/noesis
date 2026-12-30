@@ -1,6 +1,5 @@
 import type { OutlineChange } from '#/features/design-docs/ui/model-tree/model-outline.ts';
 import { DRIVEN_PORTS } from '#/shared/model/building-block-kinds.ts';
-import type { DesignedNeedInput } from '#backend/app/design-docs/design-doc.ts';
 import type {
   BehaviorId,
   BuildingBlockId,
@@ -16,7 +15,6 @@ export interface ArchitectureOutline {
   hexagons: Hexagon[];
   unplaced: PlacedElement[];
   checks: ArchitectureCheck[];
-  needsAtPorts: { need: DesignedNeedInput; ports: BehaviorId[] }[];
 }
 
 export interface Hexagon {
@@ -53,7 +51,6 @@ export interface PlacedRule {
   id: string;
   name: string;
   kind: RuleKind | null;
-  needs: string[];
 }
 
 export interface ArchitectureCheck {

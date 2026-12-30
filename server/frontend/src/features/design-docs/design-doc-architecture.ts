@@ -112,7 +112,6 @@ export function architectureOf(
     hexagons: drawn,
     unplaced,
     checks: architectureChecks({ hexagons: drawn, unplaced }),
-    needsAtPorts: needsAtPorts(document, drawn),
   };
 }
 
@@ -140,21 +139,6 @@ function callersOf(document: DesignDocumentInput) {
         (caller) => moduleOf(caller) !== moduleOf(id),
       ),
   };
-}
-
-function needsAtPorts(
-  document: DesignDocumentInput,
-  hexagons: Hexagon[],
-): ArchitectureOutline['needsAtPorts'] {
-  const ports = hexagons.flatMap(({ drivingPorts }) => drivingPorts);
-  return writtenIn(document.needs).map((need) => ({
-    need,
-    ports: ports
-      .filter(({ behavior }) =>
-        behavior.rules.some((rule) => rule.needs.includes(need.id)),
-      )
-      .map(({ behavior }) => behavior.id),
-  }));
 }
 
 export interface InferredFlow {
@@ -297,7 +281,6 @@ function rulesOf(
     id: rule.id,
     name: ruleNameOf(rule),
     kind: valueOf(rule.kind),
-    needs: valueOf(rule.needs) ?? [],
   }));
 }
 

@@ -11,7 +11,8 @@ const OUTLINE_KINDS = [
   'rule',
   'scenario',
   'group',
-  'need',
+  'problem',
+  'decision',
   'check',
 ] as const;
 export type OutlineKind = (typeof OUTLINE_KINDS)[number];

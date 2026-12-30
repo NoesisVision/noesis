@@ -2,9 +2,11 @@ import { basename } from 'node:path';
 import { GitSourceRepository } from '#backend/adapters/out/scanners/git-source-repository';
 import { ServerScanLog } from '#backend/adapters/out/scanners/server-scan-log';
 import { ChangesFileRepository } from '#backend/adapters/out/store/changes.repository';
+import { DesignBufferFileRepository } from '#backend/adapters/out/store/design-buffer.repository';
 import { DesignDocsFileRepository } from '#backend/adapters/out/store/design-docs.repository';
 import { DocumentsFileRepository } from '#backend/adapters/out/store/documents.repository';
 import { GraphWatcher } from '#backend/adapters/out/store/graph-watcher';
+import { ProblemsAndDecisionsFileRepository } from '#backend/adapters/out/store/problems-and-decisions.repository';
 import { ScannerSettingsFileRepository } from '#backend/adapters/out/store/scanner-settings.repository';
 import { scanningStateOf } from '#backend/adapters/out/store/scanner-settings.repository';
 import { SystemModelsFileRepository } from '#backend/adapters/out/store/system-models.repository';
@@ -28,6 +30,8 @@ import { listChangesHandler } from '#backend/app/changes/list-changes';
 import { listChangesWithEntriesHandler } from '#backend/app/changes/list-changes-with-entries';
 import { updateChangeHandler } from '#backend/app/changes/update-change';
 import { type Clock, systemClock } from '#backend/app/clock';
+import { findDesignBufferHandler } from '#backend/app/design-buffer/find-design-buffer';
+import { updateDesignBufferHandler } from '#backend/app/design-buffer/update-design-buffer';
 import { createDesignDocInChangeHandler } from '#backend/app/design-docs/create-design-doc-in-change';
 import { findDesignDocHandler } from '#backend/app/design-docs/find-design-doc';
 import { findDesignDocDependenciesHandler } from '#backend/app/design-docs/find-design-doc-dependencies';
@@ -40,6 +44,7 @@ import { deleteDocumentFromChangeHandler } from '#backend/app/information-source
 import { findDocumentHandler } from '#backend/app/information-sources/find-document';
 import { listDocumentsInChangeHandler } from '#backend/app/information-sources/list-documents-in-change';
 import { updateDocumentInChangeHandler } from '#backend/app/information-sources/update-document-in-change';
+import { knownSystemModels } from '#backend/app/problems-and-decisions/known-system-models';
 import { checkProjectHandler } from '#backend/app/projects/check-project';
 import { listFoldersHandler } from '#backend/app/projects/list-folders';
 import { listProjectsHandler } from '#backend/app/projects/list-projects';
@@ -80,9 +85,12 @@ export function createServices(
 ) {
   const graph = new GraphWatcher(noesis);
   const changes = new ChangesFileRepository(noesis);
+  const designBuffer = new DesignBufferFileRepository(noesis);
   const designDocs = new DesignDocsFileRepository(noesis);
   const documents = new DocumentsFileRepository(noesis);
-  const systemModels = new SystemModelsFileRepository(noesis);
+  const problemsAndDecisions = new ProblemsAndDecisionsFileRepository(noesis);
+  const scans = new SystemModelsFileRepository(noesis);
+  const systemModels = knownSystemModels(scans, problemsAndDecisions);
   const views = new ViewsFileRepository(noesis);
   return {
     projectName: basename(noesis.root),
@@ -91,7 +99,7 @@ export function createServices(
       (await launcher.folders.inspect(noesis.root))?.stack ?? null,
     createChange: createChangeHandler(changes, clock),
     updateChange: updateChangeHandler(changes),
-    deleteChange: deleteChangeHandler(changes),
+    deleteChange: deleteChangeHandler(changes, problemsAndDecisions),
     listChanges: listChangesHandler(changes),
     listChangesWithEntries: listChangesWithEntriesHandler(
       changes,
@@ -103,12 +111,14 @@ export function createServices(
       designDocs,
       changes,
       systemModels,
+      problemsAndDecisions,
       clock,
     ),
     updateDesignDocInChange: updateDesignDocInChangeHandler(
       designDocs,
       changes,
       systemModels,
+      problemsAndDecisions,
       clock,
     ),
     listDesignDocsInChange: listDesignDocsInChangeHandler(designDocs, changes),
@@ -123,6 +133,8 @@ export function createServices(
       changes,
       systemModels,
     ),
+    findDesignBuffer: findDesignBufferHandler(designBuffer),
+    updateDesignBuffer: updateDesignBufferHandler(designBuffer, systemModels),
     createDocumentInChange: createDocumentInChangeHandler(
       documents,
       changes,
@@ -144,7 +156,7 @@ export function createServices(
         clock,
         new ServerScanLog(),
       ),
-      systemModels,
+      scans,
     ),
     findNewestSystemModel: findNewestSystemModelHandler(systemModels),
     findNewestDependencies: findNewestDependenciesHandler(systemModels),

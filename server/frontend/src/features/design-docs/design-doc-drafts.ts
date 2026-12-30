@@ -9,7 +9,6 @@ import type {
 import {
   type Container,
   fieldOf,
-  keyOf,
   unitStateOf,
 } from './design-doc-change-sets.ts';
 import { draftOf, type FieldDraft, fieldFrom } from './design-doc-field.ts';
@@ -35,13 +34,11 @@ import {
 interface UnitFieldValues {
   name: string;
   stakeholder: string;
-  statement: string;
   definition: string;
   diagram: string;
   type: string;
   kind: string;
   description: string;
-  needs: string[];
   rationale: string;
   steps: ScenarioStep[];
   ref: string;
@@ -70,7 +67,7 @@ const key = (name: UnitFieldName, prop: string = name): FieldSpec => ({
 const NAMED_SLOT = [key('name'), field('ref', 'to'), field('cardinality')];
 
 export const UNIT_FIELDS: Record<UnitKind, readonly FieldSpec[]> = {
-  need: [field('name'), field('stakeholder'), field('statement')],
+  problem: [field('name'), field('stakeholder'), field('definition')],
   module: [field('name'), field('definition'), field('diagram')],
   building_block: [
     field('name'),
@@ -85,7 +82,6 @@ export const UNIT_FIELDS: Record<UnitKind, readonly FieldSpec[]> = {
     field('name'),
     field('kind'),
     field('description'),
-    field('needs'),
     field('rationale'),
   ],
   scenario: [field('name'), field('description'), field('steps')],
@@ -116,13 +112,11 @@ const isOptionalField = (name: UnitFieldName): boolean =>
 const BLANK: UnitFieldValues = {
   name: '',
   stakeholder: '',
-  statement: '',
   definition: '',
   diagram: '',
   type: '',
   kind: '',
   description: '',
-  needs: [],
   rationale: '',
   steps: [
     { kind: 'given', text: '' },
@@ -134,7 +128,6 @@ const BLANK: UnitFieldValues = {
 };
 
 export interface UnitDraft {
-  id: string;
   fields: { [Field in UnitFieldName]?: FieldDraft<UnitFieldValues[Field]> };
 }
 
@@ -159,7 +152,7 @@ export function draftOfUnit(
           ),
     ]),
   );
-  return { id: kind === 'need' ? (keyOf(unit) ?? '') : '', fields };
+  return { fields };
 }
 
 export function idOfDraft(
@@ -175,8 +168,6 @@ export function idOfDraft(
     if (kind === 'extends') return ref?.value ?? '';
     return name?.value.trim() ?? '';
   }
-  if (kind === 'need')
-    return target.mode === 'add' ? draft.id.trim() : target.ref.id;
   if (target.mode === 'add')
     return childIdOf(
       kind,
@@ -276,14 +267,6 @@ export const isEditableField = (spec: FieldSpec, state: UnitState): boolean =>
   !spec.key || state === 'added';
 
 export type InlineFields = Partial<UnitFieldValues>;
-
-export const needIdOf = (name: string): string =>
-  name
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/g, '-')
-    .replace(/^-/, '')
-    .replace(/-$/, '')
-    .slice(0, 64);
 
 const keyValueOf = (unit: Unit, spec: FieldSpec): unknown =>
   spec.prop === '' ? unit : (unit as unknown as Container)[spec.prop];

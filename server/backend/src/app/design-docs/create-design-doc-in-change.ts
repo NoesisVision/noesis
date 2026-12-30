@@ -6,8 +6,10 @@ import {
 } from '#backend/app/changes/changes.repository';
 import type { Clock } from '#backend/app/clock';
 import type { Handler } from '#backend/app/handler';
+import type { KnownSystemModels } from '#backend/app/problems-and-decisions/known-system-models';
+import { withDesignDoc } from '#backend/app/problems-and-decisions/problems-and-decisions';
+import type { ProblemsAndDecisionsRepository } from '#backend/app/problems-and-decisions/problems-and-decisions.repository';
 import { createAtFreeSlugId } from '#backend/app/slug-id';
-import type { SystemModelsReader } from '#backend/app/system-model/system-models.repository';
 import {
   type DesignDocument,
   DesignDocumentContent,
@@ -32,13 +34,18 @@ export type CreateDesignDocInChangeHandler = Handler<
 export function createDesignDocInChangeHandler(
   designDocs: DesignDocsRepository,
   changes: ChangesReader,
-  systemModels: SystemModelsReader,
+  systemModels: KnownSystemModels,
+  problemsAndDecisions: ProblemsAndDecisionsRepository,
   clock: Clock,
 ): CreateDesignDocInChangeHandler {
   return {
     async handle({ change, designDoc }) {
       await getChangeOrThrow(changes, change);
-      await assertDesignDocFollowsRules(designDoc, 'agent', systemModels);
+      assertDesignDocFollowsRules(
+        designDoc,
+        'agent',
+        await systemModels.findNewestToDesignOn(),
+      );
       const implementedAt = implementedAtOf(designDoc, null, clock);
       const at = (id: DesignDocId): DesignDocument => ({
         id,
@@ -50,6 +57,9 @@ export function createDesignDocInChangeHandler(
         designDoc.name,
         clock.today(),
         (candidate) => designDocs.create(change, at(candidate)),
+      );
+      await problemsAndDecisions.update((known) =>
+        withDesignDoc(known, { change, designDoc: id }, null, designDoc),
       );
       return summarize(at(id));
     },

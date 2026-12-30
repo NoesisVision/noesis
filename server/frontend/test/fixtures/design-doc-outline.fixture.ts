@@ -34,16 +34,6 @@ export const changedEverywhereFixture = {
   id: '2026-01-01-partial-refunds-for-orders',
   name: 'Partial refunds for orders',
   description: 'Refund single order lines.',
-  needs: {
-    added: [
-      {
-        id: 'refund-single-lines',
-        name: agent('Refund single lines'),
-        stakeholder: agent('Support agents'),
-        statement: agent('Support agents need to refund one line of an order.'),
-      },
-    ],
-  },
   modules: {
     added: [
       {
@@ -97,14 +87,12 @@ export const changedEverywhereFixture = {
         id: NOT_EXCEEDING,
         name: agent('Refund never exceeds paid amount'),
         kind: agent('validation'),
-        needs: agent(['refund-single-lines']),
         rationale: human('Support never pays out more than came in.'),
       },
       {
         id: PAID_ONLY,
         name: agent('Only paid orders are refundable'),
         kind: agent('state_change'),
-        needs: agent([]),
       },
     ],
     modified: [
@@ -112,7 +100,6 @@ export const changedEverywhereFixture = {
         id: WITHIN_A_SECOND,
         kind: agent('configuration'),
         description: agent('Issuing a refund answers within a second.'),
-        needs: agent(['refund-single-lines']),
       },
     ],
   },

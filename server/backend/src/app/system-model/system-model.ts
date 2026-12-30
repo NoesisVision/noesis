@@ -4,6 +4,7 @@ import {
   ArtifactName,
   BehaviorId,
   BuildingBlockId,
+  DecisionId,
   DeployableUnitId,
   DeploymentContainerId,
   ElementName,
@@ -11,8 +12,10 @@ import {
   LibraryId,
   ManualProcessId,
   ModuleId,
+  ProblemId,
   RuleId,
   ScenarioId,
+  SystemId,
 } from '#backend/app/element-id';
 import { SystemModelId } from './system-model-id';
 
@@ -59,6 +62,70 @@ const ScannedRelation = z.strictObject({
 });
 
 export const OUTPUT_NAME = 'result';
+
+export const ScannedSystem = ScannedElement.extend({
+  id: SystemId,
+  name: ArtifactName,
+}).describe(
+  "The software a repository builds, as a whole; 'system_contains_unit' relations name the deployable units in it.",
+);
+export type ScannedSystem = z.infer<typeof ScannedSystem>;
+
+export const Problem = z
+  .strictObject({
+    id: ProblemId,
+    name: ElementName,
+    stakeholder: z.string().describe('Who has the problem.'),
+    definition: z.string(),
+  })
+  .describe(
+    "A business problem the system should solve, in the words of the people who have it: the job to be done or the pain, never a solution to it; 'decision_solves_problem' relations name the decisions that solve it.",
+  );
+export type Problem = z.infer<typeof Problem>;
+
+export const DecisionOption = z
+  .strictObject({
+    name: z.string().min(1).describe('What the option is called.'),
+    description: z
+      .string()
+      .describe('What the option means, with what speaks for and against it.'),
+  })
+  .describe('One of the options a decision was made between.');
+export type DecisionOption = z.infer<typeof DecisionOption>;
+
+export const DecisionCircumstances = z
+  .string()
+  .describe(
+    'The situation the decision was made in: the facts, forces and constraints that made a choice necessary.',
+  );
+
+export const DecisionOptions = z
+  .array(DecisionOption)
+  .describe('The options considered, the chosen one among them.');
+
+export const DecisionChoice = z
+  .strictObject({
+    option: z.string().describe('The name of the option, one of `options`.'),
+    rationale: z
+      .string()
+      .min(1)
+      .describe('Why this option was chosen over the others.'),
+  })
+  .describe('The option chosen, and why.');
+export type DecisionChoice = z.infer<typeof DecisionChoice>;
+
+export const Decision = z
+  .strictObject({
+    id: DecisionId,
+    name: ElementName,
+    circumstances: DecisionCircumstances,
+    options: DecisionOptions,
+    choice: DecisionChoice,
+  })
+  .describe(
+    "A choice between options, with the circumstances it was made in; 'decision_solves_problem' relations name the problems it solves, 'decision_shapes_element' relations the elements it shapes.",
+  );
+export type Decision = z.infer<typeof Decision>;
 
 export const ScannedDomainModule = ScannedElement.extend({
   id: ModuleId,
@@ -275,10 +342,33 @@ export const Cardinality = z
   );
 export type Cardinality = z.infer<typeof Cardinality>;
 
+export const ShapedElementId = z
+  .union([
+    SystemId,
+    ModuleId,
+    BuildingBlockId,
+    BehaviorId,
+    DeployableUnitId,
+    DeploymentContainerId,
+    LibraryId,
+    LayerId,
+    ManualProcessId,
+  ])
+  .describe(
+    'The id of an element a decision may shape: a system, a module, a building block, a behavior, a deployable unit, a deployment container, a library, a layer or a manual process.',
+  );
+export type ShapedElementId = z.infer<typeof ShapedElementId>;
+
 const NamedSlotRelation = ScannedRelation.extend({
   name: ElementName,
   cardinality: Cardinality,
 });
+
+export const SystemContainsUnitRelation = ScannedRelation.extend({
+  kind: z.literal('system_contains_unit'),
+  from: SystemId,
+  to: DeployableUnitId,
+}).describe('A system contains a deployable unit: the unit is a part of it.');
 
 export const ModuleContainsModuleRelation = ScannedRelation.extend({
   kind: z.literal('module_contains_module'),
@@ -301,6 +391,12 @@ export const UnitContainsModuleRelation = ScannedRelation.extend({
   from: DeployableUnitId,
   to: ModuleId,
 }).describe('A deployable unit ships a module: the module is built into it.');
+
+export const ModuleEmbedsLibraryRelation = ScannedRelation.extend({
+  kind: z.literal('module_embeds_library'),
+  from: ModuleId,
+  to: LibraryId,
+}).describe('A module embeds a library.');
 
 export const LibraryContainsBlockRelation = ScannedRelation.extend({
   kind: z.literal('library_contains_block'),
@@ -441,9 +537,25 @@ export const ContainerContainsUnitRelation = ScannedRelation.extend({
   to: DeployableUnitId,
 }).describe('A deployment container runs a deployable unit.');
 
+export const DecisionSolvesProblemRelation = ScannedRelation.extend({
+  kind: z.literal('decision_solves_problem'),
+  from: DecisionId,
+  to: ProblemId,
+}).describe('A decision solves a problem.');
+
+export const DecisionShapesElementRelation = ScannedRelation.extend({
+  kind: z.literal('decision_shapes_element'),
+  from: DecisionId,
+  to: ShapedElementId,
+}).describe(
+  'A decision shapes an element: the element is as it is because of the decision. One decision may shape many elements, one relation for each.',
+);
+
 export const Relation = z.discriminatedUnion('kind', [
+  SystemContainsUnitRelation,
   ModuleContainsModuleRelation,
   ModuleContainsBlockRelation,
+  ModuleEmbedsLibraryRelation,
   UnitContainsModuleRelation,
   LibraryContainsBlockRelation,
   LayerContainsBlockRelation,
@@ -460,6 +572,8 @@ export const Relation = z.discriminatedUnion('kind', [
   ScenarioIllustratesRuleRelation,
   ScenarioIllustratesManualProcessRelation,
   ContainerContainsUnitRelation,
+  DecisionSolvesProblemRelation,
+  DecisionShapesElementRelation,
 ]);
 export type Relation = z.infer<typeof Relation>;
 
@@ -475,6 +589,22 @@ export const SystemModel = z
       .default(null)
       .describe(
         'Short hash of the commit scanned; null when the repository has none.',
+      ),
+    systems: z
+      .array(ScannedSystem)
+      .default([])
+      .describe('The systems of the repository; a scan finds exactly one.'),
+    problems: z
+      .array(Problem)
+      .default([])
+      .describe(
+        "The problems design documents state; no scan finds one, so they are empty in a scan's file and join the model when it is read.",
+      ),
+    decisions: z
+      .array(Decision)
+      .default([])
+      .describe(
+        "The decisions design documents make; no scan finds one, so they are empty in a scan's file and join the model when it is read.",
       ),
     modules: z.array(ScannedDomainModule).default([]),
     buildingBlocks: z.array(ScannedBuildingBlock).default([]),

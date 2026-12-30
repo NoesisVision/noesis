@@ -5,25 +5,25 @@ import { DataList } from '#/shared/design-system/data-list.tsx';
 import { Text } from '#/shared/design-system/text.tsx';
 import {
   RULE_PLACE_KIND,
-  type TracedRule,
+  type PlacedRule,
 } from '../../design-doc-requirements.ts';
 import classes from './requirements-view.module.css';
 
 export interface ElementLinkProps {
-  traced: TracedRule;
+  placed: PlacedRule;
   changeId: string;
   docId: string;
 }
 
 export function ElementLink({
-  traced,
+  placed,
   changeId,
   docId,
   bare = false,
 }: ElementLinkProps & {
   bare?: boolean;
 }) {
-  const { element } = traced;
+  const { element } = placed;
   return (
     <>
       <Anchor

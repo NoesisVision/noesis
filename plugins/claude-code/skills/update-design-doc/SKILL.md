@@ -1,6 +1,6 @@
 ---
 name: update-design-doc
-description: Revise an existing Noesis design document as the user asks — add, change, move, rename or remove its needs, modules, building blocks, behaviors, relations, rules, scenarios or diagrams — starting from the version stored now, edits made in the Noesis page included, and store it in place under the same id. Use when the user asks to change, revise, correct, extend, rework or apply feedback to a design document (design doc) of a change.
+description: Revise an existing Noesis design document as the user asks — add, change, move, rename or remove its problems, decisions, modules, building blocks, behaviors, relations, rules, scenarios or diagrams — starting from the version stored now, edits made in the Noesis page included, and store it in place under the same id. Use when the user asks to change, revise, correct, extend, rework or apply feedback to a design document (design doc) of a change.
 argument-hint: [change-id] [design-doc-id] [what to change]
 ---
 
@@ -26,7 +26,7 @@ Both are JSON Schema. Read them at step 6, not from memory.
 ## Modelling guidance
 
 `${CLAUDE_PLUGIN_ROOT}/skills/create-design-doc/references/modelling.md`:
-definitions, needs, modules, building block types (messages among them),
+definitions, problems, decisions, modules, building block types (messages among them),
 use cases, actors and manual processes,
 rules, scenarios. A revision follows it as a new design does. Read it at
 step 6.
@@ -69,9 +69,9 @@ step 6.
    - **The request.** The user's message is the main source: what to
      change and why. Note every edit it asks for.
    - **The sources.** When the request refers to the change's documents,
-     or adds a need, a rule or a scenario, call `list_documents_in_change`
+     or adds a problem, a decision, a rule or a scenario, call `list_documents_in_change`
      and `get_document_in_change` for the documents that bear on it. A new
-     need comes from a source, never from you.
+     problem or decision comes from a source or the user, never from you.
    - **The baseline.** Call `get_newest_system_model`. Scan first with
      `scan_system_model`, then call `get_newest_system_model` again, when
      there is no scan yet or the code has moved on since `scanned_at`: the
@@ -86,9 +86,9 @@ step 6.
 6. **Plan the revision.** Read the contracts and the modelling guidance
    now. List each edit the request asks for, then follow each one through
    the design document to everything that must change with it:
-   - **References.** Both ends of a relation, and a rule's `needs`: each
-     names an element this design adds or modifies, one the system model
-     has, a primitive (a slot's `to` only), or a need this design adds. A
+   - **References.** Both ends of a relation: each names an element this
+     design adds or modifies, one the system model has, or a primitive (a
+     slot's `to` only). A
      rename moves every reference to the old id or name, in `relations`
      too.
    - **Containment.** An element added under another has the relation that
@@ -127,6 +127,15 @@ step 6.
      more moves to the behavior that now follows it, or is dropped. A scenario's
      `when` calls the behavior that governs its rule; when that behavior
      changes, so does the step.
+   - **Problems and decisions.** A decision has its circumstances, its
+     options and a `choice`: one of the options, with the rationale for it.
+     A `decision_solves_problem` joins it to each problem it solves, a
+     `decision_shapes_element` to each element it shapes; a renamed element
+     takes those relations with it. When the revision reverses a choice, its
+     rationale and the elements it shapes change too. Problems and
+     decisions are in the system model from the moment a design document is
+     saved, those of this document included, over every scan. One this
+     design adds stays in `added`: edit it there.
    - **Actors and manual processes.** A behavior says nothing about who
      calls it. When the revision changes what a person does by hand, it
      changes the manual process (`manualProcesses`), its scenarios
@@ -206,14 +215,14 @@ step 6.
    with the change's id and the design document's id. It compares the
    design done with the newest scan. Note each module dependency it marks
    `added` or `removed`.
-10. **Report** what the revision changed, counted per needs, modules,
+10. **Report** what the revision changed, counted per problems, decisions, modules,
     building blocks, behaviors, rules and scenarios added, modified and
     removed by this
     revision (not by the whole design); the module dependencies the design
     adds and removes, without changing the design for them on your own; the accepted fields the user let you
     change, which now wait to be accepted again, and the ones kept because
-    the user said no; the needs no rule answers and the rules no need asks
-    for that the revision introduced; and every assumption you made that no
+    the user said no; the problems no decision solves that the revision
+    introduced; and every assumption you made that no
     source stated.
 
 ## When the tool refuses
@@ -235,8 +244,8 @@ step 6.
     field the stored version holds at that path. When the user let you
     change it, take `author` out. Otherwise restore it exactly as step 4's
     list shows it, and ask before changing it.
-  - _the design document states no such need_: add the need to `needs`, or
-    take its id out of the rule's `needs`.
+  - _a decision chooses one of its own options_: write the `name` of one of
+    its `options` as the `option` of its `choice`, or add the option.
   - _a rule enters the model only through a behavior or a manual process
     that follows it_: add a `behavior_governs_rule` relation from that
     behavior, or a `process_governs_rule` from that process, to the rule,

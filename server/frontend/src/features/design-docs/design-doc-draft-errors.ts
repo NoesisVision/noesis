@@ -10,8 +10,6 @@ import {
 
 const NAME_SEPARATORS = /[.|]/;
 
-const NEED_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
 export function draftErrors(
   doc: DesignDocumentInput,
   target: UnitTarget,
@@ -47,12 +45,6 @@ export function draftErrors(
           'Write this step, or remove it.';
     });
   }
-  if (
-    kind === 'need' &&
-    target.mode === 'add' &&
-    !NEED_ID.test(draft.id.trim())
-  )
-    errors.id = "Lower-case words joined by '-', e.g. 'start-a-refund'.";
   if (Object.keys(errors).length > 0) return errors;
 
   const id = idOfDraft(doc, target, draft);
@@ -61,14 +53,8 @@ export function draftErrors(
     !unchangedId &&
     unitStateOf(doc, refOfTarget(target, id)) !== 'unchanged'
   ) {
-    const at =
-      kind === 'need'
-        ? 'id'
-        : draft.fields.name
-          ? 'fields.name.value'
-          : 'fields.ref.value';
-    errors[at] =
-      `This design already has ${kind === 'need' ? 'a need with this id' : `this ${UNIT_LABEL[kind]} here`}.`;
+    const at = draft.fields.name ? 'fields.name.value' : 'fields.ref.value';
+    errors[at] = `This design already has this ${UNIT_LABEL[kind]} here.`;
   }
   return errors;
 }

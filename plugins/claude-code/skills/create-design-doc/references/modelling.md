@@ -1,7 +1,7 @@
 # Modelling guidance
 
-How to turn source material into the elements of a design — modules,
-building blocks, behaviors, rules, scenarios, actors and manual processes —
+How to turn source material into the elements of a design — problems,
+decisions, modules, building blocks, behaviors, rules, scenarios, actors and manual processes —
 and the relations between
 them. The design document contract says how to write them down; this says
 how to choose them.
@@ -15,25 +15,51 @@ glossary. A sentence or two a reader who knows no code understands. It
 defines the concept, never the change to it and never how it is built, so
 it stays true once the change ships.
 
-## Needs
+## Problems
 
-- A need is a stakeholder goal, not a solution: what someone must be able
-  to do or have, never how the system does it. "Start a QDoc", not "Create
-  QDoc endpoint".
-- Name it as a goal, a verb phrase in the stakeholder's terms. Its
-  `stakeholder` is who has it, as the sources name them ("Quality
-  managers"). Its `statement` says who needs what, and when or why it
-  matters: "The quality managers need to start a QDoc when a process needs
-  documenting, so that its preparation can begin."
-- One need per distinct goal. Two goals in one sentence of a source are two
-  needs; one goal said twice is one.
-- Its `id` is its name in lower-case kebab-case (`start-a-qdoc`), unique in
-  the design document.
-- A need comes from a source. Never invent one to justify a rule.
-- So does its stakeholder. When the sources name nobody who has the goal,
-  leave `stakeholder` empty (`""`) and write the `statement` without a
-  subject, in the sources' words: "Grant a 10% discount while it rains",
-  never "The shop needs to…". Do not infer a stakeholder from the domain.
+- A problem is a business problem the system should solve: a job to be done
+  or a pain, never how the system solves it. "Processes go undocumented",
+  not "No QDoc endpoint".
+- Name it as the problem, in the stakeholder's terms. Its `stakeholder` is
+  who has it, as the sources name them ("Quality managers"). Its
+  `definition` says what goes wrong or cannot be done, and when or why it
+  matters: "The quality managers cannot start a QDoc when a process needs
+  documenting, so its preparation begins late."
+- One problem per distinct pain or job. Two in one sentence of a source are
+  two problems; one said twice is one.
+- When a source states a goal instead ("we need to refund single lines"),
+  the problem is what is missing without it ("Part of an order cannot be
+  refunded"). Say no more than the source does.
+- Its id is `problem|` and its name: `problem|Slow refunds`.
+- A problem comes from a source. Never invent one to justify a decision.
+- So does its stakeholder. When the sources name nobody who has the
+  problem, leave `stakeholder` empty (`""`) and do not infer one from the
+  domain.
+- The system model keeps the problems of earlier designs. When it has the
+  problem already, relate your decisions to it by its id; list it in
+  `modified` only when what it says changes.
+
+## Decisions
+
+- A decision is a choice between options that a source records or the user
+  makes. A choice of yours that neither made is an assumption: name it in
+  the report, or ask, and record it once the user has decided.
+- `circumstances` are the facts, forces and constraints that made a choice
+  necessary. `options` are the ones considered, the chosen one among them,
+  each with what speaks for and against it.
+- `choice` is the `option` chosen, by its name, and its `rationale`: why
+  this one over the others. When nobody gave a reason, ask for it rather
+  than invent one.
+- Name it as what was decided: `decision|Refund by line`.
+- A `decision_solves_problem` relation joins it to each problem it solves,
+  one of the design or of the system model. A problem no decision solves
+  stays in the design; the report names it.
+- A `decision_shapes_element` relation joins it to each element that is as
+  it is because of the decision. Relate the elements the choice is about,
+  not everything they hold.
+- A rule is no decision. A rule says what must hold; the decision says why
+  the system was made this way. No relation joins a rule to a decision or a
+  problem: relate the decision to the behavior that governs the rule.
 
 ## Modules
 
@@ -240,8 +266,6 @@ not why the name is true. Its scenarios illustrate it.
 
 - One rule per requirement statement. Never merge two statements of a
   source into one rule, even when they read alike.
-- `needs` names the ids of the needs the rule answers. A rule no need asks
-  for is a design decision: write `needs: []`, and name it in the report.
 - `rationale` says why the rule holds, when a source gives a reason. Leave
   it out rather than invent one. It never says why the rule changed: that
   goes in the design document's `description`.
@@ -292,9 +316,8 @@ kind that fits:
 
 Any other — a response time, an availability, a platform, a law to comply
 with — is no rule: leave it to the change's documents. When a source
-states it as a stakeholder's goal, it is a need, and the report names it
-among the needs no rule answers; otherwise name it in the report as left to
-the documents. Never force it into a kind.
+states it as a stakeholder's problem, it is a problem of the design;
+otherwise name it in the report as left to the documents. Never force it into a kind.
 
 ### Which behavior governs a rule
 

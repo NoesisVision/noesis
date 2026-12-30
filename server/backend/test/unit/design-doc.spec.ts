@@ -1322,67 +1322,6 @@ describe('A design document an agent wrote', () => {
   });
 });
 
-describe('The needs of a design', () => {
-  const need = {
-    id: 'refund-single-lines',
-    name: { value: 'Refund single lines' },
-    stakeholder: { value: 'Support agents' },
-    statement: { value: 'Support agents need to refund one line of an order.' },
-  };
-
-  it('are none in a design written before designs had needs', () => {
-    expect(DesignDocument.parse(design()).needs).toEqual({
-      added: [],
-      removed: [],
-      modified: [],
-    });
-  });
-
-  it('are each known by a kebab-case id', () => {
-    expect(isValid(design({ needs: { added: [need] } }))).toBe(true);
-    expect(
-      isValid(design({ needs: { added: [{ ...need, id: 'Refund lines' }] } })),
-    ).toBe(false);
-  });
-
-  it('are only added, as no scan holds a need', () => {
-    expect(
-      DesignDocument.validateAgentGenerated(
-        DesignDocument.parse(
-          design({
-            needs: {
-              added: [need],
-              removed: ['retire-credit-notes'],
-              modified: [{ id: 'issue-refunds' }],
-            },
-          }),
-        ),
-      ),
-    ).toEqual([
-      {
-        path: 'needs.removed[retire-credit-notes]',
-        reason: 'changedInGreenField',
-      },
-      { path: 'needs.modified[issue-refunds]', reason: 'changedInGreenField' },
-    ]);
-  });
-
-  it('state who needs what, every field of an added one', () => {
-    expect(
-      DesignDocument.validateAgentGenerated(
-        DesignDocument.parse(
-          design({ needs: { added: [{ ...need, stakeholder: undefined }] } }),
-        ),
-      ),
-    ).toEqual([
-      {
-        path: 'needs.added[refund-single-lines].stakeholder',
-        reason: 'unchangedFieldInAddedItem',
-      },
-    ]);
-  });
-});
-
 describe('A rule of a design', () => {
   const ORDERS = 'module|sales.orders';
   const CANCEL = 'behavior|sales.orders.Order.cancel';
@@ -1392,18 +1331,11 @@ describe('A rule of a design', () => {
     startLine: 3,
     endLine: null,
   };
-  const need = {
-    id: 'refund-single-lines',
-    name: { value: 'Refund single lines' },
-    stakeholder: { value: 'Support agents' },
-    statement: { value: 'Support agents need to refund one line of an order.' },
-  };
   const rule = {
     id: PAID_ONLY,
     name: { value: 'Paid orders only' },
     kind: { value: 'state_change' },
     description: { value: 'Only a paid order is cancelled.' },
-    needs: { value: ['refund-single-lines'] },
   };
 
   const scanned = SystemModel.parse({
@@ -1434,13 +1366,9 @@ describe('A rule of a design', () => {
 
   const addingRules = (
     rules: ({ id: string } & Record<string, unknown>)[],
-    {
-      needs = [need],
-      governed = true,
-    }: { needs?: object[]; governed?: boolean } = {},
+    { governed = true }: { governed?: boolean } = {},
   ) =>
     design({
-      needs: { added: needs },
       rules: { added: rules },
       relations: {
         added: governed
@@ -1472,49 +1400,7 @@ describe('A rule of a design', () => {
     expect(parsed?.rationale).toEqual({ changed: false });
   });
 
-  it('traces to needs the design states, or to none as a design decision', () => {
-    const DECIDED = 'rule|sales.orders.Decided';
-    expect(
-      validate(
-        addingRules([
-          { ...rule, id: 'rule|sales.orders.Paid first' },
-          { ...rule, id: DECIDED, needs: { value: [] } },
-        ]),
-      ),
-    ).toEqual([]);
-    expect(
-      validate(
-        addingRules([
-          {
-            ...rule,
-            id: 'rule|sales.orders.Paid first',
-            needs: { value: ['issue-refunds'] },
-          },
-        ]),
-      ),
-    ).toEqual([
-      {
-        path: 'rules.added[rule|sales.orders.Paid first].needs[issue-refunds]',
-        reason: 'unknownNeed',
-      },
-    ]);
-    expect(
-      validate(
-        design({
-          rules: {
-            modified: [{ id: PAID_ONLY, needs: { value: ['issue-refunds'] } }],
-          },
-        }),
-      ),
-    ).toEqual([
-      {
-        path: `rules.modified[${PAID_ONLY}].needs[issue-refunds]`,
-        reason: 'unknownNeed',
-      },
-    ]);
-  });
-
-  it('always says its name, kind, description and needs when added, and may leave its rationale out', () => {
+  it('always says its name, kind and description when added, and may leave its rationale out', () => {
     const NEW = 'rule|sales.orders.Paid first';
     expect(
       validate(addingRules([{ id: NEW, name: { value: 'Paid first' } }])),
@@ -1522,10 +1408,6 @@ describe('A rule of a design', () => {
       { path: `rules.added[${NEW}].kind`, reason: 'unchangedFieldInAddedItem' },
       {
         path: `rules.added[${NEW}].description`,
-        reason: 'unchangedFieldInAddedItem',
-      },
-      {
-        path: `rules.added[${NEW}].needs`,
         reason: 'unchangedFieldInAddedItem',
       },
     ]);
@@ -1610,5 +1492,176 @@ describe('A rule of a design', () => {
         reason: 'unknownRelationEnd',
       },
     ]);
+  });
+});
+
+describe('The problems and decisions of a design', () => {
+  const SLOW = 'problem|Refunds take days';
+  const BY_LINE = 'decision|Refund by line';
+  const at = { path: '.' };
+  const problem = {
+    id: SLOW,
+    name: { value: 'Refunds take days' },
+    stakeholder: { value: 'Support agents' },
+    definition: { value: 'A customer waits days for the money.' },
+  };
+  const decision = {
+    id: BY_LINE,
+    name: { value: 'Refund by line' },
+    circumstances: { value: 'Most returns are of a single line.' },
+    options: {
+      value: [
+        { name: 'By line', description: 'Fits returns.' },
+        { name: 'By order', description: 'Simple.' },
+      ],
+    },
+    choice: { value: { option: 'By line', rationale: 'Customers wait less.' } },
+  };
+  const scanned = SystemModel.parse({
+    id: '01a0d22d-7f47-76b9-abd4-bd21d66a1d17',
+    name: 'shop',
+    scanned_at: '2026-12-30T10:00:00.000Z',
+    systems: [{ id: 'system|shop', name: 'shop', source: at }],
+    deployableUnits: [
+      { id: 'deployable_unit|Shop.Api', name: 'Shop.Api', source: at },
+    ],
+    libraries: [{ id: 'library|Shop.Kit', name: 'Shop.Kit', source: at }],
+    layers: [{ id: 'layer|domain', name: 'domain', source: at }],
+    deploymentContainers: [
+      { id: 'deployment_container|Cluster', name: 'Cluster', source: at },
+    ],
+    decisions: [
+      {
+        id: 'decision|Keep orders',
+        name: 'Keep orders',
+        circumstances: 'Audits.',
+        options: [{ name: 'Keep', description: 'Never delete.' }],
+        choice: { option: 'Keep', rationale: 'The law asks for it.' },
+      },
+    ],
+  });
+  const validate = (patch: Record<string, unknown>) =>
+    DesignDocument.validateAgentGenerated(
+      DesignDocument.parse(design(patch)),
+      scanned,
+    );
+  const shaping = (to: string) => ({
+    decisions: { added: [decision] },
+    relations: {
+      added: [{ kind: 'decision_shapes_element', from: BY_LINE, to }],
+    },
+  });
+
+  it('join a decision to a problem of the design', () => {
+    const relations = {
+      added: [{ kind: 'decision_solves_problem', from: BY_LINE, to: SLOW }],
+    };
+    expect(
+      validate({
+        problems: { added: [problem] },
+        decisions: { added: [decision] },
+        relations,
+      }),
+    ).toEqual([]);
+    expect(validate({ decisions: { added: [decision] }, relations })).toEqual([
+      {
+        path: `relations.added[decision_solves_problem|${BY_LINE}|${SLOW}].to`,
+        reason: 'unknownRelationEnd',
+      },
+    ]);
+  });
+
+  it.each([
+    'system|shop',
+    'deployable_unit|Shop.Api',
+    'library|Shop.Kit',
+    'layer|domain',
+    'deployment_container|Cluster',
+  ])('let a decision shape %s, which only a scan finds', (to) => {
+    expect(validate(shaping(to))).toEqual([]);
+  });
+
+  it('refuse to shape an element neither the design nor the model has', () => {
+    expect(validate(shaping('library|Unknown')).map((v) => v.reason)).toEqual([
+      'unknownRelationEnd',
+    ]);
+  });
+
+  it('refuse to add a system, a unit, a library, a layer or a container', () => {
+    for (const part of [
+      'systems',
+      'deployableUnits',
+      'libraries',
+      'layers',
+      'deploymentContainers',
+    ])
+      expect(isValid(design({ [part]: { added: [] } }))).toBe(false);
+  });
+
+  it('say every part of an added decision, and why it chose', () => {
+    const { choice: _choice, ...undecided } = decision;
+    expect(validate({ decisions: { added: [undecided] } })).toEqual([
+      {
+        path: `decisions.added[${BY_LINE}].choice`,
+        reason: 'unchangedFieldInAddedItem',
+      },
+    ]);
+    expect(
+      isValid(
+        design({
+          decisions: {
+            added: [{ ...decision, choice: { value: { option: 'By line' } } }],
+          },
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it('say who has an added problem', () => {
+    const { stakeholder: _stakeholder, ...nobodys } = problem;
+    expect(validate({ problems: { added: [nobodys] } })).toEqual([
+      {
+        path: `problems.added[${SLOW}].stakeholder`,
+        reason: 'unchangedFieldInAddedItem',
+      },
+    ]);
+  });
+
+  it('take the place of needs, which no design holds any more', () => {
+    expect(isValid(design({ needs: { added: [] } }))).toBe(false);
+  });
+
+  it('choose one of the options, those of the model where the design writes none', () => {
+    const KEEP = 'decision|Keep orders';
+    const chosen = (option: string) => ({
+      value: { option, rationale: 'Simpler.' },
+    });
+    expect(
+      validate({
+        decisions: { added: [{ ...decision, choice: chosen('Neither') }] },
+      }),
+    ).toEqual([
+      {
+        path: `decisions.added[${BY_LINE}].choice`,
+        reason: 'choiceOutsideOptions',
+      },
+    ]);
+    expect(
+      validate({
+        decisions: { modified: [{ id: KEEP, choice: chosen('Delete') }] },
+      }),
+    ).toEqual([
+      {
+        path: `decisions.modified[${KEEP}].choice`,
+        reason: 'choiceOutsideOptions',
+      },
+    ]);
+    expect(
+      validate({
+        decisions: {
+          modified: [{ id: KEEP, circumstances: { value: 'GDPR.' } }],
+        },
+      }),
+    ).toEqual([]);
   });
 });

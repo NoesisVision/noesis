@@ -38,7 +38,6 @@ function rules(found: ScannedRule[]) {
       name: field(rule.name),
       kind: field(rule.kind),
       description: optional(rule.description),
-      needs: field([]),
       rationale: UNSET,
     })),
   );
@@ -46,6 +45,8 @@ function rules(found: ScannedRule[]) {
 
 function relation(found: Relation): DesignedRelation | null {
   switch (found.kind) {
+    case 'system_contains_unit':
+    case 'module_embeds_library':
     case 'unit_contains_module':
     case 'library_contains_block':
     case 'layer_contains_block':
@@ -84,7 +85,23 @@ export function designOf(model: SystemModel): DesignDocument {
     id: `${model.scanned_at.slice(0, 10)}-${model.name}` as DesignDocId,
     name: model.name,
     description: '',
-    needs: added([]),
+    problems: added(
+      model.problems.map((problem) => ({
+        id: problem.id,
+        name: field(problem.name),
+        stakeholder: field(problem.stakeholder),
+        definition: field(problem.definition),
+      })),
+    ),
+    decisions: added(
+      model.decisions.map((decision) => ({
+        id: decision.id,
+        name: field(decision.name),
+        circumstances: field(decision.circumstances),
+        options: field(decision.options),
+        choice: field(decision.choice),
+      })),
+    ),
     modules: added(
       model.modules.map((module) => ({
         id: module.id,

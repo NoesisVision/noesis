@@ -186,7 +186,9 @@ describe('the fixture solution through the C# parser (e2e)', () => {
       expect<unknown>(firstStage).toBeLessThan(FIRST_STAGE_BUDGET_MS);
       expect<unknown>(building).toBeLessThan(BUILD_BUDGET_MS);
       expect<unknown>(built.buildingBlocks).toEqual(model.buildingBlocks);
-      expect<unknown>(built.relations).toEqual(model.relations);
+      expect<unknown>(built.relations).toEqual(
+        model.relations.filter(({ kind }) => kind !== 'system_contains_unit'),
+      );
 
       expect<unknown>(model.name).toBe('fixtures');
       expect<unknown>(manifest.artifacts.map((a) => a.id)).toEqual([

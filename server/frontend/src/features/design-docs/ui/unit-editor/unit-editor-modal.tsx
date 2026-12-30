@@ -156,7 +156,6 @@ export function UnitEditorModal({
               original={original}
               state={state}
               document={doc}
-              newNeed={kind === 'need' && target.mode === 'add'}
             />
           )}
           {problems.length > 0 && (
@@ -206,7 +205,7 @@ export function UnitEditorModal({
 }
 
 const ICON_KIND: Record<UnitKind, OutlineKind> = {
-  need: 'need',
+  problem: 'problem',
   module: 'module',
   building_block: 'building_block',
   behavior: 'behavior',

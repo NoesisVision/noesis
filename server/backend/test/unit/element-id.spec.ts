@@ -14,6 +14,9 @@ import {
   ModuleId,
   RuleId,
   ScenarioId,
+  DecisionId,
+  ProblemId,
+  SystemId,
 } from '#backend/app/element-id';
 
 const BAD_NAMES = ['', ' ', ' a', 'a ', 'a.b', '.', 'a\tb ', 'a|b', '|'];
@@ -226,6 +229,41 @@ describe('ManualProcessId', () => {
   });
 });
 
+describe('ProblemId', () => {
+  it('is its kind, then its name, in no module', () => {
+    expect(ProblemId.of('Refunds take days')).toBe(
+      ProblemId.parse('problem|Refunds take days'),
+    );
+    for (const value of ['problem|', 'problem|sales.Slow', 'decision|Slow']) {
+      expect(ProblemId.safeParse(value).success).toBe(false);
+    }
+    expect(() => ProblemId.of('a|b')).toThrow();
+  });
+});
+
+describe('DecisionId', () => {
+  it('is its kind, then its name, in no module', () => {
+    expect(DecisionId.of('Refund by line')).toBe(
+      DecisionId.parse('decision|Refund by line'),
+    );
+    for (const value of ['decision|', 'decision|sales.By line', 'problem|a']) {
+      expect(DecisionId.safeParse(value).success).toBe(false);
+    }
+    expect(() => DecisionId.of('a|b')).toThrow();
+  });
+});
+
+describe('SystemId', () => {
+  it('is its kind, then the whole name of its repository, dots included', () => {
+    const system = SystemId.of('noesis.vision');
+    expect(system).toBe(SystemId.parse('system|noesis.vision'));
+    expect(ElementId.nameOf(system)).toBe('noesis.vision');
+    for (const value of ['system|', 'system| shop', 'system|a|b', 'module|a']) {
+      expect(SystemId.safeParse(value).success).toBe(false);
+    }
+  });
+});
+
 describe('LayerId', () => {
   it('is its kind, then its name, in no module', () => {
     expect(LayerId.of('domain')).toBe(LayerId.parse('layer|domain'));
@@ -320,6 +358,9 @@ describe('ElementId', () => {
       'library|a.b',
       'layer|a',
       'deployment_container|a',
+      'system|a.b',
+      'problem|a',
+      'decision|a',
     ].map((v) => ElementId.parse(v));
     const only = (index: number) => ids.map((_, i) => i === index);
     expect(ids.map(ElementId.isModule)).toEqual(only(0));
@@ -333,6 +374,9 @@ describe('ElementId', () => {
     expect(ids.map(ElementId.isLibrary)).toEqual(only(8));
     expect(ids.map(ElementId.isLayer)).toEqual(only(9));
     expect(ids.map(ElementId.isDeploymentContainer)).toEqual(only(10));
+    expect(ids.map(ElementId.isSystem)).toEqual(only(11));
+    expect(ids.map(ElementId.isProblem)).toEqual(only(12));
+    expect(ids.map(ElementId.isDecision)).toEqual(only(13));
     expect(
       ids.map((id) =>
         ElementId.match(id, {
@@ -347,6 +391,9 @@ describe('ElementId', () => {
           library: () => 'library',
           layer: () => 'layer',
           deploymentContainer: () => 'deployment container',
+          system: () => 'system',
+          problem: () => 'problem',
+          decision: () => 'decision',
         }),
       ),
     ).toEqual([
@@ -361,6 +408,9 @@ describe('ElementId', () => {
       'library',
       'layer',
       'deployment container',
+      'system',
+      'problem',
+      'decision',
     ]);
   });
 

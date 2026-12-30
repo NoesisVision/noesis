@@ -115,6 +115,37 @@ describe('Scanner', () => {
     expect<unknown>(model.deploymentContainers).toEqual([]);
   });
 
+  it('finds one system, named as the repository, with every deployable unit in it', async () => {
+    const model = SystemModel.parse(
+      await scannerWith(
+        parserOf('csharp'),
+        recordingLog().log,
+        new FindingBuilder(CONFIG),
+      ).scan(),
+    );
+
+    expect<unknown>(model.systems).toEqual([
+      {
+        ...element('system|shop', 'shop'),
+        source: { path: '.', startLine: null, endLine: null },
+      },
+    ]);
+    expect<unknown>(model.relations).toEqual([
+      {
+        kind: 'system_contains_unit',
+        from: 'system|shop',
+        to: 'deployable_unit|Shop',
+      },
+    ]);
+  });
+
+  it('finds no problem and no decision: the code holds none', async () => {
+    const model = await scannerWith(parserOf('java')).scan();
+
+    expect<unknown>(model.problems).toEqual([]);
+    expect<unknown>(model.decisions).toEqual([]);
+  });
+
   it('reports what it scanned to the log', async () => {
     const { log, summaries } = recordingLog();
 

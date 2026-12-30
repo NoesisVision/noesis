@@ -1,20 +1,15 @@
-import { Chip } from '#/shared/design-system/chip.tsx';
-import { Group } from '#/shared/design-system/group.tsx';
 import { Select } from '#/shared/design-system/select.tsx';
 import { TextInput } from '#/shared/design-system/text-input.tsx';
-import { Text } from '#/shared/design-system/text.tsx';
 import { Textarea } from '#/shared/design-system/textarea.tsx';
 import { MarkdownEditor } from '#/shared/ui/markdown-editor.tsx';
 import { modelWordOf } from '#/shared/ui/title-case.ts';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import { CARDINALITIES, cardinalityChoiceOf } from '../../cardinality.ts';
-import { writtenIn } from '../../change-set.ts';
 import {
   type FieldSpec,
   TYPES_OF,
   type UnitKind,
 } from '../../design-doc-edit.ts';
-import { valueOf } from '../../design-doc-field.ts';
 import { ruleKindLabelOf, RULE_KINDS } from '../../rules.ts';
 import { DiagramInput } from './diagram-input.tsx';
 import { RefInput } from './ref-input.tsx';
@@ -27,14 +22,12 @@ export function FieldInput({
   form,
   document: doc,
   disabled,
-  onName,
 }: {
   kind: UnitKind;
   spec: FieldSpec;
   form: UnitForm;
   document: DesignDocumentInput;
   disabled: boolean;
-  onName?: (name: string) => void;
 }) {
   const path = `fields.${spec.name}.value`;
   const invalid = Boolean(form.errors[path]);
@@ -48,10 +41,9 @@ export function FieldInput({
           {...common}
           data-autofocus
           value={fields.name!.value}
-          onChange={(event) => {
-            form.setFieldValue(path, event.currentTarget.value);
-            onName?.(event.currentTarget.value);
-          }}
+          onChange={(event) =>
+            form.setFieldValue(path, event.currentTarget.value)
+          }
         />
       );
     case 'stakeholder':
@@ -65,7 +57,6 @@ export function FieldInput({
           onChange={(markdown) => form.setFieldValue(path, markdown)}
         />
       );
-    case 'statement':
     case 'rationale':
       return (
         <Textarea
@@ -116,37 +107,6 @@ export function FieldInput({
           onChange={(kind) => form.setFieldValue(path, kind ?? '')}
         />
       );
-    case 'needs': {
-      const needs = writtenIn(doc.needs);
-      if (needs.length === 0)
-        return (
-          <Text size="sm" c="dimmed">
-            This design states no needs, so the rule is a decision of its own.
-          </Text>
-        );
-      return (
-        <Chip.Group
-          multiple
-          value={fields.needs!.value}
-          onChange={(chosen) => form.setFieldValue(path, chosen)}
-        >
-          <Group
-            component="fieldset"
-            aria-label={label}
-            gap="xs"
-            m={0}
-            p={0}
-            bd="none"
-          >
-            {needs.map((need) => (
-              <Chip key={need.id} value={need.id} variant="outline">
-                {valueOf(need.name) ?? need.id}
-              </Chip>
-            ))}
-          </Group>
-        </Chip.Group>
-      );
-    }
     case 'ref':
       return (
         <RefInput

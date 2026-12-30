@@ -1,0 +1,25 @@
+{
+  "problems": [
+    {
+      "id": "problem|Discount in bad weather",
+      "name": "Discount in bad weather",
+      "stakeholder": "",
+      "definition": "Grant a 10% offer-level discount while it is raining or snowing in Warsaw, that is while precipitation is above 0 mm."
+    },
+    {
+      "id": "problem|Further weather discounts",
+      "name": "Further weather discounts",
+      "stakeholder": "",
+      "definition": "Add each further weather-based discount (temperature, wind speed, cloud cover, humidity, UV index) with one new field, one new query parameter and one new potential discount."
+    },
+    {
+      "id": "problem|Pricing without weather",
+      "name": "Pricing without weather",
+      "stakeholder": "",
+      "definition": "Calculate discounts when the weather API fails: the weather is unknown, and no exception leaves the discount calculation."
+    }
+  ],
+  "decisions": [],
+  "relations": [],
+  "overwritten": []
+}

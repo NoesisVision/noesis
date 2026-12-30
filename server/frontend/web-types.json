@@ -388,11 +388,11 @@
         },
         {
           "name": "--noesis-requirement-quote",
-          "description": "Background of a quoted need or rule statement in the requirements view. Gray 0 / dark 6, from `cssVariablesResolver` in `theme.ts`."
+          "description": "Background of a quoted problem or rule statement in the requirements view. Gray 0 / dark 6, from `cssVariablesResolver` in `theme.ts`."
         },
         {
           "name": "--noesis-requirement-gap",
-          "description": "Text and underline of a gap in the requirements view — a need no rule traces to. Red 8 / red 4, from `cssVariablesResolver` in `theme.ts`."
+          "description": "Text and underline of a gap in the requirements view — a problem no decision solves. Red 8 / red 4, from `cssVariablesResolver` in `theme.ts`."
         },
         {
           "name": "--noesis-tone-0",

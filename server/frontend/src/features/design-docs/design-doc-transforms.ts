@@ -17,7 +17,6 @@ import {
   type LooseSet,
   matchesRef,
   relationsOf,
-  type RuleInput,
   topSetOf,
   unitOf,
   unitStateOf,
@@ -193,7 +192,6 @@ export function discarded<Doc extends DesignDocumentInput>(
     modified: set.modified?.filter((item) => !matchesRef(ref, item)),
   }));
   if (state !== 'added') return dropped;
-  if (ref.kind === 'need') return untraced(dropped, ref.id);
   if (isPart(ref.kind) && !isOwnedPart(ref.kind)) return dropped;
   return withoutUngoverned(
     uncontained(withoutWithin(dropped, ref.id), ref.id, 'added'),
@@ -251,34 +249,6 @@ function withoutUngoverned<Doc extends DesignDocumentInput>(doc: Doc): Doc {
     .map(keyOf)
     .filter((id) => !governed.has(id));
   return lost.reduce((next, id) => withoutWithin(next, id), doc);
-}
-
-function untraced<Doc extends DesignDocumentInput>(
-  doc: Doc,
-  needId: string,
-): Doc {
-  const untrace = (item: unknown): unknown => {
-    const rule = item as RuleInput;
-    const needs = valueOf(rule.needs);
-    if (needs === null || !needs.includes(needId)) return rule;
-    return {
-      ...rule,
-      needs: {
-        changed: true,
-        value: needs.filter((id) => id !== needId),
-        author: 'human',
-      },
-    };
-  };
-  const set = topSetOf(doc, 'rule');
-  return {
-    ...doc,
-    rules: {
-      ...set,
-      added: set.added?.map(untrace),
-      modified: set.modified?.map(untrace),
-    },
-  };
 }
 
 export function renamed<Node>(node: Node, from: string, to: string): Node {

@@ -20,7 +20,6 @@ const VIOLATION_MESSAGE: Record<DesignDocViolation['reason'], string> = {
   humanAuthor: 'Only a human may write this field.',
   diagramInDefinition:
     'Draw the diagram in its own field, not in the definition.',
-  unknownNeed: 'It answers a need this design does not state.',
   ungovernedRule: 'A rule needs a behavior that follows it.',
   uncontained:
     'The design does not add the relation that places this element under the one it is in.',
@@ -28,6 +27,7 @@ const VIOLATION_MESSAGE: Record<DesignDocViolation['reason'], string> = {
     'Neither this design nor the scanned model has this element.',
   containmentOutsideIdPath:
     'What holds what is in the ids: a module contains only what its id names under it, a scenario illustrates only the rule or manual process its id names.',
+  choiceOutsideOptions: 'A decision chooses one of its own options.',
 };
 
 export const violationsInWords = (
@@ -64,5 +64,5 @@ function serverPathOf(ref: UnitRef, state: UnitState): string {
     return `relations.${state}[${relationKeyOfPart(ref.kind, ref.owner.id, ref.id)}]`;
   const at = `[${ref.id}]`;
   if (isOwnedPart(ref.kind)) return `${PART_SET[ref.kind]}.${state}${at}`;
-  return `${COLLECTION_OF[ref.kind as 'need' | ElementKind | PeopleKind]}.${state}${at}`;
+  return `${COLLECTION_OF[ref.kind as 'problem' | ElementKind | PeopleKind]}.${state}${at}`;
 }

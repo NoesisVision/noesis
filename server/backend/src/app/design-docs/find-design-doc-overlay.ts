@@ -1,6 +1,6 @@
 import type { ChangesReader } from '#backend/app/changes/changes.repository';
 import type { Handler } from '#backend/app/handler';
-import type { SystemModelsReader } from '#backend/app/system-model/system-models.repository';
+import type { KnownSystemModels } from '#backend/app/problems-and-decisions/known-system-models';
 import type { AppliedDesign } from './apply-design-doc';
 import type { DesignDocsReader } from './design-docs.repository';
 import { designOverNewestScan } from './design-over-newest-scan';
@@ -17,7 +17,7 @@ export type FindDesignDocOverlayHandler = Handler<
 export function findDesignDocOverlayHandler(
   designDocs: DesignDocsReader,
   changes: ChangesReader,
-  systemModels: SystemModelsReader,
+  systemModels: KnownSystemModels,
 ): FindDesignDocOverlayHandler {
   return {
     handle: async ({ change, id }) =>

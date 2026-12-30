@@ -1,18 +1,49 @@
 {
   "name": "Partial refunds for orders",
-  "description": "This design lets support refund single order lines rather than whole orders, and retires credit notes.\n\n# Where it lands\n\n- A new refunds module beside orders ([Refund single lines](noesis:need|refund-single-lines)).\n\n# Where to start reading\n\n1. [Refund](noesis:building_block|sales.refunds.Refund) records the lines given back; [Refund.issue](noesis:behavior|sales.refunds.Refund.issue) issues it and publishes [RefundIssued](noesis:building_block|sales.refunds.RefundIssued).\n2. [Order](noesis:building_block|sales.orders.Order) keeps the amount refunded so far, gains a partially refunded status and drops its credit note.\n\n# Around them\n\n- [CreditNote](noesis:building_block|sales.credit-notes.CreditNote) is removed with its issue behavior.",
-  "needs": {
+  "description": "This design lets support refund single order lines rather than whole orders, and retires credit notes.\n\n# Where it lands\n\n- A new refunds module beside orders ([Part of an order cannot be refunded](<noesis:problem|Part of an order cannot be refunded>)).\n\n# Where to start reading\n\n1. [Refund](noesis:building_block|sales.refunds.Refund) records the lines given back; [Refund.issue](noesis:behavior|sales.refunds.Refund.issue) issues it and publishes [RefundIssued](noesis:building_block|sales.refunds.RefundIssued).\n2. [Order](noesis:building_block|sales.orders.Order) keeps the amount refunded so far, gains a partially refunded status and drops its credit note.\n\n# Around them\n\n- [CreditNote](noesis:building_block|sales.credit-notes.CreditNote) is removed with its issue behavior.",
+  "problems": {
     "added": [
       {
-        "id": "refund-single-lines",
+        "id": "problem|Part of an order cannot be refunded",
         "name": {
-          "value": "Refund single lines"
+          "value": "Part of an order cannot be refunded"
         },
         "stakeholder": {
           "value": "Support agents"
         },
-        "statement": {
-          "value": "Support agents need to refund one line of an order when the customer returns only part of it, without cancelling the whole order."
+        "definition": {
+          "value": "A customer who returns one line of an order gets nothing back until the whole order is cancelled, and support has to explain why."
+        }
+      }
+    ]
+  },
+  "decisions": {
+    "added": [
+      {
+        "id": "decision|Refund by line",
+        "name": {
+          "value": "Refund by line"
+        },
+        "circumstances": {
+          "value": "Most returns are of a single line, and credit notes are issued for whole orders only."
+        },
+        "options": {
+          "value": [
+            {
+              "name": "A refund of its own",
+              "description": "Holds the lines given back and leaves the order in place; adds a module."
+            },
+            {
+              "name": "Partial credit notes",
+              "description": "Reuses the module there is; a credit note still settles the whole order."
+            }
+          ]
+        },
+        "choice": {
+          "value": {
+            "option": "A refund of its own",
+            "rationale": "An order may be refunded more than once, and a credit note cannot say which lines came back."
+          }
         }
       }
     ]
@@ -123,9 +154,6 @@
           "value": "The sum of all refunds of an order is at most what the customer paid for it.",
           "author": "human"
         },
-        "needs": {
-          "value": ["refund-single-lines"]
-        },
         "rationale": {
           "value": "Support may never pay out more than the order brought in."
         }
@@ -140,9 +168,6 @@
         },
         "description": {
           "value": "An unpaid order has nothing to refund."
-        },
-        "needs": {
-          "value": []
         }
       }
     ]
@@ -369,6 +394,21 @@
         "kind": "manual_process_invokes_behavior",
         "from": "manual_process|Refund a returned order",
         "to": "behavior|sales.refunds.Refund.issue"
+      },
+      {
+        "kind": "decision_solves_problem",
+        "from": "decision|Refund by line",
+        "to": "problem|Part of an order cannot be refunded"
+      },
+      {
+        "kind": "decision_shapes_element",
+        "from": "decision|Refund by line",
+        "to": "module|sales.refunds"
+      },
+      {
+        "kind": "decision_shapes_element",
+        "from": "decision|Refund by line",
+        "to": "building_block|sales.refunds.Refund"
       }
     ],
     "removed": [

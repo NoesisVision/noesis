@@ -6,7 +6,7 @@ import type {
   DesignedBuildingBlockInput,
   DesignedDomainModuleInput,
   DesignedManualProcessInput,
-  DesignedNeedInput,
+  DesignedProblemInput,
   DesignedRuleInput,
   DesignedScenarioInput,
 } from '#backend/app/design-docs/design-doc.ts';
@@ -27,7 +27,7 @@ export type OwnedPartKind = 'rule' | 'scenario';
 
 type PartKind = OwnedPartKind | RelationPartKind;
 
-export type UnitKind = 'need' | ElementKind | PeopleKind | PartKind;
+export type UnitKind = 'problem' | ElementKind | PeopleKind | PartKind;
 
 export interface PartOwner {
   kind: ElementKind;
@@ -36,13 +36,13 @@ export interface PartOwner {
 }
 
 export type UnitRef =
-  | { kind: 'need' | ElementKind | PeopleKind; id: string }
+  | { kind: 'problem' | ElementKind | PeopleKind; id: string }
   | { kind: PartKind; id: string; owner: PartOwner };
 
 export type UnitState = 'added' | 'modified' | 'removed' | 'unchanged';
 
 interface UnitOf {
-  need: DesignedNeedInput;
+  problem: DesignedProblemInput;
   module: DesignedDomainModuleInput;
   building_block: DesignedBuildingBlockInput;
   behavior: DesignedBehaviorInput;
@@ -59,7 +59,7 @@ interface UnitOf {
 export type Unit = UnitOf[UnitKind];
 
 export const UNIT_LABEL: Record<UnitKind, string> = {
-  need: kindInProseOf('need'),
+  problem: kindInProseOf('problem'),
   module: kindInProseOf('module'),
   building_block: kindInProseOf('building_block'),
   behavior: kindInProseOf('behavior'),
@@ -74,14 +74,14 @@ export const UNIT_LABEL: Record<UnitKind, string> = {
 };
 
 export const COLLECTION_OF = {
-  need: 'needs',
+  problem: 'problems',
   module: 'modules',
   building_block: 'buildingBlocks',
   behavior: 'behaviors',
   actor: 'actors',
   manual_process: 'manualProcesses',
 } as const satisfies Record<
-  'need' | ElementKind | PeopleKind,
+  'problem' | ElementKind | PeopleKind,
   keyof DesignDocumentInput
 >;
 
@@ -104,7 +104,7 @@ export const isPart = (kind: UnitKind): kind is PartKind =>
 export type UnitTarget =
   | {
       mode: 'add';
-      kind: 'need' | ElementKind | PeopleKind;
+      kind: 'problem' | ElementKind | PeopleKind;
       parent: string | null;
     }
   | { mode: 'add'; kind: PartKind; owner: PartOwner }
@@ -145,9 +145,11 @@ export const CONTAINED_KINDS = [...ELEMENT_KINDS, 'rule', 'scenario'] as const;
 
 export type ContainedKind = (typeof CONTAINED_KINDS)[number];
 
-export const SET_OF: Record<'need' | ContainedKind, keyof DesignDocumentInput> =
-  {
-    ...COLLECTION_OF,
-    rule: 'rules',
-    scenario: 'scenarios',
-  };
+export const SET_OF: Record<
+  'problem' | ContainedKind,
+  keyof DesignDocumentInput
+> = {
+  ...COLLECTION_OF,
+  rule: 'rules',
+  scenario: 'scenarios',
+};

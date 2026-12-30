@@ -4,8 +4,8 @@ import type { AppliedDesign } from '#backend/app/design-docs/apply-design-doc';
 import type { DesignDocsReader } from '#backend/app/design-docs/design-docs.repository';
 import { designOverNewestScan } from '#backend/app/design-docs/design-over-newest-scan';
 import type { Handler } from '#backend/app/handler';
+import type { KnownSystemModels } from '#backend/app/problems-and-decisions/known-system-models';
 import type { SystemModel } from '#backend/app/system-model/system-model';
-import type { SystemModelsReader } from '#backend/app/system-model/system-models.repository';
 import { slicesOf } from './model-slices';
 import {
   type ViewAct,
@@ -28,7 +28,7 @@ const NO_MODEL =
   'There is no system model yet, so there is nothing to make views of. Tell the user to scan the code first.';
 
 export interface ViewModels {
-  systemModels: SystemModelsReader;
+  systemModels: KnownSystemModels;
   designDocs: DesignDocsReader;
   changes: ChangesReader;
 }

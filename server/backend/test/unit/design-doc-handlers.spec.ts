@@ -425,15 +425,18 @@ describe('Updating a design document', () => {
   });
 
   describe('revising a design a human edited, an agent', () => {
-    const NEED = 'refund-single-lines';
-    const STATEMENT = 'Support agents need to refund one line of an order.';
+    const WAIT = 'problem|Customers wait for a whole-order refund';
+    const DEFINITION = 'Customers wait for their money.';
 
-    const withStatement = (statement: Record<string, unknown>) =>
+    const withDefinition = (definition: Record<string, unknown>) =>
       DesignDocumentContent.parse({
         ...byHuman,
-        needs: {
-          ...byHuman.needs,
-          added: byHuman.needs.added.map((need) => ({ ...need, statement })),
+        problems: {
+          ...byHuman.problems,
+          added: byHuman.problems.added.map((problem) => ({
+            ...problem,
+            definition,
+          })),
         },
       });
 
@@ -478,7 +481,7 @@ describe('Updating a design document', () => {
           t.updateDesignDocInChange.handle({
             change: CHANGE,
             id,
-            designDoc: withStatement({ value: STATEMENT, author: 'human' }),
+            designDoc: withDefinition({ value: DEFINITION, author: 'human' }),
             writer: 'agent',
           }),
         ),
@@ -491,14 +494,14 @@ describe('Updating a design document', () => {
       await t.updateDesignDocInChange.handle({
         change: CHANGE,
         id,
-        designDoc: withStatement({ value: STATEMENT }),
+        designDoc: withDefinition({ value: DEFINITION }),
         writer: 'agent',
       });
 
       const stored = await t.findDesignDoc.handle({ change: CHANGE, id });
       expect(
-        stored.needs.added.find(({ id }) => id === NEED)?.statement,
-      ).toEqual({ changed: true, value: STATEMENT, author: 'agent' });
+        stored.problems.added.find(({ id }) => id === WAIT)?.definition,
+      ).toEqual({ changed: true, value: DEFINITION, author: 'agent' });
     });
   });
 

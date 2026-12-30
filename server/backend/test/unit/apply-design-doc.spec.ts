@@ -301,3 +301,78 @@ describe('The model a design leaves', () => {
     expect(blockOf(left, ORDER)).toBeDefined();
   });
 });
+
+describe('The problems and decisions of a design applied to the model', () => {
+  const SLOW = 'problem|Refunds take days';
+  const KEEP = 'decision|Keep orders';
+  const withDecision = SystemModel.parse({
+    ...model,
+    decisions: [
+      {
+        id: KEEP,
+        name: 'Keep orders',
+        circumstances: 'Audits.',
+        options: [{ name: 'Keep', description: 'Never delete.' }],
+        choice: { option: 'Keep', rationale: 'The law asks for it.' },
+      },
+    ],
+  });
+
+  it('puts in the problem it adds, and the relation that solves it', () => {
+    const { model: applied, changes } = applyDesignDoc(
+      withDecision,
+      designOf({
+        problems: {
+          added: [
+            {
+              id: SLOW,
+              name: { value: 'Refunds take days' },
+              definition: { value: 'A customer waits days for the money.' },
+            },
+          ],
+        },
+        relations: {
+          added: [{ kind: 'decision_solves_problem', from: KEEP, to: SLOW }],
+        },
+      }),
+    );
+
+    expect(applied.problems).toMatchObject([
+      { id: SLOW, definition: 'A customer waits days for the money.' },
+    ]);
+    expect(changes).toEqual({ [SLOW]: 'added' });
+    expect(
+      has(applied.relations, {
+        kind: 'decision_solves_problem',
+        from: KEEP,
+        to: SLOW,
+      }),
+    ).toBe(true);
+    expect(SystemModel.safeParse(applied).success).toBe(true);
+  });
+
+  it('writes what it changes of a decision and keeps the rest', () => {
+    const { model: applied } = applyDesignDoc(
+      withDecision,
+      designOf({
+        decisions: {
+          modified: [{ id: KEEP, circumstances: { value: 'GDPR.' } }],
+        },
+      }),
+    );
+
+    expect(applied.decisions).toEqual([
+      { ...withDecision.decisions[0]!, circumstances: 'GDPR.' },
+    ]);
+  });
+
+  it('leaves a removed decision out of the model without what it removes', () => {
+    const applied = applyDesignDoc(
+      withDecision,
+      designOf({ decisions: { removed: [KEEP] } }),
+    );
+
+    expect(applied.changes[KEEP]).toBe('removed');
+    expect(withoutRemoved(applied).decisions).toEqual([]);
+  });
+});

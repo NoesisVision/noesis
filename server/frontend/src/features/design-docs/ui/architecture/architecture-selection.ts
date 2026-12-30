@@ -5,7 +5,7 @@ import type {
   ArchitectureCheck,
   ArchitectureOutline,
 } from '../../architecture-outline.ts';
-import { checkPath, needAtPortsPath } from '../../architecture-tree.ts';
+import { checkPath } from '../../architecture-tree.ts';
 import { isFrame } from './architecture-kinds.ts';
 import type { LaidOutNode } from './layout-architecture.ts';
 
@@ -16,7 +16,6 @@ export const elementSelection = (id: string) => `${ELEMENT_MARK}${id}`;
 export type ArchitectureSubject =
   | { kind: 'group'; path: string }
   | { kind: 'check'; check: ArchitectureCheck }
-  | { kind: 'need'; need: ArchitectureOutline['needsAtPorts'][number] }
   | { kind: 'element'; id: string };
 
 export function subjectOf(
@@ -33,12 +32,6 @@ export function subjectOf(
   if (row.kind === 'check') {
     const check = outline.checks.find((one) => checkPath(one) === row.path);
     return check === undefined ? null : { kind: 'check', check };
-  }
-  if (row.kind === 'need') {
-    const need = outline.needsAtPorts.find(
-      (one) => needAtPortsPath(one.need.id) === row.path,
-    );
-    return need === undefined ? null : { kind: 'need', need };
   }
   return { kind: 'group', path: row.path };
 }
@@ -101,8 +94,6 @@ export function focusOf(
         selected: new Set(),
         related: drawing(subject.check.elementIds),
       };
-    case 'need':
-      return { selected: new Set(), related: drawing(subject.need.ports) };
     case 'group':
       return NOTHING;
     case 'element': {

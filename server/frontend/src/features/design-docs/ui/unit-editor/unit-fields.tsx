@@ -1,11 +1,8 @@
-import { useState } from 'react';
 import { Stack } from '#/shared/design-system/stack.tsx';
-import { TextInput } from '#/shared/design-system/text-input.tsx';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import {
   fieldOf,
   isEditableField,
-  needIdOf,
   UNIT_FIELDS,
   type Unit,
   type UnitKind,
@@ -27,16 +24,13 @@ export function UnitFields({
   original,
   state,
   document: doc,
-  newNeed,
 }: {
   kind: UnitKind;
   form: UnitForm;
   original: Unit | null;
   state: UnitState;
   document: DesignDocumentInput;
-  newNeed: boolean;
 }) {
-  const [idChosen, setIdChosen] = useState(false);
   const revisable = state !== 'added';
   return (
     <Stack gap="md">
@@ -71,26 +65,10 @@ export function UnitFields({
               form={form}
               document={doc}
               disabled={!isEditableField(spec, state)}
-              onName={
-                newNeed && !idChosen
-                  ? (name) => form.setFieldValue('id', needIdOf(name))
-                  : undefined
-              }
             />
           </DesignedField>
         );
       })}
-      {newNeed && (
-        <TextInput
-          label="Id"
-          description="How rules name the need. It cannot change once the need is saved."
-          {...form.getInputProps('id')}
-          onChange={(event) => {
-            setIdChosen(true);
-            form.setFieldValue('id', event.currentTarget.value);
-          }}
-        />
-      )}
     </Stack>
   );
 }

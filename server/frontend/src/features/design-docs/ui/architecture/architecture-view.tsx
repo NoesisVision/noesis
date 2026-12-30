@@ -52,14 +52,7 @@ export function ArchitectureView({
 } & ViewPlace) {
   const doc = detail.document;
   const outline = useMemo(() => architectureOf(doc), [doc]);
-  const nodes = useMemo(
-    () =>
-      architectureTreeOf(
-        outline,
-        new Set(doc.needs?.added?.map(({ id }) => id)),
-      ),
-    [outline, doc],
-  );
+  const nodes = useMemo(() => architectureTreeOf(outline), [outline]);
   const types = useMemo(
     () => buildingBlockTypesOf(outline.hexagons),
     [outline],
@@ -194,8 +187,6 @@ function followedBy(subject: ArchitectureSubject | null): readonly string[] {
       return [subject.id];
     case 'check':
       return subject.check.elementIds;
-    case 'need':
-      return subject.need.ports;
     case 'group':
       return NONE;
   }

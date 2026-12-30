@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { OutlineTree } from '#/features/design-docs/ui/model-tree/outline-tree.ts';
 import { counted } from '#/features/design-docs/ui/plural.ts';
 import { Stack } from '#/shared/design-system/stack.tsx';
-import { kindOf, NEED, nameOf } from '#/shared/model/element-id.ts';
+import { kindOf, nameOf } from '#/shared/model/element-id.ts';
 import { kindLabelOf } from '#/shared/model/element-words.ts';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import {
@@ -10,9 +10,6 @@ import {
   type ArchitectureOutline,
   CHECK_LEVEL_META,
 } from '../../architecture-outline.ts';
-import { CHECKS_PATH } from '../../architecture-tree.ts';
-import { valueOf } from '../../design-doc-field.ts';
-import { needNameOf } from '../../design-doc-requirements.ts';
 import { KINDS } from './architecture-kinds.ts';
 import type { ArchitectureSubject } from './architecture-selection.ts';
 import { DetailText } from './detail-parts.tsx';
@@ -87,21 +84,11 @@ function bodyOf({
   );
   switch (subject.kind) {
     case 'group':
-      return subject.path === CHECKS_PATH
-        ? {
-            eyebrow: 'Group',
-            title: 'Checks',
-            content: <ChecksSummary checks={outline.checks} />,
-          }
-        : {
-            eyebrow: 'Group',
-            title: 'Needs at the ports',
-            content: (
-              <DetailText>
-                Each need, and the driving ports whose rules answer it.
-              </DetailText>
-            ),
-          };
+      return {
+        eyebrow: 'Group',
+        title: 'Checks',
+        content: <ChecksSummary checks={outline.checks} />,
+      };
     case 'check': {
       const { check } = subject;
       return {
@@ -111,28 +98,6 @@ function bodyOf({
           <>
             <DetailText>{check.text}</DetailText>
             {links(CHECK_LEVEL_META[check.level].elements, check.elementIds)}
-          </>
-        ),
-      };
-    }
-    case 'need': {
-      const { need, ports } = subject.need;
-      const stakeholder = valueOf(need.stakeholder);
-      return {
-        eyebrow:
-          stakeholder === null || stakeholder.trim() === ''
-            ? 'Need'
-            : `Need · ${stakeholder}`,
-        title: needNameOf(need),
-        address: `${NEED}${need.id}`,
-        content: (
-          <>
-            <DetailText>{valueOf(need.statement) ?? ''}</DetailText>
-            {links(
-              'Answered at',
-              ports,
-              'No port answers it: no rule of a driving port traces to it.',
-            )}
           </>
         ),
       };

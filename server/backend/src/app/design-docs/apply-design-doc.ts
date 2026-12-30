@@ -2,6 +2,8 @@ import { BuildingBlockId, ElementId, ModuleId } from '#backend/app/element-id';
 import { relationKeyOf } from '#backend/app/system-model/relation-key';
 import type {
   BuildingBlockKind,
+  Decision,
+  Problem,
   Relation,
   RuleKind,
   ScannedActor,
@@ -16,7 +18,9 @@ import type {
 } from '#backend/app/system-model/system-model';
 import type { SystemModelId } from '#backend/app/system-model/system-model-id';
 import type {
-  DesignDocumentContent,
+  DesignChanges,
+  DesignedDecision,
+  DesignedProblem,
   DesignedRelation,
   DesignedRelationKey,
 } from './design-doc';
@@ -29,18 +33,6 @@ export interface AppliedDesign {
   changes: Record<string, ElementChange>;
   designed: string[];
 }
-
-export type DesignToApply = Pick<
-  DesignDocumentContent,
-  | 'modules'
-  | 'buildingBlocks'
-  | 'behaviors'
-  | 'rules'
-  | 'scenarios'
-  | 'actors'
-  | 'manualProcesses'
-  | 'relations'
->;
 
 const NOWHERE: SourceLocation = { path: '', startLine: null, endLine: null };
 
@@ -64,6 +56,9 @@ export const emptyModelFor = (name: string): SystemModel => ({
   name,
   scanned_at: '',
   commit: null,
+  systems: [],
+  problems: [],
+  decisions: [],
   modules: [],
   buildingBlocks: [],
   behaviors: [],
@@ -105,11 +100,13 @@ interface Written {
   name: DesignDocField<string>;
 }
 
+const nameIn = (written: Written, base: { name: string } | undefined) =>
+  valueOf(written.name) ??
+  base?.name ??
+  ElementId.nameOf(written.id as ElementId);
+
 const scannedOf = (written: Written, base: Scanned | undefined) => ({
-  name:
-    valueOf(written.name) ??
-    base?.name ??
-    ElementId.nameOf(written.id as ElementId),
+  name: nameIn(written, base),
   source: base?.source ?? NOWHERE,
 });
 
@@ -118,13 +115,34 @@ const conjured = (id: string) => ({
   source: NOWHERE,
 });
 
+export const problemOf = (
+  item: DesignedProblem,
+  base: Problem | undefined,
+): Problem => ({
+  id: item.id,
+  name: nameIn(item, base),
+  stakeholder: valueOf(item.stakeholder) ?? base?.stakeholder ?? '',
+  definition: valueOf(item.definition) ?? base?.definition ?? '',
+});
+
+export const decisionOf = (
+  item: DesignedDecision,
+  base: Decision | undefined,
+): Decision => ({
+  id: item.id,
+  name: nameIn(item, base),
+  circumstances: valueOf(item.circumstances) ?? base?.circumstances ?? '',
+  options: valueOf(item.options) ?? base?.options ?? [],
+  choice: valueOf(item.choice) ?? base?.choice ?? { option: '', rationale: '' },
+});
+
 interface ChangeSetOf<Item, Key = string> {
   added: Item[];
   modified?: Item[];
   removed: Key[];
 }
 
-function merged<Element extends Scanned, Item extends Written>(
+function merged<Element extends { id: string }, Item extends { id: string }>(
   scanned: readonly Element[],
   set: ChangeSetOf<Item>,
   apply: (item: Item, base: Element | undefined) => Element,
@@ -213,12 +231,37 @@ const DESIGNED_KINDS: ReadonlySet<string> = new Set([
 
 export function applyDesignDoc(
   model: SystemModel,
-  doc: DesignToApply,
+  doc: DesignChanges,
 ): AppliedDesign {
   const changes: Record<string, ElementChange> = {};
+  const problems = merged(
+    model.problems,
+    doc.problems,
+    problemOf,
+    (id) => ({
+      id: id as Problem['id'],
+      name: ElementId.nameOf(id as ElementId),
+      stakeholder: '',
+      definition: '',
+    }),
+    changes,
+  );
+  const decisions = merged(
+    model.decisions,
+    doc.decisions,
+    decisionOf,
+    (id) => ({
+      id: id as Decision['id'],
+      name: ElementId.nameOf(id as ElementId),
+      circumstances: '',
+      options: [],
+      choice: { option: '', rationale: '' },
+    }),
+    changes,
+  );
   const modules = merged<
     ScannedDomainModule,
-    DesignToApply['modules']['added'][number]
+    DesignChanges['modules']['added'][number]
   >(
     model.modules,
     doc.modules,
@@ -232,7 +275,7 @@ export function applyDesignDoc(
   );
   const buildingBlocks = merged<
     ScannedBuildingBlock,
-    DesignToApply['buildingBlocks']['added'][number]
+    DesignChanges['buildingBlocks']['added'][number]
   >(
     model.buildingBlocks,
     doc.buildingBlocks,
@@ -252,7 +295,7 @@ export function applyDesignDoc(
   );
   const behaviors = merged<
     ScannedBehavior,
-    DesignToApply['behaviors']['added'][number]
+    DesignChanges['behaviors']['added'][number]
   >(
     model.behaviors,
     doc.behaviors,
@@ -268,7 +311,7 @@ export function applyDesignDoc(
     }),
     changes,
   );
-  const rules = merged<ScannedRule, DesignToApply['rules']['added'][number]>(
+  const rules = merged<ScannedRule, DesignChanges['rules']['added'][number]>(
     model.rules,
     doc.rules,
     (item, base) => ({
@@ -287,7 +330,7 @@ export function applyDesignDoc(
   );
   const scenarios = merged<
     ScannedScenario,
-    DesignToApply['scenarios']['added'][number]
+    DesignChanges['scenarios']['added'][number]
   >(
     model.scenarios,
     doc.scenarios,
@@ -307,7 +350,7 @@ export function applyDesignDoc(
     }),
     changes,
   );
-  const actors = merged<ScannedActor, DesignToApply['actors']['added'][number]>(
+  const actors = merged<ScannedActor, DesignChanges['actors']['added'][number]>(
     model.actors,
     doc.actors,
     (item, base) => ({
@@ -324,7 +367,7 @@ export function applyDesignDoc(
   );
   const manualProcesses = merged<
     ScannedManualProcess,
-    DesignToApply['manualProcesses']['added'][number]
+    DesignChanges['manualProcesses']['added'][number]
   >(
     model.manualProcesses,
     doc.manualProcesses,
@@ -399,6 +442,8 @@ export function applyDesignDoc(
   return {
     model: {
       ...model,
+      problems,
+      decisions,
       modules,
       buildingBlocks,
       behaviors,
@@ -418,6 +463,8 @@ export function withoutRemoved({ model, changes }: AppliedDesign): SystemModel {
     elements.filter(({ id }) => changes[id] !== 'removed');
   return {
     ...model,
+    problems: kept(model.problems),
+    decisions: kept(model.decisions),
     modules: kept(model.modules),
     buildingBlocks: kept(model.buildingBlocks),
     behaviors: kept(model.behaviors),

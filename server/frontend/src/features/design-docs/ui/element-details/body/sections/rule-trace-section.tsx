@@ -4,7 +4,6 @@ import { List } from '#/shared/design-system/list.tsx';
 import { behaviorLabelOf } from '#/shared/model/element-id.ts';
 import type { DesignDocFieldInput } from '../../../../design-doc-field.ts';
 import { ruleKindLabelOf } from '../../../../rules.ts';
-import { TracedNeeds } from '../../../traced-needs.tsx';
 import type { ElementRef } from '../../element-ref.ts';
 import { Field } from '../../field.tsx';
 import { DetailSection } from './detail-section.tsx';
@@ -13,14 +12,9 @@ interface RuleTraceSectionProps {
   element: ElementRef;
   kind: DesignDocFieldInput<string>;
   governors: string[];
-  needs: string[] | null;
 }
 
-export function RuleTraceSection({
-  kind,
-  governors,
-  needs,
-}: RuleTraceSectionProps) {
+export function RuleTraceSection({ kind, governors }: RuleTraceSectionProps) {
   return (
     <DetailSection>
       <DataList gap={6} labelWidth="6.5rem">
@@ -40,9 +34,6 @@ export function RuleTraceSection({
               ))}
             </List>
           )}
-        </TraceField>
-        <TraceField name="Needs">
-          <TracedNeeds needs={needs} />
         </TraceField>
       </DataList>
     </DetailSection>

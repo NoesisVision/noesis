@@ -11,7 +11,4 @@ export interface SystemModelsRepository {
   save(model: SystemModel): Promise<void>;
 }
 
-export type SystemModelsReader = Pick<
-  SystemModelsRepository,
-  'get' | 'list' | 'findNewest'
->;
+export type SystemModelsReader = Pick<SystemModelsRepository, 'findNewest'>;
