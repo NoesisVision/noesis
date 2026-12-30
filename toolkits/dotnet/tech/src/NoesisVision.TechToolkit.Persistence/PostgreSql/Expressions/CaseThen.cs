@@ -10,7 +10,12 @@ public readonly struct CaseThen<TWhen, T>
 
     internal CaseThen(string text) => _text = text;
 
-    public CaseNextWhen<TWhen, T> When(SqlExpression<TWhen> when) => new($"{_text} when {when.Text}");
+    public CaseNextWhen<TWhen, T> When(SqlExpression<TWhen> when)
+    {
+        Operators.RefuseNull(when);
+
+        return new($"{_text} when {when.Text}");
+    }
 
     public CaseElse<T> Else(SqlExpression<T> value) => new($"{_text} else {value.Text}");
 

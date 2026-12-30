@@ -97,7 +97,7 @@ public class SqlExpression<T> : SqlExpression
     {
         Operators.RefuseNull(lowest, highest);
         return new(
-            $"{Above(Precedence.Pattern)} {keyword} {lowest.Untyped.Above(Precedence.Pattern)} and {highest.Untyped.Above(Precedence.Pattern)}",
+            $"{Above(Precedence.Pattern)} {keyword} {lowest.Untyped.AtLeast(Precedence.Cast)} and {highest.Untyped.Above(Precedence.Pattern)}",
             Precedence.Pattern);
     }
 }

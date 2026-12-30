@@ -10,5 +10,10 @@ public readonly struct CaseStart<TWhen>
 
     internal CaseStart(string text) => _text = text;
 
-    public CaseWhen<TWhen> When(SqlExpression<TWhen> when) => new($"{_text} when {when.Text}");
+    public CaseWhen<TWhen> When(SqlExpression<TWhen> when)
+    {
+        Operators.RefuseNull(when);
+
+        return new($"{_text} when {when.Text}");
+    }
 }

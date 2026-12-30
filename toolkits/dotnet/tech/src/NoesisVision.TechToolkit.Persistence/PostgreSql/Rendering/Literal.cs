@@ -12,6 +12,8 @@ internal sealed class Literal<T> : SqlExpression<T>
 
     internal override SqlExpression Untyped { get; }
 
+    internal override SqlExpression WithKnownType => typeof(T) == typeof(string) ? Cast<string>() : this;
+
     private static string Typed((string Text, string? Type) written) =>
         written.Type is null ? written.Text : $"{Bare(written.Text).AtLeast(Precedence.Cast)}::{written.Type}";
 

@@ -8,7 +8,7 @@ public static partial class Sql
 
     public static SqlExpression<Jsonb> JsonbBuildArray(params SqlExpression[] elements) => Call<Jsonb>("jsonb_build_array", elements);
 
-    public static SqlExpression<Jsonb> ToJsonb(SqlExpression value) => Call<Jsonb>("to_jsonb", value);
+    public static SqlExpression<Jsonb> ToJsonb(SqlExpression value) => Call<Jsonb>("to_jsonb", value.WithKnownType);
 
     /// <summary>Replaces the value at the path, or adds it.</summary>
     public static SqlExpression<Jsonb> JsonbSet(SqlExpression<Jsonb> json, SqlExpression<string[]> path, SqlExpression<Jsonb> value) =>

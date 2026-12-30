@@ -45,12 +45,12 @@ public static partial class Sql
     public static Aggregate<string> StringAgg(DistinctKeyword distinct, SqlExpression<string> value, SqlExpression<string> separator) =>
         AggregateDistinct<string>("string_agg", value, separator);
 
-    public static Aggregate<T[]> ArrayAgg<T>(SqlExpression<T> value) => Aggregate<T[]>("array_agg", value);
+    public static Aggregate<T[]> ArrayAgg<T>(SqlExpression<T> value) => Aggregate<T[]>("array_agg", value.WithKnownType);
 
     public static Aggregate<T[]> ArrayAgg<T>(DistinctKeyword distinct, SqlExpression<T> value) =>
-        AggregateDistinct<T[]>("array_agg", value);
+        AggregateDistinct<T[]>("array_agg", value.WithKnownType);
 
-    public static Aggregate<Jsonb> JsonbAgg(SqlExpression value) => Aggregate<Jsonb>("jsonb_agg", value);
+    public static Aggregate<Jsonb> JsonbAgg(SqlExpression value) => Aggregate<Jsonb>("jsonb_agg", value.WithKnownType);
 
     public static Aggregate<Jsonb> JsonbObjectAgg(SqlExpression<string> key, SqlExpression value) =>
         Aggregate<Jsonb>("jsonb_object_agg", key, value);

@@ -1,3 +1,4 @@
+using Npgsql;
 using NoesisVision.TechToolkit.Persistence.PostgreSql;
 using NoesisVision.TechToolkit.Persistence.Tests.PostgreSql.Support;
 using NoesisVision.TechToolkit.Persistence.Tests.Support;
@@ -45,6 +46,28 @@ public sealed class ExpressionTests(Postgres postgres) : SqlTests(postgres)
         Assert.Equal(Noon, await Value(Literal(Noon.ToLocalTime())));
         Assert.Equal("""{"a": "it's"}""", await Json(new Jsonb("""{"a": "it's"}""")));
         Assert.True(await Value(Literal(new string?[] { null, "a" }).At(1).IsNull()));
+    }
+
+    [Fact]
+    public async Task The_first_and_the_last_time_of_NET_are_infinite_as_in_a_parameter()
+    {
+        await IsInfinite(DateTime.MinValue, DateTime.MaxValue);
+        await IsInfinite(DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc), DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc));
+        await IsInfinite(DateTimeOffset.MinValue, DateTimeOffset.MaxValue);
+        await IsInfinite(DateOnly.MinValue, DateOnly.MaxValue);
+        Assert.Equal("{-infinity,infinity}", await Value(Literal(new[] { DateOnly.MinValue, DateOnly.MaxValue }).Cast<string>()));
+    }
+
+    private async Task IsInfinite<T>(T first, T last)
+    {
+        Assert.Equal(["-infinity"], await Rows<string>(Select(Literal(first).Cast<string>())));
+        Assert.Equal(["infinity"], await Rows<string>(Select(Literal(last).Cast<string>())));
+        await using var connection = await Open();
+        await using var command = connection.CreateCommand();
+        command.CommandText = Select(Literal(first) == Param<T>("First") && Literal(last) == Param<T>("Last"));
+        command.Parameters.Add(new NpgsqlParameter<T>("First", first));
+        command.Parameters.Add(new NpgsqlParameter<T>("Last", last));
+        Assert.Equal(true, await command.ExecuteScalarAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]

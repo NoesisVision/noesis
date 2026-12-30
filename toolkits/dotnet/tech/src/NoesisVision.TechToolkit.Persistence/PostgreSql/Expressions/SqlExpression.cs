@@ -20,6 +20,8 @@ public abstract class SqlExpression : Selectable, GroupingElement, Ordering
 
     internal virtual SqlExpression Untyped => this;
 
+    internal virtual SqlExpression WithKnownType => this;
+
     string SqlNode.Text => Text;
 
     public override string ToString() => Text;

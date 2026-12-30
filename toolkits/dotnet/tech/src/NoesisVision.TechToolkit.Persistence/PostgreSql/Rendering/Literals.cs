@@ -39,9 +39,9 @@ internal static class Literals
         float number => ($"'{Invariant(number)}'", "real"),
         Guid id => ($"'{id}'", "uuid"),
         DateTime { Kind: DateTimeKind.Unspecified } time => ($"'{Timestamp(time)}'", "timestamp"),
-        DateTime time => ($"'{Timestamp(time.ToUniversalTime())}Z'", "timestamptz"),
-        DateTimeOffset time => ($"'{Timestamp(time.UtcDateTime)}Z'", "timestamptz"),
-        DateOnly date => ($"'{date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}'", "date"),
+        DateTime time => ($"'{TimestampInUtc(time)}'", "timestamptz"),
+        DateTimeOffset time => ($"'{TimestampInUtc(time.UtcDateTime)}'", "timestamptz"),
+        DateOnly date => ($"'{DateOf(date)}'", "date"),
         TimeOnly time => ($"'{time.ToString("HH:mm:ss.ffffff", CultureInfo.InvariantCulture)}'", "time"),
         TimeSpan time => ($"'{Hours(time)}'", "interval"),
         Instant time => ($"'{Timestamp(time)}'", "timestamptz"),
@@ -60,7 +60,16 @@ internal static class Literals
 
     private static string Invariant(IFormattable number) => number.ToString(null, CultureInfo.InvariantCulture);
 
-    private static string Timestamp(DateTime time) => time.ToString("yyyy-MM-dd HH:mm:ss.ffffff", CultureInfo.InvariantCulture);
+    private static string Timestamp(DateTime time) => InfinityOf(time) ?? DateAndTimeOf(time);
+
+    private static string TimestampInUtc(DateTime time) => InfinityOf(time) ?? $"{DateAndTimeOf(time.ToUniversalTime())}Z";
+
+    private static string DateAndTimeOf(DateTime time) => time.ToString("yyyy-MM-dd HH:mm:ss.ffffff", CultureInfo.InvariantCulture);
+
+    private static string? InfinityOf(DateTime time) =>
+        time == DateTime.MinValue ? "-infinity"
+        : time == DateTime.MaxValue ? "infinity"
+        : null;
 
     private static string Timestamp(Instant time) =>
         time == Instant.MinValue ? "-infinity"
@@ -71,6 +80,11 @@ internal static class Literals
         time == LocalDateTime.MinIsoValue ? "-infinity"
         : time == LocalDateTime.MaxIsoValue ? "infinity"
         : DateAndTime.Format(time) + Era(time.Year);
+
+    private static string DateOf(DateOnly date) =>
+        date == DateOnly.MinValue ? "-infinity"
+        : date == DateOnly.MaxValue ? "infinity"
+        : date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private static string DateOf(LocalDate date) =>
         date == LocalDate.MinIsoValue ? "-infinity"

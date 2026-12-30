@@ -36,25 +36,25 @@ public static partial class Sql
 
     public static WindowFunction<int> Ntile(SqlExpression<int> buckets) => OverWindow<int>("ntile", buckets);
 
-    public static WindowFunction<T> Lag<T>(SqlExpression<T> value) => OverWindow<T>("lag", value);
+    public static WindowFunction<T> Lag<T>(SqlExpression<T> value) => OverWindow<T>("lag", value.WithKnownType);
 
-    public static WindowFunction<T> Lag<T>(SqlExpression<T> value, SqlExpression<int> rows) => OverWindow<T>("lag", value, rows);
+    public static WindowFunction<T> Lag<T>(SqlExpression<T> value, SqlExpression<int> rows) => OverWindow<T>("lag", value.WithKnownType, rows);
 
     public static WindowFunction<T> Lag<T>(SqlExpression<T> value, SqlExpression<int> rows, SqlExpression<T> otherwise) =>
-        OverWindow<T>("lag", value, rows, otherwise);
+        OverWindow<T>("lag", value.WithKnownType, rows, otherwise);
 
-    public static WindowFunction<T> Lead<T>(SqlExpression<T> value) => OverWindow<T>("lead", value);
+    public static WindowFunction<T> Lead<T>(SqlExpression<T> value) => OverWindow<T>("lead", value.WithKnownType);
 
-    public static WindowFunction<T> Lead<T>(SqlExpression<T> value, SqlExpression<int> rows) => OverWindow<T>("lead", value, rows);
+    public static WindowFunction<T> Lead<T>(SqlExpression<T> value, SqlExpression<int> rows) => OverWindow<T>("lead", value.WithKnownType, rows);
 
     public static WindowFunction<T> Lead<T>(SqlExpression<T> value, SqlExpression<int> rows, SqlExpression<T> otherwise) =>
-        OverWindow<T>("lead", value, rows, otherwise);
+        OverWindow<T>("lead", value.WithKnownType, rows, otherwise);
 
-    public static WindowFunction<T> FirstValue<T>(SqlExpression<T> value) => OverWindow<T>("first_value", value);
+    public static WindowFunction<T> FirstValue<T>(SqlExpression<T> value) => OverWindow<T>("first_value", value.WithKnownType);
 
-    public static WindowFunction<T> LastValue<T>(SqlExpression<T> value) => OverWindow<T>("last_value", value);
+    public static WindowFunction<T> LastValue<T>(SqlExpression<T> value) => OverWindow<T>("last_value", value.WithKnownType);
 
-    public static WindowFunction<T> NthValue<T>(SqlExpression<T> value, SqlExpression<int> row) => OverWindow<T>("nth_value", value, row);
+    public static WindowFunction<T> NthValue<T>(SqlExpression<T> value, SqlExpression<int> row) => OverWindow<T>("nth_value", value.WithKnownType, row);
 
     private static WindowFunction<T> OverWindow<T>(string function, params SqlExpression[] arguments) =>
         new(Call<T>(function, arguments).Text);

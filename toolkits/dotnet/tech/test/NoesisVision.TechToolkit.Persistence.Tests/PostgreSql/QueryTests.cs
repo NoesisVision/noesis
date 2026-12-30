@@ -283,6 +283,18 @@ public sealed class QueryTests(Postgres postgres) : SqlTests(postgres)
     });
 
     [Fact]
+    public async Task Rows_of_several_tables_of_a_join_are_locked() => await RolledBack(async holder =>
+    {
+        var joined = Select(o.Id).From(o).Join(c).On(c.Id == o.ClientId).Join(i).On(i.OrderId == o.Id).Where(o.Id == 12);
+
+        Assert.Equal([12], await holder.Rows<int>(joined.ForUpdate().Of(o).Of(c).SkipLocked()));
+
+        Assert.Empty(await Rows<int>(Select(o.Id).From(o).Where(o.Id == 12).ForUpdate().SkipLocked()));
+        Assert.Empty(await Rows<int>(Select(c.Id).From(c).Where(c.Id == 2).ForUpdate().SkipLocked()));
+        Assert.Equal(["pen"], await Rows<string>(Select(i.Sku).From(i).Where(i.OrderId == 12).ForUpdate().SkipLocked()));
+    });
+
+    [Fact]
     public async Task Several_queries_run_in_one_round_trip()
     {
         var batch = Batch(Select(o.Id).From(o).Where(o.Id == Param<int>("Id")), Select(i.Sku).From(i).Where(i.OrderId == Param<int>("Id")));

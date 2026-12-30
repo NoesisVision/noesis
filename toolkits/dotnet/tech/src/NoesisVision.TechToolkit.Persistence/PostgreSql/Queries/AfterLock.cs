@@ -6,10 +6,16 @@ namespace NoesisVision.TechToolkit.Persistence.PostgreSql;
 [ValueObject]
 public sealed class AfterLock<TRow> : Query<TRow>
 {
-    internal AfterLock(string text) : base(text) { }
+    private readonly bool _namesTables;
 
-    /// <summary>Locks the rows of this table only. Takes the table with its alias, as it is in <c>from</c>.</summary>
-    public AfterLock<TRow> Of<TTable>(Table<TTable> table) where TTable : Table<TTable> => new($"{Text} of {table.NameInQuery}");
+    internal AfterLock(string text, bool namesTables = false) : base(text) => _namesTables = namesTables;
+
+    /// <summary>
+    /// Locks the rows of this table only. Takes the table with its alias, as it is in <c>from</c>. Call it once for each
+    /// table to lock: <c>for update of o, i</c>.
+    /// </summary>
+    public AfterLock<TRow> Of<TTable>(Table<TTable> table) where TTable : Table<TTable> =>
+        new($"{Text}{(_namesTables ? "," : " of")} {table.NameInQuery}", namesTables: true);
 
     /// <summary>Leaves out the rows that another transaction has locked.</summary>
     public Query<TRow> SkipLocked() => new($"{Text} skip locked");

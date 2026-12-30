@@ -121,6 +121,9 @@ public sealed class FunctionTests(Postgres postgres) : SqlTests(postgres)
             Select(JsonbBuildObject(("id", c.Id), ("it's", c.Name)).Cast<string>()).From(c).Where(c.Id == 1)));
         Assert.Equal("""[1, "a", true]""", await Json(JsonbBuildArray(Literal(1), Literal("a"), Literal(true))));
         Assert.Equal("[1, 2]", await Json(ToJsonb(Literal(new[] { 1, 2 }))));
+        Assert.Equal("\"it's\"", await Json(ToJsonb(Literal("it's"))));
+        Assert.Equal("5", await Json(ToJsonb(Literal(5))));
+        Assert.Equal("""{"a": "x", "b": null, "c": [1, 2]}""", await Json(JsonbSet(json, new[] { "a" }, ToJsonb(Literal("x")))));
         Assert.Equal("""{"a": 5, "b": null, "c": [1, 2]}""", await Json(JsonbSet(json, new[] { "a" }, new Jsonb("5"))));
         Assert.Equal("""{"a": 1, "c": [1, 2]}""", await Json(JsonbStripNulls(json)));
         Assert.Equal("array", await Value(JsonbTypeof(json.Get("c"))));

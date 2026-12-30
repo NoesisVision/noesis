@@ -206,7 +206,9 @@ never what a user has typed. A lambda that uses a variable from around it, or a 
   constructors, static methods and operators make of them, such as `TimeSpan.FromDays(7)`, are fixed. Write `Param` for any
   other value, or `Literal(value)` when it may stand in the text. `Limit` and `Offset` take any number.
 - `T` of a `Column<T>` is never nullable, also when the column is. Ask with `IsNull()`, and set `Null`.
-  Nothing is equal to `Null`, greater or less, so `o.Status == Null` and `NotIn("paid", Null)` are refused with `DesignError`.
+  Nothing is equal to `Null`, greater or less, so `o.Status == Null`, `NotIn("paid", Null)` and `Case(o.Status).When(Null)` are
+  refused with `DesignError`.
+- `DateTime.MaxValue` and `DateOnly.MaxValue` are `infinity`, and their `MinValue` is `-infinity`, in a constant as in a parameter.
 
 ### NodaTime
 
@@ -259,7 +261,7 @@ Select(o.Id).From(o).Where(o.PlacedOn > Now().ToInstant() - Interval("1 month") 
 | `now() - interval '1 month'`                    | `Now() - Interval("1 month")`                                  |
 | `select distinct on (a) a, b`                   | `Select(DistinctOn(a), a, b)`                                  |
 | `left join lateral (…) as t on true`            | `.LeftJoin(Lateral(t)).On(true)`                               |
-| `for update of o skip locked`                   | `.ForUpdate().Of(o).SkipLocked()`                              |
+| `for update of o, i skip locked`                | `.ForUpdate().Of(o).Of(i).SkipLocked()`                        |
 | `insert into t (a, b) values (1, default)`      | `InsertInto(t, t.A, t.B).Values(1, Default)`                   |
 | `on conflict (a) do update set b = excluded.b`  | `.OnConflict(t.A).DoUpdate().Set(t.B, Excluded(t.B))`          |
 | `update t set a = 1, b = 2 from s where …`      | `Update(t).Set(t.A, 1).Set(t.B, 2).From(s).Where(…)`           |

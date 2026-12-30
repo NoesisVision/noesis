@@ -54,6 +54,28 @@ public sealed class AggregateTests(Postgres postgres) : SqlTests(postgres)
     }
 
     [Fact]
+    public async Task A_text_constant_is_aggregated_as_text()
+    {
+        var x = Literal("x");
+        var byId = OrderBy(o.Id);
+
+        Assert.Equal<IEnumerable<string>>(["x", "x", "x", "x"], await OfOrders(ArrayAgg(x)));
+        Assert.Equal<IEnumerable<string>>(["x"], await OfOrders(ArrayAgg(Distinct, x)));
+        Assert.Equal("""["x", "x", "x", "x"]""", await OfOrders(JsonbAgg(x).Cast<string>()));
+        Assert.Equal("""{"k": "x"}""", await OfOrders(JsonbObjectAgg("k", x).Cast<string>()));
+        Assert.Equal("x", await OfOrders(Max(x)));
+        await InOrder(["x", "x", "x", "x"], FirstValue(x).Over(byId));
+        await InOrder(["x", "x", "x", "x"], LastValue(x).Over(byId));
+        await InOrder([null!, "x", "x", "x"], NthValue(x, 2).Over(byId));
+        await InOrder([null!, "x", "x", "x"], Lag(x).Over(byId));
+        await InOrder([null!, null!, "x", "x"], Lag(x, 2).Over(byId));
+        await InOrder(["none", "x", "x", "x"], Lag(x, 1, "none").Over(byId));
+        await InOrder(["x", "x", "x", null!], Lead(x).Over(byId));
+        await InOrder(["x", "x", null!, null!], Lead(x, 2).Over(byId));
+        await InOrder(["x", "x", "x", "none"], Lead(x, 1, "none").Over(byId));
+    }
+
+    [Fact]
     public async Task Sorted_values_are_aggregated()
     {
         Assert.Equal(2.0, await OfOrders(PercentileCont(0.5).WithinGroup(o.Weight)));

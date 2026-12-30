@@ -89,6 +89,19 @@ public sealed class ConditionTests(Postgres postgres) : SqlTests(postgres)
         Assert.Equal([10], await OrdersWhere(o.PlacedOn.Between(
             new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), Param<DateTime>("Until")), new { Until = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc) }));
         Assert.Equal([1, 2], await ClientsWhere((c.Id < 3).Between(true, true)));
+        Assert.Equal([12], await OrdersWhere((o.Total - 100).Between(-30, -10)));
+    }
+
+    [Fact]
+    public async Task Bounds_of_a_range_can_be_any_expression()
+    {
+        var noon = Literal(new DateTime(2026, 2, 10, 12, 0, 0));
+
+        Assert.Equal([12], await OrdersWhere(o.PlacedOn.Between(noon.AtTimeZone("UTC"), noon.AtTimeZone("UTC") + Interval("7 days"))));
+        Assert.Equal([12], await OrdersWhere(o.PlacedOn.Between(noon.AtTimeZone("UTC") + Interval("1 day"), Now())));
+        Assert.Equal([10, 11], await OrdersWhere(o.PlacedOn.NotBetween(noon.AtTimeZone("UTC"), noon.AtTimeZone("UTC") + Interval("7 days"))));
+        Assert.Equal([2, 3], await ClientsWhere(c.Name.Between(Literal("B").Collate("C"), Literal("D").Collate("C"))));
+        Assert.Equal([1, 2], await ClientsWhere((c.Id < 3).Between(c.Id.IsNotNull(), c.Id.IsNotNull() && c.Name.IsNotNull())));
     }
 
     [Fact]
@@ -146,6 +159,8 @@ public sealed class ConditionTests(Postgres postgres) : SqlTests(postgres)
         Assert.Throws<DesignError>(() => o.Status.NotIn("paid", Null));
         Assert.Throws<DesignError>(() => o.Total.Between(1, Null));
         Assert.Throws<DesignError>(() => o.Total.NotBetween(Null, 5));
+        Assert.Throws<DesignError>(() => Case(o.Status).When(Null));
+        Assert.Throws<DesignError>(() => Case(o.Status).When("paid").Then(1).When(Null));
         Assert.Equal("o.placed_on is distinct from null", o.PlacedOn.IsDistinctFrom(Null).ToString());
     }
 }
