@@ -47,8 +47,8 @@ public sealed record GetHours;
 
 public sealed record BurnBook;
 
-public sealed class BookLent() : FixableDomainError("The book is lent.", code: "book-lent");
+public sealed class BookLent() : OperationRefusedError("The book is lent.", code: "book-lent");
 
-public sealed class BookLost(string message) : UnfixableDomainError(message, code: "book-lost");
+public sealed class BookLost(string message) : OperationRefusedError(message, code: "book-lost");
 
-public sealed class BookDamaged(int pages, string by) : FixableDomainError($"{pages} pages by {by}.", code: "book-damaged");
+public sealed class BookDamaged(int pages, string by) : OperationRefusedError($"{pages} pages by {by}.", code: "book-damaged");

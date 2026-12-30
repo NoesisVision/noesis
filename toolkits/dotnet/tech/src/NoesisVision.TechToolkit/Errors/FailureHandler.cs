@@ -11,11 +11,19 @@ namespace NoesisVision.TechToolkit.Errors;
 
 /// <summary>Answers each failure that the toolkit knows, and logs what the client must not see.</summary>
 [InAdapter]
-internal sealed partial class FailureHandler(
+internal sealed class FailureHandler(
     IProblemDetailsService problems,
     ShutdownCancellation shutdown,
     ILogger<FailureHandler> logger) : IExceptionHandler
 {
+    private const string UnreadableRequest = "unreadable-request";
+    private const string CorruptedData = "corrupted-data";
+    private const string ImpossibleState = "impossible-state";
+    private const string Design = "design-error";
+
+    /// <summary>Whether this handler logs the server fault, so that the middleware must not log it again.</summary>
+    public static bool Logs(Exception exception) => exception is CorruptedDataError or ImpossibleStateError or DesignError;
+
     public async ValueTask<bool> TryHandleAsync(HttpContext http, Exception exception, CancellationToken cancellationToken)
     {
         if (AnswerTo(exception, http) is not { } problem)
@@ -29,27 +37,47 @@ internal sealed partial class FailureHandler(
     {
         switch (exception)
         {
-            case FixableDomainError error:
-                LogRefusal(logger, error.Code, LoggedText.Of(error.Message));
-                return Refusal(error, ProblemTypes.BusinessRule, "Business rule violated");
+            case OperationRefusedError refusal:
+                logger.LogRefusedRequest(ProblemTypes.OperationRefused, refusal);
+                return new ProblemDetails
+                {
+                    Type = ProblemTypes.OperationRefused,
+                    Title = "Operation refused",
+                    Status = StatusCodes.Status422UnprocessableEntity,
+                    Extensions = { [ProblemExtensions.Code] = refusal.Code }
+                };
 
-            case UnfixableDomainError error:
-                LogUnfixable(logger, error, error.Code, LoggedText.Of(error.Message));
-                return Refusal(error, ProblemTypes.UnfixableDomainError, "Request cannot be processed");
+            case InvalidValueError invalid:
+                logger.LogRefusedRequest(ProblemTypes.Validation, invalid);
+                return Invalid(new Dictionary<string, string[]> { [""] = [invalid.Code] });
+
+            case CorruptedDataError or ImpossibleStateError:
+                logger.LogFailedRequest(
+                    LogLevel.Error, exception is CorruptedDataError ? CorruptedData : ImpossibleState, exception.Message, exception);
+                return new ProblemDetails
+                {
+                    Type = ProblemTypes.InconsistentData,
+                    Title = "Inconsistent data",
+                    Status = StatusCodes.Status500InternalServerError
+                };
+
+            case DesignError mistake:
+                logger.LogFailedRequest(LogLevel.Error, Design, mistake.Message, mistake);
+                return new ProblemDetails { Status = StatusCodes.Status500InternalServerError };
 
             case NotFoundException missing:
-                LogMissingResource(logger, LoggedText.Of(missing.Message));
+                logger.LogFailedRequest(LogLevel.Information, ProblemTypes.NotFound, missing.Message);
                 return Problems.NotFound();
 
             case InputValidationException refused:
-                LogRefusedInput(logger, LoggedText.Of(refused.Message));
-                return new HttpValidationProblemDetails(refused.Errors.ToDictionary()) { Status = StatusCodes.Status400BadRequest };
+                logger.LogFailedRequest(LogLevel.Information, ProblemTypes.Validation, refused.Message);
+                return Invalid(refused.Errors.ToDictionary());
 
             case BadHttpRequestException unreadable:
                 var errors = UnreadableInput.ErrorsOf(unreadable, http);
-                LogUnreadableRequest(logger, LoggedText.Of(UnreadableInput.ReasonOf(unreadable, errors)));
+                logger.LogFailedRequest(LogLevel.Information, UnreadableRequest, UnreadableInput.ReasonOf(unreadable, errors));
                 return errors.Count > 0
-                    ? new HttpValidationProblemDetails(errors) { Status = unreadable.StatusCode }
+                    ? Invalid(errors, unreadable.StatusCode)
                     : new ProblemDetails { Status = unreadable.StatusCode };
 
             case OperationCanceledException when shutdown.Token.IsCancellationRequested && !http.RequestAborted.IsCancellationRequested:
@@ -61,26 +89,6 @@ internal sealed partial class FailureHandler(
         }
     }
 
-    private static ProblemDetails Refusal(DomainError error, string type, string title) => new()
-    {
-        Type = type,
-        Title = title,
-        Status = StatusCodes.Status422UnprocessableEntity,
-        Extensions = { [ProblemExtensions.Code] = error.Code }
-    };
-
-    [LoggerMessage(LogLevel.Information, "The domain refused a request with the code {Code}: {Reason}")]
-    private static partial void LogRefusal(ILogger logger, string code, string reason);
-
-    [LoggerMessage(LogLevel.Warning, "The domain refused a request that the client cannot fix, with the code {Code}: {Reason}")]
-    private static partial void LogUnfixable(ILogger logger, Exception exception, string code, string reason);
-
-    [LoggerMessage(LogLevel.Information, "A request names a resource that does not exist: {Reason}")]
-    private static partial void LogMissingResource(ILogger logger, string reason);
-
-    [LoggerMessage(LogLevel.Information, "The input of a request was refused: {Reason}")]
-    private static partial void LogRefusedInput(ILogger logger, string reason);
-
-    [LoggerMessage(LogLevel.Information, "A request cannot be read: {Reason}")]
-    private static partial void LogUnreadableRequest(ILogger logger, string reason);
+    private static HttpValidationProblemDetails Invalid(
+        Dictionary<string, string[]> errors, int status = StatusCodes.Status400BadRequest) => new(errors) { Status = status };
 }

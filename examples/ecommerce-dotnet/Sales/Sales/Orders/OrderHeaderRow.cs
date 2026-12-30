@@ -19,7 +19,7 @@ internal sealed partial record OrderHeaderRow(
         if (TaxId is null)
             return null;
 
-        var name = InvoicedName ?? throw new DesignError("Invoicing details have a name next to the tax id.");
+        var name = InvoicedName ?? throw new CorruptedDataError("Invoicing details have a tax id but no name.");
         return new InvoicingDetails(new TaxId(TaxId), name);
     }
 }

@@ -90,7 +90,7 @@ orders.MapGet(1, "/{orderId:guid}", …).WithName("GetOrder");
 `errors` by member, before any code of the application runs:
 
 - a number sent as a string: `"quantity": "2"`, and the schema says `integer`;
-- a value that its value object refuses, with the code of its `DomainError`; the message goes to the log;
+- a value that its value object refuses, with the code of its `InvalidValueError`; the message goes to the log;
 - a number, a name of no member, or a list of names such as `"Box, Pallet"`, for an enum, which is written as the
   name of its member and read from the name of one member, in any case; the schema lists the names. `[JsonStringEnumMemberName("small-box")]`
   gives a member another name, for reading, writing and the schema. The schema of a list or a dictionary refers to the

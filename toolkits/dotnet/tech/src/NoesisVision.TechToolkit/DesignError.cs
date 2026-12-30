@@ -2,7 +2,10 @@ using NoesisVision.Annotations.Logical;
 
 namespace NoesisVision.TechToolkit;
 
-/// <summary>A mistake in the code. Never shown to a client.</summary>
+/// <summary>
+/// A mistake in the code, for certain. Never shown to a client. If wrong data can be the cause too, it is an
+/// <see cref="ImpossibleStateError"/>.
+/// </summary>
 [ValueObject]
 public class DesignError : Exception
 {

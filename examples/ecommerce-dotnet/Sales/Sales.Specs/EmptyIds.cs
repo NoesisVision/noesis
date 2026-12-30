@@ -11,22 +11,22 @@ public sealed class EmptyIds
     private static readonly JsonSerializerOptions JsonOptions = new() { Converters = { new ValueObjectJsonConverterFactory() } };
 
     [Fact]
-    public void ClientIdIsNeverEmpty() => Assert.Throws<FixableDomainError>(() => new ClientId(Guid.Empty));
+    public void ClientIdIsNeverEmpty() => Assert.Throws<InvalidValueError>(() => new ClientId(Guid.Empty));
 
     [Fact]
-    public void OrderIdIsNeverEmpty() => Assert.Throws<FixableDomainError>(() => new OrderId(Guid.Empty));
+    public void OrderIdIsNeverEmpty() => Assert.Throws<InvalidValueError>(() => new OrderId(Guid.Empty));
 
     [Fact]
-    public void OrderNoteIdIsNeverEmpty() => Assert.Throws<FixableDomainError>(() => new OrderNoteId(Guid.Empty));
+    public void OrderNoteIdIsNeverEmpty() => Assert.Throws<InvalidValueError>(() => new OrderNoteId(Guid.Empty));
 
     [Fact]
-    public void ProductIdIsNeverEmpty() => Assert.Throws<FixableDomainError>(() => new ProductId(Guid.Empty));
+    public void ProductIdIsNeverEmpty() => Assert.Throws<InvalidValueError>(() => new ProductId(Guid.Empty));
 
     [Fact]
     public void IdCopiedWithAnEmptyValueIsRefused() =>
-        Assert.Throws<FixableDomainError>(() => OrderId.New() with { Value = Guid.Empty });
+        Assert.Throws<InvalidValueError>(() => OrderId.New() with { Value = Guid.Empty });
 
     [Fact]
-    public void IdReadFromJsonWithAnEmptyValueIsRefused() => Assert.IsType<FixableDomainError>(Assert.Throws<JsonException>(() =>
+    public void IdReadFromJsonWithAnEmptyValueIsRefused() => Assert.IsType<InvalidValueError>(Assert.Throws<JsonException>(() =>
         JsonSerializer.Deserialize<OrderId>($"\"{Guid.Empty}\"", JsonOptions)).InnerException);
 }

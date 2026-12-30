@@ -132,8 +132,8 @@ the route, write a test that names it. An application that is known only by its
 address has `new ApiDriver(http, json)`, with a `Map` for each behavior.
 
 `Refusals(assembly)` makes each `DomainError` of the assembly from its code
-again. It needs a constructor without parameters or with one string, the
-message. `Refusal(code, () => new OrderAlreadyPlaced(…))` maps any other.
+again, both an `OperationRefusedError` and an `InvalidValueError`. It needs a
+constructor without parameters or with one string, the message. `Refusal(code, () => new OrderAlreadyPlaced(…))` maps any other.
 
 A failure of the level fails the scenario at once, even before a
 `ThenThrows`: `BehaviorNotAtLevel` for a behavior the level cannot run,

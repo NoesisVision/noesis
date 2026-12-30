@@ -35,5 +35,5 @@ internal sealed class StoredNames<T> where T : struct, Enum
 
     public T MemberOf(string name) => _members.TryGetValue(name, out var member)
         ? member
-        : throw new DesignError($"No member of {typeof(T).Name} is stored as {name}.");
+        : throw new CorruptedDataError($"No member of {typeof(T).Name} is stored as {name}.");
 }

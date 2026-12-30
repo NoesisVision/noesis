@@ -23,9 +23,12 @@ public static class ProblemTypes
     public const string OutcomeUnknown = "outcome-unknown";
     public const string Validation = "validation";
 
-    /// <summary>A <see cref="FixableDomainError"/>: its <c>code</c> tells the client what to change.</summary>
-    public const string BusinessRule = "business-rule";
+    /// <summary>An <see cref="OperationRefusedError"/>: its <c>code</c> says why the operation is not allowed now.</summary>
+    public const string OperationRefused = "operation-refused";
 
-    /// <summary>An <see cref="TechToolkit.UnfixableDomainError"/>: no change of the request helps.</summary>
-    public const string UnfixableDomainError = "unfixable-domain-error";
+    /// <summary>
+    /// A <see cref="CorruptedDataError"/> or an <see cref="ImpossibleStateError"/>: the fault is not in the request, and
+    /// repeating it does not help.
+    /// </summary>
+    public const string InconsistentData = "inconsistent-data";
 }

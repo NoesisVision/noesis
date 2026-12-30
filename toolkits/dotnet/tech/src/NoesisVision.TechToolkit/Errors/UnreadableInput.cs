@@ -53,7 +53,7 @@ internal static partial class UnreadableInput
     }
 
     private static string CodeOf(JsonException json) =>
-        json.InnerException is DomainError refusal ? refusal.Code
+        json.InnerException is InvalidValueError invalid ? invalid.Code
         : UnknownMember().IsMatch(json.Message) ? InputErrorCodes.Unknown
         : DuplicateMember().IsMatch(json.Message) ? InputErrorCodes.Duplicate
         : InputErrorCodes.Unreadable;
@@ -65,7 +65,7 @@ internal static partial class UnreadableInput
     /// <summary>The reason for the log: the members and their codes, because the messages of .NET quote the values.</summary>
     public static string ReasonOf(BadHttpRequestException badRequest, IReadOnlyDictionary<string, string[]> errors) =>
         errors.Count == 0 ? badRequest.Message
-        : badRequest.InnerException is JsonException { InnerException: DomainError refusal } ? $"{Inputs.InOneLine(errors)}. {refusal.Message}"
+        : badRequest.InnerException is JsonException { InnerException: InvalidValueError invalid } ? $"{Inputs.InOneLine(errors)}. {invalid.Message}"
         : Inputs.InOneLine(errors);
 
     [GeneratedRegex("""^(?:Failed to bind|(?<missing>Required)) parameter "[^"]+ (?<name>[^ "]+)" (?:from ".*"|was not provided from (?<source>.+))\.$""",

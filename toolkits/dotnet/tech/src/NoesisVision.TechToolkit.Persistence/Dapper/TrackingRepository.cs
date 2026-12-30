@@ -23,6 +23,9 @@ namespace NoesisVision.TechToolkit.Persistence.Dapper;
 /// <para>
 /// Load an aggregate once per scope: saving two instances of it throws <see cref="DesignError"/>.
 /// </para>
+/// <para>
+/// Rows that break a rule of the aggregate throw <see cref="CorruptedDataError"/> with its id.
+/// </para>
 /// </summary>
 [Repository]
 public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProvider transactionProvider, CancellationProvider cancellation)
@@ -156,7 +159,7 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
     protected TAggregate ToTrackedAggregate(TRows rows)
     {
         StopTrackingOnRollback();
-        var aggregate = ToAggregate(rows);
+        var aggregate = ReadData.Of(AggregateName, IdParameter(rows.Id), () => ToAggregate(rows));
         Track(aggregate, rows, insertedIn: null);
 
         return aggregate;

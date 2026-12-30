@@ -8,7 +8,7 @@ using NoesisVision.TechToolkit.Errors;
 namespace NoesisVision.TechToolkit.Persistence.Errors;
 
 [InAdapter]
-internal sealed partial class ConcurrentChangeExceptionHandler(
+internal sealed class ConcurrentChangeExceptionHandler(
     IProblemDetailsService problems,
     ILogger<ConcurrentChangeExceptionHandler> logger) : IExceptionHandler
 {
@@ -18,7 +18,7 @@ internal sealed partial class ConcurrentChangeExceptionHandler(
         if (exception is not ConcurrentChangeException concurrentChange)
             return false;
 
-        LogConcurrentChange(logger, LoggedText.Of(concurrentChange.Message));
+        logger.LogFailedRequest(LogLevel.Information, ProblemTypes.ConcurrentChange, concurrentChange.Message);
         await problems.WriteProblem(httpContext, exception, new ProblemDetails
         {
             Type = ProblemTypes.ConcurrentChange,
@@ -28,7 +28,4 @@ internal sealed partial class ConcurrentChangeExceptionHandler(
         });
         return true;
     }
-
-    [LoggerMessage(LogLevel.Information, "A request lost against a concurrent one: {Reason}")]
-    private static partial void LogConcurrentChange(ILogger logger, string reason);
 }

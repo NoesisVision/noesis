@@ -21,22 +21,21 @@ internal readonly record struct Offer
 
     public Money TotalPrice => Money.Sum(Currency, Quotes.Select(quote => quote.Price));
 
-    private Offer(Currency currency, IEnumerable<Quote> quotes)
+    private Offer(Currency currency, ImmutableArray<Quote> quotes)
     {
-        var items = quotes
-            .GroupBy(quote => quote.ProductAmount.ProductUnit)
-            .ToImmutableDictionary(sameUnit => sameUnit.Key, sameUnit => Sum(sameUnit));
-        if (items.Count == 0)
+        if (quotes.IsEmpty)
             throw new OfferWithoutProducts();
-        if (items.Values.Any(quote => quote.Price.Currency != currency))
+        if (quotes.Any(quote => quote.Price.Currency != currency))
             throw new OfferInMixedCurrencies();
 
-        _items = items;
+        _items = quotes
+            .GroupBy(quote => quote.ProductAmount.ProductUnit)
+            .ToImmutableDictionary(sameUnit => sameUnit.Key, sameUnit => Sum(sameUnit));
         Currency = currency;
     }
 
-    public static Offer FromQuotes(Currency currency, params Quote[] quotes) => new(currency, quotes);
-    public static Offer FromQuotes(Currency currency, IEnumerable<Quote> quotes) => new(currency, quotes);
+    public static Offer FromQuotes(Currency currency, params Quote[] quotes) => new(currency, [.. quotes]);
+    public static Offer FromQuotes(Currency currency, IEnumerable<Quote> quotes) => new(currency, [.. quotes]);
 
     internal static Offer WithBasePrices(ImmutableArray<ProductAmount> productAmounts, BasePrices basePrices) =>
         FromQuotes(

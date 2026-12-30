@@ -11,7 +11,7 @@ public static class Ordering
         Task.FromResult(new OrderCancelled(archive.Keep(command.Product)));
 
     public static UseCase<ReturnOrder, OrderPlaced> Return() => command =>
-        command.Product == "glue" ? throw new UnfixableDomainError("Glue cannot be returned.", code: "return-impossible") : throw new InvalidOperationException("The till is closed.");
+        command.Product == "glue" ? throw new OperationRefusedError("Glue cannot be returned.", code: "return-impossible") : throw new InvalidOperationException("The till is closed.");
 
     public static int Count() => 0;
 }

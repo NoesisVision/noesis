@@ -44,7 +44,9 @@ new tests against the source of `main`, to see which mistakes are still there. T
 
 ## Your decisions
 
-1. **`UnfixableDomainError`** ([4](04-one-handler-for-every-failure.md)). Open: it must not answer 422, but it is neither a technical failure nor a `DesignError`.
+1. **`UnfixableDomainError`** ([4](04-one-handler-for-every-failure.md)). Decided: five classes instead of two. `InvalidValueError` (400)
+   and `OperationRefusedError` (422) are a `DomainError`. `CorruptedDataError` and `ImpossibleStateError` are a 500 of their own type, and `DesignError`
+   stays a plain 500.
 2. **Command and query handlers** ([11](11-remove-message-handler.md)). Decided: they stay, and so does `MessageHandler`.
 3. **Numbers for enums in parameters** ([12](12-small-fixes.md)). Decided: they stay refused. The check costs about 0.2 µs per enum parameter
    and nothing for other endpoints.

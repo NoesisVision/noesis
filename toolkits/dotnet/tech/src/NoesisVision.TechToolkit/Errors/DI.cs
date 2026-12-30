@@ -20,9 +20,10 @@ public static class DI
     extension(WebApplicationBuilder builder)
     {
         /// <summary>
-        /// Answers every failed request with problem details (RFC 9457): <see cref="DomainError"/>,
-        /// <see cref="NotFoundException"/>, a refused input and a body that cannot be read (both 400 with <c>errors</c>
-        /// by member as named in JSON), work cancelled by the shutdown, and any other exception as 500. The message of an
+        /// Answers every failed request with problem details (RFC 9457): <see cref="OperationRefusedError"/>,
+        /// <see cref="NotFoundException"/>, a refused input, an <see cref="InvalidValueError"/> and a body that cannot be
+        /// read (all three 400 with <c>errors</c> by member as named in JSON), <see cref="CorruptedDataError"/> and
+        /// <see cref="ImpossibleStateError"/>, work cancelled by the shutdown, and any other exception as 500. The message of an
         /// exception goes to the log and, except in Development, never to the client. Use it with <c>UseErrorHandling</c>. Add an
         /// <see cref="Microsoft.AspNetCore.Diagnostics.IExceptionHandler"/> for an exception of your own; the order does
         /// not matter while no two handlers take the same exception. A <c>CustomizeProblemDetails</c> of your own runs first.
@@ -51,7 +52,7 @@ public static class DI
                 };
             });
             services.Configure<RouteHandlerOptions>(ThrowOnBadRequestInEveryEnvironment);
-            services.Configure<ExceptionHandlerOptions>(LogEveryServerFaultAndNothingElse);
+            services.Configure<ExceptionHandlerOptions>(LogEveryServerFaultOnceAndNothingElse);
 
             services.AddScopeCancellation();
             services.AddExceptionHandler<FailureHandler>();
@@ -121,7 +122,8 @@ public static class DI
     private static void ThrowOnBadRequestInEveryEnvironment(RouteHandlerOptions options) =>
         options.ThrowOnBadRequest = true;
 
-    private static void LogEveryServerFaultAndNothingElse(ExceptionHandlerOptions options) =>
+    private static void LogEveryServerFaultOnceAndNothingElse(ExceptionHandlerOptions options) =>
         options.SuppressDiagnosticsCallback = context =>
-            context.HttpContext.Response.StatusCode < StatusCodes.Status500InternalServerError;
+            context.HttpContext.Response.StatusCode < StatusCodes.Status500InternalServerError
+            || FailureHandler.Logs(context.Exception);
 }

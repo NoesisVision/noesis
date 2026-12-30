@@ -7,7 +7,7 @@ namespace NoesisVision.TechToolkit.Json;
 
 /// <summary>
 /// Writes a <see cref="ValueObject{T}"/> as its value, e.g. <c>"6f1b…"</c> and not <c>{ "value": "6f1b…" }</c>, and
-/// reads it through its constructor that takes the value, so that its own checks run. A <see cref="DomainError"/> of
+/// reads it through its constructor that takes the value, so that its own checks run. An <see cref="InvalidValueError"/> of
 /// that constructor becomes a <see cref="JsonException"/> with the message of the error and the path of the member.
 /// <para>
 /// A value object can be the key of a dictionary when its value can. A wrapped number is always written and read as a
@@ -58,7 +58,7 @@ internal sealed class ValueObjectJsonConverter<TValueObject, TValue>(JsonConvert
         {
             return ValueObjects.Create<TValueObject, TValue>(value);
         }
-        catch (DomainError error)
+        catch (InvalidValueError error)
         {
             throw new JsonException(error.Message, error);
         }

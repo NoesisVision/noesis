@@ -73,7 +73,7 @@ public sealed class UseCaseEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ARefusalThatTheClientCannotFixIs422OfAnotherType()
+    public async Task ARefusalThatTheClientCannotFixIsA422OfTheSameType()
     {
         var response = await _http.PostAsJsonAsync("/orders/returns", new ReturnOrder("glue"),
             TestContext.Current.CancellationToken);
@@ -81,7 +81,7 @@ public sealed class UseCaseEndpointsTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
         Assert.Equal("return-impossible", problem.GetProperty("code").GetString());
-        Assert.EndsWith("unfixable-domain-error", problem.GetProperty("type").GetString());
+        Assert.EndsWith("operation-refused", problem.GetProperty("type").GetString());
     }
 
     [Fact]

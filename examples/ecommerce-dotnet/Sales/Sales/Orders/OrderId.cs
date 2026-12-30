@@ -11,7 +11,7 @@ internal readonly record struct OrderId : ValueObject<Guid>
         get;
         init => field = value != Guid.Empty
             ? value
-            : throw new FixableDomainError("An order id cannot be empty.", code: "empty-id");
+            : throw new InvalidValueError("An order id cannot be empty.", code: "empty-id");
     }
 
     public OrderId(Guid value) => Value = value;

@@ -12,7 +12,7 @@ public static class ValueObjects
     /// <summary>
     /// Parses the value of <typeparamref name="TValueObject"/> from <paramref name="text"/>, in the invariant culture, and
     /// calls the constructor that takes the value. False when the text cannot be parsed, or when the constructor refuses
-    /// the value with a <see cref="DomainError"/>.
+    /// the value with an <see cref="InvalidValueError"/>.
     /// </summary>
     public static bool TryParse<TValueObject, TValue>(string? text, [MaybeNullWhen(false)] out TValueObject valueObject)
         where TValueObject : ValueObject<TValue>
@@ -27,7 +27,7 @@ public static class ValueObjects
             valueObject = Constructor<TValueObject, TValue>.Create(value);
             return true;
         }
-        catch (DomainError)
+        catch (InvalidValueError)
         {
             return false;
         }

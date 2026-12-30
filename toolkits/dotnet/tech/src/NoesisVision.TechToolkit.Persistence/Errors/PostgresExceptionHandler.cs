@@ -10,7 +10,7 @@ using NoesisVision.TechToolkit.Errors;
 namespace NoesisVision.TechToolkit.Persistence.Errors;
 
 [InAdapter]
-internal sealed partial class PostgresExceptionHandler(
+internal sealed class PostgresExceptionHandler(
     IProblemDetailsService problems,
     ILogger<PostgresExceptionHandler> logger) : IExceptionHandler
 {
@@ -22,7 +22,8 @@ internal sealed partial class PostgresExceptionHandler(
         switch (exception)
         {
             case PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } violation:
-                LogConflict(logger, violation.ConstraintName);
+                logger.LogFailedRequest(
+                    LogLevel.Information, ProblemTypes.Conflict, $"A row exists already, by the constraint {violation.ConstraintName}.");
                 await problems.WriteProblem(httpContext, exception, new ProblemDetails
                 {
                     Type = ProblemTypes.Conflict,
@@ -52,7 +53,4 @@ internal sealed partial class PostgresExceptionHandler(
                 return false;
         }
     }
-
-    [LoggerMessage(LogLevel.Information, "A request conflicts with a row that exists, by the constraint {Constraint}.")]
-    private static partial void LogConflict(ILogger logger, string? constraint);
 }

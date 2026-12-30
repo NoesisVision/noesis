@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NoesisVision.TechToolkit;
 using NoesisVision.TechToolkit.Application;
 using NoesisVision.TechToolkit.Errors;
 
@@ -40,13 +41,14 @@ public sealed class ApiDriverTests : IAsyncLifetime
         accounts.MapPost("/closings", ([FromBody] int _) => Results.NoContent());
         accounts.MapGet("/holder", (HttpRequest request) => Results.Json(request.Headers["X-Actor"].ToString()));
         accounts.MapGet("/untold", () => TypedResults.Problem(
-            title: "Business rule violated", statusCode: 422, extensions: new Dictionary<string, object?> { ["code"] = "untold" }));
+            title: "Operation refused", statusCode: 422, extensions: new Dictionary<string, object?> { ["code"] = "untold" }));
         accounts.MapGet("/missing", IResult () => throw new NotFoundException("Account", 7));
         accounts.MapGet("/invalid", () => TypedResults.ValidationProblem(new Dictionary<string, string[]>
         {
             ["holder"] = ["required"],
             ["lines[0].amount"] = ["too-much", "not-whole"]
         }));
+        accounts.MapGet("/negative", IResult () => throw new InvalidValueError("The balance is -1.", code: "negative-balance"));
         accounts.MapGet("/empty", () => Results.NoContent());
         accounts.MapGet("/coin", () => Results.Text("\"Gold\"", "application/json"));
         accounts.MapGet("/text-error", () => Results.Text("No.", statusCode: StatusCodes.Status400BadRequest));
@@ -141,7 +143,7 @@ public sealed class ApiDriverTests : IAsyncLifetime
         var failed = await Assert.ThrowsAsync<ApiRequestFailed>(() => Driver().Execute(BankBehaviors.Open, "", Context));
 
         Assert.Equal(
-            "\"Open\" failed at the API level with 422 UnprocessableEntity and the code refused, which the driver maps to no refusal: Business rule violated.",
+            "\"Open\" failed at the API level with 422 UnprocessableEntity and the code refused, which the driver maps to no refusal: Operation refused.",
             failed.Message);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, failed.StatusCode);
         Assert.Equal("refused", failed.Code);
@@ -155,7 +157,7 @@ public sealed class ApiDriverTests : IAsyncLifetime
         var failed = await Assert.ThrowsAsync<ApiRequestFailed>(() => HolderAt("/accounts/untold").Execute(BankBehaviors.Holder, new Nothing(), Context));
 
         Assert.Equal(
-            "\"Holder\" failed at the API level with 422 UnprocessableEntity and the code untold, which the driver maps to no refusal: Business rule violated.",
+            "\"Holder\" failed at the API level with 422 UnprocessableEntity and the code untold, which the driver maps to no refusal: Operation refused.",
             failed.Message);
     }
 
@@ -193,6 +195,16 @@ public sealed class ApiDriverTests : IAsyncLifetime
             "\"Holder\" failed at the API level with 400 BadRequest: One or more validation errors occurred. holder: required; lines[0].amount: too-much, not-whole.",
             failed.Message);
         Assert.Equal(["holder", "lines[0].amount"], failed.Errors!.Keys);
+    }
+
+    [Fact]
+    public async Task AnInvalidValueWhoseCodeIsMappedIsItsExceptionAgain()
+    {
+        var driver = HolderAt("/accounts/negative")
+            .Refusal("negative-balance", () => new Refused("Refused by the API."))
+            .InvalidInput(_ => new ArgumentException());
+
+        await Assert.ThrowsAsync<Refused>(() => driver.Execute(BankBehaviors.Holder, new Nothing(), Context));
     }
 
     [Fact]

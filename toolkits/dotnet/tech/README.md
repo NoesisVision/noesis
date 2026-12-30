@@ -15,8 +15,8 @@ for value objects, root entities and state changes,
 `NoesisVision.TechToolkit.Cancellation`, for the scope's cancellation token,
 `NoesisVision.TechToolkit.Time`, for the clock,
 `NoesisVision.TechToolkit.Configuration`, for validated options, and
-`NoesisVision.TechToolkit.Errors`, for the answers to failed requests. `DomainError`, `DesignError` and
-the stored names of enums stay in `NoesisVision.TechToolkit`.
+`NoesisVision.TechToolkit.Errors`, for the answers to failed requests. The classes of errors and the
+stored names of enums stay in `NoesisVision.TechToolkit`.
 
 ## A behavior of an application service is a use case
 
@@ -100,16 +100,17 @@ app.UseErrorHandling(); // the first middleware
 
 Every failed request is answered with problem details (RFC 9457):
 
-| Failure                                                                  | Status              | `type`                                     |
-| ------------------------------------------------------------------------ | ------------------- | ------------------------------------------ |
-| `FixableDomainError`                                                     | 422, with `code`    | `urn:shop:problems:business-rule`          |
-| `UnfixableDomainError`                                                   | 422, with `code`    | `urn:shop:problems:unfixable-domain-error` |
-| `NotFoundException`, or `Problems.NotFound` of an endpoint               | 404                 | `urn:shop:problems:not-found`              |
-| `InputValidationException`, or a body or a parameter that cannot be read | 400, with `errors`  | `urn:shop:problems:validation`             |
-| A request refused before that, such as a body that is too large          | its own, mostly 4xx | link to RFC 9110                           |
-| Work that the shutdown cancelled                                         | 503, `Retry-After`  | `urn:shop:problems:service-unavailable`    |
-| Any other exception                                                      | 500, no `detail`    | link to RFC 9110                           |
-| An empty 4xx or 5xx of the framework, such as 401, 404 or 405            | unchanged           | link to RFC 9110                           |
+| Failure                                                                  | Status              | `type`                                  |
+| ------------------------------------------------------------------------ | ------------------- | --------------------------------------- |
+| `OperationRefusedError`                                                  | 422, with `code`    | `urn:shop:problems:operation-refused`   |
+| `InvalidValueError`                                                      | 400, with `errors`  | `urn:shop:problems:validation`          |
+| `CorruptedDataError`, `ImpossibleStateError`                             | 500, no `detail`    | `urn:shop:problems:inconsistent-data`   |
+| `NotFoundException`, or `Problems.NotFound` of an endpoint               | 404                 | `urn:shop:problems:not-found`           |
+| `InputValidationException`, or a body or a parameter that cannot be read | 400, with `errors`  | `urn:shop:problems:validation`          |
+| A request refused before that, such as a body that is too large          | its own, mostly 4xx | link to RFC 9110                        |
+| Work that the shutdown cancelled                                         | 503, `Retry-After`  | `urn:shop:problems:service-unavailable` |
+| `DesignError`, or any other exception                                    | 500, no `detail`    | link to RFC 9110                        |
+| An empty 4xx or 5xx of the framework, such as 401, 404 or 405            | unchanged           | link to RFC 9110                        |
 
 - The message of an exception never reaches the client, except in
   Development. It goes to the log, so it may say what the client must not
@@ -127,16 +128,19 @@ Every failed request is answered with problem details (RFC 9457):
 - A `CustomizeProblemDetails` of the application runs before the toolkit's own,
   whichever was added first.
 - Clients decide by `type`, `code` and the codes in `errors`, never by `title`
-  or `detail`. The `code` of a `DomainError` is its `Code`. The `type` says
-  whether the client can fix the error, so no code has a special meaning.
+  or `detail`. The `code` of an `OperationRefusedError` is its `Code`. The `type`
+  says what the client can do, so no code has a special meaning. For
+  `inconsistent-data` it can do nothing: the request is not at fault, and
+  repeating it does not help.
 - The `errors` of a 400 are codes by member:
   - `required`: the value is left out, or a validation rule finds it null or
     empty;
   - `unreadable`: the value is not of the type that the API expects;
   - `unknown`: the input has no member of this name, and `duplicate`: the member
     is sent more than once, both with `AddStrictJson` of the Api package;
-  - the `Code` of the `DomainError` of a value object that refuses its value,
-    when it is read from JSON;
+  - the `Code` of the `InvalidValueError` of a value object that refuses its
+    value. Read from JSON, it has the name of the member. Thrown later, in a use
+    case, it has the empty name: `{ "": ["amount-not-positive"] }`;
   - the code of a validation rule. `WithErrorCode("mixed-currencies")` sets it.
     A rule of FluentValidation without it has its own name:
     `MaximumLength(10)` gives `maximum-length`. A rule written with `Must` or
@@ -144,21 +148,33 @@ Every failed request is answered with problem details (RFC 9457):
 - Every problem has `instance` and `requestId`, and `traceId` when the request
   is traced. In Development it
   also has `exception`.
-- A 5xx is logged once, as an error. An `UnfixableDomainError` is logged as a
-  warning, with its stack trace, because someone has to look at it. The message
-  of a `FixableDomainError`, of a `NotFoundException` and of a
-  `ConcurrentChangeException` is logged as information.
-- A refused input is logged as information too, as its members and codes:
+- A 5xx is logged once, as an error, and everything else as information. The
+  answer says what the client can do, and the log says who has to act: an entry
+  has a `Kind`, which an alert can use.
+
+  | `Kind`                              | Who acts                                  |
+  | ----------------------------------- | ----------------------------------------- |
+  | `corrupted-data`                    | who repairs the data of the resource      |
+  | `impossible-state`                  | a developer, to find the cause            |
+  | `design-error`                      | a developer, to correct the code          |
+  | `operation-refused`                 | the client; the entry also has the `Code` |
+  | `validation`                        | the client                                |
+  | `not-found`, `unreadable-request`   | the client                                |
+  | `concurrent-change`, `conflict`     | the client                                |
+  | none: any other exception, or a 503 | whoever watches the operation             |
+
+- A refused input is logged as its members and codes:
   `PageSize: inclusive-between`. The messages of FluentValidation and .NET are
   left out, because they can quote the value, such as personal data. The
-  message of a `DomainError` of a value object is logged as well.
+  message of an `InvalidValueError` is logged as well.
 - A message of your own, or the name of a member, can quote the client. Its
   characters that nobody sees, line breaks among them, are logged as `�`, and
   it is cut after 500 characters.
 - For an exception of your own, add an `IExceptionHandler` that answers with
   `problems.WriteProblem(httpContext, exception, problem)`. Do not add one that
-  takes every exception: the middleware already answers those. Log a message
-  that can quote the client as `LoggedText.Of(message)`.
+  takes every exception: the middleware already answers those. Log it with
+  `logger.LogFailedRequest(level, kind, reason)`, unless it is a 5xx, which the
+  middleware logs.
 
 ## Messages
 
@@ -174,17 +190,36 @@ internal sealed class OrderPlacedHandler : EventSubscriber<OrderPlaced>
 
 ## Errors and value objects
 
-- `DomainError` is a refusal of the domain. It has a message for the log and a
-  code for the client. `AddErrorHandling` answers it with 422. It has two
-  kinds:
-  - `FixableDomainError`: the client can fix it, by another request or by
-    waiting. An error that a scenario expects has a subclass:
-    `public sealed class OutOfStock() : FixableDomainError("The product is out of stock.", code: "out-of-stock");`.
-  - `UnfixableDomainError`: the client cannot fix it, or cannot be told how to,
-    such as when the stored data is wrong:
-    `throw new UnfixableDomainError("Prices in PLN and EUR cannot be combined.", code: "different-currencies");`.
-- The code is a part of the API, so it stays when the type is renamed.
-- `DesignError` is a mistake in the code, never answered to a client.
+Choose the class by what happened:
+
+| Class                   | What happened                                          | Example                             |
+| ----------------------- | ------------------------------------------------------ | ----------------------------------- |
+| `InvalidValueError`     | the value is never valid                               | an empty id, an amount below zero   |
+| `OperationRefusedError` | the operation is not allowed now                       | a product added to a placed order   |
+| `CorruptedDataError`    | data that was read breaks a rule                       | a stored price without its currency |
+| `ImpossibleStateError`  | this cannot happen while all code and data are correct | prices of one order in PLN and EUR  |
+| `DesignError`           | a mistake in the code for certain, whatever the data   | a state change that nothing applies |
+
+- Can it happen when all code and all data are correct? Then the domain
+  refuses: `InvalidValueError` or `OperationRefusedError`, which are both a
+  `DomainError`. Otherwise it is one of the other three.
+- A `DomainError` has a message for the log and a code for the client. The code
+  is a part of the API, so it stays when the type is renamed. An error that a
+  scenario expects has a subclass:
+  `public sealed class OutOfStock() : OperationRefusedError("The product is out of stock.", code: "out-of-stock");`.
+- What an invalid value means depends on where it comes from. A value that the
+  client sent is a 400. The same value in the database is a
+  `CorruptedDataError`: a repository of `NoesisVision.TechToolkit.Persistence`
+  turns every broken rule of the rows into one that names the aggregate. Where
+  you read data yourself, in a query or from another system, call `ReadData.Of`
+  after the data is read:
+
+  ```csharp
+  return ReadData.Of("Order", id, () => new OrderDetails(id, new ClientId(row.ClientId)));
+  ```
+
+  Without it, wrong stored data is answered as a mistake of the client.
+
 - `ValueObject<T>`, in `NoesisVision.TechToolkit.Domain`, is a value object
   over one value, such as an id:
 
@@ -219,7 +254,7 @@ internal sealed class OrderPlacedHandler : EventSubscriber<OrderPlaced>
   writes a value object as its value, `"6f1b…"` and not `{ "value": … }`, and
   reads it through its constructor that takes the value. The constructor
   checks the value, so a value it refuses never enters the application: its
-  `DomainError` becomes a `JsonException` with the error's message and the
+  `InvalidValueError` becomes a `JsonException` with the error's message and the
   member's path, and `AddErrorHandling` answers it as a refused input. A value
   of the wrong type is reported under the same member. A value object can also
   be the key of a dictionary. A wrapped number is never read from text such as
@@ -235,9 +270,10 @@ internal sealed class OrderPlacedHandler : EventSubscriber<OrderPlaced>
 - `[StoredAs("PALLET")]` on the member of an enum is its name in the database.
   A renamed member keeps it, so the rows written before stay readable.
   `packing.ToStoredName()` gives the name and
-  `"PALLET".FromStoredName<Packing>()` reads it. Once one member has a stored
-  name, each needs its own, or both throw `DesignError`. So do two members with
-  one value. Map each enum in a row
+  `"PALLET".FromStoredName<Packing>()` reads it, and throws
+  `CorruptedDataError` for a name that no member has. Once one member has a
+  stored name, each needs its own, or both throw `DesignError`. So do two
+  members with one value. Map each enum in a row
   yourself: Dapper stores an enum as its number and ignores a type handler for it.
 
 ## Input validation
@@ -274,7 +310,7 @@ builder.Services
 - `AddValidators(modules)` registers every `IValidator<T>` of the assemblies
   as a singleton, also one nested in its input. A validator reads only the
   input: a rule that needs stored data is a rule of the domain, which throws
-  a `DomainError`.
+  an `OperationRefusedError`.
 - Three places refuse a request. The format of one value is checked by its
   value object, when the JSON is read: 400 with `errors`. The input as a
   whole, such as a member left out or one currency for all lines, is checked
@@ -385,8 +421,8 @@ state of the root as rows, and only when the root has new state changes.
 
 A case holds only what its behavior changed. A behavior that changes
 nothing, such as placing an order placed before, returns no changes. A
-refusal is never a state change: the behavior throws `DomainError` and
-changes nothing.
+refusal is never a state change: the behavior throws `OperationRefusedError`
+and changes nothing.
 
 ## Decorators of use cases
 

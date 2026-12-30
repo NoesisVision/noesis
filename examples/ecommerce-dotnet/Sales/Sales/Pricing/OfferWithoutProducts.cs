@@ -2,6 +2,6 @@ namespace MyCompany.ECommerce.Sales.Pricing;
 
 [Layer("Domain")]
 [ValueObject]
-internal sealed class OfferWithoutProducts() : FixableDomainError(
+internal sealed class OfferWithoutProducts() : InvalidValueError(
     "An offer has at least one product.",
     code: "offer-without-products");

@@ -28,8 +28,11 @@ public sealed class ErrorHandlingTests
     private const string Rfc9110 = "https://tools.ietf.org/html/rfc9110#section-";
 
     [Theory]
-    [InlineData("/refused", 422, "urn:shop:problems:unfixable-domain-error")]
-    [InlineData("/closed", 422, "urn:shop:problems:business-rule")]
+    [InlineData("/broken", 500, "urn:shop:problems:inconsistent-data")]
+    [InlineData("/corrupted", 500, "urn:shop:problems:inconsistent-data")]
+    [InlineData("/mistaken", 500, Rfc9110 + "15.6.1")]
+    [InlineData("/closed", 422, "urn:shop:problems:operation-refused")]
+    [InlineData("/negative", 400, "urn:shop:problems:validation")]
     [InlineData("/missing", 404, "urn:shop:problems:not-found")]
     [InlineData("/missing/query", 404, "urn:shop:problems:not-found")]
     [InlineData("/overdrawn", 409, "urn:shop:problems:insufficient-funds")]
@@ -52,18 +55,26 @@ public sealed class ErrorHandlingTests
     }
 
     [Theory]
-    [InlineData("/closed", "order-closed", LogLevel.Information, "The domain refused a request with the code order-closed: The order is closed.")]
-    [InlineData("/refused", "order-empty", LogLevel.Warning, "The domain refused a request that the client cannot fix, with the code order-empty: The order is empty.")]
-    public async Task A_refusal_carries_its_code_and_only_the_log_says_why(string path, string code, LogLevel level, string logged)
+    [InlineData("/closed", 422, "order-closed", LogLevel.Information, "A request failed (operation-refused, order-closed): The order is closed.")]
+    [InlineData("/negative", 400, null, LogLevel.Information, "A request failed (validation, amount-not-positive): The order is for -1.")]
+    [InlineData("/broken", 500, null, LogLevel.Error, "A request failed (impossible-state): The order is empty.")]
+    [InlineData("/corrupted", 500, null, LogLevel.Error, "A request failed (corrupted-data): The data of Order '7' is corrupted: The order is empty.")]
+    [InlineData("/mistaken", 500, null, LogLevel.Error, "A request failed (design-error): The order is unknown.")]
+    public async Task Only_the_log_says_why_the_request_failed(string path, int status, string? code, LogLevel level, string logged)
     {
         await using var app = await Started(Environments.Production);
 
         var response = await app.GetTestClient().GetAsync(path, TestContext.Current.CancellationToken);
 
-        Assert.Equal(code, (await ProblemOf(response, 422)).GetProperty("code").GetString());
-        Assert.DoesNotContain("The order is", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var problem = await ProblemOf(response, status);
+        Assert.Equal(code, problem.TryGetProperty("code", out var given) ? given.GetString() : null);
+        Assert.DoesNotContain("The order is", problem.GetRawText());
         Assert.Contains((level, logged), app.Services.GetRequiredService<LoggedMessages>());
     }
+
+    [Fact]
+    public Task An_invalid_value_has_its_code_under_the_empty_name() =>
+        ErrorsAre("/negative", """{"":["amount-not-positive"]}""");
 
     [Fact]
     public async Task Only_the_log_names_the_resource_that_is_missing()
@@ -73,14 +84,14 @@ public sealed class ErrorHandlingTests
         await app.GetTestClient().GetAsync("/missing", TestContext.Current.CancellationToken);
 
         Assert.Contains(
-            (LogLevel.Information, "A request names a resource that does not exist: Order '7' was not found."),
+            (LogLevel.Information, "A request failed (not-found): Order '7' was not found."),
             app.Services.GetRequiredService<LoggedMessages>());
     }
 
     [Theory]
     [InlineData("/lost/")]
     [InlineData("/closed/")]
-    [InlineData("/refused/")]
+    [InlineData("/broken/")]
     [InlineData("/invalid/")]
     public async Task Text_of_the_client_starts_no_line_of_the_log(string path)
     {
@@ -101,14 +112,14 @@ public sealed class ErrorHandlingTests
             new StringContent("""{ "SKU_Code": 1, "taxes": { "a\nfail: forged": "one" } }""", Encoding.UTF8, "application/json"),
             TestContext.Current.CancellationToken);
 
-        Assert.Equal("A request cannot be read: taxes['a�fail: forged']: unreadable", LoggedByTheToolkit(app));
+        Assert.Equal("A request failed (unreadable-request): taxes['a�fail: forged']: unreadable", LoggedByTheToolkit(app));
     }
 
     [Theory]
-    [InlineData("/numbered/44051401359x", "A request cannot be read: id: unreadable")]
-    [InlineData("/paged?pageSize=44051401359", "A request cannot be read: pageSize: unreadable")]
-    [InlineData("/paged", "A request cannot be read: pageSize: required")]
-    [InlineData("/doubled", "The input of a request was refused: Input validation failed. Lines: required; lines: invalid")]
+    [InlineData("/numbered/44051401359x", "A request failed (unreadable-request): id: unreadable")]
+    [InlineData("/paged?pageSize=44051401359", "A request failed (unreadable-request): pageSize: unreadable")]
+    [InlineData("/paged", "A request failed (unreadable-request): pageSize: required")]
+    [InlineData("/doubled", "A request failed (validation): Input validation failed. Lines: required; lines: invalid")]
     public async Task A_refused_input_is_logged_as_members_and_codes_without_its_values(string path, string logged)
     {
         await using var app = await Started(Environments.Production);
@@ -126,7 +137,7 @@ public sealed class ErrorHandlingTests
         await app.GetTestClient().PostAsync("/orders",
             new StringContent("{", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
-        Assert.Equal("A request cannot be read: unreadable", LoggedByTheToolkit(app));
+        Assert.Equal("A request failed (unreadable-request): unreadable", LoggedByTheToolkit(app));
     }
 
     [Fact]
@@ -170,7 +181,7 @@ public sealed class ErrorHandlingTests
         var problem = await ProblemOf(response, 400);
         Assert.Equal("""{"reason":["reason-without-text"]}""", problem.GetProperty("errors").GetRawText());
         Assert.Contains(
-            (LogLevel.Information, "A request cannot be read: reason: reason-without-text. A reason has text."),
+            (LogLevel.Information, "A request failed (unreadable-request): reason: reason-without-text. A reason has text."),
             app.Services.GetRequiredService<LoggedMessages>());
     }
 
@@ -237,7 +248,7 @@ public sealed class ErrorHandlingTests
         var problem = await ProblemOf(await app.GetTestClient().GetAsync("/closed", TestContext.Current.CancellationToken), 422);
 
         Assert.Equal(7, problem.GetProperty("shop").GetInt32());
-        Assert.Equal("urn:shop:problems:business-rule", problem.GetProperty("type").GetString());
+        Assert.Equal("urn:shop:problems:operation-refused", problem.GetProperty("type").GetString());
         Assert.Equal("/closed", problem.GetProperty("instance").GetString());
     }
 
@@ -290,16 +301,23 @@ public sealed class ErrorHandlingTests
     }
 
     [Fact]
-    public async Task Only_a_server_fault_is_logged_as_an_error()
+    public async Task Only_a_server_fault_is_logged_as_an_error_and_only_once()
     {
         await using var app = await Started(Environments.Production);
         var http = app.GetTestClient();
 
-        await http.GetAsync("/refused", TestContext.Current.CancellationToken);
+        await http.GetAsync("/closed", TestContext.Current.CancellationToken);
+        await http.GetAsync("/broken", TestContext.Current.CancellationToken);
+        await http.GetAsync("/corrupted", TestContext.Current.CancellationToken);
+        await http.GetAsync("/mistaken", TestContext.Current.CancellationToken);
         await http.GetAsync("/missing", TestContext.Current.CancellationToken);
         await http.GetAsync("/unexpected", TestContext.Current.CancellationToken);
 
-        Assert.IsType<InvalidOperationException>(Assert.Single(app.Services.GetRequiredService<LoggedErrors>()));
+        Assert.Collection(app.Services.GetRequiredService<LoggedErrors>(),
+            broken => Assert.IsType<ImpossibleStateError>(broken),
+            corrupted => Assert.IsType<CorruptedDataError>(corrupted),
+            mistaken => Assert.IsType<DesignError>(mistaken),
+            unexpected => Assert.IsType<InvalidOperationException>(unexpected));
     }
 
     [Fact]
@@ -332,7 +350,7 @@ public sealed class ErrorHandlingTests
     }
 
     private static bool IsOfTheToolkit(string message) =>
-        message.StartsWith("A request ") || message.StartsWith("The domain ") || message.StartsWith("The input ");
+        message.StartsWith("A request failed ");
 
     private static async Task<WebApplication> Started(
         string environment, Action<WebApplicationBuilder>? configure = null, Action<WebApplicationBuilder>? before = null)
@@ -352,13 +370,16 @@ public sealed class ErrorHandlingTests
 
         var app = builder.Build();
         app.UseErrorHandling();
-        app.MapGet("/refused", IResult () => throw new UnfixableDomainError("The order is empty.", code: "order-empty"));
+        app.MapGet("/broken", IResult () => throw new ImpossibleStateError("The order is empty."));
+        app.MapGet("/corrupted", IResult () => throw new CorruptedDataError("Order", 7, new ImpossibleStateError("The order is empty.")));
+        app.MapGet("/mistaken", IResult () => throw new DesignError("The order is unknown."));
+        app.MapGet("/negative", IResult () => throw new InvalidValueError("The order is for -1.", code: "amount-not-positive"));
         app.MapGet("/closed", IResult () => throw new OrderClosed());
         app.MapGet("/missing", IResult () => throw new NotFoundException("Order", 7));
         app.MapGet("/missing/query", () => TypedResults.Problem(Problems.NotFound()));
         app.MapGet("/lost/{id}", IResult (string id) => throw new NotFoundException("Order", id));
-        app.MapGet("/closed/{id}", IResult (string id) => throw new FixableDomainError($"Order {id} is closed.", code: "order-closed"));
-        app.MapGet("/refused/{id}", IResult (string id) => throw new UnfixableDomainError($"Order {id} is empty.", code: "order-empty"));
+        app.MapGet("/closed/{id}", IResult (string id) => throw new OperationRefusedError($"Order {id} is closed.", code: "order-closed"));
+        app.MapGet("/broken/{id}", IResult (string id) => throw new ImpossibleStateError($"Order {id} is empty."));
         app.MapGet("/invalid/{id}", IResult (string id) =>
             throw new InputValidationException(new Dictionary<string, string[]> { ["id"] = ["invalid"] }, $"{id} is no order."));
         app.MapGet("/numbered/{id}", (int id) => id);
@@ -405,7 +426,7 @@ public sealed class ErrorHandlingTests
         return problem;
     }
 
-    private sealed class OrderClosed() : FixableDomainError("The order is closed.", code: "order-closed");
+    private sealed class OrderClosed() : OperationRefusedError("The order is closed.", code: "order-closed");
 
     private sealed class PriceRefused : Exception;
 
@@ -437,7 +458,7 @@ public sealed class ErrorHandlingTests
             get;
             init => field = value.Length > 0
                 ? value
-                : throw new FixableDomainError("A reason has text.", code: "reason-without-text");
+                : throw new InvalidValueError("A reason has text.", code: "reason-without-text");
         }
 
         public Reason(string value) => Value = value;

@@ -35,7 +35,7 @@ internal sealed partial record OrderItemRow(
         if (AgreedPrice is not decimal price)
             return new Order.NoAgreement();
 
-        var currency = AgreedCurrency ?? throw new DesignError("An agreed price has its currency.");
+        var currency = AgreedCurrency ?? throw new CorruptedDataError("An agreed price has no currency.");
         var agreedPrice = new Money(price, currency.FromStoredName<Currency>());
         return AgreementExpiresOn is Instant expiresOn
             ? new Order.TemporaryAgreement(agreedPrice, expiresOn)

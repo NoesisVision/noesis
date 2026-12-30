@@ -36,7 +36,8 @@ internal sealed class SqlOrderDetailsFinder(DatabaseConnections connections) : O
             var items = await results.ReadAsync<ItemRow>();
             return order is null
                 ? null
-                : new OrderDetails(id, new ClientId(order.ClientId), order.IsPlaced, [.. items.Select(item => item.ToItemDto())]);
+                : ReadData.Of("Order", id, () => new OrderDetails(
+                    id, new ClientId(order.ClientId), order.IsPlaced, [.. items.Select(item => item.ToItemDto())]));
         });
 
     [Dto]
@@ -56,7 +57,7 @@ internal sealed class SqlOrderDetailsFinder(DatabaseConnections connections) : O
             if (AgreedPrice is not decimal price)
                 return null;
 
-            var currency = AgreedCurrency ?? throw new DesignError("An agreed price has its currency.");
+            var currency = AgreedCurrency ?? throw new CorruptedDataError("An agreed price has no currency.");
             return new Money(price, currency.FromStoredName<Currency>());
         }
     }

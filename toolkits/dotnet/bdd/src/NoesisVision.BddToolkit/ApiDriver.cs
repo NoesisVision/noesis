@@ -94,9 +94,10 @@ public sealed class ApiDriver : Driver
     }
 
     /// <summary>
-    /// The exception a refusal of this code becomes. The code is the one of the problem details: with
-    /// <c>AddErrorHandling</c> of the tech toolkit, the <c>Code</c> of the <c>DomainError</c>. Its
-    /// message stays in the log of the application, so a scenario checks the type or the code.
+    /// The exception a refusal of this code becomes. The code is the <c>code</c> of the problem details, or the only one
+    /// in their <c>errors</c> when it is about the input as a whole: with <c>AddErrorHandling</c> of the tech toolkit,
+    /// the <c>Code</c> of the <c>DomainError</c>. Its message stays in the log of the application, so a scenario checks
+    /// the type or the code.
     /// </summary>
     public ApiDriver Refusal(string code, Func<Exception> refusal)
     {
@@ -192,7 +193,7 @@ public sealed class ApiDriver : Driver
         using var problem = await ProblemOf(response, cancellationToken);
         var root = problem?.RootElement ?? default;
         var (type, code, errors) = (StringOf(root, "type"), StringOf(root, "code"), ErrorsOf(root));
-        if (code is not null && _refusals.TryGetValue(code, out var refusal))
+        if ((code ?? OnlyCodeOfTheWholeInput(errors)) is { } known && _refusals.TryGetValue(known, out var refusal))
             return refusal();
         if (response.StatusCode == HttpStatusCode.NotFound && type?.EndsWith("not-found", StringComparison.Ordinal) == true && _notFound is not null)
             return _notFound();
@@ -202,6 +203,10 @@ public sealed class ApiDriver : Driver
         return new ApiRequestFailed(
             behavior, response.StatusCode, code, StringOf(root, "detail") ?? StringOf(root, "title"), errors, error, stackTrace);
     }
+
+    // An invalid value that the domain refuses is a 400 with its code under the empty name: no member is known.
+    private static string? OnlyCodeOfTheWholeInput(IReadOnlyDictionary<string, string[]>? errors) =>
+        errors is { Count: 1 } && errors.TryGetValue("", out var codes) && codes is [var code] ? code : null;
 
     private static async Task<JsonDocument?> ProblemOf(HttpResponseMessage response, CancellationToken cancellationToken)
     {

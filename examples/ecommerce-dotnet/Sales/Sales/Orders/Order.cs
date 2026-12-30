@@ -196,6 +196,11 @@ internal sealed partial class Order : RootEntity<OrderId, Order.StateChanged>
         ClientId clientId,
         SalesChannel salesChannel,
         Currency currency,
-        CalculatePrices calculatePrices) =>
-        calculatePrices.For(clientId, salesChannel, ProductAmounts, currency);
+        CalculatePrices calculatePrices)
+    {
+        if (_items.Count == 0)
+            throw new OrderWithoutProducts();
+
+        return calculatePrices.For(clientId, salesChannel, ProductAmounts, currency);
+    }
 }

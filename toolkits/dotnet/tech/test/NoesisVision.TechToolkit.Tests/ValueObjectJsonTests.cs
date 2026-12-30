@@ -26,7 +26,7 @@ public sealed class ValueObjectJsonTests
 
         Assert.Equal("A quantity must be positive.", error.Message);
         Assert.Equal("$.quantity", error.Path);
-        Assert.IsType<FixableDomainError>(error.InnerException);
+        Assert.IsType<InvalidValueError>(error.InnerException);
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class ValueObjectJsonTests
         var error = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Dictionary<Quantity, int>>("""{"0":1}""", Json));
 
         Assert.Equal("A quantity must be positive.", error.Message);
-        Assert.IsType<FixableDomainError>(error.InnerException);
+        Assert.IsType<InvalidValueError>(error.InnerException);
     }
 
     [Theory]
@@ -84,7 +84,7 @@ public sealed class ValueObjectJsonTests
         public int Value
         {
             get;
-            init => field = value > 0 ? value : throw new FixableDomainError("A quantity must be positive.", "quantity-not-positive");
+            init => field = value > 0 ? value : throw new InvalidValueError("A quantity must be positive.", "quantity-not-positive");
         }
 
         public Quantity(int value) => Value = value;

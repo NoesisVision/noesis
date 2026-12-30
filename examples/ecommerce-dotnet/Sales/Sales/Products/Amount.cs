@@ -31,8 +31,6 @@ internal readonly record struct Amount
     private static void CheckUnits(Amount x, Amount y)
     {
         if (x.Unit != y.Unit)
-            throw new UnfixableDomainError(
-                $"Amounts in {x.Unit} and {y.Unit} cannot be added or subtracted.",
-                code: "different-units");
+            throw new ImpossibleStateError($"Amounts in {x.Unit} and {y.Unit} cannot be added or subtracted.");
     }
 }

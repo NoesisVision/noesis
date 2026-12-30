@@ -33,7 +33,7 @@ public sealed class PersistenceErrorHandlingTests(Postgres postgres)
     {
         await AnswerTo(() => throw new ConcurrentChangeException("Customer", "7\nforged"));
 
-        var (_, message) = Assert.Single(_logged, entry => entry.Item2.StartsWith("A request lost"));
+        var (_, message) = Assert.Single(_logged, entry => entry.Item2.StartsWith("A request failed (concurrent-change)"));
         Assert.Contains("7�forged", message);
     }
 
@@ -50,7 +50,7 @@ public sealed class PersistenceErrorHandlingTests(Postgres postgres)
         Assert.Equal("urn:shop:problems:conflict", problem.GetProperty("type").GetString());
         Assert.Equal("The resource already exists.", problem.GetProperty("detail").GetString());
         Assert.DoesNotContain("customers", problem.GetRawText());
-        Assert.Contains((LogLevel.Information, "A request conflicts with a row that exists, by the constraint customers_pkey."), _logged);
+        Assert.Contains((LogLevel.Information, "A request failed (conflict): A row exists already, by the constraint customers_pkey."), _logged);
     }
 
     [Fact]

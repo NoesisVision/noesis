@@ -15,7 +15,8 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
 {
     private readonly ServiceProvider _services = postgres.Services(services => services
         .AddScoped<CustomerRepository>()
-        .AddScoped<PermanentCustomerRepository>());
+        .AddScoped<PermanentCustomerRepository>()
+        .AddScoped<NamedCustomerRepository>());
 
     [Fact]
     public async Task An_added_entity_is_stored_with_version_1()
@@ -47,6 +48,19 @@ public sealed class SingleTableRepositoryTests(Postgres postgres) : IAsyncDispos
         });
 
         Assert.Equal(new CustomerRow(id, "Grace", null, 2), await Stored(id));
+    }
+
+    [Fact]
+    public async Task A_stored_value_that_the_domain_refuses_is_corrupted_data_of_the_entity_and_no_mistake_of_the_client()
+    {
+        var id = Guid.NewGuid();
+        await postgres.Execute("insert into customers (id, name, version) values (@id, '', 1)", new { id });
+        await using var scope = _services.CreateAsyncScope();
+
+        var corrupted = await Assert.ThrowsAsync<CorruptedDataError>(
+            () => scope.InUnitOfWork(() => scope.Get<NamedCustomerRepository>().Find(id)));
+
+        Assert.Equal($"The data of Customer '{id}' is corrupted: A name has text.", corrupted.Message);
     }
 
     [Fact]

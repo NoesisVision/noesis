@@ -9,8 +9,8 @@ public static class EnumExtensions
     public static string ToStoredName<T>(this T member) where T : struct, Enum => StoredNames<T>.All.NameOf(member);
 
     /// <summary>
-    /// The member whose <see cref="StoredAsAttribute"/> has exactly this name. Fails with <see cref="DesignError"/> when
-    /// there is none, or when any member of the enum has no stored name.
+    /// The member whose <see cref="StoredAsAttribute"/> has exactly this name. Fails with <see cref="CorruptedDataError"/>
+    /// when there is none, and with <see cref="DesignError"/> when any member of the enum has no stored name.
     /// </summary>
     public static T FromStoredName<T>(this string storedName) where T : struct, Enum => StoredNames<T>.All.MemberOf(storedName);
 }

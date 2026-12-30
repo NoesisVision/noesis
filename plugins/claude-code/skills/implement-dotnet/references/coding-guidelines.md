@@ -74,13 +74,19 @@ infrastructure. Where existing project code differs, follow the project.
 
 ## Errors
 
-- `FixableDomainError`: the client can correct it. A subclass for each one a
-  scenario expects.
-- `UnfixableDomainError`: the client cannot, such as inconsistent stored data.
-- `DesignError`: a mistake in the code. `NotFoundException`: a missing
-  resource.
-- Each domain error has a stable kebab-case `code` for clients, named after
-  the reason. The message is for the log only. No code has a special meaning.
+- `InvalidValueError`: the value is never valid, such as an empty id. A value
+  object throws it.
+- `OperationRefusedError`: the operation is not allowed now, such as a change of
+  a placed order. A subclass for each one a scenario expects.
+- `CorruptedDataError`: data that was read breaks a rule, such as a stored price
+  without its currency. In a query or an adapter of another system, convert the
+  data in `ReadData.Of(resource, id, …)`; a repository does it by itself.
+- `ImpossibleStateError`: this cannot happen while all code and data are
+  correct, such as prices of one order in two currencies.
+- `DesignError`: a mistake in the code for certain, whatever the data.
+  `NotFoundException`: a missing resource.
+- Each `InvalidValueError` and `OperationRefusedError` has a stable kebab-case
+  `code` for clients, named after the reason. The message is for the log only.
 - Validation rules of your own, `Must` and `Custom`, set an error code.
 
 ## Application and adapters

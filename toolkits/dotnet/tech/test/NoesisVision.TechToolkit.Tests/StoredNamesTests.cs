@@ -16,7 +16,7 @@ public sealed class StoredNamesTests
     [InlineData("0")]
     public void OnlyTheExactStoredNameIsRead(string name)
     {
-        var refused = Assert.Throws<DesignError>(() => name.FromStoredName<Status>());
+        var refused = Assert.Throws<CorruptedDataError>(() => name.FromStoredName<Status>());
 
         Assert.Equal($"No member of Status is stored as {name}.", refused.Message);
     }

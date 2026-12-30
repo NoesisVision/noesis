@@ -84,7 +84,7 @@ A unit of work throws `CommitOutcomeUnknownException` when the connection breaks
 have been saved, so the answer has no `Retry-After` and tells the client to check before it repeats the request.
 
 The client never sees PostgreSQL's message. The log names the violated constraint, as information. The 409 for a unique violation is a safety net: for a rule that the user can
-fix, such as an e-mail address already taken, check it and throw a `FixableDomainError`.
+fix, such as an e-mail address already taken, check it and throw an `OperationRefusedError`.
 
 ## Queries
 
@@ -471,6 +471,8 @@ Full example: `Support/BasketRepository.cs` and `Support/Basket.Rows.cs` in the 
   made in code with the id of a stored one is therefore inserted, and the insert fails on the primary key. To change
   a stored aggregate, load it.
 - After `Remove`, `Save` of that instance is refused with `DesignError`.
+- Rows that break a rule of the domain while `ToAggregate` runs throw `CorruptedDataError` with the id of the aggregate,
+  whatever class of error the rule throws. So wrong stored data is a 500, and never a mistake of the client.
 - Two loads give two instances. When both are saved, the second save is refused with `DesignError`, not
   `ConcurrentChangeException`: the change in its way came from the same scope. Load once and pass the instance on.
 - Every save that writes increments the version and applies only to the loaded version. Otherwise `ConcurrentChangeException` is

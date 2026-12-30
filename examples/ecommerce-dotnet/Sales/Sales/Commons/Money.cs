@@ -59,9 +59,7 @@ internal readonly record struct Money(decimal Value, Currency Currency)
     private static void CheckCurrencies(Money x, Money y)
     {
         if (x.Currency != y.Currency)
-            throw new UnfixableDomainError(
-                $"Prices in {x.Currency} and {y.Currency} cannot be combined or compared.",
-                code: "different-currencies");
+            throw new ImpossibleStateError($"Prices in {x.Currency} and {y.Currency} cannot be combined or compared.");
     }
 
     public override string ToString() =>

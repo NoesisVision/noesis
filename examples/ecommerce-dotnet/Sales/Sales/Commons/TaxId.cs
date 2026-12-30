@@ -13,7 +13,7 @@ internal readonly record struct TaxId : ValueObject<string>
         get;
         init => field = IsWellFormed(value)
             ? value
-            : throw new FixableDomainError($"A tax id consists of at most {MaxLength} letters and digits.", code: "malformed-tax-id");
+            : throw new InvalidValueError($"A tax id consists of at most {MaxLength} letters and digits.", code: "malformed-tax-id");
     }
 
     public TaxId(string value) => Value = value;
