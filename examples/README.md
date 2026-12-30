@@ -125,9 +125,9 @@ nothing else: no CI, build scripts, IDE settings or notes from the runs.
   source engine; a scan from the service runs the plugin the same way through
   its `.noesis/settings.json`.
 - `ecommerce-dotnet` takes `NoesisVision.Annotations` 0.2.3,
-  `NoesisVision.TechToolkit`, `NoesisVision.TechToolkit.Persistence` and
-  `NoesisVision.BddToolkit` 0.4.0 from nuget.org, the only feed in its
-  `nuget.config`; `dotnet build MyCommerce.slnx` builds it (net11.0, so it
+  `NoesisVision.TechToolkit` and `NoesisVision.BddToolkit` 0.4.0 and
+  `NoesisVision.TechToolkit.Persistence` 0.4.1 from nuget.org, the only feed in
+  its `nuget.config`; `dotnet build MyCommerce.slnx` builds it (net11.0, so it
   needs a .NET 11 SDK). It is the `Sales` class library, its specs in
   `Sales.Specs` and the `Startup` web project, whose adapters are stubs except
   `SqlOrderRepository` and the two `SqlOrderDetailsFinder`s: the specs run
