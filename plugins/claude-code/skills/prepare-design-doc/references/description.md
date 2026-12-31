@@ -11,7 +11,8 @@ about 60 lines of Markdown, usually far fewer; no tables, no diagrams.
    line each.
 4. Around them: supporting elements in groups, and what changes in each
    modified element and why.
-5. Assumptions, open questions and what is left for later, if any.
+5. Every assumption, open question and conflict with another pending design,
+   and what is left for later.
 
 - State what the design shows or a source says. Give a reason only when a
   source gives it, and link the problem or decision or name the source.

@@ -3,9 +3,14 @@
 A design document and the design buffer are both a diff against the newest
 system model, written as JSON. A design document also has a `name`, a
 `description` and `implemented`, plain values; the buffer has none of them.
+Write a new one beside the working file of the model, or in the session folder
+the `path` of the saving tool names; the folder changes with the session, so
+keep a script that builds the file outside `.noesis/`.
 The service checks the file and answers with what to fix: fix every line and
 call again. When a line is about something outside the request, usually an
-element the newest scan no longer has, ask the user before you change it.
+element the newest scan no longer has, ask the user before you change it, or
+repair it and report it when the business would not notice. What a repair
+leaves unsolved belongs in the overview too.
 Search `design-document.schema.json` (230 KB, in the plugin's `contracts/`)
 only when an answer is not clear; `design-document.example.json` beside it is
 a complete example.
@@ -37,7 +42,8 @@ relations        no id, see below
   manual process does, of the behavior the process invokes closest to it.
 - `options`: `[{ "name", "description" }]`. `choice`: `{ "option",
   "rationale" }`, the option by its name. `steps`: `[{ "kind": "given" |
-  "when" | "then", "text" }]`, without the keyword in the text.
+  "when" | "then", "text" }]`, without the keyword in the text. A scenario's
+  `description` says in one sentence what it shows.
 - `diagram`: Mermaid source without the fence, starting with `accTitle:`
   under the diagram type.
 
@@ -80,7 +86,8 @@ and so is `order`:
 - **Added**: not in the model. Every field has a value, except `diagram` and
   `rationale`.
 - **Modified**: in the model. The id and only the fields that change; the id
-  alone when only its relations change. A scenario's `description` then
+  alone when only its relations change; of a relation what names it (for a
+  slot `kind`, `from`, `name`) and the fields that change. A scenario's `description` then
   starts with `Change note: ` and says why.
 - **Removed**: in the model. The id as a plain string, or a relation's `kind`,
   `from`, `to` and, for a slot, `name`. Remove what is inside and every
@@ -93,8 +100,9 @@ and so is `order`:
 
 ## Open questions
 
-`Open question: <question>? (<who can answer>)`, only when the answer would
-change the design.
+`Open question: <question>? (<who can answer>)`, when another answer would
+change an element. Name only somebody the user said can answer it, else write
+`(not named yet)`.
 
 - In the buffer: the last line of the `definition` or `description` of the
   added element it is about, or of the problem when the model already has that
@@ -114,8 +122,13 @@ as it is, `author` included. Never write `author` yourself.
 
 ## Check before saving
 
-The service does not check these: every added rule and manual process has a
-scenario, and every scenario its relation; nothing `added` is in the model
-already; nothing refers to a removed element; inputs are numbered 1, 2, 3; no
-relation is there twice; every `noesis:` link names an element of the diff or
-the model.
+`bun "<absolute path of this folder>/scripts/check-design.ts" "<working file>" "<model working file>"`
+
+It writes its answer to a file beside the working file, `<name>.check.txt`,
+and prints the path. It finds empty texts, rules without a scenario or a
+behavior, additions the model already has, relations to what is removed or
+unknown, wrong numbering of inputs, repeated relations, dead links. Then it
+lists the open questions and the added rules, with what to ask of each kind,
+for the cross-check in `interview.md`, which it does not replace.
+Leave out the model when there is none. Run it on the final file, and save
+only after you have read that file whole.

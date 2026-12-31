@@ -232,7 +232,13 @@ function isAllowedCommand(
   );
 }
 
-const SCRIPT_OPTIONS = new Set(['--title', '--date']);
+const SCRIPT_OPTIONS = new Set([
+  '--title',
+  '--date',
+  '--find',
+  '--kind',
+  '--within',
+]);
 
 const OPTION_VALUE = /^[\w ,.:'()][\w ,.:'()-]*$/;
 

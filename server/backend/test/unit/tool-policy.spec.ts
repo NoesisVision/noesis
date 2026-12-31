@@ -112,6 +112,12 @@ describe('judgeToolUse', () => {
           'bun "/plugins/claude-code/skills/add-document-to-change/scripts/write-working-file.ts" "/repo/.noesis/sessions/s/uploads/notes.md" "/repo/.noesis/sessions/s/notes.json" --title "Payment notes" --date 2026-12-21',
       }),
     ).toBe('allow');
+    expect(
+      verdictOf(design, 'Bash', {
+        command:
+          'bun "/plugins/claude-code/skills/shared/scripts/elements.ts" "/repo/.noesis/sessions/s/system-model.json" --find "Orders.Order.Place, VIP client" --kind "rule, value_object" --within "Sales.Orders"',
+      }),
+    ).toBe('allow');
     expect(verdictOf(design, 'Bash', { command: 'git log -1; rm -rf /' })).toBe(
       'refuse',
     );

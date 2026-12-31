@@ -9,18 +9,21 @@ write it down.
   never a solution: "Part of an order cannot be refunded", not "No refund
   endpoint". One for each distinct pain; a stated goal is the problem of
   lacking it. Problem and stakeholder come from the user or a source. When
-  nobody is named, leave `stakeholder` empty (`""`).
+  the user cannot name anybody either, leave `stakeholder` empty (`""`) and say
+  so in the report.
 - A **decision** is a choice the user or a source made after weighing real
   alternatives, worth explaining to someone who asks later why it is so. Name
   it as what was decided and relate it to the elements the choice is about,
-  not to everything inside them. When nobody said why, ask. How the business
-  works is a rule, even when it was the answer to a question of yours with
-  options. Your own modelling choice is an assumption.
+  not to everything inside them. The rationale is the user's: what you wrote
+  to recommend an option is not their reason. When nobody said why, ask; when
+  nobody can say, it is not a decision. How the business works is a rule, even
+  when it was the answer to a question of yours with options. Your own
+  modelling choice is an assumption.
 
 ## Actors and manual processes
 
 - An **actor** is a human role, never a system, module or scheduler. Reuse the
-  model's names.
+  model's names. A department ("the warehouse") is not a role yet: ask who.
 - A **manual process** is one goal actors reach, named as the work: "Refund a
   returned order". It invokes behaviors of application services, and so do
   its actors. Nothing joins an actor to a process; the scenarios of the
@@ -53,14 +56,14 @@ One rule for each requirement statement: named as a sentence, described by
 what holds. `rationale` only when someone gave it. Pick the kind by what the
 rule does when its behavior runs:
 
-| `kind`          | The rule                                         | Ask                                                       |
-| --------------- | ------------------------------------------------ | --------------------------------------------------------- |
-| `validation`    | refuses a request, and nothing changes           | What is refused, and for whom?                            |
-| `state_change`  | says which transitions are allowed               | From which states? Can it be undone?                      |
-| `computation`   | derives a value                                  | Which units, rounding, order of steps? A worked example?  |
-| `post`          | must hold or happen afterwards                   | Who must learn of it? What must be recorded?              |
-| `coordination`  | orders or ties together work of several blocks   | What if the second step fails, or both happen at once?    |
-| `configuration` | is a value someone changes without a new release | Who changes it? Does it differ per market, client, order? |
+| `kind`          | The rule                                         | Ask                                                                                                                         |
+| --------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `validation`    | refuses a request, and nothing changes           | What is refused, for whom, and who may make an exception? What must they learn, and who else?                               |
+| `state_change`  | says which transitions are allowed               | From which states? Who may, and who may not? What is recorded? Can it be undone?                                            |
+| `computation`   | derives a value                                  | What exactly is counted, in which unit? Net or gross? Rounded how, and at which step? A worked example that needs rounding? |
+| `post`          | must hold or happen afterwards                   | Who must learn of it? What must be recorded?                                                                                |
+| `coordination`  | orders or ties together work of several blocks   | What if a step fails, runs twice or never, or two run at once?                                                              |
+| `configuration` | is a value someone changes without a new release | Who changes it? Does it differ per market, client, order?                                                                   |
 
 - When two kinds fit, it is usually two rules.
 - The behavior that governs a rule is the one a test calls to see it hold: the
@@ -76,7 +79,8 @@ rule does when its behavior runs:
   process has one from start to goal.
 - A scenario becomes a test: one fact for each step, concrete values, an
   outcome a test can check. A rule's scenario has one `when`, which calls the
-  behavior that governs the rule.
+  behavior that governs the rule, and values that would end differently without
+  the rule.
 - The same action has the same wording in every scenario, and one wording
   never stands for two behaviors: a step definition binds it once.
 

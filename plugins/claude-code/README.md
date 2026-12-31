@@ -118,7 +118,9 @@ nothing.
   before it touches a field a person accepted — or, asked for alternatives,
   hands each to a subagent of its own and compares what they saved. The two
   share `skills/shared/`: how to interview, how to model, the format of the
-  file and `scripts/human-fields.ts`; `implement-java-spring` turns a design
+  file and three scripts for working files: `elements.ts` prints what elements
+  say, `check-design.ts` finds the mistakes the service does not refuse and
+  `human-fields.ts` names what a person wrote; `implement-java-spring` turns a design
   document into Java domain code for a Spring Boot project, each module,
   building block and behavior carrying the stereotype the Java parser
   reads, with one JUnit test asserted with AssertJ per scenario, following
@@ -164,7 +166,8 @@ nothing.
   that the service in it boots, lists its tools and serves the page,
   and that the skill scripts do what their skills say: the working-file
   script copies its source verbatim, the human-fields script names every
-  field a person wrote or accepted, and the session start hook speaks only
+  field a person wrote or accepted, the elements and check-design scripts read
+  models and designs alike, and the session start hook speaks only
   when scanning is not configured, naming the setup skill for the build.
 
 Only `.claude-plugin/plugin.json`, `.mcp.json`, `contracts/`, `hooks/`, `skills/` and `server/` are published

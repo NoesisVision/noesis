@@ -379,7 +379,7 @@ export class ViewDesk {
     const unknown = ids.filter((id) => this.elements.get(id) === null);
     return unknown.length === 0
       ? null
-      : `The model has no ${unknown.join(', ')}. Use ids from search_elements.`;
+      : `The model has no ${unknown.join(', ')}. Use ids from search_elements; they start with their kind, like module|sales.orders.`;
   }
 
   private nameTaken(name: string, but: string | null): string | null {
