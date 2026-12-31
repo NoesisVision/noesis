@@ -69853,9 +69853,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 101,
+          "startLine": 103,
           "startColumn": 5,
-          "endLine": 101,
+          "endLine": 103,
           "endColumn": 61
         }
       ],
@@ -70075,9 +70075,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 103,
+          "startLine": 105,
           "startColumn": 5,
-          "endLine": 104,
+          "endLine": 106,
           "endColumn": 67
         }
       ],
@@ -70342,6 +70342,40 @@
       ],
       "annotations": [],
       "documentation": "A constructor ends the walk.",
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": [],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "primitive",
+          "name": "int",
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.Projection.Invocations.CallChains#ThroughConversion()",
+      "name": "ThroughConversion",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
+          "startLine": 92,
+          "startColumn": 5,
+          "endLine": 92,
+          "endColumn": 60
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
       "languageSpecific": {}
     },
     {
@@ -72083,9 +72117,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 109,
+          "startLine": 111,
           "startColumn": 5,
-          "endLine": 109,
+          "endLine": 111,
           "endColumn": 60
         }
       ],
@@ -74446,9 +74480,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 113,
+          "startLine": 115,
           "startColumn": 28,
-          "endLine": 113,
+          "endLine": 115,
           "endColumn": 39
         }
       ],
@@ -74531,9 +74565,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 115,
+          "startLine": 117,
           "startColumn": 5,
-          "endLine": 119,
+          "endLine": 121,
           "endColumn": 6
         }
       ],
@@ -74833,9 +74867,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 121,
+          "startLine": 123,
           "startColumn": 5,
-          "endLine": 121,
+          "endLine": 123,
           "endColumn": 104
         }
       ],
@@ -74903,6 +74937,61 @@
       "annotations": [],
       "documentation": null,
       "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "operator",
+      "visibility": "public",
+      "modifiers": [
+        "static"
+      ],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [
+          {
+            "name": "block",
+            "type": {
+              "kind": "named",
+              "type": "T:CSharpSyntax.Projection.Invocations.OperatorBlock",
+              "typeArguments": [],
+              "unbound": false,
+              "nullable": false
+            },
+            "passing": "value",
+            "variadic": false,
+            "optional": false,
+            "defaultValue": null,
+            "annotations": [],
+            "languageSpecific": {}
+          }
+        ],
+        "returnType": {
+          "kind": "primitive",
+          "name": "int",
+          "nullable": false
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.Projection.Invocations.OperatorBlock#op_Implicit(CSharpSyntax.Projection.Invocations.OperatorBlock):int",
+      "name": "op_Implicit",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
+          "startLine": 125,
+          "startColumn": 5,
+          "endLine": 129,
+          "endColumn": 6
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {
+        "csharp.conversion": "implicit"
+      }
     },
     {
       "kind": "method",
@@ -75231,6 +75320,40 @@
           "startColumn": 5,
           "endLine": 53,
           "endColumn": 43
+        }
+      ],
+      "annotations": [],
+      "documentation": null,
+      "languageSpecific": {}
+    },
+    {
+      "kind": "method",
+      "methodKind": "method",
+      "visibility": "public",
+      "modifiers": [
+        "static"
+      ],
+      "typeParameters": [],
+      "signature": {
+        "parameters": [],
+        "returnType": {
+          "kind": "void"
+        },
+        "returnPassing": "value",
+        "returnAnnotations": []
+      },
+      "extensionReceiver": null,
+      "bodiless": false,
+      "id": "M:CSharpSyntax.Projection.Invocations.Reached#ByConversionBody()",
+      "name": "ByConversionBody",
+      "origin": "declared",
+      "locations": [
+        {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/Reached.cs",
+          "startLine": 57,
+          "startColumn": 5,
+          "endLine": 57,
+          "endColumn": 46
         }
       ],
       "annotations": [],
@@ -75637,9 +75760,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/Reached.cs",
-          "startLine": 58,
+          "startLine": 59,
           "startColumn": 5,
-          "endLine": 58,
+          "endLine": 59,
           "endColumn": 49
         }
       ],
@@ -76249,9 +76372,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/Reached.cs",
-          "startLine": 59,
+          "startLine": 60,
           "startColumn": 5,
-          "endLine": 59,
+          "endLine": 60,
           "endColumn": 47
         }
       ],
@@ -76283,9 +76406,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/Reached.cs",
-          "startLine": 57,
+          "startLine": 58,
           "startColumn": 5,
-          "endLine": 57,
+          "endLine": 58,
           "endColumn": 46
         }
       ],
@@ -76453,9 +76576,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/Reached.cs",
-          "startLine": 62,
+          "startLine": 63,
           "startColumn": 5,
-          "endLine": 62,
+          "endLine": 63,
           "endColumn": 39
         }
       ],
@@ -120413,7 +120536,7 @@
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
           "startLine": 1,
           "startColumn": 1,
-          "endLine": 123,
+          "endLine": 131,
           "endColumn": 1
         },
         {
@@ -120434,7 +120557,7 @@
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/Reached.cs",
           "startLine": 1,
           "startColumn": 1,
-          "endLine": 64,
+          "endLine": 65,
           "endColumn": 1
         },
         {
@@ -133472,9 +133595,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 92,
+          "startLine": 94,
           "startColumn": 5,
-          "endLine": 99,
+          "endLine": 101,
           "endColumn": 6
         }
       ],
@@ -133558,9 +133681,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 113,
+          "startLine": 115,
           "startColumn": 29,
-          "endLine": 113,
+          "endLine": 115,
           "endColumn": 38
         }
       ],
@@ -152135,7 +152258,7 @@
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
           "startLine": 10,
           "startColumn": 1,
-          "endLine": 105,
+          "endLine": 107,
           "endColumn": 2
         }
       ],
@@ -152540,9 +152663,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 107,
+          "startLine": 109,
           "startColumn": 1,
-          "endLine": 110,
+          "endLine": 112,
           "endColumn": 2
         }
       ],
@@ -153400,9 +153523,9 @@
       "locations": [
         {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 112,
+          "startLine": 114,
           "startColumn": 1,
-          "endLine": 122,
+          "endLine": 130,
           "endColumn": 2
         }
       ],
@@ -153451,7 +153574,7 @@
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/Reached.cs",
           "startLine": 7,
           "startColumn": 1,
-          "endLine": 63,
+          "endLine": 64,
           "endColumn": 2
         }
       ],
@@ -168666,6 +168789,24 @@
     },
     {
       "kind": "ACCESSES",
+      "to": "P:CSharpSyntax.Projection.Invocations.OperatorBlock.Value",
+      "access": "read",
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
+          "startLine": 128,
+          "startColumn": 16,
+          "endLine": 128,
+          "endColumn": 27
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "receiver": "parameter",
+      "from": "M:CSharpSyntax.Projection.Invocations.OperatorBlock#op_Implicit(CSharpSyntax.Projection.Invocations.OperatorBlock):int"
+    },
+    {
+      "kind": "ACCESSES",
       "to": "F:CSharpSyntax.Projection.Specs.SpecBehaviors.Describe",
       "access": "read",
       "site": {
@@ -173265,9 +173406,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 97,
+          "startLine": 99,
           "startColumn": 20,
-          "endLine": 97,
+          "endLine": 99,
           "endColumn": 41
         },
         "viaClosure": false,
@@ -185380,6 +185521,11 @@
     },
     {
       "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.Projection.Invocations.CallChains#ThroughConversion()",
+      "from": "T:CSharpSyntax.Projection.Invocations.CallChains"
+    },
+    {
+      "kind": "CONTAINS",
       "to": "M:CSharpSyntax.Projection.Invocations.CallChains#ThroughCycle()",
       "from": "T:CSharpSyntax.Projection.Invocations.CallChains"
     },
@@ -185980,6 +186126,11 @@
     },
     {
       "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.Projection.Invocations.OperatorBlock#op_Implicit(CSharpSyntax.Projection.Invocations.OperatorBlock):int",
+      "from": "T:CSharpSyntax.Projection.Invocations.OperatorBlock"
+    },
+    {
+      "kind": "CONTAINS",
       "to": "M:CSharpSyntax.Projection.Invocations.OperatorBlock#op_Inequality(CSharpSyntax.Projection.Invocations.OperatorBlock,CSharpSyntax.Projection.Invocations.OperatorBlock)",
       "from": "T:CSharpSyntax.Projection.Invocations.OperatorBlock"
     },
@@ -186031,6 +186182,11 @@
     {
       "kind": "CONTAINS",
       "to": "M:CSharpSyntax.Projection.Invocations.Reached#ByConstructor()",
+      "from": "T:CSharpSyntax.Projection.Invocations.Reached"
+    },
+    {
+      "kind": "CONTAINS",
+      "to": "M:CSharpSyntax.Projection.Invocations.Reached#ByConversionBody()",
       "from": "T:CSharpSyntax.Projection.Invocations.Reached"
     },
     {
@@ -224158,6 +224314,25 @@
     },
     {
       "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.Behavior`2#op_Implicit(NoesisVision.BddToolkit.UseCaseFactory):NoesisVision.BddToolkit.Behavior`2[!0,!1]",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/SpecBehaviors.cs",
+          "startLine": 10,
+          "startColumn": 61,
+          "endLine": 10,
+          "endColumn": 98
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "F:CSharpSyntax.Projection.Specs.SpecBehaviors.Describe"
+    },
+    {
+      "kind": "INVOKES",
       "to": "M:CSharpSyntax.Projection.Behaviors.BehaviorForms#DtoInputAndOutput(CSharpSyntax.Projection.Blocks.DtoBlock)",
       "typeArguments": [],
       "site": {
@@ -224888,6 +225063,25 @@
     {
       "kind": "INVOKES",
       "to": "M:NoesisVision.BddToolkit.Bdd#Behavior(System.Delegate)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs",
+          "startLine": 32,
+          "startColumn": 68,
+          "endLine": 32,
+          "endColumn": 97
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "F:CSharpSyntax.Projection.Specs.UnreadableDeclarations.NotAMethodGroup"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.Behavior`2#op_Implicit(NoesisVision.BddToolkit.UseCaseFactory):NoesisVision.BddToolkit.Behavior`2[!0,!1]",
       "typeArguments": [],
       "site": {
         "location": {
@@ -226025,6 +226219,25 @@
       "invocationKind": "call",
       "receiver": "base",
       "from": "M:CSharpSyntax.FieldsAndProperties.PropertyDeclarations#.ctor()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:System.Numerics.IAdditionOperators`3#op_Addition(!0,!1)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Generics/GenericTypes.cs",
+          "startLine": 131,
+          "startColumn": 38,
+          "endLine": 131,
+          "endColumn": 50
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "typeParameter",
+      "from": "M:CSharpSyntax.Generics.GenericClassWithStaticAbstractConstraint`1#Sum(!0,!0)"
     },
     {
       "kind": "INVOKES",
@@ -227310,6 +227523,25 @@
       "invocationKind": "call",
       "receiver": "this",
       "from": "M:CSharpSyntax.Interfaces.FrameworkInterfacesImplementation#System.Collections.IEnumerable.GetEnumerator()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:CSharpSyntax.Types.IInterfaceWithStaticAbstractMembers`1#op_Addition(!0,!0)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Interfaces/InterfaceImplementation.cs",
+          "startLine": 367,
+          "startColumn": 63,
+          "endLine": 367,
+          "endColumn": 75
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "typeParameter",
+      "from": "M:CSharpSyntax.Interfaces.InterfaceImplementationUsedThroughGenericConstraint`1#AddViaStaticAbstractOperator(!0,!0)"
     },
     {
       "kind": "INVOKES",
@@ -230929,6 +231161,177 @@
     },
     {
       "kind": "INVOKES",
+      "to": "M:CSharpSyntax.Methods.CompoundAssignmentOperatorDeclarations#op_AdditionAssignment(int)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Invocations/InvocationForms.cs",
+          "startLine": 222,
+          "startColumn": 9,
+          "endLine": 222,
+          "endColumn": 43
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "local",
+      "from": "M:CSharpSyntax.Invocations.InvocationForms#AllInvocationForms()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:CSharpSyntax.Methods.CompoundAssignmentOperatorDeclarations#op_IncrementAssignment()",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Invocations/InvocationForms.cs",
+          "startLine": 223,
+          "startColumn": 9,
+          "endLine": 223,
+          "endColumn": 40
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "local",
+      "from": "M:CSharpSyntax.Invocations.InvocationForms#AllInvocationForms()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:CSharpSyntax.Methods.OperatorDeclarations#op_Addition(CSharpSyntax.Methods.OperatorDeclarations,CSharpSyntax.Methods.OperatorDeclarations)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Invocations/InvocationForms.cs",
+          "startLine": 216,
+          "startColumn": 50,
+          "endLine": 216,
+          "endColumn": 111
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Invocations.InvocationForms#AllInvocationForms()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:CSharpSyntax.Methods.OperatorDeclarations#op_CheckedAddition(CSharpSyntax.Methods.OperatorDeclarations,CSharpSyntax.Methods.OperatorDeclarations)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Invocations/InvocationForms.cs",
+          "startLine": 218,
+          "startColumn": 59,
+          "endLine": 218,
+          "endColumn": 95
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Invocations.InvocationForms#AllInvocationForms()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:CSharpSyntax.Methods.OperatorDeclarations#op_Equality(CSharpSyntax.Methods.OperatorDeclarations,CSharpSyntax.Methods.OperatorDeclarations)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Invocations/InvocationForms.cs",
+          "startLine": 219,
+          "startColumn": 38,
+          "endLine": 219,
+          "endColumn": 75
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Invocations.InvocationForms#AllInvocationForms()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:CSharpSyntax.Methods.OperatorDeclarations#op_Explicit(CSharpSyntax.Methods.OperatorDeclarations):int",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Invocations/InvocationForms.cs",
+          "startLine": 215,
+          "startColumn": 45,
+          "endLine": 215,
+          "endColumn": 79
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Invocations.InvocationForms#AllInvocationForms()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:CSharpSyntax.Methods.OperatorDeclarations#op_Implicit(int):CSharpSyntax.Methods.OperatorDeclarations",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Invocations/InvocationForms.cs",
+          "startLine": 214,
+          "startColumn": 62,
+          "endLine": 214,
+          "endColumn": 63
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Invocations.InvocationForms#AllInvocationForms()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:CSharpSyntax.Methods.OperatorDeclarations#op_Increment(CSharpSyntax.Methods.OperatorDeclarations)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Invocations/InvocationForms.cs",
+          "startLine": 220,
+          "startColumn": 9,
+          "endLine": 220,
+          "endColumn": 28
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Invocations.InvocationForms#AllInvocationForms()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:CSharpSyntax.Methods.OperatorDeclarations#op_UnaryNegation(CSharpSyntax.Methods.OperatorDeclarations)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Invocations/InvocationForms.cs",
+          "startLine": 217,
+          "startColumn": 49,
+          "endLine": 217,
+          "endColumn": 67
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Invocations.InvocationForms#AllInvocationForms()"
+    },
+    {
+      "kind": "INVOKES",
       "to": "M:CSharpSyntax.OtherProject.PublicClassFromOtherProject#PublicStaticMethodFromOtherProject()",
       "typeArguments": [],
       "site": {
@@ -233213,6 +233616,25 @@
       },
       "invocationKind": "call",
       "receiver": "creation",
+      "from": "M:CSharpSyntax.LocalVariables.LocalVariableForms#AllLocalVariableForms()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:System.Index#op_Implicit(int):System.Index",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/LocalVariables/LocalVariableForms.cs",
+          "startLine": 48,
+          "startColumn": 34,
+          "endLine": 48,
+          "endColumn": 35
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
       "from": "M:CSharpSyntax.LocalVariables.LocalVariableForms#AllLocalVariableForms()"
     },
     {
@@ -235774,9 +236196,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 101,
+          "startLine": 103,
           "startColumn": 43,
-          "endLine": 101,
+          "endLine": 103,
           "endColumn": 60
         },
         "viaClosure": false,
@@ -235907,9 +236329,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 104,
+          "startLine": 106,
           "startColumn": 39,
-          "endLine": 104,
+          "endLine": 106,
           "endColumn": 66
         },
         "viaClosure": false,
@@ -236070,6 +236492,44 @@
       "invocationKind": "call",
       "receiver": null,
       "from": "M:CSharpSyntax.Projection.Invocations.CallChains#ThroughConstructor()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:CSharpSyntax.Projection.Invocations.OperatorBlock#.ctor(int)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
+          "startLine": 92,
+          "startColumn": 39,
+          "endLine": 92,
+          "endColumn": 59
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": null,
+      "from": "M:CSharpSyntax.Projection.Invocations.CallChains#ThroughConversion()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:CSharpSyntax.Projection.Invocations.OperatorBlock#op_Implicit(CSharpSyntax.Projection.Invocations.OperatorBlock):int",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
+          "startLine": 92,
+          "startColumn": 39,
+          "endLine": 92,
+          "endColumn": 59
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Invocations.CallChains#ThroughConversion()"
     },
     {
       "kind": "INVOKES",
@@ -236374,6 +236834,25 @@
       },
       "invocationKind": "call",
       "receiver": null,
+      "from": "M:CSharpSyntax.Projection.Invocations.CallChains#ThroughOperator()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:CSharpSyntax.Projection.Invocations.OperatorBlock#op_Addition(CSharpSyntax.Projection.Invocations.OperatorBlock,CSharpSyntax.Projection.Invocations.OperatorBlock)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
+          "startLine": 89,
+          "startColumn": 13,
+          "endLine": 89,
+          "endColumn": 26
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
       "from": "M:CSharpSyntax.Projection.Invocations.CallChains#ThroughOperator()"
     },
     {
@@ -236957,9 +237436,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 109,
+          "startLine": 111,
           "startColumn": 36,
-          "endLine": 109,
+          "endLine": 111,
           "endColumn": 59
         },
         "viaClosure": false,
@@ -236976,9 +237455,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 109,
+          "startLine": 111,
           "startColumn": 5,
-          "endLine": 109,
+          "endLine": 111,
           "endColumn": 60
         },
         "viaClosure": false,
@@ -237375,9 +237854,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 117,
+          "startLine": 119,
           "startColumn": 9,
-          "endLine": 117,
+          "endLine": 119,
           "endColumn": 33
         },
         "viaClosure": false,
@@ -237394,9 +237873,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 121,
+          "startLine": 123,
           "startColumn": 88,
-          "endLine": 121,
+          "endLine": 123,
           "endColumn": 103
         },
         "viaClosure": false,
@@ -237405,6 +237884,25 @@
       "invocationKind": "call",
       "receiver": "parameter",
       "from": "M:CSharpSyntax.Projection.Invocations.OperatorBlock#op_Addition(CSharpSyntax.Projection.Invocations.OperatorBlock,CSharpSyntax.Projection.Invocations.OperatorBlock)"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:CSharpSyntax.Projection.Invocations.Reached#ByConversionBody()",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
+          "startLine": 127,
+          "startColumn": 9,
+          "endLine": 127,
+          "endColumn": 35
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Invocations.OperatorBlock#op_Implicit(CSharpSyntax.Projection.Invocations.OperatorBlock):int"
     },
     {
       "kind": "INVOKES",
@@ -237499,6 +237997,25 @@
       },
       "invocationKind": "call",
       "receiver": "returnValue",
+      "from": "M:CSharpSyntax.Projection.Specs.ProcessScenarios#ClerkDescribesWhatTheClientSent()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+ThenStage#op_Implicit(NoesisVision.BddToolkit.ManualProcessViaDriver+ThenStage):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs",
+          "startLine": 12,
+          "startColumn": 54,
+          "endLine": 17,
+          "endColumn": 102
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
       "from": "M:CSharpSyntax.Projection.Specs.ProcessScenarios#ClerkDescribesWhatTheClientSent()"
     },
     {
@@ -237645,6 +238162,25 @@
     },
     {
       "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+ThenStage#op_Implicit(NoesisVision.BddToolkit.ManualProcessViaDriver+ThenStage):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/ProcessScenarios.cs",
+          "startLine": 21,
+          "startColumn": 37,
+          "endLine": 24,
+          "endColumn": 49
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.ProcessScenarios#TheClerkCounts()"
+    },
+    {
+      "kind": "INVOKES",
       "to": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+WhenWithOutputStage#Then(string,bool,string)",
       "typeArguments": [],
       "site": {
@@ -237778,6 +238314,25 @@
     },
     {
       "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleViaDriver`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleViaDriver`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
+          "startLine": 38,
+          "startColumn": 35,
+          "endLine": 41,
+          "endColumn": 40
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.RuleScenarios#ACountIsKept()"
+    },
+    {
+      "kind": "INVOKES",
       "to": "M:NoesisVision.BddToolkit.RuleViaDriver`2+WhenWithOutputStage#Then(string,bool,string)",
       "typeArguments": [],
       "site": {
@@ -237892,6 +238447,25 @@
       },
       "invocationKind": "extension",
       "receiver": "returnValue",
+      "from": "M:CSharpSyntax.Projection.Specs.RuleScenarios#ANullRowIsOneNullValue(string)"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
+          "startLine": 64,
+          "startColumn": 57,
+          "endLine": 67,
+          "endColumn": 42
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
       "from": "M:CSharpSyntax.Projection.Specs.RuleScenarios#ANullRowIsOneNullValue(string)"
     },
     {
@@ -238060,6 +238634,25 @@
     },
     {
       "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
+          "startLine": 70,
+          "startColumn": 39,
+          "endLine": 74,
+          "endColumn": 42
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.RuleScenarios#ATargetIsReached()"
+    },
+    {
+      "kind": "INVOKES",
       "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+WhenStage#Then(string,bool,string)",
       "typeArguments": [],
       "site": {
@@ -238212,6 +238805,25 @@
       },
       "invocationKind": "call",
       "receiver": "returnValue",
+      "from": "M:CSharpSyntax.Projection.Specs.RuleScenarios#CommandIsAccepted()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
+          "startLine": 23,
+          "startColumn": 40,
+          "endLine": 27,
+          "endColumn": 42
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
       "from": "M:CSharpSyntax.Projection.Specs.RuleScenarios#CommandIsAccepted()"
     },
     {
@@ -238489,6 +239101,25 @@
     },
     {
       "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
+          "startLine": 44,
+          "startColumn": 43,
+          "endLine": 52,
+          "endColumn": 48
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.RuleScenarios#DtoIsChangedOnlyOnce()"
+    },
+    {
+      "kind": "INVOKES",
       "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+WhenStage#Then(string,bool,string)",
       "typeArguments": [],
       "site": {
@@ -238641,6 +239272,25 @@
     },
     {
       "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleViaDriver`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleViaDriver`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
+          "startLine": 32,
+          "startColumn": 70,
+          "endLine": 35,
+          "endColumn": 77
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.RuleScenarios#NumberIsDescribed(int,string)"
+    },
+    {
+      "kind": "INVOKES",
       "to": "M:NoesisVision.BddToolkit.RuleViaDriver`2+WhenWithOutputStage#Then(string,bool,string)",
       "typeArguments": [],
       "site": {
@@ -238755,6 +239405,25 @@
       },
       "invocationKind": "extension",
       "receiver": "returnValue",
+      "from": "M:CSharpSyntax.Projection.Specs.RuleScenarios#ValuesOfEveryKindAreExamples(string,int[],CSharpSyntax.Projection.Blocks.EnumBlock,System.Type,double,bool)"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/RuleScenarios.cs",
+          "startLine": 57,
+          "startColumn": 130,
+          "endLine": 60,
+          "endColumn": 42
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
       "from": "M:CSharpSyntax.Projection.Specs.RuleScenarios#ValuesOfEveryKindAreExamples(string,int[],CSharpSyntax.Projection.Blocks.EnumBlock,System.Type,double,bool)"
     },
     {
@@ -238877,6 +239546,25 @@
       },
       "invocationKind": "call",
       "receiver": "returnValue",
+      "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#ActorIsACopy()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+ThenStage#op_Implicit(NoesisVision.BddToolkit.ManualProcessViaDriver+ThenStage):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs",
+          "startLine": 153,
+          "startColumn": 35,
+          "endLine": 156,
+          "endColumn": 97
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
       "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#ActorIsACopy()"
     },
     {
@@ -239010,6 +239698,25 @@
       },
       "invocationKind": "call",
       "receiver": "returnValue",
+      "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#ActorIsNotAField()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+ThenStage#op_Implicit(NoesisVision.BddToolkit.ManualProcessViaDriver+ThenStage):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs",
+          "startLine": 96,
+          "startColumn": 39,
+          "endLine": 99,
+          "endColumn": 97
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
       "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#ActorIsNotAField()"
     },
     {
@@ -239150,6 +239857,25 @@
     },
     {
       "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+ThenStage#op_Implicit(NoesisVision.BddToolkit.ManualProcessViaDriver+ThenStage):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs",
+          "startLine": 110,
+          "startColumn": 43,
+          "endLine": 113,
+          "endColumn": 109
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#BehaviorsNotResolved()"
+    },
+    {
+      "kind": "INVOKES",
       "to": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+WhenStage#Then`2(string,NoesisVision.BddToolkit.Actor,NoesisVision.BddToolkit.Behavior`2[!!0,!!1],!!0)",
       "typeArguments": [
         {
@@ -239286,6 +240012,25 @@
     },
     {
       "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleViaDriver`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleViaDriver`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs",
+          "startLine": 82,
+          "startColumn": 47,
+          "endLine": 85,
+          "endColumn": 39
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#HoleHasAFormat(int)"
+    },
+    {
+      "kind": "INVOKES",
       "to": "M:NoesisVision.BddToolkit.RuleViaDriver`2+WhenStage#Then(string,bool,string)",
       "typeArguments": [],
       "site": {
@@ -239400,6 +240145,25 @@
       },
       "invocationKind": "extension",
       "receiver": "returnValue",
+      "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#HoleIsACall()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs",
+          "startLine": 74,
+          "startColumn": 34,
+          "endLine": 77,
+          "endColumn": 42
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
       "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#HoleIsACall()"
     },
     {
@@ -239537,6 +240301,25 @@
       },
       "invocationKind": "extension",
       "receiver": "returnValue",
+      "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#KeptInALocal()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs",
+          "startLine": 65,
+          "startColumn": 25,
+          "endLine": 68,
+          "endColumn": 46
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
       "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#KeptInALocal()"
     },
     {
@@ -239815,6 +240598,25 @@
     },
     {
       "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs",
+          "startLine": 103,
+          "startColumn": 37,
+          "endLine": 106,
+          "endColumn": 42
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#NamedAtRunTime()"
+    },
+    {
+      "kind": "INVOKES",
       "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+WhenStage#Then(string,bool,string)",
       "typeArguments": [],
       "site": {
@@ -239971,6 +240773,25 @@
     },
     {
       "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs",
+          "startLine": 182,
+          "startColumn": 31,
+          "endLine": 185,
+          "endColumn": 42
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#NotATest()"
+    },
+    {
+      "kind": "INVOKES",
       "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+WhenStage#Then(string,bool,string)",
       "typeArguments": [],
       "site": {
@@ -240096,6 +240917,25 @@
     },
     {
       "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleViaDriver`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleViaDriver`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs",
+          "startLine": 118,
+          "startColumn": 48,
+          "endLine": 121,
+          "endColumn": 39
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#RowsFromAMember(int)"
+    },
+    {
+      "kind": "INVOKES",
       "to": "M:NoesisVision.BddToolkit.RuleViaDriver`2+WhenStage#Then(string,bool,string)",
       "typeArguments": [],
       "site": {
@@ -240210,6 +241050,25 @@
       },
       "invocationKind": "extension",
       "receiver": "returnValue",
+      "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#RuleIsACopy()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs",
+          "startLine": 139,
+          "startColumn": 34,
+          "endLine": 142,
+          "endColumn": 42
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
       "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#RuleIsACopy()"
     },
     {
@@ -240370,6 +241229,25 @@
     },
     {
       "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs",
+          "startLine": 146,
+          "startColumn": 44,
+          "endLine": 149,
+          "endColumn": 42
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#RuleIsAnInstanceField()"
+    },
+    {
+      "kind": "INVOKES",
       "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+WhenStage#Then(string,bool,string)",
       "typeArguments": [],
       "site": {
@@ -240522,6 +241400,25 @@
       },
       "invocationKind": "extension",
       "receiver": "returnValue",
+      "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#RuleIsNotAField()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs",
+          "startLine": 89,
+          "startColumn": 38,
+          "endLine": 92,
+          "endColumn": 42
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
       "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#RuleIsNotAField()"
     },
     {
@@ -240682,6 +241579,25 @@
     },
     {
       "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs",
+          "startLine": 160,
+          "startColumn": 35,
+          "endLine": 164,
+          "endColumn": 42
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#StepOfItsOwn()"
+    },
+    {
+      "kind": "INVOKES",
       "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+WhenStage#Then(string,bool,string)",
       "typeArguments": [],
       "site": {
@@ -240815,6 +241731,25 @@
       },
       "invocationKind": "extension",
       "receiver": "returnValue",
+      "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#TextAtRunTime()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs",
+          "startLine": 125,
+          "startColumn": 36,
+          "endLine": 128,
+          "endColumn": 42
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
       "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#TextAtRunTime()"
     },
     {
@@ -241070,6 +242005,44 @@
       },
       "invocationKind": "extension",
       "receiver": "returnValue",
+      "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#TwoScenarios()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs",
+          "startLine": 171,
+          "startColumn": 20,
+          "endLine": 174,
+          "endColumn": 50
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#TwoScenarios()"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Specs/UnreadableSpecs.cs",
+          "startLine": 175,
+          "startColumn": 16,
+          "endLine": 178,
+          "endColumn": 46
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
       "from": "M:CSharpSyntax.Projection.Specs.UnreadableScenarios#TwoScenarios()"
     },
     {
@@ -241443,6 +242416,25 @@
     },
     {
       "kind": "INVOKES",
+      "to": "M:CSharpSyntax.TypeUsage.NuGetPackageTypeUsage#op_Addition(CSharpSyntax.TypeUsage.NuGetPackageTypeUsage,NodaTime.Duration)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/TypeUsage/NuGetPackageTypeUsage.cs",
+          "startLine": 172,
+          "startColumn": 42,
+          "endLine": 172,
+          "endColumn": 68
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.TypeUsage.NuGetPackageTypeUsage#BodyLevelUse(object)"
+    },
+    {
+      "kind": "INVOKES",
       "to": "M:NodaTime.IClock#GetCurrentInstant()",
       "typeArguments": [],
       "site": {
@@ -241576,6 +242568,63 @@
     },
     {
       "kind": "INVOKES",
+      "to": "M:NodaTime.Instant#op_GreaterThan(NodaTime.Instant,NodaTime.Instant)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/TypeUsage/NuGetPackageTypeUsage.cs",
+          "startLine": 168,
+          "startColumn": 35,
+          "endLine": 168,
+          "endColumn": 54
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.TypeUsage.NuGetPackageTypeUsage#BodyLevelUse(object)"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NodaTime.Instant#op_Subtraction(NodaTime.Instant,NodaTime.Instant)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/TypeUsage/NuGetPackageTypeUsage.cs",
+          "startLine": 147,
+          "startColumn": 68,
+          "endLine": 147,
+          "endColumn": 81
+        },
+        "viaClosure": true,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.TypeUsage.NuGetPackageTypeUsage#BodyLevelUse(object)"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NodaTime.Instant#op_Subtraction(NodaTime.Instant,NodaTime.Instant)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/TypeUsage/NuGetPackageTypeUsage.cs",
+          "startLine": 166,
+          "startColumn": 40,
+          "endLine": 166,
+          "endColumn": 59
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "M:CSharpSyntax.TypeUsage.NuGetPackageTypeUsage#BodyLevelUse(object)"
+    },
+    {
+      "kind": "INVOKES",
       "to": "M:NodaTime.LocalDate#.ctor(int,int,int)",
       "typeArguments": [],
       "site": {
@@ -241591,6 +242640,25 @@
       },
       "invocationKind": "call",
       "receiver": null,
+      "from": "M:CSharpSyntax.TypeUsage.NuGetPackageTypeUsage#BodyLevelUse(object)"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NodaTime.LocalDate#op_Addition(NodaTime.LocalDate,NodaTime.Period)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/TypeUsage/NuGetPackageTypeUsage.cs",
+          "startLine": 167,
+          "startColumn": 47,
+          "endLine": 167,
+          "endColumn": 89
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
       "from": "M:CSharpSyntax.TypeUsage.NuGetPackageTypeUsage#BodyLevelUse(object)"
     },
     {
@@ -243929,9 +244997,9 @@
       "site": {
         "location": {
           "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/Projection/Invocations/CallChains.cs",
-          "startLine": 96,
+          "startLine": 98,
           "startColumn": 13,
-          "endLine": 96,
+          "endLine": 98,
           "endColumn": 39
         },
         "viaClosure": false,
@@ -244111,6 +245179,25 @@
       "invocationKind": "call",
       "receiver": "type",
       "from": "P:CSharpSyntax.TypeUsage.NuGetPackageTypeUsage.StaticProperty"
+    },
+    {
+      "kind": "INVOKES",
+      "to": "M:NodaTime.Instant#op_Subtraction(NodaTime.Instant,NodaTime.Instant)",
+      "typeArguments": [],
+      "site": {
+        "location": {
+          "file": "code-parsers/dotnet/test/fixtures/CSharpSyntax/TypeUsage/NuGetPackageTypeUsage.cs",
+          "startLine": 55,
+          "startColumn": 63,
+          "endLine": 55,
+          "endColumn": 86
+        },
+        "viaClosure": false,
+        "languageSpecific": {}
+      },
+      "invocationKind": "call",
+      "receiver": "type",
+      "from": "P:CSharpSyntax.TypeUsage.NuGetPackageTypeUsage.this[NodaTime.Instant,NodaTime.ZonedDateTime]"
     },
     {
       "kind": "INVOKES",
@@ -248930,9 +250017,30 @@
       "artifact": "A:NodaTime@3.3.9.0"
     },
     {
+      "id": "M:NodaTime.Instant#op_GreaterThan(NodaTime.Instant,NodaTime.Instant)",
+      "kind": "method",
+      "name": "op_GreaterThan",
+      "typeKind": null,
+      "artifact": "A:NodaTime@3.3.9.0"
+    },
+    {
+      "id": "M:NodaTime.Instant#op_Subtraction(NodaTime.Instant,NodaTime.Instant)",
+      "kind": "method",
+      "name": "op_Subtraction",
+      "typeKind": null,
+      "artifact": "A:NodaTime@3.3.9.0"
+    },
+    {
       "id": "M:NodaTime.LocalDate#.ctor(int,int,int)",
       "kind": "method",
       "name": ".ctor",
+      "typeKind": null,
+      "artifact": "A:NodaTime@3.3.9.0"
+    },
+    {
+      "id": "M:NodaTime.LocalDate#op_Addition(NodaTime.LocalDate,NodaTime.Period)",
+      "kind": "method",
+      "name": "op_Addition",
       "typeKind": null,
       "artifact": "A:NodaTime@3.3.9.0"
     },
@@ -249098,6 +250206,13 @@
       "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
+      "id": "M:NoesisVision.BddToolkit.Behavior`2#op_Implicit(NoesisVision.BddToolkit.UseCaseFactory):NoesisVision.BddToolkit.Behavior`2[!0,!1]",
+      "kind": "method",
+      "name": "op_Implicit",
+      "typeKind": null,
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
+    },
+    {
       "id": "M:NoesisVision.BddToolkit.ManualProcessScenario#Via(NoesisVision.BddToolkit.Driver,System.Threading.CancellationToken)",
       "kind": "method",
       "name": "Via",
@@ -249136,6 +250251,13 @@
       "id": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+StartStage#When`2(string,NoesisVision.BddToolkit.Actor,NoesisVision.BddToolkit.Behavior`2[!!0,!!1],!!0)",
       "kind": "method",
       "name": "When",
+      "typeKind": null,
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
+    },
+    {
+      "id": "M:NoesisVision.BddToolkit.ManualProcessViaDriver+ThenStage#op_Implicit(NoesisVision.BddToolkit.ManualProcessViaDriver+ThenStage):System.Threading.Tasks.Task",
+      "kind": "method",
+      "name": "op_Implicit",
       "typeKind": null,
       "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
@@ -249252,6 +250374,13 @@
       "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
+      "id": "M:NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleOnSubject`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "kind": "method",
+      "name": "op_Implicit",
+      "typeKind": null,
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
+    },
+    {
       "id": "M:NoesisVision.BddToolkit.RuleOnSubject`2+WhenStage#Then(string,bool,string)",
       "kind": "method",
       "name": "Then",
@@ -249290,6 +250419,13 @@
       "id": "M:NoesisVision.BddToolkit.RuleViaDriver`2+StartStage#When(string,!0,!1)",
       "kind": "method",
       "name": "When",
+      "typeKind": null,
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
+    },
+    {
+      "id": "M:NoesisVision.BddToolkit.RuleViaDriver`2+ThenStage#op_Implicit(NoesisVision.BddToolkit.RuleViaDriver`2+ThenStage[!0,!1]):System.Threading.Tasks.Task",
+      "kind": "method",
+      "name": "op_Implicit",
       "typeKind": null,
       "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
@@ -250050,6 +251186,13 @@
       "artifact": "A:System.Runtime@11.0.0.0"
     },
     {
+      "id": "M:System.Index#op_Implicit(int):System.Index",
+      "kind": "method",
+      "name": "op_Implicit",
+      "typeKind": null,
+      "artifact": "A:System.Runtime@11.0.0.0"
+    },
+    {
       "id": "M:System.Int32#Parse(string)",
       "kind": "method",
       "name": "Parse",
@@ -250200,6 +251343,13 @@
       "id": "M:System.NotSupportedException#.ctor(string)",
       "kind": "method",
       "name": ".ctor",
+      "typeKind": null,
+      "artifact": "A:System.Runtime@11.0.0.0"
+    },
+    {
+      "id": "M:System.Numerics.IAdditionOperators`3#op_Addition(!0,!1)",
+      "kind": "method",
+      "name": "op_Addition",
       "typeKind": null,
       "artifact": "A:System.Runtime@11.0.0.0"
     },
@@ -251723,6 +252873,13 @@
       "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
+      "id": "T:NoesisVision.BddToolkit.ManualProcessViaDriver+ThenStage",
+      "kind": "type",
+      "name": "ThenStage",
+      "typeKind": "struct",
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
+    },
+    {
       "id": "T:NoesisVision.BddToolkit.ManualProcessViaDriver+WhenStage",
       "kind": "type",
       "name": "WhenStage",
@@ -251828,6 +252985,13 @@
       "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {
+      "id": "T:NoesisVision.BddToolkit.RuleViaDriver`2+ThenStage",
+      "kind": "type",
+      "name": "ThenStage",
+      "typeKind": "struct",
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
+    },
+    {
       "id": "T:NoesisVision.BddToolkit.RuleViaDriver`2+WhenStage",
       "kind": "type",
       "name": "WhenStage",
@@ -251846,6 +253010,13 @@
       "kind": "type",
       "name": "Rule",
       "typeKind": "class",
+      "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
+    },
+    {
+      "id": "T:NoesisVision.BddToolkit.UseCaseFactory",
+      "kind": "type",
+      "name": "UseCaseFactory",
+      "typeKind": "struct",
       "artifact": "A:NoesisVision.BddToolkit@0.0.0.0"
     },
     {

@@ -278,6 +278,14 @@ describe('Scanning through the C# parser', () => {
       [form('TaskOutputIsVoid'), [], []],
       [form('TaskOutputUnwrapped'), [], [[block('ValueObjectBlock'), '1']]],
       [
+        form('operator +'),
+        [
+          ['left', 'building_block|Projection.Behaviors.BehaviorForms', '1'],
+          ['right', 'building_block|Projection.Behaviors.BehaviorForms', '1'],
+        ],
+        [['building_block|Projection.Behaviors.BehaviorForms', '1']],
+      ],
+      [
         'behavior|Projection.Behaviors.UseCaseService.Accepts',
         [['value', block('ValueObjectBlock'), '1']],
         [['primitive|boolean', '1']],

@@ -83,7 +83,7 @@ function recordOf(
 
 function isCandidate(method: MethodNode, context: BuildContext): boolean {
   if (
-    method.methodKind !== 'method' ||
+    !(method.methodKind === 'method' || method.methodKind === 'operator') ||
     method.origin === 'generated' ||
     context.code.isExcluded(method)
   ) {

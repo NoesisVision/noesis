@@ -123,7 +123,8 @@ public class GenericTests(ParsedFixture parsed)
         Assert.EndsWith(".Zero", zero.To.Value);
         Assert.Equal(ExpressionKind.TypeParameter, zero.Receiver);
         Assert.Equal(AccessKind.Read, zero.Access);
-        Assert.Empty(parsed.Main.Invokes("M:" + Owner + "#Sum(!0,!0)"));
+        var addition = Assert.Single(parsed.Main.Invokes("M:" + Owner + "#Sum(!0,!0)"));
+        Assert.Equal(("M:System.Numerics.IAdditionOperators`3#op_Addition(!0,!1)", ExpressionKind.TypeParameter), (addition.To.Value, addition.Receiver));
     }
 
     [Fact]

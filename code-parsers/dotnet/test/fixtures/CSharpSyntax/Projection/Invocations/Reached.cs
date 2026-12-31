@@ -54,6 +54,7 @@ public static class Reached
     public static void ByOverload() { }
     public static void ByDelegate() { }
     public static void ByOperatorBody() { }
+    public static void ByConversionBody() { }
     public static void ByPropertyGetter() { }
     public static int ByFieldInitializer() => 0;
     public static void ByPrivateBehavior() { }

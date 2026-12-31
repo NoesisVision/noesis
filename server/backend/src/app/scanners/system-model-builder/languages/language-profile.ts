@@ -11,6 +11,11 @@ export type TechnicalMemberPolicy = (
   code: CodeIndex,
 ) => boolean;
 
+export type MemberNamePolicy = (
+  method: MethodNode,
+  typeName: (type: TypeRef) => string,
+) => string;
+
 export type KnownDelegateSignature = (
   delegate: NodeId,
   typeArguments: readonly TypeRef[],
@@ -18,5 +23,6 @@ export type KnownDelegateSignature = (
 
 export interface LanguageProfile {
   readonly technicalMember: TechnicalMemberPolicy;
+  readonly memberName: MemberNamePolicy;
   readonly knownDelegateSignature: KnownDelegateSignature;
 }

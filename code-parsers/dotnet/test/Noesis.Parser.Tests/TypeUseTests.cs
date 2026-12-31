@@ -74,7 +74,7 @@ public class TypeUseTests(ParsedFixture parsed)
         Expect.One(invokes, edge => edge.To.Value == "M:NodaTime.TimeZones.DateTimeZoneNotFoundException#.ctor(string)", "exception constructor");
         Expect.One(invokes, edge => edge.To.Value == "M:CSharpSyntax.TypeUsage.ExtensionsOnNuGetTypes#ClassicExtensionOnNuGetType(NodaTime.Instant)" && edge.InvocationKind == InvocationKind.Extension && edge.Receiver == ExpressionKind.Local, "own extension on a NuGet struct");
         Expect.One(invokes, edge => edge.To.Value == "M:NodaTime.Instant#ToDateTimeOffset()", "conversion to a framework type");
-        Assert.DoesNotContain(invokes, edge => edge.To.Value.Contains("#op_"));
+        Expect.One(invokes, edge => edge.To.Value == "M:NodaTime.Instant#op_GreaterThan(NodaTime.Instant,NodaTime.Instant)" && edge.Receiver == ExpressionKind.Type, "operator of a NuGet struct");
         Assert.DoesNotContain(invokes, edge => edge.To.Value.Contains("Deconstruct"));
 
         var accesses = parsed.Main.Accesses(NuGet).ToList();

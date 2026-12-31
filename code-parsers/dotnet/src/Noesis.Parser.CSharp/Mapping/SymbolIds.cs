@@ -81,7 +81,7 @@ internal sealed class SymbolIds(ParseContext context)
         var name = method.MethodKind switch
         {
             MethodKind.Destructor => "Finalize",
-            _ when method.ExplicitInterfaceImplementations.Length > 0 => ExplicitlyImplementedName(method, method.ExplicitInterfaceImplementations[0]),
+            _ when IsExplicitlyNamed(method) => ExplicitlyImplementedName(method, method.ExplicitInterfaceImplementations[0]),
             _ => method.MetadataName,
         };
         var arity = method.Arity + (ExtensionMembers.IsExtensionType(method.ContainingType) ? method.ContainingType.Arity : 0);
@@ -90,6 +90,10 @@ internal sealed class SymbolIds(ParseContext context)
         var suffix = method.MethodKind == MethodKind.Conversion ? ":" + context.Types.IdCanonical(method.ReturnType) : "";
         return OwnerPath(method) + "#" + name + "(" + parameters + ")" + suffix;
     }
+
+    // A referenced assembly lists the interface slot of every static implementation, also of a public operator; only an explicit one has a dotted name.
+    private static bool IsExplicitlyNamed(IMethodSymbol method) =>
+        method.ExplicitInterfaceImplementations.Length > 0 && method.MetadataName.Contains('.');
 
     private string PropertyName(IPropertySymbol property)
     {

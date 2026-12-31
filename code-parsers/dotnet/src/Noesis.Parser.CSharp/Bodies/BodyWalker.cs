@@ -52,6 +52,47 @@ internal sealed class BodyWalker : OperationWalker
         }
         var normalised = _context.Extensions.Normalise(target.OriginalDefinition);
         var (kind, receiver) = ClassifyInvocation(operation, normalised);
+        AddInvocation(operation, target, normalised, kind, receiver);
+        base.VisitInvocation(operation);
+    }
+
+    public override void VisitBinaryOperator(IBinaryOperation operation)
+    {
+        AddOperatorInvocation(operation, operation.OperatorMethod, operation.LeftOperand, operation.ConstrainedToType);
+        base.VisitBinaryOperator(operation);
+    }
+
+    public override void VisitUnaryOperator(IUnaryOperation operation)
+    {
+        AddOperatorInvocation(operation, operation.OperatorMethod, operation.Operand, operation.ConstrainedToType);
+        base.VisitUnaryOperator(operation);
+    }
+
+    public override void VisitCompoundAssignment(ICompoundAssignmentOperation operation)
+    {
+        AddOperatorInvocation(operation, operation.InConversion.MethodSymbol, operation.Target, null);
+        AddOperatorInvocation(operation, operation.OperatorMethod, operation.Target, operation.ConstrainedToType);
+        AddOperatorInvocation(operation, operation.OutConversion.MethodSymbol, operation.Target, null);
+        base.VisitCompoundAssignment(operation);
+    }
+
+    public override void VisitIncrementOrDecrement(IIncrementOrDecrementOperation operation)
+    {
+        AddOperatorInvocation(operation, operation.OperatorMethod, operation.Target, operation.ConstrainedToType);
+        base.VisitIncrementOrDecrement(operation);
+    }
+
+    private void AddOperatorInvocation(IOperation operation, IMethodSymbol? target, IOperation operand, ITypeSymbol? constrainedTo)
+    {
+        if (target is not { MethodKind: MethodKind.UserDefinedOperator or MethodKind.Conversion }) return;
+        var receiver = !target.IsStatic ? Classify(operand)
+            : constrainedTo is not null ? new Receiver(ExpressionKind.TypeParameter, false)
+            : new Receiver(ExpressionKind.Type, false);
+        var kind = !target.IsStatic && ExtensionMembers.IsExtensionType(target.ContainingType) ? InvocationKind.Extension : InvocationKind.Call;
+        AddInvocation(operation, target, _context.Extensions.Normalise(target.OriginalDefinition), kind, receiver);
+    }
+
+    private void AddInvocation(IOperation operation, IMethodSymbol target, ISymbol normalised, InvocationKind kind, Receiver receiver) =>
         _edges.Add(new InvokesEdge
         {
             From = _from,
@@ -61,8 +102,6 @@ internal sealed class BodyWalker : OperationWalker
             InvocationKind = kind,
             Receiver = receiver.Kind,
         });
-        base.VisitInvocation(operation);
-    }
 
     private static bool IsInvocationWithoutEdge(IMethodSymbol target) =>
         target.MethodKind is MethodKind.LocalFunction or MethodKind.AnonymousFunction or MethodKind.LambdaMethod or MethodKind.DelegateInvoke or MethodKind.FunctionPointerSignature
@@ -156,6 +195,7 @@ internal sealed class BodyWalker : OperationWalker
     {
         if (!operation.IsImplicit && operation.Syntax is CastExpressionSyntax or BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AsExpression })
             AddTypeUse(operation.Type, TypeUseRole.Cast, operation);
+        AddOperatorInvocation(operation, operation.OperatorMethod, operation.Operand, operation.ConstrainedToType);
         base.VisitConversion(operation);
     }
 

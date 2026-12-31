@@ -180,9 +180,24 @@ public class InvocationTests(ParsedFixture parsed)
     }
 
     [Fact]
-    public void UserDefinedOperatorsAreNotCallsYetButExplicitCastsAreTypeUses()
+    public void UserDefinedOperatorsAreCalls()
     {
-        Assert.DoesNotContain(Invokes, edge => edge.To.Value.Contains("#op_"));
+        const string Operators = "CSharpSyntax.Methods.OperatorDeclarations";
+        const string Compound = "CSharpSyntax.Methods.CompoundAssignmentOperatorDeclarations";
+        Expect.One(Invokes, To($"M:{Operators}#op_Implicit(int):{Operators}", ExpressionKind.Type), "implicit conversion");
+        Expect.One(Invokes, To($"M:{Operators}#op_Explicit({Operators}):int", ExpressionKind.Type), "explicit conversion");
+        Expect.One(Invokes, To($"M:{Operators}#op_Addition({Operators},{Operators})", ExpressionKind.Type), "binary");
+        Expect.One(Invokes, To($"M:{Operators}#op_UnaryNegation({Operators})", ExpressionKind.Type), "unary");
+        Expect.One(Invokes, To($"M:{Operators}#op_CheckedAddition({Operators},{Operators})", ExpressionKind.Type), "checked binary");
+        Expect.One(Invokes, To($"M:{Operators}#op_Equality({Operators},{Operators})", ExpressionKind.Type), "comparison");
+        Expect.One(Invokes, To($"M:{Operators}#op_Increment({Operators})", ExpressionKind.Type), "increment");
+        Expect.One(Invokes, To($"M:{Compound}#op_AdditionAssignment(int)", ExpressionKind.Local), "instance compound assignment");
+        Expect.One(Invokes, To($"M:{Compound}#op_IncrementAssignment()", ExpressionKind.Local), "instance increment");
+    }
+
+    [Fact]
+    public void ExplicitCastsAreTypeUses()
+    {
         Expect.One(parsed.Main.UsesTypes(Forms), edge => edge.Role == TypeUseRole.Cast && edge.To.Canonical == "int", "(int) user-defined explicit conversion");
         Expect.One(parsed.Main.UsesTypes(Forms), edge => edge.Role == TypeUseRole.Cast && edge.To.Canonical == Target, "(InvocationTarget)objectReference");
         Expect.One(parsed.Main.UsesTypes(Forms), edge => edge.Role == TypeUseRole.Cast && edge.To.Canonical == Target + "?", "objectReference as InvocationTarget");

@@ -139,10 +139,16 @@ leaves a choice:
   the hoisted member's `typeParameters` and are `!!n`, the member's own follow.
   Calls through the block member or through Roslyn's synthesised
   implementation method both target the hoisted id.
-- **Delegate invocations** (`d()`, `d.Invoke()`), user-defined operator
-  calls and the implicit conversion of a case value to a union (which runs
-  the union's constructor for that case) produce no `INVOKES` yet; the
-  delegate value itself is still an `ACCESSES`.
+- **User-defined operators** are called like static methods: a unary, binary
+  or compound expression, an increment and a conversion, written or implicit,
+  each produce an `INVOKES` to the operator, with the whole expression as its
+  site. An operator the language defines itself (`1 + 1`) produces none. The
+  operators behind a tuple comparison and the `true`/`false` operator that
+  `&&` and `||` call produce no `INVOKES` yet.
+- **Delegate invocations** (`d()`, `d.Invoke()`) and the implicit conversion
+  of a case value to a union (which runs the union's constructor for that
+  case) produce no `INVOKES` yet; the delegate value itself is still an
+  `ACCESSES`.
 - **`IMPLEMENTS_MEMBER`** follows Roslyn's `FindImplementationForInterfaceMember`:
   when a base class member fills the slot, `from` is that base member even if
   a derived class overrides it. `IMPLEMENTS` includes the `IEquatable<T>` the

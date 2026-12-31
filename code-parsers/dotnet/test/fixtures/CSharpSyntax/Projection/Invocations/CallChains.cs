@@ -89,6 +89,8 @@ public class CallChains
         _ = block + block;
     }
 
+    public int ThroughConversion() => new OperatorBlock(1);
+
     public int PropertyCallingBehavior
     {
         get
@@ -119,4 +121,10 @@ public record OperatorBlock(int Value)
     }
 
     public static OperatorBlock operator +(OperatorBlock left, OperatorBlock right) => left.Add(right);
+
+    public static implicit operator int(OperatorBlock block)
+    {
+        Reached.ByConversionBody();
+        return block.Value;
+    }
 }

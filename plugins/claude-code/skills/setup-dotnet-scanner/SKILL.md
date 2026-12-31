@@ -165,7 +165,8 @@ struct, an interface or an enum:
 
 Each takes an optional name, except `[Command]`, `[Query]`, `[Event]` and
 `[Dto]`. `[Behavior]` on a method marks a behavior, with
-an optional name; a public method of a block is a behavior without it.
+an optional name; a public method or operator of a block is a behavior
+without it, except `==` and `!=`.
 `[Definition("…")]` describes a block or a behavior. `[Layer("…")]` puts a
 block in a layer, from its type, from its namespace
 (`ApplyOnNamespace = true`) or from its project (`[assembly: Layer("…")]`).

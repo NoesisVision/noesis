@@ -4718,7 +4718,7 @@ describe('8. resolving ids across artifacts', () => {
 });
 
 describe('9. behaviors', () => {
-  it('R9.1 takes the public methods of a block, static ones too; not constructors, operators, technical or non-public ones', () => {
+  it('R9.1 takes the public methods of a block, static ones and operators too; not constructors, equality operators, technical or non-public ones', () => {
     const { model } = buildFrom([
       sales()
         .method('M:Sales.Orders.Order#.ctor()', { methodKind: 'constructor' })
@@ -4727,6 +4727,22 @@ describe('9. behaviors', () => {
           {
             methodKind: 'operator',
             modifiers: ['static'],
+          },
+        )
+        .method(
+          'M:Sales.Orders.Order#op_Equality(Sales.Orders.Order,Sales.Orders.Order)',
+          { methodKind: 'operator', modifiers: ['static'] },
+        )
+        .method(
+          'M:Sales.Orders.Order#op_Inequality(Sales.Orders.Order,Sales.Orders.Order)',
+          { methodKind: 'operator', modifiers: ['static'] },
+        )
+        .method(
+          'M:Sales.Orders.Order#op_Subtraction(Sales.Orders.Order,Sales.Orders.Order)',
+          {
+            methodKind: 'operator',
+            modifiers: ['static'],
+            origin: 'generated',
           },
         )
         .method('M:Sales.Orders.Order#Place()')
@@ -4742,6 +4758,7 @@ describe('9. behaviors', () => {
     expect<unknown>(ids(model.behaviors)).toEqual([
       'behavior|Sales.Orders.Order.Create',
       'behavior|Sales.Orders.Order.Place',
+      'behavior|Sales.Orders.Order.operator +',
     ]);
   });
 
@@ -4870,6 +4887,65 @@ describe('9. behaviors', () => {
     expect<unknown>(
       inputOf(model, 'behavior|Sales.Orders.Order.Add(int)'),
     ).toEqual([['quantity', 'primitive|integer', '1']]);
+  });
+
+  it('R9.3 names a C# operator as the code declares it, with its parameter types when its symbol is overloaded', () => {
+    const order = named('T:Sales.Orders.Order');
+    const operator = (
+      name: string,
+      parameters: TypeRef[],
+      options: MethodOptions = {},
+    ): [string, MethodOptions] => [
+      `M:Sales.Orders.Order#${name}(${parameters.length})`,
+      {
+        methodKind: 'operator',
+        modifiers: ['static'],
+        parameters: parameters.map((type, index) => ({
+          name: `p${index}`,
+          type,
+        })),
+        returns: order,
+        ...options,
+      },
+    ];
+    const { model } = buildFrom([
+      sales()
+        .method(...operator('op_UnaryNegation', [order]))
+        .method(...operator('op_Subtraction', [order, order]))
+        .method(...operator('op_Division', [order, prim('int')]))
+        .method(...operator('op_CheckedAddition', [order, order]))
+        .method(...operator('op_BitwiseOr', [order, order]))
+        .method(
+          ...operator('op_AdditionAssignment', [order], { modifiers: [] }),
+        )
+        .method(
+          ...operator('op_Implicit', [order], {
+            returns: prim('decimal'),
+            languageSpecific: { 'csharp.conversion': 'implicit' },
+          }),
+        )
+        .method(
+          ...operator('op_CheckedExplicit', [prim('int')], {
+            languageSpecific: { 'csharp.conversion': 'explicit' },
+          }),
+        )
+        .method(
+          ...operator('op_Multiply', [order, order], {
+            annotations: [behavior('Combine')],
+          }),
+        ),
+    ]);
+    expect<unknown>(model.behaviors.map(({ name }) => name)).toEqual([
+      'Combine',
+      'explicit operator checked Order',
+      'implicit operator decimal',
+      'op_BitwiseOr',
+      'operator +=',
+      'operator -(Order)',
+      'operator -(Order, Order)',
+      'operator /',
+      'operator checked +',
+    ]);
   });
 
   it('R9.3 names an annotated overload by its annotation, and numbers a name two behaviors of a block still share', () => {

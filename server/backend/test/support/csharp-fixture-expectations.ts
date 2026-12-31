@@ -173,7 +173,16 @@ export const INVOKES: Record<string, string[]> = {
   [behavior('CallChains.MutualA')]: [behavior('CallChains.MutualB')],
   [behavior('CallChains.MutualB')]: [behavior('CallChains.MutualA')],
   [behavior('CallChains.ThroughDelegateField')]: [],
-  [behavior('CallChains.ThroughOperator')]: [],
+  [behavior('CallChains.ThroughOperator')]: [
+    behavior('OperatorBlock.operator +'),
+  ],
+  [behavior('CallChains.ThroughConversion')]: [
+    behavior('OperatorBlock.implicit operator int'),
+  ],
+  [behavior('OperatorBlock.operator +')]: [behavior('OperatorBlock.Add')],
+  [behavior('OperatorBlock.implicit operator int')]: [
+    reached('ByConversionBody'),
+  ],
   [behavior('OperatorBlock.Add')]: [reached('ByOperatorBody')],
   [behavior('CallChains.CallsPrivateBehavior')]: [
     behavior('CallChains.Private behavior'),

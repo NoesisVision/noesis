@@ -12,18 +12,23 @@ export function behaviorNamesOf(
   methods: readonly MethodNode[],
   context: BuildContext,
 ): Map<MethodNode, ElementName> {
-  const overloads = new Map<string, number>();
-  for (const { name } of methods) {
+  const codeNames = new Map<MethodNode, ElementName>();
+  const overloads = new Map<ElementName, number>();
+  for (const method of methods) {
+    const name = codeNameOf(method, context);
+    codeNames.set(method, name);
     overloads.set(name, (overloads.get(name) ?? 0) + 1);
   }
   const wanted = new Map<MethodNode, ElementName>();
-  for (const method of [...methods].sort((a, b) => byCodeUnit(a.id, b.id))) {
+  for (const [method, codeName] of [...codeNames].sort(([a], [b]) =>
+    byCodeUnit(a.id, b.id),
+  )) {
     wanted.set(
       method,
       annotatedNameOf(method, context) ??
-        ((overloads.get(method.name) ?? 0) > 1
-          ? overloadNameOf(method, context)
-          : ElementName.parse(method.name)),
+        ((overloads.get(codeName) ?? 0) > 1
+          ? overloadNameOf(method, codeName, context)
+          : codeName),
     );
   }
   const reserved = new Set(wanted.values());
@@ -72,21 +77,30 @@ function annotatedNameOf(
   return null;
 }
 
+function codeNameOf(method: MethodNode, context: BuildContext): ElementName {
+  const name = context.profile.memberName(method, (type) =>
+    simpleNameOf(type, method, context),
+  );
+  const parsed = ElementName.safeParse(name);
+  return parsed.success ? parsed.data : ElementName.parse(method.name);
+}
+
 function overloadNameOf(
   method: MethodNode,
+  codeName: ElementName,
   context: BuildContext,
 ): ElementName {
   const types = method.signature.parameters.map(({ type }) =>
     simpleNameOf(type, method, context),
   );
-  const overload = `${method.name}(${types.join(', ')})`;
+  const overload = `${codeName}(${types.join(', ')})`;
   const name = ElementName.safeParse(overload);
   if (name.success) return name.data;
   context.diagnostics.info(
     `${method.id}: the overload name "${overload}" is no element name; the method's name is used`,
     method,
   );
-  return ElementName.parse(method.name);
+  return codeName;
 }
 
 function simpleNameOf(
