@@ -50,6 +50,35 @@ describe('readableDescription', () => {
     expect(read(`[Paid](noesis:${RULE})`)).toBe(`[Paid](noesis:${RULE})`);
   });
 
+  it.each([
+    'operator >',
+    'operator >=',
+    'operator >>',
+    'operator >(Money, int)',
+    'operator %(Money, int)',
+    'Add(List<int>)',
+    'Add(int)',
+    'Add((int, List<Line>), Box<int>)',
+    'explicit operator List<int>',
+  ])('reads the whole id of a behavior named %p', (name) => {
+    const id = `behavior|sales.Money.${name}`;
+    const targets = (markdown: string) =>
+      linkedTargets(markdown, (node) => ({ view: 'model', node }));
+    const other = { label: 'O', target: { view: 'model', node: OFFER } };
+    const target = { view: 'model', node: id };
+    expect<unknown>(
+      targets(`([M](<noesis:${id}>)), [O](<noesis:${OFFER}>) (> 1)`),
+    ).toEqual([{ label: 'M', target }, other]);
+    if (!name.includes(' '))
+      expect<unknown>(
+        targets(`([M](noesis:${id})), [O](noesis:${OFFER})`),
+      ).toEqual([{ label: 'M', target }, other]);
+  });
+
+  it('reads a label with brackets of its own', () => {
+    expect(read('[Add(Line[])](noesis:problem|Gone)')).toBe('Add(Line[])');
+  });
+
   it('leaves a percent sign that escapes nothing as it is written', () => {
     expect(read('[Odd](noesis:building_block|sales.100%)')).toBe('Odd');
   });

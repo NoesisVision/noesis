@@ -2,8 +2,21 @@ import { isDecision, isProblem } from '#/shared/model/element-id.ts';
 import type { DesignDocumentInput } from '#backend/app/design-docs/design-doc.ts';
 import { requirementPathOf } from './design-doc-requirements.ts';
 
-const DESCRIPTION_LINK =
-  /\[([^\]]*)\]\((?:<noesis:([^>\n]+)>|noesis:([^)\s]+))\)/g;
+/** Parentheses with up to two more levels inside, as an overload's parameter types have them. */
+const parenthesized = (excluded: string) =>
+  String.raw`\((?:[^()${excluded}]|\((?:[^()${excluded}]|\([^()${excluded}]*\))*\))*\)`;
+
+/** An id may hold `>` and parentheses itself: `operator >`, `Add(List<int>)`. */
+const BRACKETED = String.raw`<noesis:((?:[^()>\n]|>(?!\))|${parenthesized(String.raw`\n`)})+|[^>\n]+)>`;
+const BARE = String.raw`noesis:((?:[^()\s]|${parenthesized(String.raw`\s`)})+|[^)\s]+)`;
+
+/** A label may hold brackets in pairs: `Add(Line[])`. */
+const LABEL = String.raw`(?:[^[\]]|\[[^[\]]*\])*`;
+
+const DESCRIPTION_LINK = new RegExp(
+  String.raw`\[(${LABEL})\]\((?:${BRACKETED}|${BARE})\)`,
+  'g',
+);
 
 interface DescriptionLink {
   label: string;

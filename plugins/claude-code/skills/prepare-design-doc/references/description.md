@@ -19,5 +19,6 @@ about 60 lines of Markdown, usually far fewer; no tables, no diagrams.
 - Do not explain the domain, argue for the design or repeat the documents.
 - Link each element, problem and decision the first time you name it:
   `[Refund](noesis:building_block|sales.refunds.Refund)`, with angle brackets
-  when the id has a space:
-  `[Paid orders only](<noesis:rule|sales.orders.Paid orders only>)`.
+  when the id has a space, and the id as it is, with nothing escaped:
+  `[Paid orders only](<noesis:rule|sales.orders.Paid orders only>)`,
+  `[Money comparison](<noesis:behavior|sales.Money.operator >>)`.

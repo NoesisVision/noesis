@@ -29,7 +29,15 @@ const QUESTION_END = /(?<=\?)\s+/;
 const BEFORE_SAVING =
   'Before you save: is anything above, also what you made of the last answers, a detail the user has neither said nor been shown? Show it first, and do not report it as their answer.';
 
-const LINK = /\]\((?:<noesis:([^>]+)>|noesis:([^)\s]+))\)/g;
+/** Parentheses with up to two more levels inside, as an overload's parameter types have them. */
+const parenthesized = (excluded: string) =>
+  String.raw`\((?:[^()${excluded}]|\((?:[^()${excluded}]|\([^()${excluded}]*\))*\))*\)`;
+
+/** An id may hold `>` and parentheses itself: `operator >`, `Add(List<int>)`. */
+const BRACKETED = String.raw`<noesis:((?:[^()>\n]|>(?!\))|${parenthesized(String.raw`\n`)})+|[^>\n]+)>`;
+const BARE = String.raw`noesis:((?:[^()\s]|${parenthesized(String.raw`\s`)})+|[^)\s]+)`;
+
+const LINK = new RegExp(String.raw`\]\((?:${BRACKETED}|${BARE})\)`, 'g');
 
 export function checkDesign(design: ModelFile, model: ModelFile): string[] {
   const added = design.elements.filter(({ mark }) => mark === 'added');

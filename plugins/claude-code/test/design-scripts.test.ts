@@ -426,4 +426,17 @@ describe('check-design', () => {
       'the overview links to module|gone, which nothing holds',
     ]);
   });
+
+  test('reads a link to an operator or an overload whole', () => {
+    expect(
+      found({
+        description:
+          '([More](<noesis:behavior|sales.Money.operator >>)), [Add](noesis:behavior|sales.Money.Add(List<int>)) and [Gone](<noesis:module|gone>)',
+      }),
+    ).toEqual([
+      'the overview links to behavior|sales.Money.operator >, which nothing holds',
+      'the overview links to behavior|sales.Money.Add(List<int>), which nothing holds',
+      'the overview links to module|gone, which nothing holds',
+    ]);
+  });
 });
