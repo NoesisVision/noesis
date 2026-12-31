@@ -33,7 +33,7 @@ export function getNewestDependenciesTool(
     GET_NEWEST_DEPENDENCIES,
     {
       title: 'Get newest dependencies',
-      description: `Answers with what depends on what in the system model scanned last — the model ${GET_NEWEST_SYSTEM_MODEL} answers with — or null when nothing is scanned yet. ${DEPENDENCY_RULES} Refresh the model first with ${SCAN_SYSTEM_MODEL} when the code has moved on.`,
+      description: `Answers with what depends on what in the system model scanned last — the model ${GET_NEWEST_SYSTEM_MODEL} writes — or null when nothing is scanned yet. ${DEPENDENCY_RULES} Refresh the model first with ${SCAN_SYSTEM_MODEL} when the code has moved on.`,
       inputSchema,
       outputSchema,
       annotations: READ_ONLY,

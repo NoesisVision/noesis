@@ -130,7 +130,7 @@ function tools(deps: McpServerDeps): ToolRegistration[] {
 
 function instructions({ noesis, sessionFiles }: McpServerDeps): string {
   return [
-    `Noesis keeps this repository's knowledge graph as files under ${noesis.path}/. Work is organised into changes: a change collects the documents that inform it and the design documents that describe what it does to the model.`,
+    `Noesis keeps this repository's knowledge graph as files under ${noesis.path}/. Work is organised into changes: a change collects the documents that inform it and the design documents that describe what it does to the model. Read and change the graph through these tools only: never open, list or edit the files under ${noesis.path}/graph/ yourself.`,
     `Tools take paths, never content: write a working file under ${sessionFiles.sessionsRoot}/ yourself — no tool call needed — and pass its path. Each tool's \`path\` parameter names the directory to write into.`,
   ].join('\n\n');
 }

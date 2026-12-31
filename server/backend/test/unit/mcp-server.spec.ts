@@ -85,6 +85,7 @@ describe('the MCP surface', () => {
     const instructions = client.getInstructions() ?? '';
     expect(instructions).toContain(noesis.root);
     expect(instructions).toContain('.noesis/sessions/');
+    expect(instructions).toContain('through these tools only');
     expect(instructions).not.toContain(files.dir);
   });
 
@@ -445,35 +446,40 @@ describe('get_newest_system_model', () => {
     SystemModel.parse({ id, name, scanned_at: scannedAt });
 
   it('answers null, pointing to the scan, when nothing is scanned yet', async () => {
-    const result = await client.callTool({ name: 'get_newest_system_model' });
+    const result = await call('get_newest_system_model', {
+      workingFile: 'system-model.json',
+    });
 
     expect(result.isError).toBeFalsy();
-    expect(result.structuredContent).toEqual({ systemModel: null });
+    expect(result.structuredContent).toEqual({
+      scannedAt: null,
+      workingFile: null,
+    });
     expect(textOf(result)).toContain('scan_system_model');
   });
 
-  it('answers the model scanned last, whole', async () => {
+  it('refuses to answer without a working file to write to', async () => {
+    const newest = scan(NEWER, 'shop', '2026-09-29T08:01:00.000Z');
+    await new SystemModelsFileRepository(noesis.noesis).save(newest);
+
+    const result = await call('get_newest_system_model', {});
+
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain('workingFile');
+  });
+
+  it('writes the model scanned last to a working file, answering only its path and scan time', async () => {
     const systemModels = new SystemModelsFileRepository(noesis.noesis);
     const newest = scan(NEWER, 'shop', '2026-09-29T08:01:00.000Z');
     await systemModels.save(newest);
     await systemModels.save(scan(OLDER, 'billing', '2026-09-29T08:00:00.000Z'));
-
-    const result = await client.callTool({ name: 'get_newest_system_model' });
-
-    expect(result.isError).toBeFalsy();
-    expect(result.structuredContent).toEqual({ systemModel: newest });
-    expect(textOf(result)).toContain(`System model shop (${NEWER})`);
-  });
-
-  it('writes the model to a working file, answering only its path and scan time', async () => {
-    const newest = scan(NEWER, 'shop', '2026-09-29T08:01:00.000Z');
-    await new SystemModelsFileRepository(noesis.noesis).save(newest);
 
     const result = await call('get_newest_system_model', {
       workingFile: 'system-model.json',
     });
 
     const workingFile = join(files.dir, 'system-model.json');
+    expect(textOf(result)).toContain(`System model shop (${NEWER})`);
     expect(result.structuredContent).toEqual({
       scannedAt: newest.scanned_at,
       workingFile,

@@ -31,7 +31,7 @@ adapters.
 - Design document: `${CLAUDE_PLUGIN_ROOT}/contracts/design-document.schema.json`,
   with a worked example beside it, `design-document.example.json`.
 - Baseline: `${CLAUDE_PLUGIN_ROOT}/contracts/system-model.schema.json`, the
-  shape `get_newest_system_model` answers with.
+  shape of the file `get_newest_system_model` writes.
 
 Both are JSON Schema. Read them at step 2, not from memory.
 
@@ -55,25 +55,24 @@ Read all three at step 5, before planning:
    (an id, a name or a tracker key) and exactly one listed change matches,
    use its id. Otherwise ask the user which change to implement, offering
    the listed changes by name, key and id, newest first.
-2. **Pick the design document.** The service offers no tool that reads one,
-   so read it from the change's folder:
-   `.noesis/graph/changes/<change id>/*.design-doc.json`. When there are
-   several (alternatives, or later revisions), ask the user which one to
-   implement, offering each by `name` and id (the file name without
-   `.design-doc.json`). When the chosen one has `implemented: true`, ask
-   whether to implement it anyway. Read both contracts now: every field of
+2. **Pick the design document.** Call `list_design_docs_in_change`. When
+   there are several (alternatives, or later revisions), ask the user which
+   one to implement, offering each by `name` and id. When the chosen one is
+   marked implemented, ask whether to implement it anyway. Call
+   `get_design_doc_in_change` with a `workingFile` and read that file. Read both contracts now: every field of
    the document is `{ "changed": true, "value": … }` or
    `{ "changed": false }`, and only a changed field has a value. The
    elements carry only what is their own; what a block holds and exposes,
    and what a behavior takes, gives back and calls, are in `relations`,
    one list beside them, each read by its `from`
    ([mapping](references/mapping.md#state)).
-3. **Load the baseline.** Call `get_newest_system_model`. Every `modified`
-   and `removed` id names an element in it, and its `source.path` says
-   where its code lives. Scan first with `scan_system_model`, then call
+3. **Load the baseline.** Call `get_newest_system_model` with a
+   `workingFile`. Every `modified` and `removed` id names an element in that
+   file, and its `source.path` says where its code lives: search the file for
+   the ids, never read it whole. Scan first with `scan_system_model`, then call
    `get_newest_system_model` again, when the design document modifies or
    removes elements and there is no scan, or the code has moved on since
-   `scanned_at`.
+   its `scannedAt`.
 4. **Read the project.** Find:
    - the build. Maven is expected (`pom.xml`, `./mvnw`). Never add Gradle
      files; on a Gradle project use its wrapper and add nothing else.
@@ -176,8 +175,9 @@ Read all three at step 5, before planning:
 
 - Implement what the design document says, by its names. A name that
   differs from the design document is a difference the next scan shows.
-- Never write under `.noesis/`. Read the design document there; change it
-  only in the Noesis page, which is the user's.
+- Never write under `.noesis/`, and never open the files under
+  `.noesis/graph/`: read the knowledge graph through the Noesis tools. The
+  design document is changed only in the Noesis page, which is the user's.
 - Never commit. The user reviews the code first.
 - Never mock or stub a building block of the domain in a test. Only an
   outgoing port has a test double, and a repository an in-memory

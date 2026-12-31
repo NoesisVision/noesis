@@ -82,7 +82,7 @@ the service works it out from the newest scan, or from that scan with a
 design document applied, each time they are asked. Tools never
 take content inline: `get_design_doc_in_change`, asked for a working file,
 writes the design document into the scratch directory and answers with its
-path. The agent writes
+path, and `get_newest_system_model` always writes the model there. The agent writes
 a working file to the session's scratch directory (`.noesis/sessions/<session>/`,
 named in the server's instructions) and calls the tool that consumes it by
 path. That tool checks the file against its contract before writing

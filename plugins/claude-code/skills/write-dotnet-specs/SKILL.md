@@ -193,7 +193,9 @@ message says; never suppress one.
 
 1. Build and run the specs project (`dotnet run` in an xUnit v3 project, or
    `dotnet test`). Every scenario passes.
-2. Scan with `scan_system_model` and read the result with
-   `get_newest_system_model`: each rule, scenario, manual process and actor
-   is there, and a diagnostic names any declaration the scan dropped and
+2. Scan with `scan_system_model`, call `get_newest_system_model` with a
+   `workingFile`, and look your specs up in that file:
+   `bun "${CLAUDE_PLUGIN_ROOT}/skills/shared/scripts/elements.ts" "<working file>" --kind "rule, scenario, manual_process, actor" --within "<module path>"`
+   (leave out `--within` for actors and manual processes).
+   Each rule, scenario, manual process and actor is there, and a diagnostic names any declaration the scan dropped and
    why.
