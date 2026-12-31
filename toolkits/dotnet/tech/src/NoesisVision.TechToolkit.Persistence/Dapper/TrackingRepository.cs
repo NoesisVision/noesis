@@ -85,6 +85,10 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
         TrackSaved(aggregate, current, tracked.InsertedIn);
     }
 
+    /// <summary>
+    /// Deletes an aggregate that this repository loaded or saved, if its stored version is still the same. Otherwise
+    /// deletes nothing and throws <see cref="ConcurrentChangeException"/>. A removed aggregate cannot be saved again.
+    /// </summary>
     public async Task Remove(TAggregate aggregate)
     {
         StopTrackingOnRollback();
@@ -96,7 +100,7 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
         TrackRemoved(aggregate, tracked);
     }
 
-    /// <summary>The version that was loaded or last saved, e.g. for an ETag.</summary>
+    /// <summary>Returns the version that was loaded or last saved, e.g. for an ETag.</summary>
     public int VersionOf(TAggregate aggregate) => TrackedRowsOf(aggregate).Version;
 
     /// <summary>Must have the columns <c>id</c> and <c>version</c>.</summary>
@@ -108,13 +112,16 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
     /// <summary>Reads the results of <see cref="LoadSql"/>. Returns <c>null</c> when there is no root row.</summary>
     protected abstract Task<TRows?> ReadRows(SqlMapper.GridReader results);
 
+    /// <summary>
+    /// Loads the aggregate with <see cref="LoadSql"/> and tracks it. Returns <c>null</c> when there is no root row.
+    /// </summary>
     protected Task<TAggregate?> LoadById(TId id) =>
         Load(
             _loadByIdSql ??= $"{LoadSql.TrimEnd().TrimEnd(';')};\nselect version from {RootTable} where id = @Id;",
             new { Id = IdParameter(id) },
             ReadRows);
 
-    /// <summary>The value of <c>@Id</c>. Override it for a strongly typed id: <c>id => id.Value</c>.</summary>
+    /// <summary>Converts the id to the value of <c>@Id</c>. Override it for a strongly typed id: <c>id => id.Value</c>.</summary>
     protected virtual object IdParameter(TId id) => id;
 
     /// <summary>
@@ -165,14 +172,18 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
         return aggregate;
     }
 
+    /// <summary>
+    /// Restores the aggregate from its rows. Rows that break a rule of the domain throw <see cref="CorruptedDataError"/>.
+    /// </summary>
     protected abstract TAggregate ToAggregate(TRows rows);
 
     /// <summary>
-    /// The rows of the aggregate. The root row gets <paramref name="version"/>, which is 1 for a new aggregate. An
-    /// unchanged aggregate must give the same rows that were loaded, or every save rewrites them.
+    /// Maps the aggregate to its rows, with <paramref name="version"/> in the root row. It is 1 for a new aggregate.
+    /// For an unchanged aggregate, return rows equal to the loaded ones, or every save rewrites them.
     /// </summary>
     protected abstract TRows ToRows(TAggregate aggregate, int version);
 
+    /// <summary>Inserts all rows of a new aggregate: the root row with its version, and the child rows.</summary>
     protected abstract Task Insert(TRows rows);
 
     /// <summary>
@@ -192,12 +203,18 @@ public abstract class TrackingRepository<TAggregate, TId, TRows>(TransactionProv
     protected virtual Task<bool> DeleteIfVersionMatches(TRows tracked) =>
         throw new NotSupportedException($"{AggregateName} cannot be removed.");
 
+    /// <summary>Runs the SQL in the current transaction and returns the number of affected rows.</summary>
     protected async Task<int> Execute(string sql, object? parameters) =>
         await (await _transactionProvider.GetCurrent()).ExecuteAsync(sql, parameters, Cancellation);
 
+    /// <summary>Runs the SQL in the current transaction and returns the first column of the first row.</summary>
     protected async Task<T?> ExecuteScalar<T>(string sql, object? parameters) =>
         await (await _transactionProvider.GetCurrent()).ExecuteScalarAsync<T>(sql, parameters, Cancellation);
 
+    /// <summary>
+    /// Runs the SQL in the current transaction and returns its only row, or the default value when there is none. More
+    /// than one row is an error.
+    /// </summary>
     protected async Task<T?> QuerySingleOrDefault<T>(string sql, object? parameters) =>
         await (await _transactionProvider.GetCurrent()).QuerySingleOrDefaultAsync<T>(sql, parameters, Cancellation);
 

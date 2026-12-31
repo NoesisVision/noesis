@@ -362,6 +362,9 @@ Sections, IReadOnlyList<ParagraphRow> Paragraphs)`. Rows of a nested collection 
   them. The base class appends a second `select version from {RootTable} where id = @Id`. An unchanged version
   proves that all statements read one state; otherwise the load repeats. This costs 0.01 ms per load. To load by
   another key, call `Load(sql, parameters, readRows)` and end the SQL with that `select version` yourself.
+- **Load with a single statement**, such as `update ... returning` or a `select` of many single-table aggregates, by
+  passing the rows of each aggregate to `ToTrackedAggregate(rows)`. One statement reads one state, so it needs no
+  second `select version`.
 - **Strongly typed id.** `TId` may be the domain's id (`TrackingRepository<Order, OrderId, OrderRows>`); it must be
   `IEquatable<TId>`, which a `record struct` is. Dapper cannot bind it as `@Id`, so override
   `IdParameter(OrderId id) => id.Value`.
