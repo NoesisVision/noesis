@@ -24,19 +24,23 @@ Read these in `${CLAUDE_PLUGIN_ROOT}/skills/shared/` when a step names them:
    - **Alternatives**: the user asks for several designs to compare. Read
      `references/alternatives.md` after step 2.
 2. **Interview.** Read `interview.md` and `modelling.md` and follow the
-   interview through all levels. Take up what the design buffer holds about
-   this change and close its open questions. For a revision, read the document
-   first (`get_design_doc_in_change` with a `workingFile`) and ask only about
-   what the request reaches. Go on when no open question is left whose answer
-   would change the design, or the user decides to leave it open.
+   interview through all levels. Start from the elements of the design buffer
+   that are about this change: the buffer does not say which change an element
+   is for, so judge by its meaning and ask when unsure. Ask the user the
+   questions their texts hold as `Open question: …`. For a revision, read the
+   document first (`get_design_doc_in_change` with a `workingFile`) and ask
+   only about what the request reaches. Go on when no open question is left
+   whose answer would change the design, or the user decides to leave it open.
 3. **Design the structure.** Decide it yourself: which blocks hold the state,
    which behavior keeps which rule, what is called and what is announced. Ask
-   only when options differ in what the business can see or in a lasting
-   trade-off, such as a new module, or data that is briefly out of step.
-   Then show the outline, names only, with the existing and pending rules it
-   affects and how, and get the user's yes before you work out the details.
+   only when options differ in what the business can see, such as another
+   module showing the change only a moment later (eventual consistency), or in
+   a lasting trade-off, such as a new root module. Then show the outline,
+   names only, with the existing and pending rules it affects and how, and get
+   the user's yes before you work out the details.
 4. **Write.** Read `format.md`, and `references/description.md` for the
-   overview. Beyond the elements of the interview the design holds:
+   overview, which is the `description` of the document. Beyond the elements
+   of the interview the design holds:
    - for each new block its state, for each new behavior its inputs, output
      and the behaviors it calls;
    - the existing behaviors that change, with the rules they gain or lose;
@@ -52,7 +56,7 @@ Read these in `${CLAUDE_PLUGIN_ROOT}/skills/shared/` when a step names them:
 5. **Cross-check** with the lists in `interview.md` and `format.md`. Then walk
    each process scenario through the design, call by call: every value a
    behavior needs comes from its input, its state or something it calls, and
-   every person learns what they need for their next step.
+   every actor learns what they need for their next step.
 6. **Show your readings, and stop.** The yes to the outline covered names only.
    In one message, tell the user in plain words each reading you listed, every
    assumption the overview holds, technical ones in a line each, what
