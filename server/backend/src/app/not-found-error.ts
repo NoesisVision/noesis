@@ -1,6 +1,6 @@
 import type { ChangeId } from './changes/change-id';
 
-export type Entity = 'change' | 'document' | 'design document';
+export type Entity = 'change' | 'document' | 'design document' | 'system model';
 
 export class NotFoundError extends Error {
   readonly entity: Entity;

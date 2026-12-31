@@ -224,6 +224,7 @@ test('the shipped service boots from the tarball, lists tools and serves the pag
       'get_newest_dependencies',
       'get_newest_system_model',
       'get_relations',
+      'get_system_model',
       'get_view',
       'list_changes',
       'list_design_docs_in_change',

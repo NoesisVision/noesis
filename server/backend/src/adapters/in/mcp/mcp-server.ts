@@ -19,6 +19,7 @@ import type { UpdateDocumentInChangeHandler } from '#backend/app/information-sou
 import type { ScanSystemModelHandler } from '#backend/app/scanners/scan-system-model.port';
 import type { FindNewestDependenciesHandler } from '#backend/app/system-model/find-newest-dependencies';
 import type { FindNewestSystemModelHandler } from '#backend/app/system-model/find-newest-system-model';
+import type { FindSystemModelHandler } from '#backend/app/system-model/find-system-model';
 import type { UseViewToolHandler } from '#backend/app/views/use-view-tool';
 import type { NoesisDir } from '#backend/platform/files/noesis-dir';
 import type { ToolRegistration } from './tool';
@@ -34,6 +35,7 @@ import { getDesignDocInChangeTool } from './tools/get-design-doc-in-change.tool'
 import { getDocumentInChangeTool } from './tools/get-document-in-change.tool';
 import { getNewestDependenciesTool } from './tools/get-newest-dependencies.tool';
 import { getNewestSystemModelTool } from './tools/get-newest-system-model.tool';
+import { getSystemModelTool } from './tools/get-system-model.tool';
 import { listChangesTool } from './tools/list-changes.tool';
 import { listDesignDocsInChangeTool } from './tools/list-design-docs-in-change.tool';
 import { listDocumentsInChangeTool } from './tools/list-documents-in-change.tool';
@@ -68,6 +70,7 @@ export interface McpServerDeps {
   findDesignBuffer: FindDesignBufferHandler;
   updateDesignBuffer: UpdateDesignBufferHandler;
   scanSystemModel: ScanSystemModelHandler;
+  findSystemModel: FindSystemModelHandler;
   findNewestSystemModel: FindNewestSystemModelHandler;
   findNewestDependencies: FindNewestDependenciesHandler;
   useViewTool: UseViewToolHandler;
@@ -121,6 +124,7 @@ function tools(deps: McpServerDeps): ToolRegistration[] {
     getDesignBufferTool(deps.findDesignBuffer, deps.sessionFiles),
     updateDesignBufferTool(deps.updateDesignBuffer, deps.sessionFiles),
     scanSystemModelTool(deps.scanSystemModel),
+    getSystemModelTool(deps.findSystemModel, deps.sessionFiles),
     getNewestSystemModelTool(deps.findNewestSystemModel, deps.sessionFiles),
     getNewestDependenciesTool(deps.findNewestDependencies),
     ...viewTools(deps.useViewTool),

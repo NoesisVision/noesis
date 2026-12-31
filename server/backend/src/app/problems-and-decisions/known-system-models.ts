@@ -22,23 +22,21 @@ export function knownSystemModels(
   scans: SystemModelsReader,
   problemsAndDecisions: ProblemsAndDecisionsReader,
 ): KnownSystemModels {
+  const known = async (scan: SystemModel | null) =>
+    scan === null ? null : joinedTo(scan, await problemsAndDecisions.get());
   return {
-    async findNewest() {
-      const scan = await scans.findNewest();
-      return scan === null
-        ? null
-        : joinedTo(scan, await problemsAndDecisions.get());
-    },
+    get: async (id) => known(await scans.get(id)),
+    findNewest: async () => known(await scans.findNewest()),
     async findNewestToDesignOn(design) {
       const scan = await scans.findNewest();
       const stored = await problemsAndDecisions.get();
-      const known =
+      const stated =
         design === undefined
           ? stored
           : withDesignDoc(stored, design, design.changes, null);
-      return scan === null && !holdsAny(known)
+      return scan === null && !holdsAny(stated)
         ? null
-        : joinedTo(scan ?? emptyModelFor(''), known);
+        : joinedTo(scan ?? emptyModelFor(''), stated);
     },
   };
 }

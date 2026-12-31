@@ -89,6 +89,14 @@ describe('Storing a system model', () => {
     ]);
   });
 
+  it('finds a recent scan by its id without reading the older ones', async () => {
+    await systemModels.save(scan(OLDER, '2026-09-29T08:01:00.000Z'));
+    await systemModels.save(scan(NEWEST, '2026-09-29T09:00:00.000Z'));
+    await writeFile(`${dir}/2026-09-29_08-00_uncommitted.json`, '{ broken');
+
+    expect<unknown>((await systemModels.get(OLDER as never))?.id).toBe(OLDER);
+  });
+
   it('finds a scan by its id, and lists every scan by id', async () => {
     await systemModels.save(scan(NEWEST, '2026-09-29T08:00:00.000Z'));
     await systemModels.save(scan(OLDER, '2026-09-29T09:00:00.000Z'));

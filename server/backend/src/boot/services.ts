@@ -59,6 +59,7 @@ import { ScannerFactory } from '#backend/app/scanners/scanner-factory';
 import { searchHandler } from '#backend/app/search/search';
 import { findNewestDependenciesHandler } from '#backend/app/system-model/find-newest-dependencies';
 import { findNewestSystemModelHandler } from '#backend/app/system-model/find-newest-system-model';
+import { findSystemModelHandler } from '#backend/app/system-model/find-system-model';
 import { findViewsHandler } from '#backend/app/views/find-views';
 import { saveViewsHandler } from '#backend/app/views/save-views';
 import { useViewToolHandler } from '#backend/app/views/use-view-tool';
@@ -158,6 +159,7 @@ export function createServices(
       ),
       scans,
     ),
+    findSystemModel: findSystemModelHandler(systemModels),
     findNewestSystemModel: findNewestSystemModelHandler(systemModels),
     findNewestDependencies: findNewestDependenciesHandler(systemModels),
     findViews: findViewsHandler(views),

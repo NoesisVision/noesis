@@ -15,6 +15,7 @@ export const GET_DESIGN_DOC_DEPENDENCIES_IN_CHANGE =
 export const GET_DESIGN_BUFFER = 'get_design_buffer';
 export const UPDATE_DESIGN_BUFFER = 'update_design_buffer';
 export const SCAN_SYSTEM_MODEL = 'scan_system_model';
+export const GET_SYSTEM_MODEL = 'get_system_model';
 export const GET_NEWEST_SYSTEM_MODEL = 'get_newest_system_model';
 export const GET_NEWEST_DEPENDENCIES = 'get_newest_dependencies';
 export const REPLY_TO_NOESIS_PAGE = 'reply_to_noesis_page';

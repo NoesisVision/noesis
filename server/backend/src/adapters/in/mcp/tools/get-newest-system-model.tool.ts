@@ -5,10 +5,10 @@ import {
   WorkingFileName,
 } from '#backend/adapters/in/mcp/session-files';
 import type { FindNewestSystemModelHandler } from '#backend/app/system-model/find-newest-system-model';
-import { SystemModel } from '#backend/app/system-model/system-model';
 import { defineTool, READ_ONLY, type ToolRegistration } from '../tool';
 import { GET_NEWEST_SYSTEM_MODEL, SCAN_SYSTEM_MODEL } from '../tool-names';
 import { success } from '../tool-result';
+import { writtenSystemModel } from './written-system-model';
 
 const outputSchema = z
   .object({
@@ -49,11 +49,7 @@ export function getNewestSystemModelTool(
     async ({ workingFile }) => {
       const systemModel = await findNewestSystemModel.handle();
       if (systemModel === null) return nothingScanned();
-      const path = files.write(workingFile, SystemModel, systemModel);
-      return success(`${summary(systemModel)} Written to ${path}.`, {
-        scannedAt: systemModel.scanned_at,
-        workingFile: path,
-      });
+      return writtenSystemModel(files, workingFile, systemModel);
     },
   );
 }
@@ -63,8 +59,4 @@ function nothingScanned(): CallToolResult {
     `No system model is scanned yet. Scan one with ${SCAN_SYSTEM_MODEL}.`,
     { scannedAt: null, workingFile: null },
   );
-}
-
-function summary(model: SystemModel): string {
-  return `System model ${model.name} (${model.id}), scanned at ${model.scanned_at}: ${model.modules.length} modules, ${model.buildingBlocks.length} building blocks, ${model.behaviors.length} behaviors.`;
 }

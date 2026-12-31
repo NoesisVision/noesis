@@ -102,6 +102,7 @@ describe('the MCP surface', () => {
           'get_design_doc_in_change',
           'get_design_buffer',
           'scan_system_model',
+          'get_system_model',
           'get_newest_system_model',
           'get_newest_dependencies',
           'get_design_doc_dependencies_in_change',
@@ -133,7 +134,7 @@ describe('the MCP surface', () => {
     }
   });
 
-  it('offers exactly the twenty-nine tools, each with an input and an output schema', async () => {
+  it('offers exactly the thirty tools, each with an input and an output schema', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       'add_to_view',
@@ -150,6 +151,7 @@ describe('the MCP surface', () => {
       'get_newest_dependencies',
       'get_newest_system_model',
       'get_relations',
+      'get_system_model',
       'get_view',
       'list_changes',
       'list_design_docs_in_change',
@@ -493,6 +495,45 @@ describe('get_newest_system_model', () => {
     const { tools } = await client.listTools();
     const get = tools.find((tool) => tool.name === 'get_newest_system_model');
     expect(get?.annotations?.readOnlyHint).toBe(true);
+  });
+});
+
+describe('get_system_model', () => {
+  const BEFORE = '01a0d22d-7f47-76b9-abd4-bd21d66a1d17';
+  const AFTER = '01a0d22e-0000-7000-8000-000000000000';
+  const scan = (id: string, scannedAt: string) =>
+    SystemModel.parse({ id, name: 'shop', scanned_at: scannedAt });
+
+  it('writes the model of an earlier scan to a working file', async () => {
+    const systemModels = new SystemModelsFileRepository(noesis.noesis);
+    const before = scan(BEFORE, '2026-09-29T08:00:00.000Z');
+    await systemModels.save(before);
+    await systemModels.save(scan(AFTER, '2026-09-29T09:00:00.000Z'));
+
+    const result = await call('get_system_model', {
+      id: BEFORE,
+      workingFile: 'before.json',
+    });
+
+    const workingFile = join(files.dir, 'before.json');
+    expect(result.structuredContent).toEqual({
+      scannedAt: before.scanned_at,
+      workingFile,
+    });
+    expect(
+      SystemModel.parse(JSON.parse(await readFile(workingFile, 'utf8'))),
+    ).toEqual(before);
+  });
+
+  it('refuses an id no scan has, pointing to the scan tools', async () => {
+    const result = await call('get_system_model', {
+      id: BEFORE,
+      workingFile: 'before.json',
+    });
+
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain(`No system model "${BEFORE}"`);
+    expect(textOf(result)).toContain('get_newest_system_model');
   });
 });
 

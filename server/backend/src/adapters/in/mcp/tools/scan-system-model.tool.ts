@@ -3,7 +3,11 @@ import { z } from 'zod';
 import type { ScanSystemModelHandler } from '#backend/app/scanners/scan-system-model.port';
 import { SystemModel } from '#backend/app/system-model/system-model';
 import { CREATE, defineTool, type ToolRegistration } from '../tool';
-import { GET_NEWEST_SYSTEM_MODEL, SCAN_SYSTEM_MODEL } from '../tool-names';
+import {
+  GET_NEWEST_SYSTEM_MODEL,
+  GET_SYSTEM_MODEL,
+  SCAN_SYSTEM_MODEL,
+} from '../tool-names';
 import { success } from '../tool-result';
 
 const inputSchema = z
@@ -31,7 +35,7 @@ export function scanSystemModelTool(
     SCAN_SYSTEM_MODEL,
     {
       title: 'Scan system model',
-      description: `Scans the repository's code and stores the system model found — its modules, building blocks and behaviors — as a new scan, keeping every one before; ${GET_NEWEST_SYSTEM_MODEL} gives the latest. Design documents are diffs against this model, so scan before designing a change against code that has moved on. Answers with the id the scanner minted, the model's name, scan time and how many elements of each kind it holds.`,
+      description: `Scans the repository's code and stores the system model found — its modules, building blocks and behaviors — as a new scan, keeping every one before; ${GET_NEWEST_SYSTEM_MODEL} gives the latest, ${GET_SYSTEM_MODEL} any of them by its id. Design documents are diffs against this model, so scan before designing a change against code that has moved on. Answers with the id the scanner minted, the model's name, scan time and how many elements of each kind it holds.`,
       inputSchema,
       outputSchema,
       annotations: CREATE,

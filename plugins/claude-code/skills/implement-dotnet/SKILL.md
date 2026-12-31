@@ -14,10 +14,10 @@ smallest choice that keeps every designed rule, and report it.
 Scripts are in `${CLAUDE_SKILL_DIR}/scripts`. Run them with `bun` in the folder
 of the solution; their output says all you need, so do not read their code.
 Below, `$DESIGN` is the design document, `$BEFORE` the model scanned before the
-change and `$AFTER` the one scanned after it. The Noesis tools write such
-working files to the folder of the session, which goes when the service stops,
-so keep `$DESIGN` and `$BEFORE` as copies in your scratch directory. Choose two
-more paths there, for files that do not exist yet: `$BRIEF`, the design in
+change and `$AFTER` the one scanned after it: the working files the Noesis tools
+write, each with a name of its own. When one is gone, because the service
+started again, get it again with the same tool. Choose two paths in your scratch
+directory, for files that do not exist yet: `$BRIEF`, the design in
 reading form, and `$PLAN`, your answers to what the design leaves open. These
 names stand for paths in this text; no shell variable has them.
 
@@ -25,16 +25,14 @@ names stand for paths in this text; no shell variable has them.
 
 1. **Find the design.** `list_changes`, then `list_design_docs_in_change`. Use
    what the user named; ask when several fit. Get it with
-   `get_design_doc_in_change` and a `workingFile`, and copy that file to
-   `$DESIGN`. The working tree must be clean apart from `.noesis/`; if it is
-   not, ask.
-2. **Read.** Scan with `scan_system_model`, get the model with
-   `get_newest_system_model` and a `workingFile`, and copy that file to
-   `$BEFORE`: no tool gives an older model once you scan again. Run `brief.ts
-   $DESIGN $BEFORE > $BRIEF` and read all of it, not the JSON. Read
-   `references/coding-guidelines.md`. Stop and ask when the design contradicts
-   itself or the scanned model, or when an open question changes what the
-   business can see and the design does not say what to assume.
+   `get_design_doc_in_change` and a `workingFile`, which is `$DESIGN`. The
+   working tree must be clean apart from `.noesis/`; if it is not, ask.
+2. **Read.** Scan with `scan_system_model` and keep the id it answers with.
+   `get_system_model` with that id and a `workingFile` gives `$BEFORE`, also
+   after later scans. Run `brief.ts $DESIGN $BEFORE > $BRIEF` and read all of
+   it, not the JSON. Read `references/coding-guidelines.md`. Stop and ask when
+   the design contradicts itself or the scanned model, or when an open question
+   changes what the business can see and the design does not say what to assume.
 3. **Scaffold.** While `$PLAN` does not exist, `scaffold.ts $DESIGN $BEFORE
    $PLAN` only writes it: a plan of what a design document cannot say. Fill it
    in from the design first, then from the conventions of the neighbouring code;

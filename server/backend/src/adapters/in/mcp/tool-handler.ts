@@ -12,7 +12,9 @@ import {
   CREATE_DOCUMENT_IN_CHANGE,
   LIST_CHANGES,
   LIST_DESIGN_DOCS_IN_CHANGE,
+  GET_NEWEST_SYSTEM_MODEL,
   LIST_DOCUMENTS_IN_CHANGE,
+  SCAN_SYSTEM_MODEL,
 } from './tool-names';
 import { failure } from './tool-result';
 
@@ -60,6 +62,7 @@ const FIND_OR_CREATE: Record<Entity, string> = {
   change: `Find the change's id with ${LIST_CHANGES}, or create it with ${CREATE_CHANGE}.`,
   document: `Find the document's id with ${LIST_DOCUMENTS_IN_CHANGE}, or create the document with ${CREATE_DOCUMENT_IN_CHANGE}.`,
   'design document': `Find the design document's id with ${LIST_DESIGN_DOCS_IN_CHANGE}, or create the design document with ${CREATE_DESIGN_DOC_IN_CHANGE}.`,
+  'system model': `Use the id ${SCAN_SYSTEM_MODEL} answered with; a scan of the same commit in the same minute replaces the one before. ${GET_NEWEST_SYSTEM_MODEL} gives the one scanned last.`,
 };
 
 const FIXES: Record<DesignDocViolation['reason'], string> = {

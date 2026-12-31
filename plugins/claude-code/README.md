@@ -61,13 +61,13 @@ browser UI once at start on an ephemeral port. Set `NOESIS_OPEN_BROWSER=0`
 in the environment to keep it closed. The UI lives as long as the session:
 when Claude Code exits, the service exits with it.
 
-The service exposes eighteen MCP tools: `create_change`, `update_change`,
+The service exposes nineteen MCP tools: `create_change`, `update_change`,
 `delete_change`, `list_changes`, `create_document_in_change`, `update_document_in_change`,
 `list_documents_in_change`, `get_document_in_change`,
 `create_design_doc_in_change`, `update_design_doc_in_change`,
 `list_design_docs_in_change`, `get_design_doc_in_change`,
 `get_design_doc_dependencies_in_change`, `get_design_buffer`,
-`update_design_buffer`, `scan_system_model`,
+`update_design_buffer`, `scan_system_model`, `get_system_model`,
 `get_newest_system_model`, `get_newest_dependencies`, and the view tools
 `search_elements`, `most_connected`, `get_relations`, `list_views`, `get_view`, `create_view`,
 `add_to_view`, `remove_from_view`, `rename_view`, `delete_view` and
@@ -82,7 +82,7 @@ the service works it out from the newest scan, or from that scan with a
 design document applied, each time they are asked. Tools never
 take content inline: `get_design_doc_in_change`, asked for a working file,
 writes the design document into the scratch directory and answers with its
-path, and `get_newest_system_model` always writes the model there. The agent writes
+path, and `get_system_model` and `get_newest_system_model` always write the model there. The agent writes
 a working file to the session's scratch directory (`.noesis/sessions/<session>/`,
 named in the server's instructions) and calls the tool that consumes it by
 path. That tool checks the file against its contract before writing

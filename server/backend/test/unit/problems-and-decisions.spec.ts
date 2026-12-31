@@ -120,6 +120,15 @@ describe('The problems and decisions of the system', () => {
     expect<unknown>(await known()).toEqual(before);
   });
 
+  it('join an earlier scan too', async () => {
+    await scan([ORDER]);
+    const { id } = (await t.findNewestSystemModel.handle())!;
+    await create(slowSolvedByLine);
+
+    const model = await t.findSystemModel.handle({ id });
+    expect<unknown>(model.decisions.map(({ id }) => id)).toEqual([BY_LINE]);
+  });
+
   it('are kept before the first scan, and join it', async () => {
     await create({
       problems: { added: [problem(SLOW)] },

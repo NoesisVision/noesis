@@ -65,7 +65,11 @@ export class JsonCollection<T extends { id: string }> {
   async get(id: T['id']): Promise<T | null> {
     const name = this.layout.nameOfId(id);
     if (name !== null) return this.read(name);
-    return (await this.list()).find((entity) => entity.id === id) ?? null;
+    for (const latest of (await this.names()).reverse()) {
+      const entity = await this.read(latest);
+      if (entity?.id === id) return entity;
+    }
+    return null;
   }
 
   async list(): Promise<T[]> {
