@@ -1,0 +1,114 @@
+.variants {
+  gap: 20px;
+}
+
+.around {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.outsiders {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.zone {
+  margin: 0;
+  font-weight: 600;
+}
+
+.outsiders > p {
+  margin: 0;
+}
+
+.runs,
+.asked {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.runs {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.asked {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.contract {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px 14px;
+}
+
+.table {
+  border-collapse: collapse;
+
+  & caption {
+    padding-bottom: 6px;
+    text-align: left;
+    caption-side: top;
+  }
+
+  & th,
+  & td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--noesis-diagram-block-border);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  & thead th {
+    padding-block: 6px;
+    border-bottom-width: 2px;
+    font-size: var(--mantine-font-size-xs);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  & tbody th {
+    font-weight: inherit;
+  }
+
+  & :is(th, td):first-child {
+    padding-left: 0;
+  }
+
+  & tbody th[data-below] {
+    padding-left: 24px;
+  }
+}
+
+.also {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.more {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+
+  & > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  & dd {
+    margin: 0;
+  }
+}

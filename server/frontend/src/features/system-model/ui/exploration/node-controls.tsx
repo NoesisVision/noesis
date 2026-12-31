@@ -1,6 +1,7 @@
 import {
   IconEyeOff,
   IconArrowsLeftRight,
+  IconContainer,
   IconHexagons,
   IconPlus,
   IconTimeline,
@@ -99,9 +100,12 @@ export function Remove({
     onSequence,
     onArchitecture,
     onRelations,
+    boundaries,
+    onBoundary,
     elements,
   } = useCardActions();
   const architected = elements.get(id)?.kind === 'module';
+  const bounded = boundaries.has(id);
   const parent = useMissingParent(id);
   const showParent = useAdd(id, 'isPartOf');
   const hid = SLOT_GROUPS.filter((group) => slotsHidden[group].has(id));
@@ -115,9 +119,14 @@ export function Remove({
     <div
       className={`nodrag nopan ${classes.corner}`}
       data-extra={
-        [hid.length > 0, sequenced, true, architected, parent !== null].filter(
-          Boolean,
-        ).length
+        [
+          hid.length > 0,
+          sequenced,
+          true,
+          architected,
+          bounded,
+          parent !== null,
+        ].filter(Boolean).length
       }
     >
       <div className={classes.strip}>
@@ -171,6 +180,19 @@ export function Remove({
             onClick={() => onArchitecture(id)}
           >
             <IconHexagons size={14} stroke={1.8} aria-hidden />
+          </ActionIcon>
+        )}
+        {bounded && (
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size="sm"
+            data-part="boundary"
+            aria-label={`Show the boundary ${name} is in`}
+            data-tip="Show boundary"
+            onClick={() => onBoundary(id)}
+          >
+            <IconContainer size={14} stroke={1.8} aria-hidden />
           </ActionIcon>
         )}
         <NodeMenuButton id={id} name={name} holds={holds} />

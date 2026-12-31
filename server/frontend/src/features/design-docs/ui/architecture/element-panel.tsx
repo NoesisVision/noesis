@@ -5,6 +5,20 @@ import { outlineOf } from '../../design-doc-outline.ts';
 import { DetailsPanel } from './details-panel.tsx';
 import { ElementBody } from './element-body.tsx';
 
+export const useModelTree = (document: DesignDocumentInput, marked: boolean) =>
+  useMemo(
+    () =>
+      outlineTree(
+        marked
+          ? outlineOf(document)
+          : outlineOf(document).map((node) => ({
+              ...node,
+              change: 'unchanged' as const,
+            })),
+      ),
+    [document, marked],
+  );
+
 export function ElementPanel({
   id,
   document,
@@ -22,18 +36,7 @@ export function ElementPanel({
   onSelectElement: (id: string) => void;
   onMinimize?: () => void;
 }) {
-  const modelTree = useMemo(
-    () =>
-      outlineTree(
-        marked
-          ? outlineOf(document)
-          : outlineOf(document).map((node) => ({
-              ...node,
-              change: 'unchanged' as const,
-            })),
-      ),
-    [document, marked],
-  );
+  const modelTree = useModelTree(document, marked);
   return (
     <DetailsPanel
       document={document}

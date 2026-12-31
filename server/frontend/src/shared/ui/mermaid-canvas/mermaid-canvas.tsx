@@ -37,7 +37,10 @@ import {
   CANVAS_FLOW,
   useCanvasZoom,
 } from '#/shared/ui/diagram-canvas/canvas-flow.ts';
-import { useLetGoOnEscape } from '#/shared/ui/diagram-canvas/canvas-keys.ts';
+import {
+  IN_A_DIALOG,
+  useLetGoOnEscape,
+} from '#/shared/ui/diagram-canvas/canvas-keys.ts';
 import { selectionAfterClick } from '#/shared/ui/diagram-canvas/canvas-selection.ts';
 import { useEvenCtrlZoom } from '#/shared/ui/diagram-canvas/use-even-ctrl-zoom.ts';
 import { ZoomControls } from '#/shared/ui/zoom-controls.tsx';
@@ -64,8 +67,6 @@ import type { DiagramLayout } from './mermaid-layout.ts';
 import { Markers } from './mermaid-markers.tsx';
 import { useWidth } from './use-canvas-width.ts';
 import classes from './mermaid-canvas.module.css';
-
-const IN_A_DIALOG = ['tree', 'menu'] as const;
 
 const NODE_TYPES = { box: BoxNodeView, frame: FrameNodeView };
 

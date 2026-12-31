@@ -1,17 +1,27 @@
 import {
   IconArrowsLeftRight,
+  IconContainer,
   IconHexagons,
+  IconRoute,
   IconTimeline,
+  IconVersions,
 } from '@tabler/icons-react';
 import { createContext, useContext } from 'react';
 import { Menu } from '#/shared/design-system/menu.tsx';
 import type { ExploredElement } from '../../system-model-exploration.ts';
 
-export type DiagramKind = 'sequence' | 'relations' | 'architecture';
+export type DiagramKind =
+  | 'sequence'
+  | 'relations'
+  | 'architecture'
+  | 'boundary'
+  | 'flow'
+  | 'variants';
 
 export interface DiagramStop {
   kind: DiagramKind;
   id: string;
+  from?: string;
 }
 
 export interface Trail {
@@ -58,6 +68,9 @@ export interface DiagramTrail {
   onGo: (at: number) => void;
   sequenced: (id: string) => boolean;
   moduleOf: (id: string) => string | null;
+  rootOf: (id: string) => string | null;
+  flowed: (id: string) => boolean;
+  contractOf: (id: string) => string | null;
 }
 
 export const DiagramTrailContext = createContext<DiagramTrail>({
@@ -67,6 +80,9 @@ export const DiagramTrailContext = createContext<DiagramTrail>({
   onGo: () => {},
   sequenced: () => false,
   moduleOf: () => null,
+  rootOf: () => null,
+  flowed: () => false,
+  contractOf: () => null,
 });
 
 export const useDiagramTrail = () => useContext(DiagramTrailContext);
@@ -75,6 +91,9 @@ const DIAGRAM_WORD: Record<DiagramKind, string> = {
   sequence: 'sequence',
   relations: 'relations',
   architecture: 'architecture',
+  boundary: 'boundary',
+  flow: 'message flow',
+  variants: 'variants',
 };
 
 export const DIAGRAMS: readonly {
@@ -85,20 +104,38 @@ export const DIAGRAMS: readonly {
   { kind: 'sequence', label: 'Sequence', Icon: IconTimeline },
   { kind: 'relations', label: 'Relations', Icon: IconArrowsLeftRight },
   { kind: 'architecture', label: 'Architecture', Icon: IconHexagons },
+  { kind: 'boundary', label: 'Boundary', Icon: IconContainer },
+  { kind: 'flow', label: 'Message flow', Icon: IconRoute },
+  { kind: 'variants', label: 'Variants', Icon: IconVersions },
 ];
 
 export const iconOf = (kind: DiagramKind) =>
   DIAGRAMS.find((each) => each.kind === kind)?.Icon ?? IconTimeline;
 
+type Stops = Pick<
+  DiagramTrail,
+  'sequenced' | 'moduleOf' | 'rootOf' | 'flowed' | 'contractOf'
+>;
+
+const SUBJECT_OF = {
+  boundary: 'rootOf',
+  variants: 'contractOf',
+} as const satisfies Partial<Record<DiagramKind, keyof Stops>>;
+
 export function stopFor(
   kind: DiagramKind,
   id: string,
-  { sequenced, moduleOf }: Pick<DiagramTrail, 'sequenced' | 'moduleOf'>,
+  stops: Stops,
 ): DiagramStop | null {
-  if (kind === 'sequence') return sequenced(id) ? { kind, id } : null;
   if (kind === 'relations') return { kind, id };
-  const module = moduleOf(id);
-  return module === null ? null : { kind, id: module };
+  if (kind === 'sequence') return stops.sequenced(id) ? { kind, id } : null;
+  if (kind === 'flow') return stops.flowed(id) ? { kind, id } : null;
+  if (kind === 'architecture') {
+    const module = stops.moduleOf(id);
+    return module === null ? null : { kind, id: module };
+  }
+  const subject = stops[SUBJECT_OF[kind]](id);
+  return subject === null ? null : { kind, id: subject, from: id };
 }
 
 export const stopNameOf = (
@@ -119,20 +156,25 @@ export function moduleOfIn(
 export function DiagramItems({
   id,
   current,
+  kinds,
 }: {
   id: string;
-  current: DiagramStop;
+  current?: DiagramStop;
+  kinds?: readonly DiagramKind[];
 }) {
   const trail = useDiagramTrail();
   return DIAGRAMS.flatMap(({ kind, Icon }) => {
-    const step = stopFor(kind, id, trail);
+    const step =
+      kinds === undefined || kinds.includes(kind)
+        ? stopFor(kind, id, trail)
+        : null;
     return step === null
       ? []
       : [
           <Menu.Item
             key={kind}
             leftSection={<Icon size={14} stroke={1.8} aria-hidden />}
-            disabled={sameStop(step, current)}
+            disabled={current !== undefined && sameStop(step, current)}
             onClick={() => trail.onOpen(step)}
           >
             Show {DIAGRAM_WORD[kind]}

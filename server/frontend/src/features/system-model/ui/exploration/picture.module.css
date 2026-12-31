@@ -1,0 +1,153 @@
+.picture {
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  max-width: 1280px;
+  color: var(--mantine-color-text);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.3;
+  pointer-events: all;
+  user-select: none;
+  -webkit-touch-callout: none;
+
+  &[data-width='free'] {
+    max-width: none;
+  }
+}
+
+.kind,
+.note,
+.primitive {
+  color: var(--noesis-secondary-text);
+}
+
+.kind,
+.note,
+.module,
+.fields .slot {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 5px 14px;
+  margin: 0;
+  padding: 2px 0 0;
+  list-style: none;
+  white-space: nowrap;
+
+  & > li {
+    display: contents;
+  }
+
+  & .slot {
+    color: var(--noesis-diagram-slot-word);
+  }
+}
+
+.frame,
+.picture .tag {
+  border: 1px solid var(--shape-edge);
+  background: var(--shape-fill);
+
+  &[data-change] {
+    --shape-edge: color-mix(
+      in srgb,
+      var(--change) var(--noesis-diagram-change-edge),
+      var(--noesis-diagram-card-border)
+    );
+  }
+
+  &[data-change='added'] {
+    --change: var(--noesis-diagram-change-added);
+  }
+
+  &[data-change='modified'] {
+    --change: var(--noesis-diagram-change-modified);
+  }
+
+  &[data-change='removed'] {
+    --change: var(--noesis-diagram-change-removed);
+  }
+}
+
+.frame {
+  --shape-fill: var(--noesis-diagram-block);
+  --shape-edge: var(--noesis-diagram-block-border);
+
+  &[data-shape='bevel'] {
+    --shape-fill:
+      linear-gradient(var(--noesis-diagram-block), var(--noesis-diagram-block)),
+      var(--noesis-diagram-canvas);
+  }
+
+  &[data-tone='sunk'] {
+    --shape-fill: var(--noesis-diagram-canvas);
+  }
+}
+
+.picture .tag {
+  --shape-fill: var(--noesis-diagram-card);
+  --shape-edge: var(--noesis-diagram-card-border);
+
+  padding: 7px 12px;
+
+  &[data-kind='behavior'] {
+    padding-inline: 14px;
+  }
+
+  &[data-kind='behavior']:not([data-state='selected']) {
+    border-style: dashed;
+  }
+}
+
+.picture .head,
+.picture .tag {
+  --cardinality-mark-ink: var(--noesis-secondary-text);
+
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  & > svg {
+    flex: none;
+  }
+
+  &:focus-visible {
+    outline: var(--noesis-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.picture .head {
+  border-radius: var(--mantine-radius-sm);
+}
+
+.frame[data-state='selected'] > .head > svg,
+.tag[data-state='selected'] > svg {
+  color: var(--noesis-diagram-selection);
+}
+
+.module {
+  padding: 0 5px;
+  border: 1px solid var(--noesis-diagram-slot-line);
+  border-radius: var(--mantine-radius-xs);
+  color: var(--noesis-secondary-text);
+}
+
+.folded {
+  color: var(--noesis-secondary-text);
+}
+
+.run {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}

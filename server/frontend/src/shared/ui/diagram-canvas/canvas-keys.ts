@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 const ELSEWHERE_ROLES = ['tree', 'dialog', 'menu'] as const;
 type ElsewhereRole = (typeof ELSEWHERE_ROLES)[number];
 
+export const IN_A_DIALOG = ['tree', 'menu'] as const;
+
 export const isElsewhere = (
   target: EventTarget | null,
   roles: readonly ElsewhereRole[] = ELSEWHERE_ROLES,

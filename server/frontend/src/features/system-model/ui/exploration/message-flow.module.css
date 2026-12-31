@@ -1,0 +1,236 @@
+.flow {
+  --lane-gap: 20px;
+  --spine: 1px solid var(--noesis-diagram-block-border);
+}
+
+.lanes {
+  display: grid;
+  grid-template-rows: repeat(6, auto);
+  grid-auto-columns: max-content;
+  grid-auto-flow: column;
+  column-gap: 28px;
+}
+
+.lane {
+  align-self: center;
+  padding-right: 4px;
+  color: var(--noesis-secondary-text);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+
+  &[data-lane='Rules'],
+  &[data-lane='Then'] {
+    align-self: start;
+    padding-top: 22px;
+  }
+}
+
+.steps,
+.step {
+  display: contents;
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 160px;
+  padding-block: calc(var(--lane-gap) / 2);
+
+  & > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  &[data-spine]::before {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    border-left: var(--spine);
+    content: '';
+  }
+
+  &[data-spine='down']::before {
+    top: 50%;
+  }
+
+  &[data-spine='up']::before {
+    bottom: 50%;
+  }
+}
+
+.cell > span {
+  background: var(--noesis-diagram-canvas);
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 280px;
+  padding: 8px 6px;
+  border: 1px solid var(--noesis-diagram-card-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--noesis-diagram-card);
+  font-size: var(--mantine-font-size-xs);
+
+  & p,
+  & ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  & p {
+    padding: 0 6px 2px;
+  }
+}
+
+.cell:has(> .rules) {
+  align-items: flex-start;
+}
+
+.rules .rule {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1px 6px;
+  width: 100%;
+  padding: 4px 6px;
+  border-radius: var(--mantine-radius-sm);
+  font-size: inherit;
+  text-align: left;
+
+  & > svg {
+    margin-top: 1px;
+  }
+
+  & > :last-child {
+    grid-column: 2;
+  }
+
+  &:hover {
+    background: var(--noesis-diagram-canvas);
+  }
+
+  &:focus-visible {
+    outline: var(--noesis-focus-ring);
+    outline-offset: 1px;
+  }
+
+  &[data-state='selected'] {
+    box-shadow:
+      0 0 0 1px var(--noesis-diagram-selection),
+      0 0 0 4px var(--noesis-diagram-selection-ring);
+  }
+
+  &[data-state='selected'] > svg {
+    color: var(--noesis-diagram-selection);
+  }
+}
+
+.then {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 16px;
+}
+
+.after {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.quiet {
+  margin-top: calc(var(--lane-gap) / 2);
+  padding: 5px 10px;
+  border: 1px dashed var(--noesis-diagram-block-border);
+  border-radius: var(--mantine-radius-sm);
+  color: var(--noesis-secondary-text);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.takers {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding: 14px 0 0;
+  list-style: none;
+
+  &::before {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: 14px;
+    border-left: var(--spine);
+    content: '';
+  }
+
+  & > li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 16px 8px 0;
+  }
+
+  & > li::before {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: 16px;
+    border-left: var(--spine);
+    content: '';
+  }
+
+  & > li[data-join='typed']::before {
+    border-left-style: dashed;
+  }
+
+  & > li::after {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    border-top: var(--spine);
+    content: '';
+  }
+
+  & > li:first-child::after {
+    left: 50%;
+  }
+
+  & > li:last-child::after {
+    right: 50%;
+  }
+}
+
+.byType {
+  position: relative;
+  z-index: 1;
+  padding-inline: 4px;
+  background: var(--noesis-diagram-canvas);
+}
+
+.next {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 14px;
+
+  &::before {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: 14px;
+    border-left: var(--spine);
+    content: '';
+  }
+}

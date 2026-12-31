@@ -5,6 +5,7 @@ import {
   moveOn,
   stepOn,
   stepTo,
+  stopFor,
   stopNameOf,
   stopOf,
   trailFrom,
@@ -24,6 +25,14 @@ const element = (
     container,
   } as ExploredElement,
 ];
+
+const NOWHERE = {
+  sequenced: () => false,
+  moduleOf: () => null,
+  rootOf: () => null,
+  flowed: () => false,
+  contractOf: () => null,
+};
 
 const elements = new Map([
   element('module|Sales', 'module', null),
@@ -89,5 +98,71 @@ describe('the trail through the diagrams', () => {
   it('changes the stop shown when a module is picked, adding none', () => {
     const moved = moveOn(trailFrom({ kind: 'architecture', id: 'a' }), 'b');
     expect(moved.stops).toEqual([{ kind: 'architecture', id: 'b' }]);
+  });
+
+  it('shows the boundary of the aggregate an element is in, and keeps the element', () => {
+    const held = {
+      ...NOWHERE,
+      rootOf: (id: string) => (id === 'money' ? 'order' : null),
+    };
+    expect(stopFor('boundary', 'money', held)).toEqual({
+      kind: 'boundary',
+      id: 'order',
+      from: 'money',
+    });
+    expect(stopFor('boundary', 'clock', held)).toBeNull();
+  });
+
+  it('keeps the element a boundary was opened on when another aggregate is picked', () => {
+    const moved = moveOn(
+      trailFrom({ kind: 'boundary', id: 'order', from: 'money' }),
+      'invoice',
+    );
+    expect(stopOf(moved)).toEqual({
+      kind: 'boundary',
+      id: 'invoice',
+      from: 'money',
+    });
+  });
+
+  it('shows the message flow of what handles messages, as itself', () => {
+    const flowed = { ...NOWHERE, flowed: (id: string) => id === 'place' };
+    expect(stopFor('flow', 'place', flowed)).toEqual({
+      kind: 'flow',
+      id: 'place',
+    });
+    expect(stopFor('flow', 'money', flowed)).toBeNull();
+  });
+
+  it('shows the variants of the contract an element fulfils, and keeps the element', () => {
+    const fulfilled = {
+      ...NOWHERE,
+      contractOf: (id: string) => (id === 'three-for-two' ? 'offer' : null),
+    };
+    expect(stopFor('variants', 'three-for-two', fulfilled)).toEqual({
+      kind: 'variants',
+      id: 'offer',
+      from: 'three-for-two',
+    });
+    expect(stopFor('variants', 'money', fulfilled)).toBeNull();
+  });
+
+  it('says whose boundary a stop shows', () => {
+    expect(
+      stopNameOf(
+        { kind: 'boundary', id: 'building_block|Sales.Orders.Order' },
+        elements,
+      ),
+    ).toBe('the boundary of Order');
+  });
+
+  it('says a new picture in its own words', () => {
+    const id = 'building_block|Sales.Orders.Order';
+    expect(stopNameOf({ kind: 'flow', id }, elements)).toBe(
+      'the message flow of Order',
+    );
+    expect(stopNameOf({ kind: 'variants', id }, elements)).toBe(
+      'the variants of Order',
+    );
   });
 });

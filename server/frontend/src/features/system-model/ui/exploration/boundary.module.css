@@ -1,0 +1,87 @@
+.doors,
+.outside,
+.parts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bounded,
+.parts,
+.part {
+  display: flex;
+  flex-direction: column;
+}
+
+.around {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--mantine-spacing-xl);
+  padding-inline: var(--mantine-spacing-md);
+}
+
+.doors {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap-reverse;
+  gap: 8px;
+  margin-bottom: -17px;
+}
+
+.outside {
+  display: flex;
+  flex: none;
+  gap: var(--mantine-spacing-md);
+  margin-left: auto;
+}
+
+.outsider {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+
+  &::after {
+    width: 0;
+    height: 18px;
+    border-left: 1px dashed var(--noesis-diagram-block-border);
+    content: '';
+  }
+}
+
+.work,
+.slot {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+}
+
+.work {
+  color: var(--noesis-secondary-text);
+}
+
+.held {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px 16px;
+}
+
+.around:has(.doors) + .held {
+  padding-top: 28px;
+}
+
+.parts {
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.part {
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.slot {
+  color: var(--noesis-diagram-slot-word);
+}

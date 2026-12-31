@@ -1003,6 +1003,8 @@ describe('the selection', () => {
                   onSequence: () => {},
                   onRelations: () => {},
                   onArchitecture: () => {},
+                  boundaries: new Map(),
+                  onBoundary: () => {},
                 }}
               >
                 <Node
@@ -1084,6 +1086,8 @@ describe('the selection', () => {
                   onSequence: () => {},
                   onRelations: () => {},
                   onArchitecture: () => {},
+                  boundaries: new Map(),
+                  onBoundary: () => {},
                 }}
               >
                 <ExplorationSelectionContext.Provider
@@ -1142,6 +1146,7 @@ it('marks what steps back from further off, and gives each card what its name is
     holds: boolean,
     slotsHidden: typeof NO_SLOTS_HIDDEN = NO_SLOTS_HIDDEN,
     invokes: ReadonlyMap<string, readonly string[]> = new Map(),
+    boundaries: ReadonlyMap<string, readonly string[]> = new Map(),
   ) =>
     renderToStaticMarkup(
       <MantineProvider>
@@ -1176,6 +1181,8 @@ it('marks what steps back from further off, and gives each card what its name is
                 onSequence: () => {},
                 onRelations: () => {},
                 onArchitecture: () => {},
+                boundaries,
+                onBoundary: () => {},
               }}
             >
               <Node
@@ -1229,6 +1236,19 @@ it('marks what steps back from further off, and gives each card what its name is
     /data-part="sequence"[^>]*data-tip="Show sequence · 1 entry point"/,
   );
   expect(calling).toContain('data-extra="2"');
+  const LINE = 'building_block|shop.orders.Line';
+  expect(render(LINE, false)).not.toContain('data-part="boundary"');
+  const bounded = render(
+    LINE,
+    false,
+    NO_SLOTS_HIDDEN,
+    new Map(),
+    new Map([[LINE, ['building_block|shop.orders.Order']]]),
+  );
+  expect(bounded).toMatch(
+    /data-part="boundary"[^>]*aria-label="Show the boundary Line is in"[^>]*data-tip="Show boundary"/,
+  );
+  expect(bounded).toContain('data-extra="2"');
   const line = render('building_block|shop.orders.Line', true);
   expect(holderOf(line)).toContain('data-shape="bevel"');
   expect(line).toContain('data-part="bevel-frame"');
@@ -1768,6 +1788,8 @@ describe('slots drawn on the cards that hold them', () => {
                   onSequence: () => {},
                   onRelations: () => {},
                   onArchitecture: () => {},
+                  boundaries: new Map(),
+                  onBoundary: () => {},
                 }}
               >
                 <ExplorationSelectionContext.Provider
