@@ -16,8 +16,10 @@ of the solution; their output says all you need, so do not read their code.
 Below, `$DESIGN` is the design document, `$BEFORE` the model scanned before the
 change and `$AFTER` the one scanned after it. The Noesis tools write such
 working files to the folder of the session, which goes when the service stops,
-so keep `$DESIGN` and `$BEFORE` as copies in your scratch directory. `$BRIEF`
-and `$PLAN` are new files there.
+so keep `$DESIGN` and `$BEFORE` as copies in your scratch directory. Choose two
+more paths there, for files that do not exist yet: `$BRIEF`, the design in
+reading form, and `$PLAN`, your answers to what the design leaves open. These
+names stand for paths in this text; no shell variable has them.
 
 ## Steps
 
@@ -28,28 +30,36 @@ and `$PLAN` are new files there.
    not, ask.
 2. **Read.** Scan with `scan_system_model`, get the model with
    `get_newest_system_model` and a `workingFile`, and copy that file to
-   `$BEFORE`: no tool gives an older model once you scan again. Run
-   `brief.ts $DESIGN $BEFORE > $BRIEF` and read all of it. It is the design in
-   reading form; do not read the JSON. Read `references/coding-guidelines.md`.
-   Stop and ask when the design contradicts itself or the scanned model, or
-   when an open question changes what the business can see and the design does
-   not say what to assume.
-3. **Scaffold.** `scaffold.ts $DESIGN $BEFORE $PLAN` writes a plan of what a
-   design document cannot say. Fill it in from the design first, then from the
-   conventions of the neighbouring code; every entry the design does not
-   settle is a gap. Run the script again: it writes the code, and lists what a
-   compiler will not remind you of. If the plan proves wrong before you write
-   code, run `git checkout -- . ':!.noesis' && git clean -fd -e .noesis`, change
-   it and run the script again; afterwards change the code by hand.
-4. **Implement.** Fill every `NotImplementedException` and `TODO`, domain
-   first, then use cases, adapters and specs. Read `references/specs.md` before
-   the specs. Open only the files you change, the types they use, and one
-   similar piece of code for each kind of thing you write. The toolkits have a
-   README in `~/.nuget/packages/noesisvision.*/<version>/`; read the part you
+   `$BEFORE`: no tool gives an older model once you scan again. Run `brief.ts
+   $DESIGN $BEFORE > $BRIEF` and read all of it, not the JSON. Read
+   `references/coding-guidelines.md`. Stop and ask when the design contradicts
+   itself or the scanned model, or when an open question changes what the
+   business can see and the design does not say what to assume.
+3. **Scaffold.** While `$PLAN` does not exist, `scaffold.ts $DESIGN $BEFORE
+   $PLAN` only writes it: a plan of what a design document cannot say. Fill it
+   in from the design first, then from the conventions of the neighbouring code;
+   every entry the design does not settle is a gap. Run the script again: it
+   writes the code, and lists what a compiler will not remind you of.
+
+   When you find a wrong answer in the plan before you wrote any code yourself,
+   generate again. The script needs a clean working tree, so first undo what it
+   wrote: `git checkout -- . ':!.noesis' && git clean -fd -e .noesis` restores
+   the files it changed and deletes those it created, and leaves the designs and
+   scans in `.noesis` alone. Then correct the plan and run the script. Once you
+   wrote code, never run this command, it deletes your work: correct the code by
+   hand.
+
+4. **Implement.** Fill every `NotImplementedException` and `TODO`, domain first,
+   then use cases, adapters and specs. Read `references/specs.md` before the
+   specs. Open only the files you change, the types they use, and the examples:
+   for each kind of thing you write, `$BRIEF` names under "Examples in the
+   project" the nearest one of that kind, to show how this project writes it.
+   Where it says `none`, the guidelines are enough. `toolkits.ts` names the
+   README of each toolkit in the version this solution uses; read the part you
    need, such as the SQL one before an adapter. Signatures it leaves out are in
-   the `.xml` under `lib/`. Keep the generated names,
-   signatures, attributes and step texts: they are the design. Schema and
-   indexes follow from what the design stores and reads.
+   the `.xml` files listed with it. Keep the generated names, signatures,
+   attributes and step texts: they are the design. Schema and indexes follow
+   from what the design stores and reads.
 5. **Check**, in this order. Fix the cause and repeat from the first check
    until all pass:
    1. `check.ts code`: no holes left, build, format, analysis.
@@ -59,7 +69,8 @@ and `$PLAN` are new files there.
       Remove every difference; one that you cannot is a gap. Find in the code
       each thing it says no scan can show. Remove what is in the code but not
       in the design, unless a designed rule needs it.
-   3. `check.ts tests`: domain, application, then infrastructure.
+   3. `check.ts tests $AFTER`: only the tests that reach the changed code:
+      domain, application, then infrastructure.
 6. **Review.** Start another agent with this prompt and nothing about your own
    reasoning: "Review the uncommitted changes of `<folder>` as
    `${CLAUDE_SKILL_DIR}/references/review.md` says. The design is in
@@ -67,7 +78,11 @@ and `$PLAN` are new files there.
    the design or a failing test. Fix what is true, refuse the rest with the
    evidence, and repeat step 5 after a fix. A proof the design lacks may
    become one more scenario of its rule; report it.
-7. **Report**, briefly:
+7. **Run all tests** once the review is settled: `check.ts all-tests`. The
+   selection in step 5 cannot see what a change does through SQL, registration
+   or shared state. When a test fails, fix the cause, repeat step 5, and run all
+   tests again.
+8. **Report**, briefly:
    - what was built and the result of each check;
    - **gaps**: every choice the design did not make, each with what you chose
      and what depends on it; first those the business would notice;

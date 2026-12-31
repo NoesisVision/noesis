@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { runScript } from './design.ts';
+import { Design, readJson, runScript } from './design.ts';
+import { testClassesIn, testsReaching } from './selection.ts';
 
 export interface Run {
   status: number | null;
@@ -18,41 +19,66 @@ const PROBLEM =
   /^(.+?)\((\d+),\d+\): (error|warning) ?(\w*) ?: (.+?)(?: \[.*\])?$/;
 const SHOWN = 40;
 
-const STEPS: Record<string, () => Step[]> = {
-  code: () => [
+const STEPS: Record<string, (modelPath?: string) => Promise<Step[]>> = {
+  code: async () => [
     { name: 'holes', run: holes },
     { name: 'build', run: build },
     { name: 'format', run: format },
     { name: 'analysis', run: analysis },
   ],
-  tests: () => {
-    const application = [
-      'AtApplicationServiceLevel',
-      ...applicationSpecs().map((name) => `.${name}`),
-    ];
-    const infrastructure = ['AtApiLevel', '.Sql'];
-    let passed = 0;
-    const tier = (name: string, filter: string[], join: string): Step => ({
-      name,
-      run: () => {
-        const run = tests(filter, join);
-        passed += passedIn(run);
-        return testProblems(run);
-      },
-    });
-    const fast = [...application, ...infrastructure];
-    return [
-      { name: 'build', run: build },
-      tier('domain tests', named('!~', fast), '&'),
-      tier('application tests', named('~', application), '|'),
-      tier('tests with infrastructure', named('~', infrastructure), '|'),
-      {
-        name: 'any tests',
-        run: () => (passed > 0 ? [] : ['No test ran at all.']),
-      },
-    ];
+  tests: async (modelPath) => {
+    if (!modelPath) throw new Error('The model scanned after the change?');
+    const model = Design.ofModel(await readJson(modelPath));
+    const sources = new Map(
+      allFiles().map((path) => [path, readFileSync(path, 'utf8')]),
+    );
+    const selected = testsReaching(changedFiles(), sources, model);
+    console.log(
+      `${selected.length} of ${testClassesIn(sources).length} test classes reach the change.`,
+    );
+    return selected.length > 0
+      ? testSteps(
+          anyOf(
+            named(
+              '~',
+              selected.map((name) => `.${name}`),
+            ),
+          ),
+        )
+      : [{ name: 'build', run: build }];
   },
+  'all-tests': async () => testSteps(),
 };
+
+function testSteps(selected?: string): Step[] {
+  const application = [
+    'AtApplicationServiceLevel',
+    ...applicationSpecs().map((name) => `.${name}`),
+  ];
+  const infrastructure = ['AtApiLevel', '.Sql'];
+  let passed = 0;
+  const tier = (name: string, filter: string): Step => ({
+    name,
+    run: () => {
+      const run = tests(selected ? `${filter}&${selected}` : filter);
+      passed += passedIn(run);
+      return testProblems(run);
+    },
+  });
+  const fast = [...application, ...infrastructure];
+  return [
+    { name: 'build', run: build },
+    tier('domain tests', `(${named('!~', fast).join('&')})`),
+    tier('application tests', anyOf(named('~', application))),
+    tier('tests with infrastructure', anyOf(named('~', infrastructure))),
+    {
+      name: 'any tests',
+      run: () => (passed > 0 ? [] : ['No test ran at all.']),
+    },
+  ];
+}
+
+const anyOf = (filters: string[]): string => `(${filters.join('|')})`;
 
 const named = (operator: string, names: string[]): string[] =>
   names.map((name) => `FullyQualifiedName${operator}${name}`);
@@ -152,12 +178,12 @@ function applicationSpecs(): string[] {
     .filter((name) => !name.endsWith('AtApplicationServiceLevel'));
 }
 
-function tests(filter: string[], join: string): Run {
+function tests(filter: string): Run {
   const run = dotnet(
     'test',
     '--no-build',
     '--filter',
-    filter.join(join),
+    filter,
     '--logger',
     'console;verbosity=minimal',
   );
@@ -273,9 +299,9 @@ const solution = (): string[] =>
 
 if (import.meta.main)
   await runScript(
-    'check.ts code|tests, in the folder of the solution',
-    async ([kind = '']) => {
-      const steps = STEPS[kind]?.();
+    'check.ts code | tests <model.json> | all-tests, in the folder of the solution',
+    async ([kind = '', modelPath]) => {
+      const steps = await STEPS[kind]?.(modelPath);
       if (!steps) throw new Error(`No checks "${kind}".`);
       for (const { name, run } of steps) {
         console.log(`${name}:`);

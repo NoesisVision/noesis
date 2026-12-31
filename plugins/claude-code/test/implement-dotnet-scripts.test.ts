@@ -26,6 +26,11 @@ import {
   openIn,
   wrongIn,
 } from '../skills/implement-dotnet/scripts/plan';
+import {
+  testClassesIn,
+  testsReaching,
+} from '../skills/implement-dotnet/scripts/selection';
+import { docsIn } from '../skills/implement-dotnet/scripts/toolkits';
 import { Types } from '../skills/implement-dotnet/scripts/types';
 
 const BOOK = 'building_block|Library.Books.Book';
@@ -256,6 +261,39 @@ test('the brief tells every designed text once', () => {
     'the reader extends it on 2 May',
   ])
     expect(brief.split(text)).toHaveLength(2);
+});
+
+describe('the examples in the brief', () => {
+  const shelf = 'building_block|Library.Shelves.Shelf';
+  const reader = 'building_block|Library.Loans.Reader';
+  const move = 'behavior|Library.Shelves.Shelf.Move';
+  const join = 'behavior|Library.Loans.Reader.Join';
+  const aggregate = (id: string, path: string) => ({
+    id,
+    type: 'aggregate',
+    source: { path },
+  });
+  const model = {
+    buildingBlocks: [
+      aggregate(shelf, 'Shelf.cs'),
+      aggregate(reader, 'Reader.Factory.cs'),
+    ],
+    behaviors: [
+      { id: move, name: 'Move', source: { path: 'Shelf.cs' } },
+      { id: join, name: 'Join', source: { path: 'Reader.cs' } },
+    ],
+    relations: [
+      { kind: 'exposes', from: shelf, to: move },
+      { kind: 'exposes', from: reader, to: join },
+    ],
+  };
+
+  test('are the nearest of each kind, in the file with their behaviors', () => {
+    const brief = briefOf(Design.over(model, DESIGN));
+    expect(brief).toContain('- aggregate: Reader.cs');
+    expect(brief).toContain('- repository: none');
+    expect(brief).not.toContain('- command:');
+  });
 });
 
 describe('the plan', () => {
@@ -622,6 +660,106 @@ describe('the checks', () => {
       ]),
     ).toEqual([]);
   });
+});
+
+describe('the tests that reach a change', () => {
+  const orders = 'building_block|Shop.Orders';
+  const sqlOrders = 'building_block|Shop.SqlOrders';
+  const desk = 'building_block|Shop.Desk';
+  const load = 'behavior|Shop.Orders.Load';
+  const show = 'behavior|Shop.Desk.Show';
+  const rule = 'rule|Shop.Only known orders are shown';
+  const scenario = `scenario|${rule.split('|')[1]}.Unknown order`;
+  const at = (id: string, path: string) => ({ id, source: { path } });
+  const model = Design.ofModel({
+    buildingBlocks: [
+      at(orders, 'Orders.cs'),
+      at(sqlOrders, 'SqlOrders.cs'),
+      at(desk, 'Desk.cs'),
+    ],
+    behaviors: [at(load, 'Orders.cs'), at(show, 'Desk.cs')],
+    rules: [at(rule, 'Showing.cs')],
+    scenarios: [at(scenario, 'Showing.cs')],
+    relations: [
+      { kind: 'exposes', from: orders, to: load },
+      { kind: 'exposes', from: desk, to: show },
+      { kind: 'extends', from: sqlOrders, to: orders },
+      { kind: 'behavior_invokes_behavior', from: show, to: load },
+      { kind: 'behavior_governs_rule', from: show, to: rule },
+      { kind: 'scenario_illustrates_rule', from: scenario, to: rule },
+    ],
+  });
+  const sources = new Map([
+    ['Orders.cs', 'internal interface Orders;'],
+    ['SqlOrders.cs', 'internal sealed class SqlOrders : Orders;'],
+    ['Desk.cs', 'internal static class Desk;'],
+    ['Money.cs', 'internal readonly record struct Money(int Cents);'],
+    [
+      'Showing.cs',
+      'public abstract class Showing(Driver driver)\n{\n    [Fact]\n}',
+    ],
+    [
+      'ShowingAtApiLevel.cs',
+      'public sealed class ShowingAtApiLevel(Api api)\n    : Showing(api.Driver);',
+    ],
+    [
+      'Adding.cs',
+      'public sealed class Adding\n{\n    [Theory]\n    void Sum(Money one);\n}',
+    ],
+  ]);
+  const reaching = (...changed: string[]) =>
+    testsReaching(changed, sources, model);
+
+  test('are found through callers, from an adapter up to the specs', () => {
+    expect(reaching('SqlOrders.cs')).toEqual(['ShowingAtApiLevel']);
+    expect(reaching('Desk.cs')).toEqual(['ShowingAtApiLevel']);
+  });
+
+  test('are found by the types they name, though no scan shows them', () => {
+    expect(reaching('Money.cs')).toEqual(['Adding']);
+  });
+
+  test('include changed tests, and those that derive from them', () => {
+    expect(reaching('Adding.cs', 'Showing.cs')).toEqual([
+      'ShowingAtApiLevel',
+      'Adding',
+    ]);
+    expect(reaching('ShowingAtApiLevel.cs')).toEqual(['ShowingAtApiLevel']);
+    expect(reaching()).toEqual([]);
+  });
+
+  test('are counted against every class that runs', () => {
+    expect(testClassesIn(sources).map(({ name }) => name)).toEqual([
+      'ShowingAtApiLevel',
+      'Adding',
+    ]);
+  });
+});
+
+test('the docs of a toolkit come from the folder and version restored', () => {
+  const assets = {
+    packageFolders: { '/cache': {}, '/fallback': {} },
+    libraries: {
+      'NoesisVision.TechToolkit/0.4.0': {
+        type: 'package',
+        path: 'noesisvision.techtoolkit/0.4.0',
+        files: ['README.md', 'lib/net10.0/A.dll', 'lib/net10.0/A.xml'],
+      },
+      'NoesisVision.Local/1.0.0': { type: 'project', path: '../Local' },
+      'Dapper/2.0.0': {
+        type: 'package',
+        path: 'dapper/2.0.0',
+        files: ['README.md'],
+      },
+    },
+  };
+  expect(docsIn(assets, (path) => path.startsWith('/fallback'))).toEqual([
+    [
+      'NoesisVision.TechToolkit 0.4.0',
+      '  /fallback/noesisvision.techtoolkit/0.4.0/README.md',
+      '  /fallback/noesisvision.techtoolkit/0.4.0/lib/net10.0/A.xml',
+    ].join('\n'),
+  ]);
 });
 
 describe('C# source', () => {

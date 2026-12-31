@@ -5,6 +5,7 @@ import {
   type Relation,
   runScript,
 } from './design.ts';
+import { examplesOf } from './examples.ts';
 import { touched } from './plan.ts';
 
 const MARK = {
@@ -65,6 +66,7 @@ class Brief {
           this.processText(process),
         ),
       ),
+      ...section('Examples in the project', examplesOf(this.design)),
       ...section('Removed', [
         ...['rule', 'scenario', 'actor', 'manual_process']
           .flatMap((kind) => this.design.changed(kind, 'removed'))
