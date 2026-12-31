@@ -223,17 +223,23 @@ const INPUTS = ['design.json', 'model.json', 'plan.json'];
 
 const design = Design.over(MODEL, DESIGN);
 
-const script = fileURLToPath(
+const scaffoldScript = fileURLToPath(
   new URL('../skills/implement-dotnet/scripts/scaffold.ts', import.meta.url),
+);
+const compareScript = fileURLToPath(
+  new URL('../skills/implement-dotnet/scripts/compare.ts', import.meta.url),
 );
 
 let dir: string;
 
-const scaffold = (...paths: string[]) =>
-  spawnSync('bun', [script, ...(paths.length > 0 ? paths : INPUTS)], {
+const runScript = (script: string, ...paths: string[]) =>
+  spawnSync('bun', [script, ...paths], {
     cwd: dir,
     encoding: 'utf8',
   });
+
+const scaffold = (...paths: string[]) =>
+  runScript(scaffoldScript, ...(paths.length > 0 ? paths : INPUTS));
 
 const generated = (path: string) => readFile(join(dir, path), 'utf8');
 
@@ -445,11 +451,11 @@ describe('the comparison', () => {
   test('lists what it found in a file, and prints how much there is', async () => {
     const run = async (scan: object) => {
       await writeFile(join(dir, 'after.json'), JSON.stringify(scan));
-      const compareScript = script.replace('scaffold.ts', 'compare.ts');
-      const { stdout, status } = spawnSync(
-        'bun',
-        [compareScript, 'design.json', 'model.json', 'after.json'],
-        { cwd: dir, encoding: 'utf8' },
+      const { stdout, status } = runScript(
+        compareScript,
+        'design.json',
+        'model.json',
+        'after.json',
       );
       return { stdout, status, report: await generated('after.compare.txt') };
     };
