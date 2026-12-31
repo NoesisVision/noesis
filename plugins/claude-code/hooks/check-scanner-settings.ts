@@ -28,9 +28,14 @@ export async function scannerSetupNotice(
   const stacks = await detectStacks(projectDir);
   return [
     `Noesis cannot scan this repository: ${problem}, so \`scan_system_model\` fails and designs have no system model to start from.`,
-    `Tell the user once, briefly, early in the session, and offer to set up scanning with ${offerFor(stacks)}.`,
+    stacks.length === 0
+      ? 'No build is at its root. When it holds no code yet, there is nothing to scan: do not bring this up, least of all with a user who describes what they need.'
+      : '',
+    `${stacks.length === 0 ? 'Otherwise tell' : 'Tell'} the user once, briefly, early in the session, and offer to set up scanning with ${offerFor(stacks)}.`,
     `Do not edit build files or write ${SETTINGS} until the user agrees.`,
-  ].join(' ');
+  ]
+    .filter((sentence) => sentence !== '')
+    .join(' ');
 }
 
 async function settingsProblem(projectDir: string): Promise<string | null> {

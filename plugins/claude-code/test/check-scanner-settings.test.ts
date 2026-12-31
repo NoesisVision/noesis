@@ -56,6 +56,7 @@ test('reports settings that are not JSON', async () => {
 
 test('asks for the stack when no build is at the root', async () => {
   const notice = await scannerSetupNotice(projectDir);
+  expect(notice).toContain('When it holds no code yet');
   expect(notice).toContain('after asking the user');
   expect(notice).toContain('setup-java-scanner');
   expect(notice).toContain('setup-dotnet-scanner');
