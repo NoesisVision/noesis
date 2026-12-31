@@ -1,0 +1,8 @@
+{
+  "id": "2026-12-30-find-a-client-s-wholesale-orders",
+  "name": "Find a client's wholesale orders",
+  "key": "",
+  "type": "feature",
+  "status": "discovery",
+  "description": "A sales representative on the phone with a client cannot see which wholesale orders the client has; today they need the order's id.\n\n- The sales representative lists the wholesale orders of one client, optionally only the placed ones or only the ones not placed yet.\n- Each line shows the order id, whether and when the order was placed, how many products it has, and the agreed total price when every product has an agreed price (otherwise no total).\n- Placed orders come first, the most recently placed on top; then the not placed ones, by order id.\n- The list comes in pages of at most 50 orders. The caller says which page and how large; the answer says how many orders there are in all.\n- A client without orders gets an empty list, not an error. Online orders never appear.\n- It only reads: it must not load whole orders to build the list, because some clients have thousands of them.\n\nOut of scope: searching by product, exporting."
+}

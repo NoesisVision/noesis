@@ -1,0 +1,13 @@
+{
+  "problems": [
+    {
+      "id": "problem|Clients who order a lot get nothing back",
+      "name": "Clients who order a lot get nothing back",
+      "stakeholder": "",
+      "definition": "Clients who order a lot should get something back for it, and today they get nothing."
+    }
+  ],
+  "decisions": [],
+  "relations": [],
+  "overwritten": []
+}

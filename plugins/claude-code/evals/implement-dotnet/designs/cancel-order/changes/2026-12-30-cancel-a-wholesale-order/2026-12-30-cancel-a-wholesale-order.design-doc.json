@@ -1,0 +1,2903 @@
+{
+  "id": "2026-12-30-cancel-a-wholesale-order",
+  "name": "Cancel a wholesale order",
+  "description": "Lets a client or their sales representative cancel a wholesale order, for good and with a reason, and withdraws the fulfillment of an order that had been placed.\n\n# Where it lands\n\n- [Orders](<noesis:module|Sales.Orders>): an order can be cancelled, and is then final.\n- [WholesaleOrdering](<noesis:module|Sales.WholesaleOrdering>): the new use case, its announcement and what a shown order says. Answers [Wholesale order nobody wants stays open for ever](<noesis:problem|Wholesale order nobody wants stays open for ever>) and [Client can not take back an order placed by mistake](<noesis:problem|Client can not take back an order placed by mistake>).\n- [Fulfillment](<noesis:module|Sales.Fulfillment>), [Payments](<noesis:module|Sales.Integrations.Payments>) and [ProductsDelivery](<noesis:module|Sales.Integrations.ProductsDelivery>): withdrawing the requests of a cancelled order.\n\n# Where to start reading\n\n1. [Cancel wholesale order](<noesis:behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order>): the use case, with its sequence diagram and most of the rules.\n2. [Order.Cancel](<noesis:behavior|Sales.Orders.Order.Cancel>): decides whether the order can be cancelled.\n3. [OrderCancelled](<noesis:building_block|Sales.WholesaleOrdering.OrderCancelled>): the announcement; `WasPlaced` tells fulfillment whether there is anything to withdraw.\n4. [Withdraw fulfillment of wholesale order](<noesis:behavior|Sales.Fulfillment.OrderCancelledHandler.Withdraw fulfillment of wholesale order>): reacts to it.\n\n# Around them\n\n- [Order](<noesis:building_block|Sales.Orders.Order>) keeps when and why it was cancelled. Its Add, ConfirmPrices and Place check the cancellation before any other rule and refuse with [OrderAlreadyCancelled](<noesis:building_block|Sales.Orders.OrderAlreadyCancelled>); Cancel checks it first too, and changes nothing.\n- [CancellationReason](<noesis:building_block|Sales.Orders.CancellationReason>) is the only place that checks the reason. The two other refusals are [CancellationReasonNotValid](<noesis:building_block|Sales.Orders.CancellationReasonNotValid>) and [CancellationTimePassed](<noesis:building_block|Sales.Orders.CancellationTimePassed>).\n- The two hours are `PlacedOrderCancellationTime` of [WholesaleOrderingService](<noesis:building_block|Sales.WholesaleOrdering.WholesaleOrderingService>), a fixed value beside `OfferExpirationTime`; the order gets them as an input.\n- [OrderRow](<noesis:building_block|Sales.Orders.OrderRow>) and [SqlOrderDetailsFinder OrderSummaryRow](<noesis:building_block|Sales.WholesaleOrdering.SqlOrderDetailsFinder OrderSummaryRow>) read two new nullable columns, `CancelledOn` and `CancellationReason`. Orders stored so far have neither.\n- [OrderDetails](<noesis:building_block|Sales.WholesaleOrdering.OrderDetails>) shows the cancellation.\n- [PaymentsModule](<noesis:building_block|Sales.Integrations.Payments.PaymentsModule>) and [ProductsDeliveryModule](<noesis:building_block|Sales.Integrations.ProductsDelivery.ProductsDeliveryModule>), with their adapters, gain a withdrawal by order id.\n\n# Assumptions\n\n- An order cancelled after its placing stays marked as placed, with its placing time.\n- An offer can still be calculated for a cancelled order; only confirming it is refused.\n- The reason is counted and kept as written, without trimming.\n- An online or unknown order is not found, as in the other wholesale use cases.\n- The current time comes from where Place wholesale order takes it, and the order and its announcement are saved together as there. The model shows neither.\n- The endpoint for cancelling follows the existing ones; the model does not show their addresses.\n- OrderCancelledHandler receives the announcement the way OrderPlacedHandler receives OrderPlaced, and after it for the same order.\n\n# Open questions\n\n- Open question: Does fulfilling a placed wholesale order already request the payment and the delivery? (Sales team) The model shows no behavior that calls AddPaymentRequestFor or AddDeliveryRequestFor. The design assumes that both exist when the order was placed.\n- Open question: What happens when the order is already paid or sent within the two hours, or one of the withdrawals fails? (Payments and Products Delivery teams) Refunds are out of scope; the design withdraws both and checks neither.\n- Open question: Must the system refuse a cancellation by anyone but the client of the order or their sales representative? (Sales team) No wholesale use case in the model knows who calls it, so the design does not check it.\n\n# Left out\n\nOnline orders, refunds and cancelling single lines.\n",
+  "problems": {
+    "added": [
+      {
+        "id": "problem|Wholesale order nobody wants stays open for ever",
+        "name": {
+          "changed": true,
+          "value": "Wholesale order nobody wants stays open for ever",
+          "author": "agent"
+        },
+        "stakeholder": {
+          "changed": true,
+          "value": "",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "An order that is no longer wanted can not be closed. It stays open and may still be placed by mistake.",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "problem|Client can not take back an order placed by mistake",
+        "name": {
+          "changed": true,
+          "value": "Client can not take back an order placed by mistake",
+          "author": "agent"
+        },
+        "stakeholder": {
+          "changed": true,
+          "value": "Client",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A client who placed a wholesale order by mistake must call support to have it stopped.",
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "decisions": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "modules": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "buildingBlocks": {
+    "added": [
+      {
+        "id": "building_block|Sales.Orders.CancellationReason",
+        "name": {
+          "changed": true,
+          "value": "CancellationReason",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Why an order was cancelled, in the words of the person who cancelled it. Never blank, at most 500 characters.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Orders.CancellationReasonNotValid",
+        "name": {
+          "changed": true,
+          "value": "CancellationReasonNotValid",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Refusal: the reason of a cancellation is missing, blank or longer than 500 characters.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Orders.OrderAlreadyCancelled",
+        "name": {
+          "changed": true,
+          "value": "OrderAlreadyCancelled",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Refusal: the order is cancelled, so it takes no products, confirms no prices and is not placed.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Orders.CancellationTimePassed",
+        "name": {
+          "changed": true,
+          "value": "CancellationTimePassed",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Refusal: the order was placed too long ago to be cancelled.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Orders.Order Cancelled",
+        "name": {
+          "changed": true,
+          "value": "Order Cancelled",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "event",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The order was cancelled.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.WholesaleOrdering.CancelOrder",
+        "name": {
+          "changed": true,
+          "value": "CancelOrder",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "command",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A request to cancel a wholesale order for a reason.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.WholesaleOrdering.CancelOrder Validator",
+        "name": {
+          "changed": true,
+          "value": "CancelOrder Validator",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "technical_service",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Refuses a request to cancel that does not say which order.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.WholesaleOrdering.OrderCancelled",
+        "name": {
+          "changed": true,
+          "value": "OrderCancelled",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "event",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A wholesale order was cancelled. Says whether it had been placed before.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Fulfillment.OrderCancelledHandler",
+        "name": {
+          "changed": true,
+          "value": "OrderCancelledHandler",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "application_service",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Stops the fulfillment of cancelled orders.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": [
+      {
+        "id": "building_block|Sales.Orders.Order",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Orders.OrderRow",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.WholesaleOrdering.WholesaleOrderingService",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.WholesaleOrdering.OrderDetails",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.WholesaleOrdering.SqlOrderDetailsFinder OrderSummaryRow",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Integrations.Payments.PaymentsModule",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Integrations.Payments.PaymentsModuleAdapter",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Integrations.ProductsDelivery.ProductsDeliveryModule",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Integrations.ProductsDelivery.ProductsDeliveryModuleAdapter",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ]
+  },
+  "behaviors": {
+    "added": [
+      {
+        "id": "behavior|Sales.Orders.CancellationReason.Of",
+        "name": {
+          "changed": true,
+          "value": "Of",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Makes a reason of the given text, exactly as written. Text that is missing, blank or longer than 500 characters is refused as CancellationReasonNotValid.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Orders.Order.Cancel",
+        "name": {
+          "changed": true,
+          "value": "Cancel",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Cancels the order for good. An order cancelled before stays as it is, with no state change. Otherwise a placed order is refused as CancellationTimePassed when more than the given time passed since its placing.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order",
+        "name": {
+          "changed": true,
+          "value": "Cancel wholesale order",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Cancels a wholesale order for the given reason and announces it. For an order cancelled before, answers with its first cancellation and announces nothing.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Cancel wholesale order\n  actor Person as Client or sales representative\n  participant Service as WholesaleOrderingService\n  participant Reason as CancellationReason\n  participant Repository as Order Repository\n  participant Order\n  participant Outbox as OrderEventsOutbox\n  Person->>Service: Cancel wholesale order(CancelOrder)\n  Service->>Reason: Of(text)\n  Service->>Repository: GetWithClientBy(orderId, wholesale)\n  Service->>Order: Cancel(reason, now, two hours)\n  alt cancelled now\n    Service->>Repository: Save(order)\n    Service->>Outbox: Add(OrderCancelled)\n    Service-->>Person: OrderCancelled\n  else cancelled before\n    Service-->>Person: OrderCancelled of the first cancellation\n  else placed more than two hours ago\n    Service-->>Person: refused, CancellationTimePassed\n  end",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "behavior|Sales.Fulfillment.OrderCancelledHandler.Withdraw fulfillment of wholesale order",
+        "name": {
+          "changed": true,
+          "value": "Withdraw fulfillment of wholesale order",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Withdraws what was requested from Payments and Products Delivery for a wholesale order that had been placed before it was cancelled.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Withdraw fulfillment of wholesale order\n  participant Outbox as OrderEventsOutbox\n  participant Handler as OrderCancelledHandler\n  participant Payments as PaymentsModule\n  participant Delivery as ProductsDeliveryModule\n  Outbox->>Handler: OrderCancelled\n  opt the order had been placed\n    Handler->>Payments: WithdrawPaymentRequestFor(orderId)\n    Handler->>Delivery: WithdrawDeliveryRequestFor(orderId)\n  end",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "behavior|Sales.Integrations.Payments.PaymentsModule.WithdrawPaymentRequestFor",
+        "name": {
+          "changed": true,
+          "value": "WithdrawPaymentRequestFor",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Withdraws the payment request of an order.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Integrations.Payments.PaymentsModuleAdapter.WithdrawPaymentRequestFor",
+        "name": {
+          "changed": true,
+          "value": "WithdrawPaymentRequestFor",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Withdraws the payment request of an order.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Integrations.ProductsDelivery.ProductsDeliveryModule.WithdrawDeliveryRequestFor",
+        "name": {
+          "changed": true,
+          "value": "WithdrawDeliveryRequestFor",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Withdraws the delivery request of an order.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Integrations.ProductsDelivery.ProductsDeliveryModuleAdapter.WithdrawDeliveryRequestFor",
+        "name": {
+          "changed": true,
+          "value": "WithdrawDeliveryRequestFor",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Withdraws the delivery request of an order.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": [
+      {
+        "id": "behavior|Sales.Orders.Order.Add",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Orders.Order.ConfirmPrices",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Orders.Order.Place",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Orders.Order Rows.ToOrder",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale order",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.WholesaleOrdering.SqlOrderDetailsFinder.Find",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.WholesaleOrdering.WholesaleOrderingEndpoints.MapWholesaleOrdering",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": true,
+          "value": "Opens the use cases of wholesale ordering to callers outside: creating, filling, pricing, confirming, placing, cancelling and showing an order, and quick quotes.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ]
+  },
+  "rules": {
+    "added": [
+      {
+        "id": "rule|Sales.Orders.Products can not be added to cancelled order",
+        "name": {
+          "changed": true,
+          "value": "Products can not be added to cancelled order",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "No product is added to a cancelled order, whether or not it had been placed. Refused as OrderAlreadyCancelled.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Orders.Prices of cancelled order can not be confirmed",
+        "name": {
+          "changed": true,
+          "value": "Prices of cancelled order can not be confirmed",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "No price is confirmed for a cancelled order, whether or not it had been placed. Refused as OrderAlreadyCancelled.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Orders.Cancelled order is not placed",
+        "name": {
+          "changed": true,
+          "value": "Cancelled order is not placed",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A cancelled order can not be placed. This holds also for an order placed before it was cancelled: placing it again is refused, not passed over. Refused as OrderAlreadyCancelled.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Orders.Cancelling a cancelled order changes nothing",
+        "name": {
+          "changed": true,
+          "value": "Cancelling a cancelled order changes nothing",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "state_change",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A cancelled order keeps the time and the reason of its first cancellation. Cancelling it again is not refused, however long ago it was placed.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Order not placed can be cancelled at any time",
+        "name": {
+          "changed": true,
+          "value": "Order not placed can be cancelled at any time",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "state_change",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An order that is not placed becomes cancelled, however long ago it was created, with or without products.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Placed order is cancelled only within two hours after placing",
+        "name": {
+          "changed": true,
+          "value": "Placed order is cancelled only within two hours after placing",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A placed order is cancelled until exactly two hours after its placing. Later the cancellation is refused as CancellationTimePassed, and the order stays placed.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Order is cancelled only for a reason",
+        "name": {
+          "changed": true,
+          "value": "Order is cancelled only for a reason",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A cancellation without a reason, or with one of nothing but white space, is refused as CancellationReasonNotValid.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Reason of a cancellation has at most 500 characters",
+        "name": {
+          "changed": true,
+          "value": "Reason of a cancellation has at most 500 characters",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A reason longer than 500 characters is refused as CancellationReasonNotValid. It is counted and kept exactly as written.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Cancellation of an order is announced only once",
+        "name": {
+          "changed": true,
+          "value": "Cancellation of an order is announced only once",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "post",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The first cancellation is announced as OrderCancelled, together with saving the order, and says whether the order had been placed. Cancelling again announces nothing.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Only a wholesale order is cancelled as wholesale",
+        "name": {
+          "changed": true,
+          "value": "Only a wholesale order is cancelled as wholesale",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An online order is not found when it is cancelled as a wholesale one.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Only an existing order is cancelled",
+        "name": {
+          "changed": true,
+          "value": "Only an existing order is cancelled",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An order that does not exist is not found. A request that does not say which order is refused.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Order is shown with its cancellation",
+        "name": {
+          "changed": true,
+          "value": "Order is shown with its cancellation",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A shown order says whether it is cancelled and, if so, when and why. An order that is not cancelled has neither a time nor a reason. A cancelled order that had been placed is still shown as placed.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Fulfillment.Requests of a cancelled placed order are withdrawn",
+        "name": {
+          "changed": true,
+          "value": "Requests of a cancelled placed order are withdrawn",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "post",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "When a wholesale order that had been placed is cancelled, its payment request is withdrawn from Payments and its delivery request from Products Delivery.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Fulfillment.Nothing is withdrawn for an order cancelled before placing",
+        "name": {
+          "changed": true,
+          "value": "Nothing is withdrawn for an order cancelled before placing",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "post",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "For a wholesale order that had not been placed there is nothing to withdraw, so neither Payments nor Products Delivery is called.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "scenarios": {
+    "added": [
+      {
+        "id": "scenario|Sales.Orders.Products can not be added to cancelled order.Products can not be added after order is cancelled",
+        "name": {
+          "changed": true,
+          "value": "Products can not be added after order is cancelled",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A cancelled order is final.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with ten boxes of paper"
+            },
+            {
+              "kind": "given",
+              "text": "the order was cancelled"
+            },
+            {
+              "kind": "when",
+              "text": "five boxes of pens are added to the order"
+            },
+            {
+              "kind": "then",
+              "text": "adding the pens is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the pens are not added"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.Prices of cancelled order can not be confirmed.Prices can not be confirmed after order is cancelled",
+        "name": {
+          "changed": true,
+          "value": "Prices can not be confirmed after order is cancelled",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A cancelled order is final.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with ten boxes of paper"
+            },
+            {
+              "kind": "given",
+              "text": "the order was cancelled"
+            },
+            {
+              "kind": "when",
+              "text": "the client confirms 1000 PLN for the paper, valid until tomorrow"
+            },
+            {
+              "kind": "then",
+              "text": "the confirmation is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the paper is not agreed at 1000 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.Cancelled order is not placed.Order with confirmed prices is not placed after it is cancelled",
+        "name": {
+          "changed": true,
+          "value": "Order with confirmed prices is not placed after it is cancelled",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Only the cancellation stands in the way.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with ten boxes of paper"
+            },
+            {
+              "kind": "given",
+              "text": "the client confirmed 1000 PLN for the paper, valid until tomorrow"
+            },
+            {
+              "kind": "given",
+              "text": "the order was cancelled"
+            },
+            {
+              "kind": "when",
+              "text": "the client places the order"
+            },
+            {
+              "kind": "then",
+              "text": "placing the order is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the order is not placed"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.Cancelled order is not placed.Order cancelled after its placing is not placed again",
+        "name": {
+          "changed": true,
+          "value": "Order cancelled after its placing is not placed again",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The cancellation counts before the earlier placing.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with ten boxes of paper"
+            },
+            {
+              "kind": "given",
+              "text": "the client confirmed 1000 PLN for the paper, valid until tomorrow"
+            },
+            {
+              "kind": "given",
+              "text": "the client placed the order at 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "the order was cancelled at 10:00"
+            },
+            {
+              "kind": "when",
+              "text": "the client places the order again at 10:30"
+            },
+            {
+              "kind": "then",
+              "text": "placing the order is refused"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.Cancelling a cancelled order changes nothing.Order cancelled again keeps its first time and reason",
+        "name": {
+          "changed": true,
+          "value": "Order cancelled again keeps its first time and reason",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The first cancellation counts.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with ten boxes of paper"
+            },
+            {
+              "kind": "given",
+              "text": "the order was cancelled at 9:00 for the reason \"Wrong products\""
+            },
+            {
+              "kind": "when",
+              "text": "the order is cancelled again at 10:00 for the reason \"Not needed\""
+            },
+            {
+              "kind": "then",
+              "text": "cancelling it again changes nothing"
+            },
+            {
+              "kind": "then",
+              "text": "the order stays cancelled at 9:00 for the reason \"Wrong products\""
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.Cancelling a cancelled order changes nothing.Order cancelled again long after its placing is not refused",
+        "name": {
+          "changed": true,
+          "value": "Order cancelled again long after its placing is not refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The two hours count only for the first cancellation.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with ten boxes of paper"
+            },
+            {
+              "kind": "given",
+              "text": "the client confirmed 1000 PLN for the paper, valid until tomorrow"
+            },
+            {
+              "kind": "given",
+              "text": "the client placed the order at 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "the order was cancelled at 10:00 for the reason \"Wrong products\""
+            },
+            {
+              "kind": "when",
+              "text": "the order is cancelled again at 12:00 for the reason \"Not needed\""
+            },
+            {
+              "kind": "then",
+              "text": "cancelling it again changes nothing"
+            },
+            {
+              "kind": "then",
+              "text": "the order stays cancelled at 10:00 for the reason \"Wrong products\""
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Order not placed can be cancelled at any time.Order not placed is cancelled after 30 days",
+        "name": {
+          "changed": true,
+          "value": "Order not placed is cancelled after 30 days",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "There is no time limit before the placing.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "it is 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "given",
+              "text": "30 days passed"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative cancels the order for the reason \"Nobody wants it\""
+            },
+            {
+              "kind": "then",
+              "text": "the order is cancelled today for the reason \"Nobody wants it\""
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Placed order is cancelled only within two hours after placing.Placed order is cancelled up to two hours after placing",
+        "name": {
+          "changed": true,
+          "value": "Placed order is cancelled up to two hours after placing",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The limit itself is still in time.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "it is 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "given",
+              "text": "an offer for the order"
+            },
+            {
+              "kind": "given",
+              "text": "the offer confirmed by the client"
+            },
+            {
+              "kind": "given",
+              "text": "the order placed by the client at 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "exactly 2 hours passed"
+            },
+            {
+              "kind": "when",
+              "text": "the client cancels the order for the reason \"Placed by mistake\""
+            },
+            {
+              "kind": "then",
+              "text": "the order is cancelled at 11:00, still in time"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Placed order is cancelled only within two hours after placing.Placed order is not cancelled more than two hours after placing",
+        "name": {
+          "changed": true,
+          "value": "Placed order is not cancelled more than two hours after placing",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just over the limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "it is 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "given",
+              "text": "an offer for the order"
+            },
+            {
+              "kind": "given",
+              "text": "the offer confirmed by the client"
+            },
+            {
+              "kind": "given",
+              "text": "the order placed by the client at 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "2 hours and 1 minute passed"
+            },
+            {
+              "kind": "when",
+              "text": "the client cancels the order for the reason \"Placed by mistake\""
+            },
+            {
+              "kind": "then",
+              "text": "cancelling the order is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the order is not cancelled"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Order is cancelled only for a reason.Cancellation without a reason is refused",
+        "name": {
+          "changed": true,
+          "value": "Cancellation without a reason is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Nothing given.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "when",
+              "text": "the client cancels the order without a reason"
+            },
+            {
+              "kind": "then",
+              "text": "cancelling the order is refused, for want of a reason"
+            },
+            {
+              "kind": "then",
+              "text": "the order is not cancelled"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Order is cancelled only for a reason.Cancellation for a blank reason is refused",
+        "name": {
+          "changed": true,
+          "value": "Cancellation for a blank reason is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "White space only.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "when",
+              "text": "the client cancels the order for a reason of three spaces"
+            },
+            {
+              "kind": "then",
+              "text": "cancelling the order is refused, for want of a reason"
+            },
+            {
+              "kind": "then",
+              "text": "the order is not cancelled"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Reason of a cancellation has at most 500 characters.Reason of 500 characters is accepted",
+        "name": {
+          "changed": true,
+          "value": "Reason of 500 characters is accepted",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The limit itself.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "when",
+              "text": "the client cancels the order for a reason of 500 characters"
+            },
+            {
+              "kind": "then",
+              "text": "the order is cancelled for that reason"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Reason of a cancellation has at most 500 characters.Reason of 501 characters is refused",
+        "name": {
+          "changed": true,
+          "value": "Reason of 501 characters is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just over the limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "when",
+              "text": "the client cancels the order for a reason of 501 characters"
+            },
+            {
+              "kind": "then",
+              "text": "cancelling the order is refused, as the reason is too long"
+            },
+            {
+              "kind": "then",
+              "text": "the order is not cancelled"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Cancellation of an order is announced only once.Cancellation of a placed order is announced",
+        "name": {
+          "changed": true,
+          "value": "Cancellation of a placed order is announced",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The announcement says that the order had been placed.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "it is 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "given",
+              "text": "an offer for the order"
+            },
+            {
+              "kind": "given",
+              "text": "the offer confirmed by the client"
+            },
+            {
+              "kind": "given",
+              "text": "the order placed by the client at 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "an hour passed"
+            },
+            {
+              "kind": "when",
+              "text": "the client cancels the order for the reason \"Placed by mistake\""
+            },
+            {
+              "kind": "then",
+              "text": "the announcements about the order"
+            },
+            {
+              "kind": "then",
+              "text": "announce once that it was cancelled at 10:00 for the reason \"Placed by mistake\", after it had been placed"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Cancellation of an order is announced only once.Cancellation of an order not placed is announced",
+        "name": {
+          "changed": true,
+          "value": "Cancellation of an order not placed is announced",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The announcement says that the order had not been placed.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "it is 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "when",
+              "text": "the client cancels the order for the reason \"Placed by mistake\""
+            },
+            {
+              "kind": "then",
+              "text": "the announcements about the order"
+            },
+            {
+              "kind": "then",
+              "text": "announce once that it was cancelled at 9:00 for the reason \"Placed by mistake\", before it was placed"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Cancellation of an order is announced only once.Order cancelled again is not announced again",
+        "name": {
+          "changed": true,
+          "value": "Order cancelled again is not announced again",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Twice by the same client.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "it is 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "given",
+              "text": "the order cancelled by the client at 9:00 for the reason \"Placed by mistake\""
+            },
+            {
+              "kind": "given",
+              "text": "an hour passed"
+            },
+            {
+              "kind": "when",
+              "text": "the client cancels the order again for the reason \"Not needed\""
+            },
+            {
+              "kind": "then",
+              "text": "the order is still cancelled at 9:00 for the reason \"Placed by mistake\""
+            },
+            {
+              "kind": "then",
+              "text": "the announcements about the order"
+            },
+            {
+              "kind": "then",
+              "text": "announce its cancelling only once"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Only a wholesale order is cancelled as wholesale.Online order is not found when it is cancelled",
+        "name": {
+          "changed": true,
+          "value": "Online order is not found when it is cancelled",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Online orders are not cancelled.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a cart with two units of paper, priced for a client"
+            },
+            {
+              "kind": "given",
+              "text": "an online order for the cart"
+            },
+            {
+              "kind": "when",
+              "text": "the client cancels the online order as a wholesale one"
+            },
+            {
+              "kind": "then",
+              "text": "the order is not found"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Only an existing order is cancelled.Cancelled order never created is not found",
+        "name": {
+          "changed": true,
+          "value": "Cancelled order never created is not found",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An unknown id.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the client cancels an order that was never created"
+            },
+            {
+              "kind": "then",
+              "text": "the order is not found"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Only an existing order is cancelled.Cancellation without the id of the order is refused",
+        "name": {
+          "changed": true,
+          "value": "Cancellation without the id of the order is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "No id at all.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the client cancels an order without saying which"
+            },
+            {
+              "kind": "then",
+              "text": "cancelling the order is refused, for want of its id"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Order is shown with its cancellation.Cancelled order is shown with its time and reason",
+        "name": {
+          "changed": true,
+          "value": "Cancelled order is shown with its time and reason",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Cancelled after placing.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "it is 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "given",
+              "text": "an offer for the order"
+            },
+            {
+              "kind": "given",
+              "text": "the offer confirmed by the client"
+            },
+            {
+              "kind": "given",
+              "text": "the order placed by the client at 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "an hour passed"
+            },
+            {
+              "kind": "given",
+              "text": "the order cancelled by the client at 10:00 for the reason \"Placed by mistake\""
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative looks at the order"
+            },
+            {
+              "kind": "then",
+              "text": "the order is cancelled at 10:00 for the reason \"Placed by mistake\""
+            },
+            {
+              "kind": "then",
+              "text": "it is still shown as placed"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Order is shown with its cancellation.Order not cancelled is shown without a cancellation",
+        "name": {
+          "changed": true,
+          "value": "Order not cancelled is shown without a cancellation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Nothing to show.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative looks at the order"
+            },
+            {
+              "kind": "then",
+              "text": "the order is not cancelled, and has no time or reason of a cancellation"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Fulfillment.Requests of a cancelled placed order are withdrawn.Payment and delivery of a cancelled placed order are withdrawn",
+        "name": {
+          "changed": true,
+          "value": "Payment and delivery of a cancelled placed order are withdrawn",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Both requests, each once.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a wholesale order that was placed"
+            },
+            {
+              "kind": "when",
+              "text": "fulfillment learns that the order was cancelled after it had been placed"
+            },
+            {
+              "kind": "then",
+              "text": "the payment request of the order is withdrawn from Payments"
+            },
+            {
+              "kind": "then",
+              "text": "the delivery request of the order is withdrawn from Products Delivery"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Fulfillment.Nothing is withdrawn for an order cancelled before placing.Order cancelled before placing has nothing to withdraw",
+        "name": {
+          "changed": true,
+          "value": "Order cancelled before placing has nothing to withdraw",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "No call to either.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a wholesale order that was not placed"
+            },
+            {
+              "kind": "when",
+              "text": "fulfillment learns that the order was cancelled before it was placed"
+            },
+            {
+              "kind": "then",
+              "text": "nothing is withdrawn from Payments"
+            },
+            {
+              "kind": "then",
+              "text": "nothing is withdrawn from Products Delivery"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Wholesale order cancellation.Client cancels an order placed by mistake",
+        "name": {
+          "changed": true,
+          "value": "Client cancels an order placed by mistake",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "From the mistake to an order everyone sees as cancelled, without support.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "it is 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "given",
+              "text": "an offer for the order"
+            },
+            {
+              "kind": "given",
+              "text": "the offer confirmed by the client"
+            },
+            {
+              "kind": "given",
+              "text": "the order placed by the client at 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "an hour passed"
+            },
+            {
+              "kind": "when",
+              "text": "the client cancels the order for the reason \"Placed by mistake\""
+            },
+            {
+              "kind": "then",
+              "text": "the order is cancelled at 10:00"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative looks at the order"
+            },
+            {
+              "kind": "then",
+              "text": "the order is cancelled at 10:00 for the reason \"Placed by mistake\""
+            }
+          ],
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "actors": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "manualProcesses": {
+    "added": [
+      {
+        "id": "manual_process|Wholesale order cancellation",
+        "name": {
+          "changed": true,
+          "value": "Wholesale order cancellation",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The client or their sales representative closes a wholesale order that is not wanted or was placed by mistake.",
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "relations": {
+    "added": [
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Orders",
+        "to": "building_block|Sales.Orders.CancellationReason"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Orders.CancellationReason",
+        "to": {
+          "changed": true,
+          "value": "primitive|string",
+          "author": "agent"
+        },
+        "name": "Value",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Orders.CancellationReason",
+        "to": "behavior|Sales.Orders.CancellationReason.Of"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Orders.CancellationReason.Of",
+        "to": {
+          "changed": true,
+          "value": "primitive|string",
+          "author": "agent"
+        },
+        "name": "text",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.Orders.CancellationReason.Of",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.CancellationReason",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Orders",
+        "to": "building_block|Sales.Orders.CancellationReasonNotValid"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Orders",
+        "to": "building_block|Sales.Orders.OrderAlreadyCancelled"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Orders",
+        "to": "building_block|Sales.Orders.CancellationTimePassed"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Orders",
+        "to": "building_block|Sales.Orders.Order Cancelled"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Orders.Order Cancelled",
+        "to": {
+          "changed": true,
+          "value": "primitive|datetime",
+          "author": "agent"
+        },
+        "name": "CancelledOn",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Orders.Order Cancelled",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.CancellationReason",
+          "author": "agent"
+        },
+        "name": "Reason",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "extends",
+        "from": "building_block|Sales.Orders.Order Cancelled",
+        "to": "building_block|Sales.Orders.Order StateChanged"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Orders.Order",
+        "to": {
+          "changed": true,
+          "value": "primitive|boolean",
+          "author": "agent"
+        },
+        "name": "IsCancelled",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Orders.Order",
+        "to": {
+          "changed": true,
+          "value": "primitive|datetime",
+          "author": "agent"
+        },
+        "name": "CancelledOn",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Orders.Order",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.CancellationReason",
+          "author": "agent"
+        },
+        "name": "CancellationReason",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Orders.OrderRow",
+        "to": {
+          "changed": true,
+          "value": "primitive|datetime",
+          "author": "agent"
+        },
+        "name": "CancelledOn",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Orders.OrderRow",
+        "to": {
+          "changed": true,
+          "value": "primitive|string",
+          "author": "agent"
+        },
+        "name": "CancellationReason",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Orders.Order",
+        "to": "behavior|Sales.Orders.Order.Cancel"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Orders.Order.Cancel",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.CancellationReason",
+          "author": "agent"
+        },
+        "name": "reason",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Orders.Order.Cancel",
+        "to": {
+          "changed": true,
+          "value": "primitive|datetime",
+          "author": "agent"
+        },
+        "name": "now",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Orders.Order.Cancel",
+        "to": {
+          "changed": true,
+          "value": "primitive|duration",
+          "author": "agent"
+        },
+        "name": "timeToCancelPlaced",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.Orders.Order.Cancel",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.Order StateChanged",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "*",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Orders.Order Rows.ToOrder",
+        "to": "behavior|Sales.Orders.CancellationReason.Of",
+        "order": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.WholesaleOrdering",
+        "to": "building_block|Sales.WholesaleOrdering.CancelOrder"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.CancelOrder",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "OrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.CancelOrder",
+        "to": {
+          "changed": true,
+          "value": "primitive|string",
+          "author": "agent"
+        },
+        "name": "Reason",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.WholesaleOrdering",
+        "to": "building_block|Sales.WholesaleOrdering.CancelOrder Validator"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.WholesaleOrdering",
+        "to": "building_block|Sales.WholesaleOrdering.OrderCancelled"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.OrderCancelled",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "OrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.OrderCancelled",
+        "to": {
+          "changed": true,
+          "value": "primitive|datetime",
+          "author": "agent"
+        },
+        "name": "CancelledOn",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.OrderCancelled",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.CancellationReason",
+          "author": "agent"
+        },
+        "name": "Reason",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.OrderCancelled",
+        "to": {
+          "changed": true,
+          "value": "primitive|boolean",
+          "author": "agent"
+        },
+        "name": "WasPlaced",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "extends",
+        "from": "building_block|Sales.WholesaleOrdering.OrderCancelled",
+        "to": "building_block|Sales.OrderEvent"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.WholesaleOrderingService",
+        "to": {
+          "changed": true,
+          "value": "primitive|duration",
+          "author": "agent"
+        },
+        "name": "PlacedOrderCancellationTime",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.OrderDetails",
+        "to": {
+          "changed": true,
+          "value": "primitive|boolean",
+          "author": "agent"
+        },
+        "name": "IsCancelled",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.OrderDetails",
+        "to": {
+          "changed": true,
+          "value": "primitive|datetime",
+          "author": "agent"
+        },
+        "name": "CancelledOn",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.OrderDetails",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.CancellationReason",
+          "author": "agent"
+        },
+        "name": "CancellationReason",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.SqlOrderDetailsFinder OrderSummaryRow",
+        "to": {
+          "changed": true,
+          "value": "primitive|datetime",
+          "author": "agent"
+        },
+        "name": "CancelledOn",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.SqlOrderDetailsFinder OrderSummaryRow",
+        "to": {
+          "changed": true,
+          "value": "primitive|string",
+          "author": "agent"
+        },
+        "name": "CancellationReason",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.WholesaleOrdering.WholesaleOrderingService",
+        "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.WholesaleOrdering.CancelOrder",
+          "author": "agent"
+        },
+        "name": "input",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.WholesaleOrdering.OrderCancelled",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order",
+        "to": "behavior|Sales.Orders.CancellationReason.Of",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order",
+        "to": "behavior|Sales.Orders.Order Repository.GetWithClientBy",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order",
+        "to": "behavior|Sales.Orders.Order.Cancel",
+        "order": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order",
+        "to": "behavior|Sales.Orders.Order Repository.Save(Order)",
+        "order": {
+          "changed": true,
+          "value": 4,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order",
+        "to": "behavior|Sales.OrderEventsOutbox.Add",
+        "order": {
+          "changed": true,
+          "value": 5,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.WholesaleOrdering.SqlOrderDetailsFinder.Find",
+        "to": "behavior|Sales.Orders.CancellationReason.Of",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "actor_invokes_behavior",
+        "from": "actor|Client",
+        "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order"
+      },
+      {
+        "kind": "actor_invokes_behavior",
+        "from": "actor|Sales representative",
+        "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Fulfillment",
+        "to": "building_block|Sales.Fulfillment.OrderCancelledHandler"
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Fulfillment.OrderCancelledHandler",
+        "to": "behavior|Sales.Fulfillment.OrderCancelledHandler.Withdraw fulfillment of wholesale order"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Fulfillment.OrderCancelledHandler.Withdraw fulfillment of wholesale order",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.WholesaleOrdering.OrderCancelled",
+          "author": "agent"
+        },
+        "name": "domainEvent",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Fulfillment.OrderCancelledHandler.Withdraw fulfillment of wholesale order",
+        "to": "behavior|Sales.Integrations.Payments.PaymentsModule.WithdrawPaymentRequestFor",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Fulfillment.OrderCancelledHandler.Withdraw fulfillment of wholesale order",
+        "to": "behavior|Sales.Integrations.ProductsDelivery.ProductsDeliveryModule.WithdrawDeliveryRequestFor",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Integrations.Payments.PaymentsModule",
+        "to": "behavior|Sales.Integrations.Payments.PaymentsModule.WithdrawPaymentRequestFor"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Integrations.Payments.PaymentsModule.WithdrawPaymentRequestFor",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "orderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Integrations.Payments.PaymentsModuleAdapter",
+        "to": "behavior|Sales.Integrations.Payments.PaymentsModuleAdapter.WithdrawPaymentRequestFor"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Integrations.Payments.PaymentsModuleAdapter.WithdrawPaymentRequestFor",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "orderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Integrations.ProductsDelivery.ProductsDeliveryModule",
+        "to": "behavior|Sales.Integrations.ProductsDelivery.ProductsDeliveryModule.WithdrawDeliveryRequestFor"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Integrations.ProductsDelivery.ProductsDeliveryModule.WithdrawDeliveryRequestFor",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "orderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Integrations.ProductsDelivery.ProductsDeliveryModuleAdapter",
+        "to": "behavior|Sales.Integrations.ProductsDelivery.ProductsDeliveryModuleAdapter.WithdrawDeliveryRequestFor"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Integrations.ProductsDelivery.ProductsDeliveryModuleAdapter.WithdrawDeliveryRequestFor",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "orderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Orders.Order.Add",
+        "to": "rule|Sales.Orders.Products can not be added to cancelled order"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.Products can not be added to cancelled order.Products can not be added after order is cancelled",
+        "to": "rule|Sales.Orders.Products can not be added to cancelled order"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Orders.Order.ConfirmPrices",
+        "to": "rule|Sales.Orders.Prices of cancelled order can not be confirmed"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.Prices of cancelled order can not be confirmed.Prices can not be confirmed after order is cancelled",
+        "to": "rule|Sales.Orders.Prices of cancelled order can not be confirmed"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Orders.Order.Place",
+        "to": "rule|Sales.Orders.Cancelled order is not placed"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.Cancelled order is not placed.Order with confirmed prices is not placed after it is cancelled",
+        "to": "rule|Sales.Orders.Cancelled order is not placed"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.Cancelled order is not placed.Order cancelled after its placing is not placed again",
+        "to": "rule|Sales.Orders.Cancelled order is not placed"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Orders.Order.Cancel",
+        "to": "rule|Sales.Orders.Cancelling a cancelled order changes nothing"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.Cancelling a cancelled order changes nothing.Order cancelled again keeps its first time and reason",
+        "to": "rule|Sales.Orders.Cancelling a cancelled order changes nothing"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.Cancelling a cancelled order changes nothing.Order cancelled again long after its placing is not refused",
+        "to": "rule|Sales.Orders.Cancelling a cancelled order changes nothing"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order",
+        "to": "rule|Sales.WholesaleOrdering.Order not placed can be cancelled at any time"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Order not placed can be cancelled at any time.Order not placed is cancelled after 30 days",
+        "to": "rule|Sales.WholesaleOrdering.Order not placed can be cancelled at any time"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order",
+        "to": "rule|Sales.WholesaleOrdering.Placed order is cancelled only within two hours after placing"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Placed order is cancelled only within two hours after placing.Placed order is cancelled up to two hours after placing",
+        "to": "rule|Sales.WholesaleOrdering.Placed order is cancelled only within two hours after placing"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Placed order is cancelled only within two hours after placing.Placed order is not cancelled more than two hours after placing",
+        "to": "rule|Sales.WholesaleOrdering.Placed order is cancelled only within two hours after placing"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order",
+        "to": "rule|Sales.WholesaleOrdering.Order is cancelled only for a reason"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Order is cancelled only for a reason.Cancellation without a reason is refused",
+        "to": "rule|Sales.WholesaleOrdering.Order is cancelled only for a reason"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Order is cancelled only for a reason.Cancellation for a blank reason is refused",
+        "to": "rule|Sales.WholesaleOrdering.Order is cancelled only for a reason"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order",
+        "to": "rule|Sales.WholesaleOrdering.Reason of a cancellation has at most 500 characters"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Reason of a cancellation has at most 500 characters.Reason of 500 characters is accepted",
+        "to": "rule|Sales.WholesaleOrdering.Reason of a cancellation has at most 500 characters"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Reason of a cancellation has at most 500 characters.Reason of 501 characters is refused",
+        "to": "rule|Sales.WholesaleOrdering.Reason of a cancellation has at most 500 characters"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order",
+        "to": "rule|Sales.WholesaleOrdering.Cancellation of an order is announced only once"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Cancellation of an order is announced only once.Cancellation of a placed order is announced",
+        "to": "rule|Sales.WholesaleOrdering.Cancellation of an order is announced only once"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Cancellation of an order is announced only once.Cancellation of an order not placed is announced",
+        "to": "rule|Sales.WholesaleOrdering.Cancellation of an order is announced only once"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Cancellation of an order is announced only once.Order cancelled again is not announced again",
+        "to": "rule|Sales.WholesaleOrdering.Cancellation of an order is announced only once"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order",
+        "to": "rule|Sales.WholesaleOrdering.Only a wholesale order is cancelled as wholesale"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Only a wholesale order is cancelled as wholesale.Online order is not found when it is cancelled",
+        "to": "rule|Sales.WholesaleOrdering.Only a wholesale order is cancelled as wholesale"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order",
+        "to": "rule|Sales.WholesaleOrdering.Only an existing order is cancelled"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Only an existing order is cancelled.Cancelled order never created is not found",
+        "to": "rule|Sales.WholesaleOrdering.Only an existing order is cancelled"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Only an existing order is cancelled.Cancellation without the id of the order is refused",
+        "to": "rule|Sales.WholesaleOrdering.Only an existing order is cancelled"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale order",
+        "to": "rule|Sales.WholesaleOrdering.Order is shown with its cancellation"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Order is shown with its cancellation.Cancelled order is shown with its time and reason",
+        "to": "rule|Sales.WholesaleOrdering.Order is shown with its cancellation"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Order is shown with its cancellation.Order not cancelled is shown without a cancellation",
+        "to": "rule|Sales.WholesaleOrdering.Order is shown with its cancellation"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Fulfillment.OrderCancelledHandler.Withdraw fulfillment of wholesale order",
+        "to": "rule|Sales.Fulfillment.Requests of a cancelled placed order are withdrawn"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Fulfillment.Requests of a cancelled placed order are withdrawn.Payment and delivery of a cancelled placed order are withdrawn",
+        "to": "rule|Sales.Fulfillment.Requests of a cancelled placed order are withdrawn"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Fulfillment.OrderCancelledHandler.Withdraw fulfillment of wholesale order",
+        "to": "rule|Sales.Fulfillment.Nothing is withdrawn for an order cancelled before placing"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Fulfillment.Nothing is withdrawn for an order cancelled before placing.Order cancelled before placing has nothing to withdraw",
+        "to": "rule|Sales.Fulfillment.Nothing is withdrawn for an order cancelled before placing"
+      },
+      {
+        "kind": "manual_process_invokes_behavior",
+        "from": "manual_process|Wholesale order cancellation",
+        "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Cancel wholesale order"
+      },
+      {
+        "kind": "manual_process_invokes_behavior",
+        "from": "manual_process|Wholesale order cancellation",
+        "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale order"
+      },
+      {
+        "kind": "scenario_illustrates_manual_process",
+        "from": "scenario|Wholesale order cancellation.Client cancels an order placed by mistake",
+        "to": "manual_process|Wholesale order cancellation"
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "implemented": false,
+  "implementedAt": null
+}

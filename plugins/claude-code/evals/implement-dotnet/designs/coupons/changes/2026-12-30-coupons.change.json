@@ -1,0 +1,8 @@
+{
+  "id": "2026-12-30-coupons",
+  "name": "Coupons",
+  "key": "",
+  "type": "feature",
+  "status": "discovery",
+  "description": "Marketing rewards clients with coupons: a code that gives a percentage off, until a day, a limited number of times. Today every reward is a manual discount somebody forgets to remove. Applying a coupon to the prices of an order is out of scope."
+}

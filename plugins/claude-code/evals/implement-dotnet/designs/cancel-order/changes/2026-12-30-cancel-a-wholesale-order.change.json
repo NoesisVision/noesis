@@ -1,0 +1,8 @@
+{
+  "id": "2026-12-30-cancel-a-wholesale-order",
+  "name": "Cancel a wholesale order",
+  "key": "",
+  "type": "feature",
+  "status": "discovery",
+  "description": "The client or their sales representative can cancel a wholesale order, giving a reason: at any time before it is placed, and within two hours after. Fulfillment of a cancelled placed order is withdrawn."
+}

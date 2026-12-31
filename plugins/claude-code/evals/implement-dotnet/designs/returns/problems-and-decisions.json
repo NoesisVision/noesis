@@ -1,0 +1,13 @@
+{
+  "problems": [
+    {
+      "id": "problem|Nobody knows which returns are open",
+      "name": "Nobody knows which returns are open",
+      "stakeholder": "",
+      "definition": "A client who received damaged or wrong products writes e-mails, and nobody knows which returns are open."
+    }
+  ],
+  "decisions": [],
+  "relations": [],
+  "overwritten": []
+}

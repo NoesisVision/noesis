@@ -124,7 +124,12 @@ nothing.
   document into Java domain code for a Spring Boot project, each module,
   building block and behavior carrying the stereotype the Java parser
   reads, with one JUnit test asserted with AssertJ per scenario, following
-  the mapping, building block and testing rules in its `references/`; `setup-java-scanner`
+  the mapping, building block and testing rules in its `references/`;
+  `implement-dotnet` turns one into C# on the Noesis toolkits: its scripts
+  write every type, signature, registration and spec skeleton the document
+  determines, the agent fills in the bodies, and then the build, the
+  analyzers, a scan compared with the design, the tests and another agent's
+  review check the result; `setup-java-scanner`
   adds the Noesis parser plugin and the `noesis-annotations` dependency, both
   from Maven Central, to a Maven or Gradle build and writes the `parser` of `.noesis/settings.json`
   that runs it, and moves the parser to a release the plugin reads when a
@@ -168,7 +173,8 @@ nothing.
   script copies its source verbatim, the human-fields script names every
   field a person wrote or accepted, the elements and check-design scripts read
   models and designs alike, and the session start hook speaks only
-  when scanning is not configured, naming the setup skill for the build.
+  when scanning is not configured, naming the setup skill for the build. The
+  scripts of `implement-dotnet` run on a small design and solution of their own.
 
 Only `.claude-plugin/plugin.json`, `.mcp.json`, `contracts/`, `hooks/`, `skills/` and `server/` are published
 (the `files` field in `package.json`).

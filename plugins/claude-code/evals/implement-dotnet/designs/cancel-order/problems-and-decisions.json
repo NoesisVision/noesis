@@ -1,0 +1,19 @@
+{
+  "problems": [
+    {
+      "id": "problem|Wholesale order nobody wants stays open for ever",
+      "name": "Wholesale order nobody wants stays open for ever",
+      "stakeholder": "",
+      "definition": "An order that is no longer wanted can not be closed. It stays open and may still be placed by mistake."
+    },
+    {
+      "id": "problem|Client can not take back an order placed by mistake",
+      "name": "Client can not take back an order placed by mistake",
+      "stakeholder": "Client",
+      "definition": "A client who placed a wholesale order by mistake must call support to have it stopped."
+    }
+  ],
+  "decisions": [],
+  "relations": [],
+  "overwritten": []
+}

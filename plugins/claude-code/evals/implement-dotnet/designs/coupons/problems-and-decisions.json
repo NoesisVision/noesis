@@ -1,0 +1,13 @@
+{
+  "problems": [
+    {
+      "id": "problem|Rewards for clients are discounts somebody forgets to remove",
+      "name": "Rewards for clients are discounts somebody forgets to remove",
+      "stakeholder": "Marketing",
+      "definition": "Marketing wants to reward clients, but today every reward is a manual discount that somebody has to remove, and forgets to."
+    }
+  ],
+  "decisions": [],
+  "relations": [],
+  "overwritten": []
+}

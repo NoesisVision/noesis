@@ -1,0 +1,3938 @@
+{
+  "id": "2026-12-30-loyalty-points-and-statuses",
+  "name": "Loyalty points and statuses",
+  "description": "Adds a separate area, Loyalty, that counts points for the orders clients place and gives them the statuses Silver and Gold. Sales changes in one thing: the announcement of a placed order carries its total price.\n\n# Where it lands\n\n- [Loyalty](noesis:module|Loyalty), a new root module, answers [Clients who order a lot get nothing back](<noesis:problem|Clients who order a lot get nothing back>). It depends on Sales; Sales does not know about it.\n- Wholesale ordering, online ordering and orders in Sales, for the total price.\n\n# Where to start reading\n\n1. [LoyaltyAccount](noesis:building_block|Loyalty.LoyaltyAccount) holds the points and the status of a client, and the orders already counted.\n2. [OrderPlacedHandler](noesis:building_block|Loyalty.OrderPlacedHandler) counts wholesale and online orders when Sales announces them.\n3. [LoyaltyService](noesis:building_block|Loyalty.LoyaltyService) shows points and status to a sales representative and takes extra points.\n4. [LoyaltyStatusReached](noesis:building_block|Loyalty.LoyaltyStatusReached) tells other parts of the system about a new status.\n\n# Around them\n\n- Values: [LoyaltyPoints](noesis:building_block|Loyalty.LoyaltyPoints) calculates what an order gives, [ExtraPoints](noesis:building_block|Loyalty.ExtraPoints) keeps the limits of points given by hand.\n- Infrastructure: a repository, a finder and an outbox, each with its Sql adapter, and [LoyaltyEndpoints](noesis:building_block|Loyalty.LoyaltyEndpoints).\n- `OrderPlaced` in [wholesale](noesis:building_block|Sales.WholesaleOrdering.OrderPlaced) and [online](noesis:building_block|Sales.OnlineOrdering.OrderPlaced) ordering gains the total price. A wholesale order tells it with [AgreedTotalPrice](noesis:behavior|Sales.Orders.Order.AgreedTotalPrice), which the code has as a private method; an online order takes it from its offer.\n\n# Open questions\n\nEach names what the design does until it is answered.\n\n- Open question: What does a client get for points or for a status? (not named yet) Nothing yet: they are counted, shown and announced.\n- Open question: Do orders placed before Loyalty starts count? (not named yet) No.\n- Open question: Can clients see their own points and status? (not named yet) No, only a sales representative.\n- Open question: Who may read the reason for extra points, and must it be recorded who gave them and when? (not named yet) The number and the reason are kept in the account and shown to nobody; who and when are not recorded.\n- Open question: Can extra points given by mistake, or twice, be taken back? (not named yet) No; every request that is accepted counts.\n\n# Assumptions\n\n- The total price of an order is the sum of the agreed prices of its products, as Sales calculates it. What is left below 100 PLN is not carried over to the next order.\n- Points given by hand count towards a status like points from orders.\n- A reason of spaces only is no reason.\n- After giving extra points, the sales representative sees the new points and status at once.\n- Loyalty does not check that a client exists or that the user is a sales representative; Sales checks neither.\n- Points follow an order with a short delay, as Loyalty learns about it from the announcement. The announcement of a status is stored together with the points that gave it.\n- Sales announces an order until Loyalty has counted it. The code cannot do this yet: `SqlOrderEventsOutbox` is not implemented and nothing delivers its events. Until then no order gives points.\n- The answer to placing an order is the same `OrderPlaced`, so it carries the total price too.\n- The types of Sales that Loyalty uses are internal to its project and become visible to Loyalty. Loyalty keeps its data in the database Sales uses.\n\n# Left to the implementation\n\nInput validators, table rows, state change records, types of refusals, registration at startup and the addresses of the endpoints follow the way Sales does them.",
+  "problems": {
+    "added": [
+      {
+        "id": "problem|Clients who order a lot get nothing back",
+        "name": {
+          "changed": true,
+          "value": "Clients who order a lot get nothing back",
+          "author": "agent"
+        },
+        "stakeholder": {
+          "changed": true,
+          "value": "",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Clients who order a lot should get something back for it, and today they get nothing.",
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "decisions": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "modules": {
+    "added": [
+      {
+        "id": "module|Loyalty",
+        "name": {
+          "changed": true,
+          "value": "Loyalty",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Rewards clients for their orders: counts their points and gives them a status.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "buildingBlocks": {
+    "added": [
+      {
+        "id": "building_block|Loyalty.LoyaltyAccount",
+        "name": {
+          "changed": true,
+          "value": "LoyaltyAccount",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "aggregate",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The points of one client, the orders and extra points they come from, and the status the client has reached.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "erDiagram\n  accTitle: State of a loyalty account\n  LoyaltyAccount ||--o{ OrderId : \"CountedOrders\"\n  LoyaltyAccount ||--o{ ExtraPoints : \"ExtraPoints\"\n  LoyaltyAccount {\n    uuid ClientId PK\n    int Points\n    string Status \"Silver, Gold or none\"\n  }\n  OrderId {\n    uuid Value\n  }\n  ExtraPoints {\n    int Points\n    string Reason\n  }",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "building_block|Loyalty.LoyaltyPoints",
+        "name": {
+          "changed": true,
+          "value": "LoyaltyPoints",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A number of points, zero or more.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Loyalty.LoyaltyStatus",
+        "name": {
+          "changed": true,
+          "value": "LoyaltyStatus",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The status a client reaches with points: Silver, or Gold above it. A client who has not reached Silver has none.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Loyalty.ExtraPoints",
+        "name": {
+          "changed": true,
+          "value": "ExtraPoints",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Points a sales representative gives a client by hand, with the reason for them.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Loyalty.LoyaltyAccountRepository",
+        "name": {
+          "changed": true,
+          "value": "LoyaltyAccountRepository",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "repository",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Keeps the loyalty accounts of clients.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Loyalty.SqlLoyaltyAccountRepository",
+        "name": {
+          "changed": true,
+          "value": "SqlLoyaltyAccountRepository",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "out_adapter",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Keeps the loyalty accounts of clients in the database.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Loyalty.LoyaltyStatusReached",
+        "name": {
+          "changed": true,
+          "value": "LoyaltyStatusReached",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "event",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A client has reached a new loyalty status.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Loyalty.LoyaltyEventsOutbox",
+        "name": {
+          "changed": true,
+          "value": "LoyaltyEventsOutbox",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "publisher",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Announces what happened in Loyalty to other parts of the system.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Loyalty.SqlLoyaltyEventsOutbox",
+        "name": {
+          "changed": true,
+          "value": "SqlLoyaltyEventsOutbox",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "out_adapter",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Keeps announcements in the database, together with the change they are about, until they are sent.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Loyalty.OrderPlacedHandler",
+        "name": {
+          "changed": true,
+          "value": "OrderPlacedHandler",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "application_service",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Counts the orders clients place, in every sales channel.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Loyalty.LoyaltyService",
+        "name": {
+          "changed": true,
+          "value": "LoyaltyService",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "application_service",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "What a sales representative does with the points of a client.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Loyalty.GiveExtraPoints",
+        "name": {
+          "changed": true,
+          "value": "GiveExtraPoints",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "command",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Gives a client extra points for a reason.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Loyalty.GetLoyaltyDetails",
+        "name": {
+          "changed": true,
+          "value": "GetLoyaltyDetails",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "query",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Asks for the points and the status of a client.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Loyalty.LoyaltyDetails",
+        "name": {
+          "changed": true,
+          "value": "LoyaltyDetails",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "dto",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The points of a client and the status, if the client has reached one.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Loyalty.LoyaltyDetailsFinder",
+        "name": {
+          "changed": true,
+          "value": "LoyaltyDetailsFinder",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "repository",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Finds the points and the status of a client to show them.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Loyalty.SqlLoyaltyDetailsFinder",
+        "name": {
+          "changed": true,
+          "value": "SqlLoyaltyDetailsFinder",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "out_adapter",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Finds the points and the status of a client in the database.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Loyalty.LoyaltyEndpoints",
+        "name": {
+          "changed": true,
+          "value": "LoyaltyEndpoints",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "in_adapter",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The HTTP endpoints a sales representative uses to look at the points and the status of a client and to give extra points.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": [
+      {
+        "id": "building_block|Sales.WholesaleOrdering.OrderPlaced",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.OnlineOrdering.OrderPlaced",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Orders.Order",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ]
+  },
+  "behaviors": {
+    "added": [
+      {
+        "id": "behavior|Loyalty.LoyaltyAccount.NewFor",
+        "name": {
+          "changed": true,
+          "value": "NewFor",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "An account of a client with zero points and no status.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Loyalty.LoyaltyAccount.CountOrder",
+        "name": {
+          "changed": true,
+          "value": "CountOrder",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Adds the points an order gives to the account and moves the client to the status the points now reach. An order that is already counted, or gives no points, leaves the account as it is. The result is the status newly reached, if any; when two are reached at once, the higher one.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Loyalty.LoyaltyAccount.AddExtraPoints",
+        "name": {
+          "changed": true,
+          "value": "AddExtraPoints",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Adds extra points to the account, keeps them with their reason, and moves the client to the status the points now reach. The result is the status newly reached, if any.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Loyalty.LoyaltyPoints.EarnedFor",
+        "name": {
+          "changed": true,
+          "value": "EarnedFor",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The points an order of this total price gives.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Loyalty.ExtraPoints.Of",
+        "name": {
+          "changed": true,
+          "value": "Of",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Extra points of this number and reason. Refuses a number or a reason outside the limits.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Loyalty.LoyaltyAccountRepository.Find",
+        "name": {
+          "changed": true,
+          "value": "Find",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The account of a client, or none when the client has none yet.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Loyalty.LoyaltyAccountRepository.Save",
+        "name": {
+          "changed": true,
+          "value": "Save",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Stores a new or changed account.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Loyalty.SqlLoyaltyAccountRepository.Find",
+        "name": {
+          "changed": true,
+          "value": "Find",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The account of a client, or none when the client has none yet.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Loyalty.SqlLoyaltyAccountRepository.Save",
+        "name": {
+          "changed": true,
+          "value": "Save",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Stores a new or changed account.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Loyalty.LoyaltyEventsOutbox.Add",
+        "name": {
+          "changed": true,
+          "value": "Add",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Announces that a client has reached a new status.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Loyalty.SqlLoyaltyEventsOutbox.Add",
+        "name": {
+          "changed": true,
+          "value": "Add",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Announces that a client has reached a new status.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Loyalty.OrderPlacedHandler.Count wholesale order",
+        "name": {
+          "changed": true,
+          "value": "Count wholesale order",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Counts a placed wholesale order for the client who placed it, and announces the status the client reaches with it.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Counting the points of a wholesale order\n  participant Sales\n  participant OrderPlacedHandler\n  participant LoyaltyAccountRepository\n  participant LoyaltyAccount\n  participant LoyaltyEventsOutbox\n  Sales->>OrderPlacedHandler: OrderPlaced\n  OrderPlacedHandler->>LoyaltyAccountRepository: Find(client)\n  LoyaltyAccountRepository-->>OrderPlacedHandler: account or none\n  opt the client has no account\n    OrderPlacedHandler->>LoyaltyAccount: NewFor(client)\n  end\n  OrderPlacedHandler->>LoyaltyAccount: CountOrder(order, total price)\n  LoyaltyAccount-->>OrderPlacedHandler: LoyaltyStatusReached or none\n  OrderPlacedHandler->>LoyaltyAccountRepository: Save(account)\n  opt a new status is reached\n    OrderPlacedHandler->>LoyaltyEventsOutbox: Add(LoyaltyStatusReached)\n  end",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "behavior|Loyalty.OrderPlacedHandler.Count online order",
+        "name": {
+          "changed": true,
+          "value": "Count online order",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Counts a placed online order for the client who placed it, and announces the status the client reaches with it.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Counting the points of an online order\n  participant Sales\n  participant OrderPlacedHandler\n  participant LoyaltyAccountRepository\n  participant LoyaltyAccount\n  participant LoyaltyEventsOutbox\n  Sales->>OrderPlacedHandler: OrderPlaced\n  OrderPlacedHandler->>LoyaltyAccountRepository: Find(client)\n  LoyaltyAccountRepository-->>OrderPlacedHandler: account or none\n  opt the client has no account\n    OrderPlacedHandler->>LoyaltyAccount: NewFor(client)\n  end\n  OrderPlacedHandler->>LoyaltyAccount: CountOrder(order, total price)\n  LoyaltyAccount-->>OrderPlacedHandler: LoyaltyStatusReached or none\n  OrderPlacedHandler->>LoyaltyAccountRepository: Save(account)\n  opt a new status is reached\n    OrderPlacedHandler->>LoyaltyEventsOutbox: Add(LoyaltyStatusReached)\n  end",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "behavior|Loyalty.LoyaltyService.Give extra points",
+        "name": {
+          "changed": true,
+          "value": "Give extra points",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Gives a client extra points for a reason, announces the status the client reaches with them, and answers with the points and the status the client has now.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Giving a client extra points\n  actor Rep as Sales representative\n  participant LoyaltyService\n  participant ExtraPoints\n  participant LoyaltyAccountRepository\n  participant LoyaltyAccount\n  participant LoyaltyEventsOutbox\n  Rep->>LoyaltyService: GiveExtraPoints(client, points, reason)\n  LoyaltyService->>ExtraPoints: Of(points, reason)\n  alt points or reason outside the limits\n    ExtraPoints-->>LoyaltyService: refused\n    LoyaltyService-->>Rep: refused, nothing changes\n  else within the limits\n    ExtraPoints-->>LoyaltyService: extra points\n    LoyaltyService->>LoyaltyAccountRepository: Find(client)\n    LoyaltyAccountRepository-->>LoyaltyService: account or none\n    opt the client has no account\n      LoyaltyService->>LoyaltyAccount: NewFor(client)\n    end\n    LoyaltyService->>LoyaltyAccount: AddExtraPoints(extra points)\n    LoyaltyAccount-->>LoyaltyService: LoyaltyStatusReached or none\n    LoyaltyService->>LoyaltyAccountRepository: Save(account)\n    opt a new status is reached\n      LoyaltyService->>LoyaltyEventsOutbox: Add(LoyaltyStatusReached)\n    end\n    LoyaltyService-->>Rep: LoyaltyDetails\n  end",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "behavior|Loyalty.LoyaltyService.Get loyalty details",
+        "name": {
+          "changed": true,
+          "value": "Get loyalty details",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Shows the points and the status of a client.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Looking at the points and status of a client\n  actor Rep as Sales representative\n  participant LoyaltyService\n  participant LoyaltyDetailsFinder\n  Rep->>LoyaltyService: GetLoyaltyDetails(client)\n  LoyaltyService->>LoyaltyDetailsFinder: Find(client)\n  LoyaltyDetailsFinder-->>LoyaltyService: LoyaltyDetails or none\n  alt the client has points\n    LoyaltyService-->>Rep: LoyaltyDetails\n  else nobody gave the client points\n    LoyaltyService-->>Rep: zero points and no status\n  end",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "behavior|Loyalty.LoyaltyDetailsFinder.Find",
+        "name": {
+          "changed": true,
+          "value": "Find",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The points and the status of a client, or none when the client has no account yet.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Loyalty.SqlLoyaltyDetailsFinder.Find",
+        "name": {
+          "changed": true,
+          "value": "Find",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The points and the status of a client, or none when the client has no account yet.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Loyalty.LoyaltyEndpoints.MapLoyalty",
+        "name": {
+          "changed": true,
+          "value": "MapLoyalty",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Makes the endpoints of Loyalty available in the API.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Orders.Order.AgreedTotalPrice",
+        "name": {
+          "changed": true,
+          "value": "AgreedTotalPrice",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The sum of the agreed prices of all products of the order, in the currency they were agreed in.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": [
+      {
+        "id": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Place wholesale order",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Place online order",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ]
+  },
+  "rules": {
+    "added": [
+      {
+        "id": "rule|Sales.WholesaleOrdering.Placed order is announced with its total price",
+        "name": {
+          "changed": true,
+          "value": "Placed order is announced with its total price",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "post",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The announcement that an order was placed carries its total price: the sum of the agreed prices of all its products, in the currency of the order.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.OnlineOrdering.Placed order is announced with its total price",
+        "name": {
+          "changed": true,
+          "value": "Placed order is announced with its total price",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "post",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The announcement that an order was placed carries its total price: the sum of the prices of all its products, in the currency of the order.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Loyalty.One point for every full 100 PLN of an order",
+        "name": {
+          "changed": true,
+          "value": "One point for every full 100 PLN of an order",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An order gives 1 point for every full 100 PLN of its total price. What is left below 100 PLN gives nothing.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Loyalty.Order in another currency than PLN gives no points",
+        "name": {
+          "changed": true,
+          "value": "Order in another currency than PLN gives no points",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Only orders priced in PLN give points. The total price of an order in another currency is not converted.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Loyalty.Wholesale and online orders are counted",
+        "name": {
+          "changed": true,
+          "value": "Wholesale and online orders are counted",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "post",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Every order a client places, wholesale or online, is counted for that client.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Loyalty.Order is counted only once",
+        "name": {
+          "changed": true,
+          "value": "Order is counted only once",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "post",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "However many times Loyalty learns about an order, its points are counted once.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Loyalty.Client reaches Silver at 500 points",
+        "name": {
+          "changed": true,
+          "value": "Client reaches Silver at 500 points",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "state_change",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A client with no status gets the Silver status as soon as the client has 500 points, whether from orders or given by hand.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Loyalty.Client reaches Gold at 2000 points",
+        "name": {
+          "changed": true,
+          "value": "Client reaches Gold at 2000 points",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "state_change",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A client with no status or the Silver status gets the Gold status as soon as the client has 2000 points, whether from orders or given by hand.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Loyalty.Status never goes down",
+        "name": {
+          "changed": true,
+          "value": "Status never goes down",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "state_change",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A client who has reached a status keeps it or gets a higher one, never a lower one or none.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Loyalty.Extra points are from 1 to 1000 at a time",
+        "name": {
+          "changed": true,
+          "value": "Extra points are from 1 to 1000 at a time",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A sales representative can give a client at least 1 and at most 1000 extra points at a time. Any other number is refused and nothing changes.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Loyalty.Extra points need a reason",
+        "name": {
+          "changed": true,
+          "value": "Extra points need a reason",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Extra points without a reason, or with a reason of spaces only, are refused and nothing changes.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Loyalty.Reason for extra points has at most 200 characters",
+        "name": {
+          "changed": true,
+          "value": "Reason for extra points has at most 200 characters",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Extra points with a reason longer than 200 characters are refused and nothing changes.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Loyalty.Client nobody gave points to has zero points and no status",
+        "name": {
+          "changed": true,
+          "value": "Client nobody gave points to has zero points and no status",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A client who has no points yet is shown with zero points and no status, not as unknown.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Loyalty.New status is announced",
+        "name": {
+          "changed": true,
+          "value": "New status is announced",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "post",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "When a client reaches a new status, Loyalty announces the client and the status to other parts of the system.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Loyalty.Status is announced only once",
+        "name": {
+          "changed": true,
+          "value": "Status is announced only once",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "post",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A status a client already has is not announced again, whatever points the client gets later.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Loyalty.Only Gold is announced when an order takes a client straight to it",
+        "name": {
+          "changed": true,
+          "value": "Only Gold is announced when an order takes a client straight to it",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "post",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "When one order takes a client from no status to Gold, Gold is announced and Silver is not.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "scenarios": {
+    "added": [
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Placed order is announced with its total price.Total price of a wholesale order with two products",
+        "name": {
+          "changed": true,
+          "value": "Total price of a wholesale order with two products",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Both products count.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a wholesale order with ten boxes of paper confirmed at 1000 PLN and five boxes of pens confirmed at 500 PLN"
+            },
+            {
+              "kind": "when",
+              "text": "the client places the wholesale order"
+            },
+            {
+              "kind": "then",
+              "text": "the order is announced as placed with a total price of 1500 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.OnlineOrdering.Placed order is announced with its total price.Total price of an online order with two products",
+        "name": {
+          "changed": true,
+          "value": "Total price of an online order with two products",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Both products count.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a cart with paper currently priced at 100 PLN and pens currently priced at 50 PLN"
+            },
+            {
+              "kind": "when",
+              "text": "the client places an online order for the cart at these prices"
+            },
+            {
+              "kind": "then",
+              "text": "the order is announced as placed with a total price of 150 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.One point for every full 100 PLN of an order.Order of 100 PLN gives one point",
+        "name": {
+          "changed": true,
+          "value": "Order of 100 PLN gives one point",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Exactly the limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the points for an order with a total price of 100 PLN are calculated"
+            },
+            {
+              "kind": "then",
+              "text": "the order gives 1 point"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.One point for every full 100 PLN of an order.Order just under 100 PLN gives no points",
+        "name": {
+          "changed": true,
+          "value": "Order just under 100 PLN gives no points",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just under the limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the points for an order with a total price of 99.99 PLN are calculated"
+            },
+            {
+              "kind": "then",
+              "text": "the order gives 0 points"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.One point for every full 100 PLN of an order.Rest below 100 PLN gives nothing",
+        "name": {
+          "changed": true,
+          "value": "Rest below 100 PLN gives nothing",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An amount that does not divide evenly.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the points for an order with a total price of 299.99 PLN are calculated"
+            },
+            {
+              "kind": "then",
+              "text": "the order gives 2 points"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Order in another currency than PLN gives no points.Order in euros gives no points",
+        "name": {
+          "changed": true,
+          "value": "Order in euros gives no points",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The same amount in PLN would give 10 points.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the points for an order with a total price of 1000 EUR are calculated"
+            },
+            {
+              "kind": "then",
+              "text": "the order gives 0 points"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Wholesale and online orders are counted.Placed wholesale order gives points",
+        "name": {
+          "changed": true,
+          "value": "Placed wholesale order gives points",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The wholesale channel.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client nobody gave points to"
+            },
+            {
+              "kind": "when",
+              "text": "Loyalty learns that the client placed wholesale order A with a total price of 1000 PLN"
+            },
+            {
+              "kind": "then",
+              "text": "the client has 10 loyalty points"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Wholesale and online orders are counted.Placed online order gives points",
+        "name": {
+          "changed": true,
+          "value": "Placed online order gives points",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The online channel.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client nobody gave points to"
+            },
+            {
+              "kind": "when",
+              "text": "Loyalty learns that the client placed online order A with a total price of 1000 PLN"
+            },
+            {
+              "kind": "then",
+              "text": "the client has 10 loyalty points"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Order is counted only once.Same order heard about twice gives points once",
+        "name": {
+          "changed": true,
+          "value": "Same order heard about twice gives points once",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The second time changes nothing.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 2 loyalty points"
+            },
+            {
+              "kind": "given",
+              "text": "the points come from order A with a total price of 200 PLN"
+            },
+            {
+              "kind": "when",
+              "text": "order A with a total price of 200 PLN is counted for the client"
+            },
+            {
+              "kind": "then",
+              "text": "the client has 2 loyalty points"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Order is counted only once.Another order of the same price is counted too",
+        "name": {
+          "changed": true,
+          "value": "Another order of the same price is counted too",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Orders are told apart by their id, not by their price.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 2 loyalty points"
+            },
+            {
+              "kind": "given",
+              "text": "the points come from order A with a total price of 200 PLN"
+            },
+            {
+              "kind": "when",
+              "text": "order B with a total price of 200 PLN is counted for the client"
+            },
+            {
+              "kind": "then",
+              "text": "the client has 4 loyalty points"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Client reaches Silver at 500 points.Order that makes 500 points gives Silver",
+        "name": {
+          "changed": true,
+          "value": "Order that makes 500 points gives Silver",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Exactly the limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 498 loyalty points"
+            },
+            {
+              "kind": "when",
+              "text": "order A with a total price of 200 PLN is counted for the client"
+            },
+            {
+              "kind": "then",
+              "text": "the client has 500 loyalty points"
+            },
+            {
+              "kind": "then",
+              "text": "the client has the Silver status"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Client reaches Silver at 500 points.Order that makes 499 points gives no status",
+        "name": {
+          "changed": true,
+          "value": "Order that makes 499 points gives no status",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just under the limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 498 loyalty points"
+            },
+            {
+              "kind": "when",
+              "text": "order A with a total price of 100 PLN is counted for the client"
+            },
+            {
+              "kind": "then",
+              "text": "the client has 499 loyalty points"
+            },
+            {
+              "kind": "then",
+              "text": "the client has no status"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Client reaches Silver at 500 points.Extra points that make 500 points give Silver",
+        "name": {
+          "changed": true,
+          "value": "Extra points that make 500 points give Silver",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Points given by hand count like points from orders.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 495 loyalty points"
+            },
+            {
+              "kind": "when",
+              "text": "5 extra points are added to the client's account"
+            },
+            {
+              "kind": "then",
+              "text": "the client has 500 loyalty points"
+            },
+            {
+              "kind": "then",
+              "text": "the client has the Silver status"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Client reaches Gold at 2000 points.Order that makes 2000 points gives Gold",
+        "name": {
+          "changed": true,
+          "value": "Order that makes 2000 points gives Gold",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Exactly the limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 1998 loyalty points"
+            },
+            {
+              "kind": "given",
+              "text": "the client has the Silver status"
+            },
+            {
+              "kind": "when",
+              "text": "order A with a total price of 200 PLN is counted for the client"
+            },
+            {
+              "kind": "then",
+              "text": "the client has 2000 loyalty points"
+            },
+            {
+              "kind": "then",
+              "text": "the client has the Gold status"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Client reaches Gold at 2000 points.Order that makes 1999 points keeps Silver",
+        "name": {
+          "changed": true,
+          "value": "Order that makes 1999 points keeps Silver",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just under the limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 1998 loyalty points"
+            },
+            {
+              "kind": "given",
+              "text": "the client has the Silver status"
+            },
+            {
+              "kind": "when",
+              "text": "order A with a total price of 100 PLN is counted for the client"
+            },
+            {
+              "kind": "then",
+              "text": "the client has 1999 loyalty points"
+            },
+            {
+              "kind": "then",
+              "text": "the client has the Silver status"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Client reaches Gold at 2000 points.Extra points that make 2000 points give Gold",
+        "name": {
+          "changed": true,
+          "value": "Extra points that make 2000 points give Gold",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Points given by hand count like points from orders.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 1000 loyalty points"
+            },
+            {
+              "kind": "given",
+              "text": "the client has the Silver status"
+            },
+            {
+              "kind": "when",
+              "text": "1000 extra points are added to the client's account"
+            },
+            {
+              "kind": "then",
+              "text": "the client has 2000 loyalty points"
+            },
+            {
+              "kind": "then",
+              "text": "the client has the Gold status"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Status never goes down.Gold client keeps Gold after a small order",
+        "name": {
+          "changed": true,
+          "value": "Gold client keeps Gold after a small order",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The order alone would not give any status.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 2000 loyalty points"
+            },
+            {
+              "kind": "given",
+              "text": "the client has the Gold status"
+            },
+            {
+              "kind": "when",
+              "text": "order A with a total price of 500 PLN is counted for the client"
+            },
+            {
+              "kind": "then",
+              "text": "the client has 2005 loyalty points"
+            },
+            {
+              "kind": "then",
+              "text": "the client has the Gold status"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Extra points are from 1 to 1000 at a time.One extra point is given",
+        "name": {
+          "changed": true,
+          "value": "One extra point is given",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The lower limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 100 loyalty points"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative gives the client 1 extra points for the reason \"Compensation for a late delivery\""
+            },
+            {
+              "kind": "then",
+              "text": "the client has 101 loyalty points"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Extra points are from 1 to 1000 at a time.Zero extra points are refused",
+        "name": {
+          "changed": true,
+          "value": "Zero extra points are refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just under the lower limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 100 loyalty points"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative gives the client 0 extra points for the reason \"Compensation for a late delivery\""
+            },
+            {
+              "kind": "then",
+              "text": "giving the extra points is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the client has 100 loyalty points"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Extra points are from 1 to 1000 at a time.Thousand extra points are given",
+        "name": {
+          "changed": true,
+          "value": "Thousand extra points are given",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The upper limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 100 loyalty points"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative gives the client 1000 extra points for the reason \"Compensation for a late delivery\""
+            },
+            {
+              "kind": "then",
+              "text": "the client has 1100 loyalty points"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Extra points are from 1 to 1000 at a time.More than a thousand extra points are refused",
+        "name": {
+          "changed": true,
+          "value": "More than a thousand extra points are refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just over the upper limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 100 loyalty points"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative gives the client 1001 extra points for the reason \"Compensation for a late delivery\""
+            },
+            {
+              "kind": "then",
+              "text": "giving the extra points is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the client has 100 loyalty points"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Extra points need a reason.Extra points without a reason are refused",
+        "name": {
+          "changed": true,
+          "value": "Extra points without a reason are refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An empty reason.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 100 loyalty points"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative gives the client 10 extra points for the reason \"\""
+            },
+            {
+              "kind": "then",
+              "text": "giving the extra points is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the client has 100 loyalty points"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Extra points need a reason.Extra points with a blank reason are refused",
+        "name": {
+          "changed": true,
+          "value": "Extra points with a blank reason are refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Spaces are not a reason.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 100 loyalty points"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative gives the client 10 extra points for the reason \"   \""
+            },
+            {
+              "kind": "then",
+              "text": "giving the extra points is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the client has 100 loyalty points"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Reason for extra points has at most 200 characters.Reason of 200 characters is accepted",
+        "name": {
+          "changed": true,
+          "value": "Reason of 200 characters is accepted",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Exactly the limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 100 loyalty points"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative gives the client 10 extra points for a reason of 200 characters"
+            },
+            {
+              "kind": "then",
+              "text": "the client has 110 loyalty points"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Reason for extra points has at most 200 characters.Reason of 201 characters is refused",
+        "name": {
+          "changed": true,
+          "value": "Reason of 201 characters is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just over the limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 100 loyalty points"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative gives the client 10 extra points for a reason of 201 characters"
+            },
+            {
+              "kind": "then",
+              "text": "giving the extra points is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the client has 100 loyalty points"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Client nobody gave points to has zero points and no status.Client without points is shown",
+        "name": {
+          "changed": true,
+          "value": "Client without points is shown",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Neither an order nor a sales representative gave the client points.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client nobody gave points to"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative looks at the client's points and status"
+            },
+            {
+              "kind": "then",
+              "text": "the client is shown with 0 points"
+            },
+            {
+              "kind": "then",
+              "text": "the client is shown with no status"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.New status is announced.Silver reached with a wholesale order is announced",
+        "name": {
+          "changed": true,
+          "value": "Silver reached with a wholesale order is announced",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The status comes from a wholesale order.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 498 loyalty points"
+            },
+            {
+              "kind": "when",
+              "text": "Loyalty learns that the client placed wholesale order A with a total price of 200 PLN"
+            },
+            {
+              "kind": "then",
+              "text": "Loyalty announces that the client reached the Silver status"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.New status is announced.Gold reached with an online order is announced",
+        "name": {
+          "changed": true,
+          "value": "Gold reached with an online order is announced",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The status comes from an online order.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 1998 loyalty points"
+            },
+            {
+              "kind": "given",
+              "text": "the client has the Silver status"
+            },
+            {
+              "kind": "when",
+              "text": "Loyalty learns that the client placed online order A with a total price of 200 PLN"
+            },
+            {
+              "kind": "then",
+              "text": "Loyalty announces that the client reached the Gold status"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.New status is announced.Silver reached with extra points is announced",
+        "name": {
+          "changed": true,
+          "value": "Silver reached with extra points is announced",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The status comes from points given by hand.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 495 loyalty points"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative gives the client 5 extra points for the reason \"Compensation for a late delivery\""
+            },
+            {
+              "kind": "then",
+              "text": "Loyalty announces that the client reached the Silver status"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Status is announced only once.More points within the same status are not announced",
+        "name": {
+          "changed": true,
+          "value": "More points within the same status are not announced",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The client stays Silver.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 500 loyalty points"
+            },
+            {
+              "kind": "given",
+              "text": "the client has the Silver status"
+            },
+            {
+              "kind": "when",
+              "text": "Loyalty learns that the client placed wholesale order A with a total price of 1000 PLN"
+            },
+            {
+              "kind": "then",
+              "text": "the client has 510 loyalty points"
+            },
+            {
+              "kind": "then",
+              "text": "Loyalty announces nothing"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Status is announced only once.Order heard about twice does not announce its status again",
+        "name": {
+          "changed": true,
+          "value": "Order heard about twice does not announce its status again",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Order A gave the client Silver.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 500 loyalty points"
+            },
+            {
+              "kind": "given",
+              "text": "the client has the Silver status"
+            },
+            {
+              "kind": "given",
+              "text": "the last 2 points come from online order A with a total price of 200 PLN"
+            },
+            {
+              "kind": "when",
+              "text": "Loyalty learns that the client placed online order A with a total price of 200 PLN"
+            },
+            {
+              "kind": "then",
+              "text": "the client has 500 loyalty points"
+            },
+            {
+              "kind": "then",
+              "text": "Loyalty announces nothing"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Status is announced only once.Extra points within the same status are not announced",
+        "name": {
+          "changed": true,
+          "value": "Extra points within the same status are not announced",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The client stays Silver.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 500 loyalty points"
+            },
+            {
+              "kind": "given",
+              "text": "the client has the Silver status"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative gives the client 1000 extra points for the reason \"Compensation for a late delivery\""
+            },
+            {
+              "kind": "then",
+              "text": "the client has 1500 loyalty points"
+            },
+            {
+              "kind": "then",
+              "text": "Loyalty announces nothing"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Loyalty.Only Gold is announced when an order takes a client straight to it.Wholesale order takes a client from no status to Gold",
+        "name": {
+          "changed": true,
+          "value": "Wholesale order takes a client from no status to Gold",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The order passes both limits at once.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client nobody gave points to"
+            },
+            {
+              "kind": "when",
+              "text": "Loyalty learns that the client placed wholesale order A with a total price of 200000 PLN"
+            },
+            {
+              "kind": "then",
+              "text": "the client has 2000 loyalty points"
+            },
+            {
+              "kind": "then",
+              "text": "Loyalty announces that the client reached the Gold status"
+            },
+            {
+              "kind": "then",
+              "text": "Loyalty does not announce that the client reached the Silver status"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Reward a loyal client.Extra points take a client to Silver",
+        "name": {
+          "changed": true,
+          "value": "Extra points take a client to Silver",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "From checking a client to a client with a new status.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client with 495 loyalty points"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative looks at the client's points and status"
+            },
+            {
+              "kind": "then",
+              "text": "the client is shown with 495 points"
+            },
+            {
+              "kind": "then",
+              "text": "the client is shown with no status"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative gives the client 5 extra points for the reason \"Compensation for a late delivery\""
+            },
+            {
+              "kind": "then",
+              "text": "the sales representative learns that the client now has 500 points and the Silver status"
+            },
+            {
+              "kind": "then",
+              "text": "Loyalty announces that the client reached the Silver status"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative looks at the client's points and status"
+            },
+            {
+              "kind": "then",
+              "text": "the client is shown with 500 points"
+            },
+            {
+              "kind": "then",
+              "text": "the client is shown with the Silver status"
+            }
+          ],
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "actors": {
+    "added": [],
+    "removed": [],
+    "modified": [
+      {
+        "id": "actor|Sales representative",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        }
+      }
+    ]
+  },
+  "manualProcesses": {
+    "added": [
+      {
+        "id": "manual_process|Reward a loyal client",
+        "name": {
+          "changed": true,
+          "value": "Reward a loyal client",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A sales representative checks the points and the status of a client and gives the client extra points for a reason.",
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "relations": {
+    "added": [
+      {
+        "kind": "module_contains_block",
+        "from": "module|Loyalty",
+        "to": "building_block|Loyalty.LoyaltyAccount"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Loyalty.LoyaltyAccount",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "ClientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Loyalty.LoyaltyAccount",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.LoyaltyPoints",
+          "author": "agent"
+        },
+        "name": "Points",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Loyalty.LoyaltyAccount",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.LoyaltyStatus",
+          "author": "agent"
+        },
+        "name": "Status",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Loyalty.LoyaltyAccount",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "CountedOrders",
+        "cardinality": {
+          "changed": true,
+          "value": "*",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Loyalty.LoyaltyAccount",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.ExtraPoints",
+          "author": "agent"
+        },
+        "name": "ExtraPoints",
+        "cardinality": {
+          "changed": true,
+          "value": "*",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Loyalty.LoyaltyAccount",
+        "to": "behavior|Loyalty.LoyaltyAccount.NewFor"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Loyalty.LoyaltyAccount.NewFor",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "clientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Loyalty.LoyaltyAccount.NewFor",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.LoyaltyAccount",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Loyalty.LoyaltyAccount",
+        "to": "behavior|Loyalty.LoyaltyAccount.CountOrder"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Loyalty.LoyaltyAccount.CountOrder",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "orderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Loyalty.LoyaltyAccount.CountOrder",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Commons.Money",
+          "author": "agent"
+        },
+        "name": "totalPrice",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Loyalty.LoyaltyAccount.CountOrder",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.LoyaltyStatusReached",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Loyalty.LoyaltyAccount.CountOrder",
+        "to": "behavior|Loyalty.LoyaltyPoints.EarnedFor",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Loyalty.LoyaltyAccount",
+        "to": "behavior|Loyalty.LoyaltyAccount.AddExtraPoints"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Loyalty.LoyaltyAccount.AddExtraPoints",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.ExtraPoints",
+          "author": "agent"
+        },
+        "name": "extraPoints",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Loyalty.LoyaltyAccount.AddExtraPoints",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.LoyaltyStatusReached",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Loyalty",
+        "to": "building_block|Loyalty.LoyaltyPoints"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Loyalty.LoyaltyPoints",
+        "to": {
+          "changed": true,
+          "value": "primitive|integer",
+          "author": "agent"
+        },
+        "name": "Value",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Loyalty.LoyaltyPoints",
+        "to": "behavior|Loyalty.LoyaltyPoints.EarnedFor"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Loyalty.LoyaltyPoints.EarnedFor",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Commons.Money",
+          "author": "agent"
+        },
+        "name": "totalPrice",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Loyalty.LoyaltyPoints.EarnedFor",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.LoyaltyPoints",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Loyalty",
+        "to": "building_block|Loyalty.LoyaltyStatus"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Loyalty",
+        "to": "building_block|Loyalty.ExtraPoints"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Loyalty.ExtraPoints",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.LoyaltyPoints",
+          "author": "agent"
+        },
+        "name": "Points",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Loyalty.ExtraPoints",
+        "to": {
+          "changed": true,
+          "value": "primitive|string",
+          "author": "agent"
+        },
+        "name": "Reason",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Loyalty.ExtraPoints",
+        "to": "behavior|Loyalty.ExtraPoints.Of"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Loyalty.ExtraPoints.Of",
+        "to": {
+          "changed": true,
+          "value": "primitive|integer",
+          "author": "agent"
+        },
+        "name": "points",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Loyalty.ExtraPoints.Of",
+        "to": {
+          "changed": true,
+          "value": "primitive|string",
+          "author": "agent"
+        },
+        "name": "reason",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Loyalty.ExtraPoints.Of",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.ExtraPoints",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Loyalty",
+        "to": "building_block|Loyalty.LoyaltyAccountRepository"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Loyalty",
+        "to": "building_block|Loyalty.SqlLoyaltyAccountRepository"
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Loyalty.LoyaltyAccountRepository",
+        "to": "behavior|Loyalty.LoyaltyAccountRepository.Find"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Loyalty.LoyaltyAccountRepository.Find",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "clientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Loyalty.LoyaltyAccountRepository.Find",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.LoyaltyAccount",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Loyalty.LoyaltyAccountRepository",
+        "to": "behavior|Loyalty.LoyaltyAccountRepository.Save"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Loyalty.LoyaltyAccountRepository.Save",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.LoyaltyAccount",
+          "author": "agent"
+        },
+        "name": "account",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Loyalty.SqlLoyaltyAccountRepository",
+        "to": "behavior|Loyalty.SqlLoyaltyAccountRepository.Find"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Loyalty.SqlLoyaltyAccountRepository.Find",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "clientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Loyalty.SqlLoyaltyAccountRepository.Find",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.LoyaltyAccount",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Loyalty.SqlLoyaltyAccountRepository",
+        "to": "behavior|Loyalty.SqlLoyaltyAccountRepository.Save"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Loyalty.SqlLoyaltyAccountRepository.Save",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.LoyaltyAccount",
+          "author": "agent"
+        },
+        "name": "account",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "extends",
+        "from": "building_block|Loyalty.SqlLoyaltyAccountRepository",
+        "to": "building_block|Loyalty.LoyaltyAccountRepository"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Loyalty",
+        "to": "building_block|Loyalty.LoyaltyStatusReached"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Loyalty.LoyaltyStatusReached",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "ClientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Loyalty.LoyaltyStatusReached",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.LoyaltyStatus",
+          "author": "agent"
+        },
+        "name": "Status",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Loyalty",
+        "to": "building_block|Loyalty.LoyaltyEventsOutbox"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Loyalty",
+        "to": "building_block|Loyalty.SqlLoyaltyEventsOutbox"
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Loyalty.LoyaltyEventsOutbox",
+        "to": "behavior|Loyalty.LoyaltyEventsOutbox.Add"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Loyalty.LoyaltyEventsOutbox.Add",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.LoyaltyStatusReached",
+          "author": "agent"
+        },
+        "name": "statusReached",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Loyalty.SqlLoyaltyEventsOutbox",
+        "to": "behavior|Loyalty.SqlLoyaltyEventsOutbox.Add"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Loyalty.SqlLoyaltyEventsOutbox.Add",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.LoyaltyStatusReached",
+          "author": "agent"
+        },
+        "name": "statusReached",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "extends",
+        "from": "building_block|Loyalty.SqlLoyaltyEventsOutbox",
+        "to": "building_block|Loyalty.LoyaltyEventsOutbox"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Loyalty",
+        "to": "building_block|Loyalty.OrderPlacedHandler"
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Loyalty.OrderPlacedHandler",
+        "to": "behavior|Loyalty.OrderPlacedHandler.Count wholesale order"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Loyalty.OrderPlacedHandler.Count wholesale order",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.WholesaleOrdering.OrderPlaced",
+          "author": "agent"
+        },
+        "name": "domainEvent",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Loyalty.OrderPlacedHandler.Count wholesale order",
+        "to": "behavior|Loyalty.LoyaltyAccountRepository.Find",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Loyalty.OrderPlacedHandler.Count wholesale order",
+        "to": "behavior|Loyalty.LoyaltyAccount.NewFor",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Loyalty.OrderPlacedHandler.Count wholesale order",
+        "to": "behavior|Loyalty.LoyaltyAccount.CountOrder",
+        "order": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Loyalty.OrderPlacedHandler.Count wholesale order",
+        "to": "behavior|Loyalty.LoyaltyAccountRepository.Save",
+        "order": {
+          "changed": true,
+          "value": 4,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Loyalty.OrderPlacedHandler.Count wholesale order",
+        "to": "behavior|Loyalty.LoyaltyEventsOutbox.Add",
+        "order": {
+          "changed": true,
+          "value": 5,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Loyalty.OrderPlacedHandler",
+        "to": "behavior|Loyalty.OrderPlacedHandler.Count online order"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Loyalty.OrderPlacedHandler.Count online order",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.OnlineOrdering.OrderPlaced",
+          "author": "agent"
+        },
+        "name": "domainEvent",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Loyalty.OrderPlacedHandler.Count online order",
+        "to": "behavior|Loyalty.LoyaltyAccountRepository.Find",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Loyalty.OrderPlacedHandler.Count online order",
+        "to": "behavior|Loyalty.LoyaltyAccount.NewFor",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Loyalty.OrderPlacedHandler.Count online order",
+        "to": "behavior|Loyalty.LoyaltyAccount.CountOrder",
+        "order": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Loyalty.OrderPlacedHandler.Count online order",
+        "to": "behavior|Loyalty.LoyaltyAccountRepository.Save",
+        "order": {
+          "changed": true,
+          "value": 4,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Loyalty.OrderPlacedHandler.Count online order",
+        "to": "behavior|Loyalty.LoyaltyEventsOutbox.Add",
+        "order": {
+          "changed": true,
+          "value": 5,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Loyalty",
+        "to": "building_block|Loyalty.LoyaltyService"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Loyalty",
+        "to": "building_block|Loyalty.GiveExtraPoints"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Loyalty.GiveExtraPoints",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "ClientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Loyalty.GiveExtraPoints",
+        "to": {
+          "changed": true,
+          "value": "primitive|integer",
+          "author": "agent"
+        },
+        "name": "Points",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Loyalty.GiveExtraPoints",
+        "to": {
+          "changed": true,
+          "value": "primitive|string",
+          "author": "agent"
+        },
+        "name": "Reason",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Loyalty",
+        "to": "building_block|Loyalty.GetLoyaltyDetails"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Loyalty.GetLoyaltyDetails",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "ClientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Loyalty",
+        "to": "building_block|Loyalty.LoyaltyDetails"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Loyalty.LoyaltyDetails",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "ClientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Loyalty.LoyaltyDetails",
+        "to": {
+          "changed": true,
+          "value": "primitive|integer",
+          "author": "agent"
+        },
+        "name": "Points",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Loyalty.LoyaltyDetails",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.LoyaltyStatus",
+          "author": "agent"
+        },
+        "name": "Status",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Loyalty.LoyaltyService",
+        "to": "behavior|Loyalty.LoyaltyService.Give extra points"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Loyalty.LoyaltyService.Give extra points",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.GiveExtraPoints",
+          "author": "agent"
+        },
+        "name": "input",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Loyalty.LoyaltyService.Give extra points",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.LoyaltyDetails",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Loyalty.LoyaltyService.Give extra points",
+        "to": "behavior|Loyalty.ExtraPoints.Of",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Loyalty.LoyaltyService.Give extra points",
+        "to": "behavior|Loyalty.LoyaltyAccountRepository.Find",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Loyalty.LoyaltyService.Give extra points",
+        "to": "behavior|Loyalty.LoyaltyAccount.NewFor",
+        "order": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Loyalty.LoyaltyService.Give extra points",
+        "to": "behavior|Loyalty.LoyaltyAccount.AddExtraPoints",
+        "order": {
+          "changed": true,
+          "value": 4,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Loyalty.LoyaltyService.Give extra points",
+        "to": "behavior|Loyalty.LoyaltyAccountRepository.Save",
+        "order": {
+          "changed": true,
+          "value": 5,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Loyalty.LoyaltyService.Give extra points",
+        "to": "behavior|Loyalty.LoyaltyEventsOutbox.Add",
+        "order": {
+          "changed": true,
+          "value": 6,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Loyalty.LoyaltyService",
+        "to": "behavior|Loyalty.LoyaltyService.Get loyalty details"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Loyalty.LoyaltyService.Get loyalty details",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.GetLoyaltyDetails",
+          "author": "agent"
+        },
+        "name": "input",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Loyalty.LoyaltyService.Get loyalty details",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.LoyaltyDetails",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Loyalty.LoyaltyService.Get loyalty details",
+        "to": "behavior|Loyalty.LoyaltyDetailsFinder.Find",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Loyalty",
+        "to": "building_block|Loyalty.LoyaltyDetailsFinder"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Loyalty",
+        "to": "building_block|Loyalty.SqlLoyaltyDetailsFinder"
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Loyalty.LoyaltyDetailsFinder",
+        "to": "behavior|Loyalty.LoyaltyDetailsFinder.Find"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Loyalty.LoyaltyDetailsFinder.Find",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "clientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Loyalty.LoyaltyDetailsFinder.Find",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.LoyaltyDetails",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Loyalty.SqlLoyaltyDetailsFinder",
+        "to": "behavior|Loyalty.SqlLoyaltyDetailsFinder.Find"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Loyalty.SqlLoyaltyDetailsFinder.Find",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "clientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Loyalty.SqlLoyaltyDetailsFinder.Find",
+        "to": {
+          "changed": true,
+          "value": "building_block|Loyalty.LoyaltyDetails",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "extends",
+        "from": "building_block|Loyalty.SqlLoyaltyDetailsFinder",
+        "to": "building_block|Loyalty.LoyaltyDetailsFinder"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Loyalty",
+        "to": "building_block|Loyalty.LoyaltyEndpoints"
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Loyalty.LoyaltyEndpoints",
+        "to": "behavior|Loyalty.LoyaltyEndpoints.MapLoyalty"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.OrderPlaced",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Commons.Money",
+          "author": "agent"
+        },
+        "name": "TotalPrice",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.OnlineOrdering.OrderPlaced",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Commons.Money",
+          "author": "agent"
+        },
+        "name": "TotalPrice",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Orders.Order",
+        "to": "behavior|Sales.Orders.Order.AgreedTotalPrice"
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.Orders.Order.AgreedTotalPrice",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Commons.Money",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Place wholesale order",
+        "to": "behavior|Sales.Orders.Order.AgreedTotalPrice",
+        "order": {
+          "changed": true,
+          "value": 4,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Place wholesale order",
+        "to": "rule|Sales.WholesaleOrdering.Placed order is announced with its total price"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Placed order is announced with its total price.Total price of a wholesale order with two products",
+        "to": "rule|Sales.WholesaleOrdering.Placed order is announced with its total price"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.OnlineOrdering.OnlineOrderingService.Place online order",
+        "to": "rule|Sales.OnlineOrdering.Placed order is announced with its total price"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.OnlineOrdering.Placed order is announced with its total price.Total price of an online order with two products",
+        "to": "rule|Sales.OnlineOrdering.Placed order is announced with its total price"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.LoyaltyPoints.EarnedFor",
+        "to": "rule|Loyalty.One point for every full 100 PLN of an order"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.One point for every full 100 PLN of an order.Order of 100 PLN gives one point",
+        "to": "rule|Loyalty.One point for every full 100 PLN of an order"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.One point for every full 100 PLN of an order.Order just under 100 PLN gives no points",
+        "to": "rule|Loyalty.One point for every full 100 PLN of an order"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.One point for every full 100 PLN of an order.Rest below 100 PLN gives nothing",
+        "to": "rule|Loyalty.One point for every full 100 PLN of an order"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.LoyaltyPoints.EarnedFor",
+        "to": "rule|Loyalty.Order in another currency than PLN gives no points"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Order in another currency than PLN gives no points.Order in euros gives no points",
+        "to": "rule|Loyalty.Order in another currency than PLN gives no points"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.OrderPlacedHandler.Count wholesale order",
+        "to": "rule|Loyalty.Wholesale and online orders are counted"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.OrderPlacedHandler.Count online order",
+        "to": "rule|Loyalty.Wholesale and online orders are counted"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Wholesale and online orders are counted.Placed wholesale order gives points",
+        "to": "rule|Loyalty.Wholesale and online orders are counted"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Wholesale and online orders are counted.Placed online order gives points",
+        "to": "rule|Loyalty.Wholesale and online orders are counted"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.LoyaltyAccount.CountOrder",
+        "to": "rule|Loyalty.Order is counted only once"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Order is counted only once.Same order heard about twice gives points once",
+        "to": "rule|Loyalty.Order is counted only once"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Order is counted only once.Another order of the same price is counted too",
+        "to": "rule|Loyalty.Order is counted only once"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.LoyaltyAccount.CountOrder",
+        "to": "rule|Loyalty.Client reaches Silver at 500 points"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.LoyaltyAccount.AddExtraPoints",
+        "to": "rule|Loyalty.Client reaches Silver at 500 points"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Client reaches Silver at 500 points.Order that makes 500 points gives Silver",
+        "to": "rule|Loyalty.Client reaches Silver at 500 points"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Client reaches Silver at 500 points.Order that makes 499 points gives no status",
+        "to": "rule|Loyalty.Client reaches Silver at 500 points"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Client reaches Silver at 500 points.Extra points that make 500 points give Silver",
+        "to": "rule|Loyalty.Client reaches Silver at 500 points"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.LoyaltyAccount.CountOrder",
+        "to": "rule|Loyalty.Client reaches Gold at 2000 points"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.LoyaltyAccount.AddExtraPoints",
+        "to": "rule|Loyalty.Client reaches Gold at 2000 points"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Client reaches Gold at 2000 points.Order that makes 2000 points gives Gold",
+        "to": "rule|Loyalty.Client reaches Gold at 2000 points"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Client reaches Gold at 2000 points.Order that makes 1999 points keeps Silver",
+        "to": "rule|Loyalty.Client reaches Gold at 2000 points"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Client reaches Gold at 2000 points.Extra points that make 2000 points give Gold",
+        "to": "rule|Loyalty.Client reaches Gold at 2000 points"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.LoyaltyAccount.CountOrder",
+        "to": "rule|Loyalty.Status never goes down"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.LoyaltyAccount.AddExtraPoints",
+        "to": "rule|Loyalty.Status never goes down"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Status never goes down.Gold client keeps Gold after a small order",
+        "to": "rule|Loyalty.Status never goes down"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.LoyaltyService.Give extra points",
+        "to": "rule|Loyalty.Extra points are from 1 to 1000 at a time"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Extra points are from 1 to 1000 at a time.One extra point is given",
+        "to": "rule|Loyalty.Extra points are from 1 to 1000 at a time"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Extra points are from 1 to 1000 at a time.Zero extra points are refused",
+        "to": "rule|Loyalty.Extra points are from 1 to 1000 at a time"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Extra points are from 1 to 1000 at a time.Thousand extra points are given",
+        "to": "rule|Loyalty.Extra points are from 1 to 1000 at a time"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Extra points are from 1 to 1000 at a time.More than a thousand extra points are refused",
+        "to": "rule|Loyalty.Extra points are from 1 to 1000 at a time"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.LoyaltyService.Give extra points",
+        "to": "rule|Loyalty.Extra points need a reason"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Extra points need a reason.Extra points without a reason are refused",
+        "to": "rule|Loyalty.Extra points need a reason"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Extra points need a reason.Extra points with a blank reason are refused",
+        "to": "rule|Loyalty.Extra points need a reason"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.LoyaltyService.Give extra points",
+        "to": "rule|Loyalty.Reason for extra points has at most 200 characters"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Reason for extra points has at most 200 characters.Reason of 200 characters is accepted",
+        "to": "rule|Loyalty.Reason for extra points has at most 200 characters"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Reason for extra points has at most 200 characters.Reason of 201 characters is refused",
+        "to": "rule|Loyalty.Reason for extra points has at most 200 characters"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.LoyaltyService.Get loyalty details",
+        "to": "rule|Loyalty.Client nobody gave points to has zero points and no status"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Client nobody gave points to has zero points and no status.Client without points is shown",
+        "to": "rule|Loyalty.Client nobody gave points to has zero points and no status"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.OrderPlacedHandler.Count wholesale order",
+        "to": "rule|Loyalty.New status is announced"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.OrderPlacedHandler.Count online order",
+        "to": "rule|Loyalty.New status is announced"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.LoyaltyService.Give extra points",
+        "to": "rule|Loyalty.New status is announced"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.New status is announced.Silver reached with a wholesale order is announced",
+        "to": "rule|Loyalty.New status is announced"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.New status is announced.Gold reached with an online order is announced",
+        "to": "rule|Loyalty.New status is announced"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.New status is announced.Silver reached with extra points is announced",
+        "to": "rule|Loyalty.New status is announced"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.OrderPlacedHandler.Count wholesale order",
+        "to": "rule|Loyalty.Status is announced only once"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.OrderPlacedHandler.Count online order",
+        "to": "rule|Loyalty.Status is announced only once"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.LoyaltyService.Give extra points",
+        "to": "rule|Loyalty.Status is announced only once"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Status is announced only once.More points within the same status are not announced",
+        "to": "rule|Loyalty.Status is announced only once"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Status is announced only once.Order heard about twice does not announce its status again",
+        "to": "rule|Loyalty.Status is announced only once"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Status is announced only once.Extra points within the same status are not announced",
+        "to": "rule|Loyalty.Status is announced only once"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.OrderPlacedHandler.Count wholesale order",
+        "to": "rule|Loyalty.Only Gold is announced when an order takes a client straight to it"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Loyalty.OrderPlacedHandler.Count online order",
+        "to": "rule|Loyalty.Only Gold is announced when an order takes a client straight to it"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Loyalty.Only Gold is announced when an order takes a client straight to it.Wholesale order takes a client from no status to Gold",
+        "to": "rule|Loyalty.Only Gold is announced when an order takes a client straight to it"
+      },
+      {
+        "kind": "actor_invokes_behavior",
+        "from": "actor|Sales representative",
+        "to": "behavior|Loyalty.LoyaltyService.Get loyalty details"
+      },
+      {
+        "kind": "manual_process_invokes_behavior",
+        "from": "manual_process|Reward a loyal client",
+        "to": "behavior|Loyalty.LoyaltyService.Get loyalty details"
+      },
+      {
+        "kind": "actor_invokes_behavior",
+        "from": "actor|Sales representative",
+        "to": "behavior|Loyalty.LoyaltyService.Give extra points"
+      },
+      {
+        "kind": "manual_process_invokes_behavior",
+        "from": "manual_process|Reward a loyal client",
+        "to": "behavior|Loyalty.LoyaltyService.Give extra points"
+      },
+      {
+        "kind": "scenario_illustrates_manual_process",
+        "from": "scenario|Reward a loyal client.Extra points take a client to Silver",
+        "to": "manual_process|Reward a loyal client"
+      }
+    ],
+    "removed": [],
+    "modified": [
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Place wholesale order",
+        "to": "behavior|Sales.OrderEventsOutbox.Add",
+        "order": {
+          "changed": true,
+          "value": 5,
+          "author": "agent"
+        }
+      }
+    ]
+  },
+  "implemented": false,
+  "implementedAt": null
+}

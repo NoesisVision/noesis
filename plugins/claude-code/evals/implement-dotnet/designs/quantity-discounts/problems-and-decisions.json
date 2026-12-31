@@ -1,0 +1,49 @@
+{
+  "problems": [
+    {
+      "id": "problem|Three for two gives away margin on small amounts",
+      "name": "Three for two gives away margin on small amounts",
+      "stakeholder": "Purchasing",
+      "definition": "The three for two special offer gives a third of the price away already from three boxes or pallets, so margin is lost on small amounts."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "decision|Quantity discounts instead of three for two",
+      "name": "Quantity discounts instead of three for two",
+      "circumstances": "Three for two rewards small amounts as much as big ones, and Purchasing regrets it. Every second box for half price is not in question.",
+      "options": [
+        {
+          "name": "Three for two",
+          "description": "The client pays for two of every three boxes or pallets, from three on."
+        },
+        {
+          "name": "Quantity discounts",
+          "description": "The more of one product in one unit the client buys, the bigger the discount off its base price, from 10 boxes or 2 pallets on."
+        }
+      ],
+      "choice": {
+        "option": "Quantity discounts",
+        "rationale": "Three for two gives away margin on small amounts."
+      }
+    }
+  ],
+  "relations": [
+    {
+      "kind": "decision_solves_problem",
+      "from": "decision|Quantity discounts instead of three for two",
+      "to": "problem|Three for two gives away margin on small amounts"
+    },
+    {
+      "kind": "decision_shapes_element",
+      "from": "decision|Quantity discounts instead of three for two",
+      "to": "building_block|Sales.Pricing.Discounts.QuantityDiscounts"
+    },
+    {
+      "kind": "decision_shapes_element",
+      "from": "decision|Quantity discounts instead of three for two",
+      "to": "behavior|Sales.Pricing.OfferModifiers.ChooseFor"
+    }
+  ],
+  "overwritten": []
+}

@@ -1,0 +1,8 @@
+{
+  "id": "2026-12-30-repeat-an-order",
+  "name": "Repeat an order",
+  "key": "",
+  "type": "feature",
+  "status": "discovery",
+  "description": "Wholesale clients repeat a placed order as a new one with the same products and amounts, put their own purchase order number on an order until it is placed, and order at most 10000 pieces of a product in one unit in one order."
+}

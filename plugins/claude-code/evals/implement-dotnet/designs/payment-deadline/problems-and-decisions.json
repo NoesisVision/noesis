@@ -1,0 +1,19 @@
+{
+  "problems": [
+    {
+      "id": "problem|Unpaid wholesale orders block products in the warehouse",
+      "name": "Unpaid wholesale orders block products in the warehouse",
+      "stakeholder": "",
+      "definition": "Placed wholesale orders that nobody pays block products in the warehouse."
+    },
+    {
+      "id": "problem|Unpaid wholesale orders are looked for by hand",
+      "name": "Unpaid wholesale orders are looked for by hand",
+      "stakeholder": "",
+      "definition": "Whether a placed wholesale order was paid is checked by people, by hand, on Fridays."
+    }
+  ],
+  "decisions": [],
+  "relations": [],
+  "overwritten": []
+}

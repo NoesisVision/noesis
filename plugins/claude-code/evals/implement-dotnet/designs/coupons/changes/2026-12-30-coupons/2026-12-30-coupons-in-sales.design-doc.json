@@ -1,0 +1,3305 @@
+{
+  "id": "2026-12-30-coupons-in-sales",
+  "name": "Coupons in Sales",
+  "description": "Adds coupons to Sales: a marketing specialist issues a coupon, clients redeem it by its code, and it stops by itself when it expires or is used up.\n\n# Where it lands\n\n- The new module [Coupons](noesis:module|Sales.Coupons) inside [Sales](noesis:module|Sales) answers [Rewards for clients are discounts somebody forgets to remove](<noesis:problem|Rewards for clients are discounts somebody forgets to remove>). It uses [ClientId](noesis:building_block|Sales.Clients.ClientId) and [Percentage](noesis:building_block|Sales.Commons.Percentage), which stay as they are.\n\n# Where to start reading\n\n1. [Coupon](noesis:building_block|Sales.Coupons.Coupon) holds the whole state of a coupon, with the clients who redeemed it. [Coupon.Redeem](noesis:behavior|Sales.Coupons.Coupon.Redeem) decides alone whether a client may redeem it.\n2. [CouponsService](noesis:building_block|Sales.Coupons.CouponsService) has the four use cases: issue, redeem, withdraw and look.\n3. [Coupon Repository](<noesis:building_block|Sales.Coupons.Coupon Repository>) keeps what one coupon alone cannot: [Coupon code is unique](<noesis:rule|Sales.Coupons.Coupon code is unique>) and [Last use of a coupon goes to one client only](<noesis:rule|Sales.Coupons.Last use of a coupon goes to one client only>).\n4. [Rewarding clients with coupons](<noesis:manual_process|Rewarding clients with coupons>) shows the way from issuing to withdrawing.\n\n# Around them\n\n- [CouponCode](noesis:building_block|Sales.Coupons.CouponCode) is the identity of a coupon and knows which texts are codes.\n- The refusals of a request each have a name: [CouponCodeTaken](noesis:building_block|Sales.Coupons.CouponCodeTaken), [CouponWithdrawn](noesis:building_block|Sales.Coupons.CouponWithdrawn), [CouponExpired](noesis:building_block|Sales.Coupons.CouponExpired), [CouponAlreadyRedeemed](noesis:building_block|Sales.Coupons.CouponAlreadyRedeemed), [CouponUsedUp](noesis:building_block|Sales.Coupons.CouponUsedUp).\n- [CouponDetailsFinder](noesis:building_block|Sales.Coupons.CouponDetailsFinder) reads [CouponDetails](noesis:building_block|Sales.Coupons.CouponDetails) for looking at a coupon, as in the ordering modules.\n- [SqlCouponRepository](noesis:building_block|Sales.Coupons.SqlCouponRepository), [SqlCouponDetailsFinder](noesis:building_block|Sales.Coupons.SqlCouponDetailsFinder) and [CouponsEndpoints](noesis:building_block|Sales.Coupons.CouponsEndpoints) join the module to the database and to HTTP.\n- [Marketing specialist](<noesis:actor|Marketing specialist>) is a new actor. [Client](noesis:actor|Client) only gains redeeming.\n\n# Assumptions\n\n- A percentage is a whole number. A code may be only letters or only digits, and letters are A to Z.\n- Small letters are not turned into capitals: a text that is not a code is refused as such, also when redeeming.\n- A code is never free again, also after its coupon expired or was withdrawn.\n- Withdrawing is final. An expired or used up coupon can be withdrawn too.\n- An unknown code is not found when withdrawing and looking as well, not only when redeeming.\n- When several reasons to refuse hold, the client gets the first of: withdrawn, expired, already redeemed, used up.\n- A client is known by the id in the request; whether such a client exists is not checked.\n- Nobody else has to learn that a coupon was issued, redeemed or withdrawn, so nothing is announced. The three commands answer only that they succeeded.\n- Request validators, table rows, HTTP paths and registration follow what Sales already does and are not designed here.\n\n# Open questions\n\n- Open question: Is a coupon refused when its expiry day has already passed on the day of issuing? (Marketing) Until answered it is issued, and nobody can redeem it.\n- Open question: When two clients redeem a coupon at the same moment and there are uses left for both, may one of them be refused and have to try again? (Marketing) Until answered, yes.\n- Open question: Must the system itself make sure that only marketing specialists issue, withdraw and look at coupons? (Marketing) Until answered no rule says so.\n\n# Left for later\n\n- Applying a redeemed coupon to the prices of an order.\n",
+  "problems": {
+    "added": [
+      {
+        "id": "problem|Rewards for clients are discounts somebody forgets to remove",
+        "name": {
+          "changed": true,
+          "value": "Rewards for clients are discounts somebody forgets to remove",
+          "author": "agent"
+        },
+        "stakeholder": {
+          "changed": true,
+          "value": "Marketing",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Marketing wants to reward clients, but today every reward is a manual discount that somebody has to remove, and forgets to.",
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "decisions": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "modules": {
+    "added": [
+      {
+        "id": "module|Sales.Coupons",
+        "name": {
+          "changed": true,
+          "value": "Coupons",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Rewards for clients in the form of coupons: issuing, redeeming, withdrawing and following them.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": [
+      {
+        "id": "module|Sales",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ]
+  },
+  "buildingBlocks": {
+    "added": [
+      {
+        "id": "building_block|Sales.Coupons.Coupon",
+        "name": {
+          "changed": true,
+          "value": "Coupon",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "aggregate",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A reward for clients: a percentage off, given to whoever redeems its code before it expires, a limited number of times. Its code identifies it.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "erDiagram\n  accTitle: State of a coupon\n  Coupon {\n    CouponCode Code PK\n    Percentage Percentage\n    date ExpiresOn\n    integer Limit\n    boolean IsWithdrawn\n  }\n  Client {\n    ClientId Id PK\n  }\n  Coupon }o--o{ Client : \"RedeemedBy\"",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "building_block|Sales.Coupons.CouponCode",
+        "name": {
+          "changed": true,
+          "value": "CouponCode",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The code by which a client redeems a coupon.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Coupons.CouponCodeTaken",
+        "name": {
+          "changed": true,
+          "value": "CouponCodeTaken",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The reason why a coupon is not issued: another coupon has the same code.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Coupons.CouponWithdrawn",
+        "name": {
+          "changed": true,
+          "value": "CouponWithdrawn",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The reason why a coupon is not redeemed: it was withdrawn.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Coupons.CouponExpired",
+        "name": {
+          "changed": true,
+          "value": "CouponExpired",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The reason why a coupon is not redeemed: its expiry day has passed.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Coupons.CouponAlreadyRedeemed",
+        "name": {
+          "changed": true,
+          "value": "CouponAlreadyRedeemed",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The reason why a coupon is not redeemed: the client redeemed it before.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Coupons.CouponUsedUp",
+        "name": {
+          "changed": true,
+          "value": "CouponUsedUp",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The reason why a coupon is not redeemed: it was redeemed as many times as its limit allows.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Coupons.Coupon Repository",
+        "name": {
+          "changed": true,
+          "value": "Coupon Repository",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "repository",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Keeps the coupons.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Coupons.SqlCouponRepository",
+        "name": {
+          "changed": true,
+          "value": "SqlCouponRepository",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "out_adapter",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Keeps the coupons in the database of Sales.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Coupons.CouponsService",
+        "name": {
+          "changed": true,
+          "value": "CouponsService",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "application_service",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "What marketing specialists and clients do with coupons.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Coupons.IssueCoupon",
+        "name": {
+          "changed": true,
+          "value": "IssueCoupon",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "command",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A request to issue a coupon.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Coupons.RedeemCoupon",
+        "name": {
+          "changed": true,
+          "value": "RedeemCoupon",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "command",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A request to redeem a coupon for a client.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Coupons.WithdrawCoupon",
+        "name": {
+          "changed": true,
+          "value": "WithdrawCoupon",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "command",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A request to withdraw a coupon.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Coupons.GetCoupon",
+        "name": {
+          "changed": true,
+          "value": "GetCoupon",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "query",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A request to look at a coupon.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Coupons.CouponDetails",
+        "name": {
+          "changed": true,
+          "value": "CouponDetails",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "dto",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "What a marketing specialist sees of a coupon.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Coupons.CouponDetailsFinder",
+        "name": {
+          "changed": true,
+          "value": "CouponDetailsFinder",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "repository",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Finds the details of a coupon to look at.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Coupons.SqlCouponDetailsFinder",
+        "name": {
+          "changed": true,
+          "value": "SqlCouponDetailsFinder",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "out_adapter",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Finds the details of a coupon in the database of Sales.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Coupons.CouponsEndpoints",
+        "name": {
+          "changed": true,
+          "value": "CouponsEndpoints",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "in_adapter",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The way into the coupons over HTTP.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "behaviors": {
+    "added": [
+      {
+        "id": "behavior|Sales.Coupons.CouponCode.TryParse",
+        "name": {
+          "changed": true,
+          "value": "TryParse",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Reads a text as a coupon code. Answers whether the text is one.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Coupons.Coupon.Issue",
+        "name": {
+          "changed": true,
+          "value": "Issue",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Gives a new coupon that nobody redeemed yet and that is not withdrawn.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Coupons.Coupon.Redeem",
+        "name": {
+          "changed": true,
+          "value": "Redeem",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Records that the client redeemed the coupon, or refuses with the first reason that holds, in this order: withdrawn, expired, already redeemed by the client, used up. A refusal changes nothing.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Coupons.Coupon.Withdraw",
+        "name": {
+          "changed": true,
+          "value": "Withdraw",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Marks the coupon as withdrawn, for good.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Coupons.Coupon Repository.GetBy",
+        "name": {
+          "changed": true,
+          "value": "GetBy",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Gives the coupon with the code. A coupon with an unknown code is not found.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Coupons.Coupon Repository.TryAdd",
+        "name": {
+          "changed": true,
+          "value": "TryAdd",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Keeps a newly issued coupon. When there already is a coupon with the same code, also one added at the same moment, it answers false and changes nothing.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Coupons.Coupon Repository.Save",
+        "name": {
+          "changed": true,
+          "value": "Save",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Keeps what changed in the coupon, only if nobody else changed the coupon since it was read. Otherwise it refuses and changes nothing.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Coupons.SqlCouponRepository.GetBy",
+        "name": {
+          "changed": true,
+          "value": "GetBy",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Gives the coupon with the code. A coupon with an unknown code is not found.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Coupons.SqlCouponRepository.TryAdd",
+        "name": {
+          "changed": true,
+          "value": "TryAdd",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Keeps a newly issued coupon. When there already is a coupon with the same code, also one added at the same moment, it answers false and changes nothing.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Coupons.SqlCouponRepository.Save",
+        "name": {
+          "changed": true,
+          "value": "Save",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Keeps what changed in the coupon, only if nobody else changed the coupon since it was read. Otherwise it refuses and changes nothing.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Coupons.CouponDetailsFinder.Find",
+        "name": {
+          "changed": true,
+          "value": "Find",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Gives the details of the coupon with the code, or nothing when the code is unknown.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Coupons.SqlCouponDetailsFinder.Find",
+        "name": {
+          "changed": true,
+          "value": "Find",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Gives the details of the coupon with the code, or nothing when the code is unknown.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Coupons.CouponsEndpoints.MapCoupons",
+        "name": {
+          "changed": true,
+          "value": "MapCoupons",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Opens issuing, redeeming, withdrawing and looking at a coupon to requests over HTTP.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Coupons.CouponsService.Issue coupon",
+        "name": {
+          "changed": true,
+          "value": "Issue coupon",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A marketing specialist issues a coupon with a code of their choice.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Issuing a coupon\n  actor Specialist as Marketing specialist\n  participant Service as CouponsService\n  participant Coupon\n  participant Repository as Coupon Repository\n  Specialist->>Service: Issue coupon (IssueCoupon)\n  Service->>Coupon: Issue(code, percentage, expiresOn, limit)\n  Coupon-->>Service: coupon\n  Service->>Repository: TryAdd(coupon)\n  alt the code is free\n    Repository-->>Service: true\n    Service-->>Specialist: issued\n  else the code is taken\n    Repository-->>Service: false\n    Service-->>Specialist: refused, CouponCodeTaken\n  end",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "behavior|Sales.Coupons.CouponsService.Redeem coupon",
+        "name": {
+          "changed": true,
+          "value": "Redeem coupon",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A client redeems a coupon by its code.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Redeeming a coupon\n  actor Client\n  participant Service as CouponsService\n  participant Repository as Coupon Repository\n  participant Coupon\n  Client->>Service: Redeem coupon (RedeemCoupon)\n  Service->>Repository: GetBy(code)\n  Repository-->>Service: coupon, or not found\n  Service->>Coupon: Redeem(clientId, now)\n  Coupon-->>Service: redeemed, or refused with the reason\n  Service->>Repository: Save(coupon)\n  Repository-->>Service: saved, or refused when the coupon changed meanwhile\n  Service-->>Client: redeemed",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "behavior|Sales.Coupons.CouponsService.Withdraw coupon",
+        "name": {
+          "changed": true,
+          "value": "Withdraw coupon",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A marketing specialist withdraws a coupon.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Withdrawing a coupon\n  actor Specialist as Marketing specialist\n  participant Service as CouponsService\n  participant Repository as Coupon Repository\n  participant Coupon\n  Specialist->>Service: Withdraw coupon (WithdrawCoupon)\n  Service->>Repository: GetBy(code)\n  Repository-->>Service: coupon, or not found\n  Service->>Coupon: Withdraw()\n  Service->>Repository: Save(coupon)\n  Service-->>Specialist: withdrawn",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "behavior|Sales.Coupons.CouponsService.Get coupon",
+        "name": {
+          "changed": true,
+          "value": "Get coupon",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A marketing specialist looks at a coupon.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Looking at a coupon\n  actor Specialist as Marketing specialist\n  participant Service as CouponsService\n  participant Finder as CouponDetailsFinder\n  Specialist->>Service: Get coupon (GetCoupon)\n  Service->>Finder: Find(code)\n  Finder-->>Service: CouponDetails, or nothing\n  Service-->>Specialist: CouponDetails, or not found",
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "rules": {
+    "added": [
+      {
+        "id": "rule|Sales.Coupons.Coupon code has 6 to 12 capital letters and digits",
+        "name": {
+          "changed": true,
+          "value": "Coupon code has 6 to 12 capital letters and digits",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A coupon code has at least 6 and at most 12 characters, each a capital letter from A to Z or a digit from 0 to 9. Any other text is not a coupon code, and no coupon is issued with it.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Coupons.Coupon gives from 1 to 50 percent off",
+        "name": {
+          "changed": true,
+          "value": "Coupon gives from 1 to 50 percent off",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A coupon is issued only with a whole percentage from 1 to 50. Otherwise issuing is refused and there is no coupon.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Coupons.Limit of a coupon is at least 1",
+        "name": {
+          "changed": true,
+          "value": "Limit of a coupon is at least 1",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A coupon is issued only when it can be redeemed at least once in all. Otherwise issuing is refused and there is no coupon.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Coupons.Coupon code is unique",
+        "name": {
+          "changed": true,
+          "value": "Coupon code is unique",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "No two coupons have the same code. Issuing a coupon with a code that another coupon has is refused, also when both are issued at the same moment, and the other coupon stays as it was.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Coupons.Coupon is redeemed until the end of its expiry day in UTC",
+        "name": {
+          "changed": true,
+          "value": "Coupon is redeemed until the end of its expiry day in UTC",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A coupon can be redeemed on its expiry day and before it. From midnight UTC after that day redeeming is refused.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Coupons.Coupon is redeemed no more times than its limit",
+        "name": {
+          "changed": true,
+          "value": "Coupon is redeemed no more times than its limit",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A coupon redeemed as many times as its limit says is used up. Redeeming it is refused.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Coupons.Client redeems a coupon only once",
+        "name": {
+          "changed": true,
+          "value": "Client redeems a coupon only once",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Redeeming a coupon again by the same client is refused, however many uses are left.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Coupons.Withdrawn coupon is not redeemed",
+        "name": {
+          "changed": true,
+          "value": "Withdrawn coupon is not redeemed",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Once a coupon is withdrawn, redeeming it is refused.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Coupons.Withdrawing a withdrawn coupon again changes nothing",
+        "name": {
+          "changed": true,
+          "value": "Withdrawing a withdrawn coupon again changes nothing",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "state_change",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A coupon is either in use or withdrawn. Withdrawing is final, and withdrawing again succeeds and leaves the coupon as it was.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Coupons.Coupon with an unknown code is not found",
+        "name": {
+          "changed": true,
+          "value": "Coupon with an unknown code is not found",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Redeeming, withdrawing or looking at a coupon with a code that no coupon has ends with the answer that the coupon is not found.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Coupons.Last use of a coupon goes to one client only",
+        "name": {
+          "changed": true,
+          "value": "Last use of a coupon goes to one client only",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "coordination",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "When clients redeem a coupon at the same time, it is never redeemed more times than its limit. For the last use one client succeeds and every other is refused.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Coupons.Coupon shows how many times it was redeemed",
+        "name": {
+          "changed": true,
+          "value": "Coupon shows how many times it was redeemed",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The number of redemptions shown for a coupon is the number of clients who redeemed it. Refused attempts do not count.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "scenarios": {
+    "added": [
+      {
+        "id": "scenario|Sales.Coupons.Coupon code has 6 to 12 capital letters and digits.Code of 6 characters is accepted",
+        "name": {
+          "changed": true,
+          "value": "Code of 6 characters is accepted",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The shortest code.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the text SPRNG5 is read as a coupon code"
+            },
+            {
+              "kind": "then",
+              "text": "it is a coupon code"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Coupon code has 6 to 12 capital letters and digits.Code of 12 characters is accepted",
+        "name": {
+          "changed": true,
+          "value": "Code of 12 characters is accepted",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The longest code.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the text SUMMERSALE27 is read as a coupon code"
+            },
+            {
+              "kind": "then",
+              "text": "it is a coupon code"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Coupon code has 6 to 12 capital letters and digits.Code of 5 characters is refused",
+        "name": {
+          "changed": true,
+          "value": "Code of 5 characters is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "One character too few.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the text SPRN5 is read as a coupon code"
+            },
+            {
+              "kind": "then",
+              "text": "it is not a coupon code"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Coupon code has 6 to 12 capital letters and digits.Code of 13 characters is refused",
+        "name": {
+          "changed": true,
+          "value": "Code of 13 characters is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "One character too many.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the text SUMMERSALE270 is read as a coupon code"
+            },
+            {
+              "kind": "then",
+              "text": "it is not a coupon code"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Coupon code has 6 to 12 capital letters and digits.Code with small letters is refused",
+        "name": {
+          "changed": true,
+          "value": "Code with small letters is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Letters must be capital.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the text spring25 is read as a coupon code"
+            },
+            {
+              "kind": "then",
+              "text": "it is not a coupon code"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Coupon code has 6 to 12 capital letters and digits.Code with a dash is refused",
+        "name": {
+          "changed": true,
+          "value": "Code with a dash is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Only letters and digits count.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the text SPRING-25 is read as a coupon code"
+            },
+            {
+              "kind": "then",
+              "text": "it is not a coupon code"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Coupon gives from 1 to 50 percent off.Coupon of 1 percent is issued",
+        "name": {
+          "changed": true,
+          "value": "Coupon of 1 percent is issued",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The smallest percentage.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the marketing specialist issues a coupon with the code SPRING25, 1 percent off, expiring on 31 March 2027, redeemable 3 times"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon SPRING25 has 1 percent off, expires on 31 March 2027 and is redeemable 3 times"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Coupon gives from 1 to 50 percent off.Coupon of 50 percent is issued",
+        "name": {
+          "changed": true,
+          "value": "Coupon of 50 percent is issued",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The biggest percentage.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the marketing specialist issues a coupon with the code SPRING25, 50 percent off, expiring on 31 March 2027, redeemable 3 times"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon SPRING25 has 50 percent off, expires on 31 March 2027 and is redeemable 3 times"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Coupon gives from 1 to 50 percent off.Coupon of 0 percent is refused",
+        "name": {
+          "changed": true,
+          "value": "Coupon of 0 percent is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just under the smallest percentage.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the marketing specialist issues a coupon with the code SPRING25, 0 percent off, expiring on 31 March 2027, redeemable 3 times"
+            },
+            {
+              "kind": "then",
+              "text": "issuing the coupon is refused, for its percentage"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Coupon gives from 1 to 50 percent off.Coupon of 51 percent is refused",
+        "name": {
+          "changed": true,
+          "value": "Coupon of 51 percent is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just over the biggest percentage.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the marketing specialist issues a coupon with the code SPRING25, 51 percent off, expiring on 31 March 2027, redeemable 3 times"
+            },
+            {
+              "kind": "then",
+              "text": "issuing the coupon is refused, for its percentage"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Limit of a coupon is at least 1.Coupon with a limit of 1 is issued",
+        "name": {
+          "changed": true,
+          "value": "Coupon with a limit of 1 is issued",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The smallest limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the marketing specialist issues a coupon with the code SPRING25, 20 percent off, expiring on 31 March 2027, redeemable 1 times"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon SPRING25 has 20 percent off, expires on 31 March 2027 and is redeemable 1 times"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Limit of a coupon is at least 1.Coupon with a limit of 0 is refused",
+        "name": {
+          "changed": true,
+          "value": "Coupon with a limit of 0 is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just under the smallest limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the marketing specialist issues a coupon with the code SPRING25, 20 percent off, expiring on 31 March 2027, redeemable 0 times"
+            },
+            {
+              "kind": "then",
+              "text": "issuing the coupon is refused, for its limit"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Coupon code is unique.Second coupon with the same code is refused",
+        "name": {
+          "changed": true,
+          "value": "Second coupon with the same code is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The code belongs to the coupon issued first.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "the marketing specialist issued a coupon with the code SPRING25, 20 percent off, expiring on 31 March 2027, redeemable 3 times"
+            },
+            {
+              "kind": "when",
+              "text": "the marketing specialist issues a coupon with the code SPRING25, 10 percent off, expiring on 30 April 2027, redeemable 5 times"
+            },
+            {
+              "kind": "then",
+              "text": "issuing the coupon is refused, as the code is taken"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon SPRING25 has 20 percent off, expires on 31 March 2027 and is redeemable 3 times"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Coupon is redeemed until the end of its expiry day in UTC.Coupon is redeemed in the last minute of its expiry day",
+        "name": {
+          "changed": true,
+          "value": "Coupon is redeemed in the last minute of its expiry day",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The expiry day itself still counts.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a coupon expiring on 31 March 2027, redeemable 3 times"
+            },
+            {
+              "kind": "when",
+              "text": "the coupon is redeemed for Ann on 31 March 2027 at 23:59 UTC"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon is redeemed 1 times in all"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Coupon is redeemed until the end of its expiry day in UTC.Coupon is not redeemed on the day after its expiry day",
+        "name": {
+          "changed": true,
+          "value": "Coupon is not redeemed on the day after its expiry day",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The first moment of the next day is too late.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a coupon expiring on 31 March 2027, redeemable 3 times"
+            },
+            {
+              "kind": "when",
+              "text": "the coupon is redeemed for Ann on 1 April 2027 at 00:00 UTC"
+            },
+            {
+              "kind": "then",
+              "text": "redeeming the coupon is refused, as it expired"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon is redeemed 0 times in all"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Coupon is redeemed no more times than its limit.Last use of a coupon is redeemed",
+        "name": {
+          "changed": true,
+          "value": "Last use of a coupon is redeemed",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The limit itself can be reached.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a coupon expiring on 31 March 2027, redeemable 2 times"
+            },
+            {
+              "kind": "given",
+              "text": "the coupon was redeemed for Ann"
+            },
+            {
+              "kind": "when",
+              "text": "the coupon is redeemed for Ben on 1 March 2027 at 12:00 UTC"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon is redeemed 2 times in all"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Coupon is redeemed no more times than its limit.Used up coupon is not redeemed",
+        "name": {
+          "changed": true,
+          "value": "Used up coupon is not redeemed",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "One time more than the limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a coupon expiring on 31 March 2027, redeemable 2 times"
+            },
+            {
+              "kind": "given",
+              "text": "the coupon was redeemed for Ann"
+            },
+            {
+              "kind": "given",
+              "text": "the coupon was redeemed for Ben"
+            },
+            {
+              "kind": "when",
+              "text": "the coupon is redeemed for Cid on 1 March 2027 at 12:00 UTC"
+            },
+            {
+              "kind": "then",
+              "text": "redeeming the coupon is refused, as it is used up"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon is redeemed 2 times in all"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Client redeems a coupon only once.Second redemption by the same client is refused",
+        "name": {
+          "changed": true,
+          "value": "Second redemption by the same client is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The coupon has uses left, but not for this client.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a coupon expiring on 31 March 2027, redeemable 3 times"
+            },
+            {
+              "kind": "given",
+              "text": "the coupon was redeemed for Ann"
+            },
+            {
+              "kind": "when",
+              "text": "the coupon is redeemed for Ann on 1 March 2027 at 12:00 UTC"
+            },
+            {
+              "kind": "then",
+              "text": "redeeming the coupon is refused, as Ann already redeemed it"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon is redeemed 1 times in all"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Withdrawn coupon is not redeemed.Withdrawn coupon is refused",
+        "name": {
+          "changed": true,
+          "value": "Withdrawn coupon is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The coupon has not expired and has uses left.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a coupon expiring on 31 March 2027, redeemable 3 times"
+            },
+            {
+              "kind": "given",
+              "text": "the coupon was withdrawn"
+            },
+            {
+              "kind": "when",
+              "text": "the coupon is redeemed for Ann on 1 March 2027 at 12:00 UTC"
+            },
+            {
+              "kind": "then",
+              "text": "redeeming the coupon is refused, as it is withdrawn"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon is redeemed 0 times in all"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Withdrawing a withdrawn coupon again changes nothing.Coupon withdrawn again stays withdrawn",
+        "name": {
+          "changed": true,
+          "value": "Coupon withdrawn again stays withdrawn",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The second withdrawal is not refused.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a coupon expiring on 31 March 2027, redeemable 3 times"
+            },
+            {
+              "kind": "given",
+              "text": "the coupon was redeemed for Ann"
+            },
+            {
+              "kind": "given",
+              "text": "the coupon was withdrawn"
+            },
+            {
+              "kind": "when",
+              "text": "the coupon is withdrawn"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon is withdrawn, as it was before"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon is redeemed 1 times in all"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Coupon with an unknown code is not found.Redeeming with an unknown code finds no coupon",
+        "name": {
+          "changed": true,
+          "value": "Redeeming with an unknown code finds no coupon",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The client gives a code that was never issued.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "no coupon has the code NOSUCH1"
+            },
+            {
+              "kind": "when",
+              "text": "the client Ann redeems the coupon NOSUCH1"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon is not found"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Coupon with an unknown code is not found.Withdrawing with an unknown code finds no coupon",
+        "name": {
+          "changed": true,
+          "value": "Withdrawing with an unknown code finds no coupon",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The specialist gives a code that was never issued.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "no coupon has the code NOSUCH1"
+            },
+            {
+              "kind": "when",
+              "text": "the marketing specialist withdraws the coupon NOSUCH1"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon is not found"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Coupon with an unknown code is not found.Looking with an unknown code finds no coupon",
+        "name": {
+          "changed": true,
+          "value": "Looking with an unknown code finds no coupon",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The specialist gives a code that was never issued.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "no coupon has the code NOSUCH1"
+            },
+            {
+              "kind": "when",
+              "text": "the marketing specialist looks at the coupon NOSUCH1"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon is not found"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Last use of a coupon goes to one client only.Two clients redeem the last use at the same time",
+        "name": {
+          "changed": true,
+          "value": "Two clients redeem the last use at the same time",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Only one of the two gets the coupon.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "today is 1 March 2027"
+            },
+            {
+              "kind": "given",
+              "text": "the marketing specialist issued a coupon with the code SPRING25, 20 percent off, expiring on 31 March 2027, redeemable 1 times"
+            },
+            {
+              "kind": "when",
+              "text": "the clients Ann and Ben redeem the coupon SPRING25 at the same time"
+            },
+            {
+              "kind": "then",
+              "text": "redeeming succeeds for one of them and is refused for the other"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon SPRING25 was redeemed 1 times"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Coupons.Coupon shows how many times it was redeemed.Coupon redeemed by two clients shows two redemptions",
+        "name": {
+          "changed": true,
+          "value": "Coupon redeemed by two clients shows two redemptions",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The details of a coupon in use.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "today is 1 March 2027"
+            },
+            {
+              "kind": "given",
+              "text": "the marketing specialist issued a coupon with the code SPRING25, 20 percent off, expiring on 31 March 2027, redeemable 3 times"
+            },
+            {
+              "kind": "given",
+              "text": "the client Ann redeemed the coupon SPRING25"
+            },
+            {
+              "kind": "given",
+              "text": "the client Ben redeemed the coupon SPRING25"
+            },
+            {
+              "kind": "when",
+              "text": "the marketing specialist looks at the coupon SPRING25"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon SPRING25 has 20 percent off, expires on 31 March 2027 and is redeemable 3 times"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon SPRING25 was redeemed 2 times"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon SPRING25 is not withdrawn"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Rewarding clients with coupons.Coupon is issued, redeemed and withdrawn",
+        "name": {
+          "changed": true,
+          "value": "Coupon is issued, redeemed and withdrawn",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The whole life of a coupon, from issuing it to refusing a client after it was withdrawn.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "today is 1 March 2027"
+            },
+            {
+              "kind": "when",
+              "text": "the marketing specialist issues a coupon with the code SPRING25, 20 percent off, expiring on 31 March 2027, redeemable 3 times"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon SPRING25 has 20 percent off, expires on 31 March 2027 and is redeemable 3 times"
+            },
+            {
+              "kind": "when",
+              "text": "the client Ann redeems the coupon SPRING25"
+            },
+            {
+              "kind": "then",
+              "text": "redeeming the coupon succeeds"
+            },
+            {
+              "kind": "when",
+              "text": "the marketing specialist looks at the coupon SPRING25"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon SPRING25 was redeemed 1 times"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon SPRING25 is not withdrawn"
+            },
+            {
+              "kind": "when",
+              "text": "the marketing specialist withdraws the coupon SPRING25"
+            },
+            {
+              "kind": "then",
+              "text": "the coupon SPRING25 is withdrawn"
+            },
+            {
+              "kind": "when",
+              "text": "the client Ben redeems the coupon SPRING25"
+            },
+            {
+              "kind": "then",
+              "text": "redeeming the coupon is refused, as it is withdrawn"
+            }
+          ],
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "actors": {
+    "added": [
+      {
+        "id": "actor|Marketing specialist",
+        "name": {
+          "changed": true,
+          "value": "Marketing specialist",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Rewards clients on behalf of marketing: issues coupons, follows how they are used and withdraws them.",
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": [
+      {
+        "id": "actor|Client",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        }
+      }
+    ]
+  },
+  "manualProcesses": {
+    "added": [
+      {
+        "id": "manual_process|Rewarding clients with coupons",
+        "name": {
+          "changed": true,
+          "value": "Rewarding clients with coupons",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A marketing specialist issues a coupon, clients redeem it, and the specialist follows its use and withdraws it when it should no longer be given.",
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "relations": {
+    "added": [
+      {
+        "kind": "module_contains_module",
+        "from": "module|Sales",
+        "to": "module|Sales.Coupons"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Coupons",
+        "to": "building_block|Sales.Coupons.Coupon"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.Coupon",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.CouponCode",
+          "author": "agent"
+        },
+        "name": "Code",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.Coupon",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Commons.Percentage",
+          "author": "agent"
+        },
+        "name": "Percentage",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.Coupon",
+        "to": {
+          "changed": true,
+          "value": "primitive|date",
+          "author": "agent"
+        },
+        "name": "ExpiresOn",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.Coupon",
+        "to": {
+          "changed": true,
+          "value": "primitive|integer",
+          "author": "agent"
+        },
+        "name": "Limit",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.Coupon",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "RedeemedBy",
+        "cardinality": {
+          "changed": true,
+          "value": "*",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.Coupon",
+        "to": {
+          "changed": true,
+          "value": "primitive|boolean",
+          "author": "agent"
+        },
+        "name": "IsWithdrawn",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Coupons",
+        "to": "building_block|Sales.Coupons.CouponCode"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.CouponCode",
+        "to": {
+          "changed": true,
+          "value": "primitive|string",
+          "author": "agent"
+        },
+        "name": "Value",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Coupons",
+        "to": "building_block|Sales.Coupons.CouponCodeTaken"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Coupons",
+        "to": "building_block|Sales.Coupons.CouponWithdrawn"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Coupons",
+        "to": "building_block|Sales.Coupons.CouponExpired"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Coupons",
+        "to": "building_block|Sales.Coupons.CouponAlreadyRedeemed"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Coupons",
+        "to": "building_block|Sales.Coupons.CouponUsedUp"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Coupons",
+        "to": "building_block|Sales.Coupons.Coupon Repository"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Coupons",
+        "to": "building_block|Sales.Coupons.SqlCouponRepository"
+      },
+      {
+        "kind": "extends",
+        "from": "building_block|Sales.Coupons.SqlCouponRepository",
+        "to": "building_block|Sales.Coupons.Coupon Repository"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Coupons",
+        "to": "building_block|Sales.Coupons.CouponsService"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Coupons",
+        "to": "building_block|Sales.Coupons.IssueCoupon"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.IssueCoupon",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.CouponCode",
+          "author": "agent"
+        },
+        "name": "Code",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.IssueCoupon",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Commons.Percentage",
+          "author": "agent"
+        },
+        "name": "Percentage",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.IssueCoupon",
+        "to": {
+          "changed": true,
+          "value": "primitive|date",
+          "author": "agent"
+        },
+        "name": "ExpiresOn",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.IssueCoupon",
+        "to": {
+          "changed": true,
+          "value": "primitive|integer",
+          "author": "agent"
+        },
+        "name": "Limit",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Coupons",
+        "to": "building_block|Sales.Coupons.RedeemCoupon"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.RedeemCoupon",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.CouponCode",
+          "author": "agent"
+        },
+        "name": "Code",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.RedeemCoupon",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "ClientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Coupons",
+        "to": "building_block|Sales.Coupons.WithdrawCoupon"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.WithdrawCoupon",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.CouponCode",
+          "author": "agent"
+        },
+        "name": "Code",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Coupons",
+        "to": "building_block|Sales.Coupons.GetCoupon"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.GetCoupon",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.CouponCode",
+          "author": "agent"
+        },
+        "name": "Code",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Coupons",
+        "to": "building_block|Sales.Coupons.CouponDetails"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.CouponDetails",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.CouponCode",
+          "author": "agent"
+        },
+        "name": "Code",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.CouponDetails",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Commons.Percentage",
+          "author": "agent"
+        },
+        "name": "Percentage",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.CouponDetails",
+        "to": {
+          "changed": true,
+          "value": "primitive|date",
+          "author": "agent"
+        },
+        "name": "ExpiresOn",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.CouponDetails",
+        "to": {
+          "changed": true,
+          "value": "primitive|integer",
+          "author": "agent"
+        },
+        "name": "Limit",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.CouponDetails",
+        "to": {
+          "changed": true,
+          "value": "primitive|integer",
+          "author": "agent"
+        },
+        "name": "RedemptionsCount",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Coupons.CouponDetails",
+        "to": {
+          "changed": true,
+          "value": "primitive|boolean",
+          "author": "agent"
+        },
+        "name": "IsWithdrawn",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Coupons",
+        "to": "building_block|Sales.Coupons.CouponDetailsFinder"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Coupons",
+        "to": "building_block|Sales.Coupons.SqlCouponDetailsFinder"
+      },
+      {
+        "kind": "extends",
+        "from": "building_block|Sales.Coupons.SqlCouponDetailsFinder",
+        "to": "building_block|Sales.Coupons.CouponDetailsFinder"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Coupons",
+        "to": "building_block|Sales.Coupons.CouponsEndpoints"
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Coupons.CouponCode",
+        "to": "behavior|Sales.Coupons.CouponCode.TryParse"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Coupons.CouponCode.TryParse",
+        "to": {
+          "changed": true,
+          "value": "primitive|string",
+          "author": "agent"
+        },
+        "name": "text",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Coupons.CouponCode.TryParse",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.CouponCode",
+          "author": "agent"
+        },
+        "name": "code",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.Coupons.CouponCode.TryParse",
+        "to": {
+          "changed": true,
+          "value": "primitive|boolean",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Coupons.Coupon",
+        "to": "behavior|Sales.Coupons.Coupon.Issue"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Coupons.Coupon.Issue",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.CouponCode",
+          "author": "agent"
+        },
+        "name": "code",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Coupons.Coupon.Issue",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Commons.Percentage",
+          "author": "agent"
+        },
+        "name": "percentage",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Coupons.Coupon.Issue",
+        "to": {
+          "changed": true,
+          "value": "primitive|date",
+          "author": "agent"
+        },
+        "name": "expiresOn",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Coupons.Coupon.Issue",
+        "to": {
+          "changed": true,
+          "value": "primitive|integer",
+          "author": "agent"
+        },
+        "name": "limit",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 4,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.Coupons.Coupon.Issue",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.Coupon",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Coupons.Coupon",
+        "to": "behavior|Sales.Coupons.Coupon.Redeem"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Coupons.Coupon.Redeem",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "clientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Coupons.Coupon.Redeem",
+        "to": {
+          "changed": true,
+          "value": "primitive|datetime",
+          "author": "agent"
+        },
+        "name": "now",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Coupons.Coupon",
+        "to": "behavior|Sales.Coupons.Coupon.Withdraw"
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Coupons.Coupon Repository",
+        "to": "behavior|Sales.Coupons.Coupon Repository.GetBy"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Coupons.Coupon Repository.GetBy",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.CouponCode",
+          "author": "agent"
+        },
+        "name": "code",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.Coupons.Coupon Repository.GetBy",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.Coupon",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Coupons.Coupon Repository",
+        "to": "behavior|Sales.Coupons.Coupon Repository.TryAdd"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Coupons.Coupon Repository.TryAdd",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.Coupon",
+          "author": "agent"
+        },
+        "name": "coupon",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.Coupons.Coupon Repository.TryAdd",
+        "to": {
+          "changed": true,
+          "value": "primitive|boolean",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Coupons.Coupon Repository",
+        "to": "behavior|Sales.Coupons.Coupon Repository.Save"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Coupons.Coupon Repository.Save",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.Coupon",
+          "author": "agent"
+        },
+        "name": "coupon",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Coupons.SqlCouponRepository",
+        "to": "behavior|Sales.Coupons.SqlCouponRepository.GetBy"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Coupons.SqlCouponRepository.GetBy",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.CouponCode",
+          "author": "agent"
+        },
+        "name": "code",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.Coupons.SqlCouponRepository.GetBy",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.Coupon",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Coupons.SqlCouponRepository",
+        "to": "behavior|Sales.Coupons.SqlCouponRepository.TryAdd"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Coupons.SqlCouponRepository.TryAdd",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.Coupon",
+          "author": "agent"
+        },
+        "name": "coupon",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.Coupons.SqlCouponRepository.TryAdd",
+        "to": {
+          "changed": true,
+          "value": "primitive|boolean",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Coupons.SqlCouponRepository",
+        "to": "behavior|Sales.Coupons.SqlCouponRepository.Save"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Coupons.SqlCouponRepository.Save",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.Coupon",
+          "author": "agent"
+        },
+        "name": "coupon",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Coupons.CouponDetailsFinder",
+        "to": "behavior|Sales.Coupons.CouponDetailsFinder.Find"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Coupons.CouponDetailsFinder.Find",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.CouponCode",
+          "author": "agent"
+        },
+        "name": "code",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.Coupons.CouponDetailsFinder.Find",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.CouponDetails",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Coupons.SqlCouponDetailsFinder",
+        "to": "behavior|Sales.Coupons.SqlCouponDetailsFinder.Find"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Coupons.SqlCouponDetailsFinder.Find",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.CouponCode",
+          "author": "agent"
+        },
+        "name": "code",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.Coupons.SqlCouponDetailsFinder.Find",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.CouponDetails",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Coupons.CouponsEndpoints",
+        "to": "behavior|Sales.Coupons.CouponsEndpoints.MapCoupons"
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Coupons.CouponsService",
+        "to": "behavior|Sales.Coupons.CouponsService.Issue coupon"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Coupons.CouponsService.Issue coupon",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.IssueCoupon",
+          "author": "agent"
+        },
+        "name": "input",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Coupons.CouponsService.Issue coupon",
+        "to": "behavior|Sales.Coupons.Coupon.Issue",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Coupons.CouponsService.Issue coupon",
+        "to": "behavior|Sales.Coupons.Coupon Repository.TryAdd",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Coupons.CouponsService",
+        "to": "behavior|Sales.Coupons.CouponsService.Redeem coupon"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Coupons.CouponsService.Redeem coupon",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.RedeemCoupon",
+          "author": "agent"
+        },
+        "name": "input",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Coupons.CouponsService.Redeem coupon",
+        "to": "behavior|Sales.Coupons.Coupon Repository.GetBy",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Coupons.CouponsService.Redeem coupon",
+        "to": "behavior|Sales.Coupons.Coupon.Redeem",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Coupons.CouponsService.Redeem coupon",
+        "to": "behavior|Sales.Coupons.Coupon Repository.Save",
+        "order": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Coupons.CouponsService",
+        "to": "behavior|Sales.Coupons.CouponsService.Withdraw coupon"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Coupons.CouponsService.Withdraw coupon",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.WithdrawCoupon",
+          "author": "agent"
+        },
+        "name": "input",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Coupons.CouponsService.Withdraw coupon",
+        "to": "behavior|Sales.Coupons.Coupon Repository.GetBy",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Coupons.CouponsService.Withdraw coupon",
+        "to": "behavior|Sales.Coupons.Coupon.Withdraw",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Coupons.CouponsService.Withdraw coupon",
+        "to": "behavior|Sales.Coupons.Coupon Repository.Save",
+        "order": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Coupons.CouponsService",
+        "to": "behavior|Sales.Coupons.CouponsService.Get coupon"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Coupons.CouponsService.Get coupon",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.GetCoupon",
+          "author": "agent"
+        },
+        "name": "input",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.Coupons.CouponsService.Get coupon",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Coupons.CouponDetails",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Coupons.CouponsService.Get coupon",
+        "to": "behavior|Sales.Coupons.CouponDetailsFinder.Find",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Coupons.CouponCode.TryParse",
+        "to": "rule|Sales.Coupons.Coupon code has 6 to 12 capital letters and digits"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Coupon code has 6 to 12 capital letters and digits.Code of 6 characters is accepted",
+        "to": "rule|Sales.Coupons.Coupon code has 6 to 12 capital letters and digits"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Coupon code has 6 to 12 capital letters and digits.Code of 12 characters is accepted",
+        "to": "rule|Sales.Coupons.Coupon code has 6 to 12 capital letters and digits"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Coupon code has 6 to 12 capital letters and digits.Code of 5 characters is refused",
+        "to": "rule|Sales.Coupons.Coupon code has 6 to 12 capital letters and digits"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Coupon code has 6 to 12 capital letters and digits.Code of 13 characters is refused",
+        "to": "rule|Sales.Coupons.Coupon code has 6 to 12 capital letters and digits"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Coupon code has 6 to 12 capital letters and digits.Code with small letters is refused",
+        "to": "rule|Sales.Coupons.Coupon code has 6 to 12 capital letters and digits"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Coupon code has 6 to 12 capital letters and digits.Code with a dash is refused",
+        "to": "rule|Sales.Coupons.Coupon code has 6 to 12 capital letters and digits"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Coupons.CouponsService.Issue coupon",
+        "to": "rule|Sales.Coupons.Coupon gives from 1 to 50 percent off"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Coupon gives from 1 to 50 percent off.Coupon of 1 percent is issued",
+        "to": "rule|Sales.Coupons.Coupon gives from 1 to 50 percent off"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Coupon gives from 1 to 50 percent off.Coupon of 50 percent is issued",
+        "to": "rule|Sales.Coupons.Coupon gives from 1 to 50 percent off"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Coupon gives from 1 to 50 percent off.Coupon of 0 percent is refused",
+        "to": "rule|Sales.Coupons.Coupon gives from 1 to 50 percent off"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Coupon gives from 1 to 50 percent off.Coupon of 51 percent is refused",
+        "to": "rule|Sales.Coupons.Coupon gives from 1 to 50 percent off"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Coupons.CouponsService.Issue coupon",
+        "to": "rule|Sales.Coupons.Limit of a coupon is at least 1"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Limit of a coupon is at least 1.Coupon with a limit of 1 is issued",
+        "to": "rule|Sales.Coupons.Limit of a coupon is at least 1"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Limit of a coupon is at least 1.Coupon with a limit of 0 is refused",
+        "to": "rule|Sales.Coupons.Limit of a coupon is at least 1"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Coupons.CouponsService.Issue coupon",
+        "to": "rule|Sales.Coupons.Coupon code is unique"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Coupon code is unique.Second coupon with the same code is refused",
+        "to": "rule|Sales.Coupons.Coupon code is unique"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Coupons.Coupon.Redeem",
+        "to": "rule|Sales.Coupons.Coupon is redeemed until the end of its expiry day in UTC"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Coupon is redeemed until the end of its expiry day in UTC.Coupon is redeemed in the last minute of its expiry day",
+        "to": "rule|Sales.Coupons.Coupon is redeemed until the end of its expiry day in UTC"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Coupon is redeemed until the end of its expiry day in UTC.Coupon is not redeemed on the day after its expiry day",
+        "to": "rule|Sales.Coupons.Coupon is redeemed until the end of its expiry day in UTC"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Coupons.Coupon.Redeem",
+        "to": "rule|Sales.Coupons.Coupon is redeemed no more times than its limit"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Coupon is redeemed no more times than its limit.Last use of a coupon is redeemed",
+        "to": "rule|Sales.Coupons.Coupon is redeemed no more times than its limit"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Coupon is redeemed no more times than its limit.Used up coupon is not redeemed",
+        "to": "rule|Sales.Coupons.Coupon is redeemed no more times than its limit"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Coupons.Coupon.Redeem",
+        "to": "rule|Sales.Coupons.Client redeems a coupon only once"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Client redeems a coupon only once.Second redemption by the same client is refused",
+        "to": "rule|Sales.Coupons.Client redeems a coupon only once"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Coupons.Coupon.Redeem",
+        "to": "rule|Sales.Coupons.Withdrawn coupon is not redeemed"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Withdrawn coupon is not redeemed.Withdrawn coupon is refused",
+        "to": "rule|Sales.Coupons.Withdrawn coupon is not redeemed"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Coupons.Coupon.Withdraw",
+        "to": "rule|Sales.Coupons.Withdrawing a withdrawn coupon again changes nothing"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Withdrawing a withdrawn coupon again changes nothing.Coupon withdrawn again stays withdrawn",
+        "to": "rule|Sales.Coupons.Withdrawing a withdrawn coupon again changes nothing"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Coupons.CouponsService.Redeem coupon",
+        "to": "rule|Sales.Coupons.Coupon with an unknown code is not found"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Coupons.CouponsService.Withdraw coupon",
+        "to": "rule|Sales.Coupons.Coupon with an unknown code is not found"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Coupons.CouponsService.Get coupon",
+        "to": "rule|Sales.Coupons.Coupon with an unknown code is not found"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Coupon with an unknown code is not found.Redeeming with an unknown code finds no coupon",
+        "to": "rule|Sales.Coupons.Coupon with an unknown code is not found"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Coupon with an unknown code is not found.Withdrawing with an unknown code finds no coupon",
+        "to": "rule|Sales.Coupons.Coupon with an unknown code is not found"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Coupon with an unknown code is not found.Looking with an unknown code finds no coupon",
+        "to": "rule|Sales.Coupons.Coupon with an unknown code is not found"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Coupons.CouponsService.Redeem coupon",
+        "to": "rule|Sales.Coupons.Last use of a coupon goes to one client only"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Last use of a coupon goes to one client only.Two clients redeem the last use at the same time",
+        "to": "rule|Sales.Coupons.Last use of a coupon goes to one client only"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Coupons.CouponsService.Get coupon",
+        "to": "rule|Sales.Coupons.Coupon shows how many times it was redeemed"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Coupons.Coupon shows how many times it was redeemed.Coupon redeemed by two clients shows two redemptions",
+        "to": "rule|Sales.Coupons.Coupon shows how many times it was redeemed"
+      },
+      {
+        "kind": "actor_invokes_behavior",
+        "from": "actor|Marketing specialist",
+        "to": "behavior|Sales.Coupons.CouponsService.Issue coupon"
+      },
+      {
+        "kind": "actor_invokes_behavior",
+        "from": "actor|Marketing specialist",
+        "to": "behavior|Sales.Coupons.CouponsService.Withdraw coupon"
+      },
+      {
+        "kind": "actor_invokes_behavior",
+        "from": "actor|Marketing specialist",
+        "to": "behavior|Sales.Coupons.CouponsService.Get coupon"
+      },
+      {
+        "kind": "actor_invokes_behavior",
+        "from": "actor|Client",
+        "to": "behavior|Sales.Coupons.CouponsService.Redeem coupon"
+      },
+      {
+        "kind": "manual_process_invokes_behavior",
+        "from": "manual_process|Rewarding clients with coupons",
+        "to": "behavior|Sales.Coupons.CouponsService.Issue coupon"
+      },
+      {
+        "kind": "manual_process_invokes_behavior",
+        "from": "manual_process|Rewarding clients with coupons",
+        "to": "behavior|Sales.Coupons.CouponsService.Redeem coupon"
+      },
+      {
+        "kind": "manual_process_invokes_behavior",
+        "from": "manual_process|Rewarding clients with coupons",
+        "to": "behavior|Sales.Coupons.CouponsService.Withdraw coupon"
+      },
+      {
+        "kind": "manual_process_invokes_behavior",
+        "from": "manual_process|Rewarding clients with coupons",
+        "to": "behavior|Sales.Coupons.CouponsService.Get coupon"
+      },
+      {
+        "kind": "scenario_illustrates_manual_process",
+        "from": "scenario|Rewarding clients with coupons.Coupon is issued, redeemed and withdrawn",
+        "to": "manual_process|Rewarding clients with coupons"
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "implemented": false,
+  "implementedAt": null
+}

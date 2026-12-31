@@ -1,0 +1,8 @@
+{
+  "id": "2026-12-30-quantity-discounts-instead-of-three-for-two",
+  "name": "Quantity discounts instead of three for two",
+  "key": "",
+  "type": "feature",
+  "status": "discovery",
+  "description": "Purchasing regrets the \"three for two\" special offer: it gives away margin on small amounts. It is dropped for good. Instead, buying more of one product in one unit costs less in wholesale: from 10 boxes or 2 pallets 3%, from 50 boxes or 10 pallets 5%, from 100 boxes or 20 pallets 8% off the base price."
+}

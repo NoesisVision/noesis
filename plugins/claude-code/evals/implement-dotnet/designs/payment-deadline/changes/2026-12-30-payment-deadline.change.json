@@ -1,0 +1,8 @@
+{
+  "id": "2026-12-30-payment-deadline",
+  "name": "Payment deadline",
+  "key": "",
+  "type": "feature",
+  "status": "discovery",
+  "description": "Placed wholesale orders that nobody pays block products in the warehouse, and people check them by hand on Fridays. Every placed wholesale order gets a payment deadline of 14 days. A payment closes it; once a day the system marks the deadlines that passed unpaid as missed and announces them, and sales representatives can list them. Out of scope: cancelling the order by itself, reminders before the deadline, online orders."
+}

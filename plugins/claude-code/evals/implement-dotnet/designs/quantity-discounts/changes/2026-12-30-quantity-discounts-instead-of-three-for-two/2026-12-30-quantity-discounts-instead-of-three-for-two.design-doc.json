@@ -1,0 +1,2300 @@
+{
+  "id": "2026-12-30-quantity-discounts-instead-of-three-for-two",
+  "name": "Quantity discounts instead of three for two",
+  "description": "Wholesale prices get a quantity discount for buying a lot of one product in one unit, and the \"three for two\" special offer is removed with everything that serves only it.\n\n# Where it lands\n\n- [Discounts](noesis:module|Sales.Pricing.Discounts) gains the quantity discounts, as Purchasing regrets the special offer: [Three for two gives away margin on small amounts](<noesis:problem|Three for two gives away margin on small amounts>), decided in [Quantity discounts instead of three for two](<noesis:decision|Quantity discounts instead of three for two>).\n- [SpecialOffers](noesis:module|Sales.Pricing.SpecialOffers) keeps only [EverySecondBoxForHalfPrice](noesis:building_block|Sales.Pricing.SpecialOffers.EverySecondBoxForHalfPrice), unchanged.\n\n# Where to start reading\n\n1. [Big amounts of a product in one unit get a quantity discount](<noesis:rule|Sales.Pricing.Big amounts of a product in one unit get a quantity discount>) holds the thresholds.\n2. [QuantityDiscounts.ApplyOn](noesis:behavior|Sales.Pricing.Discounts.QuantityDiscounts.ApplyOn) reduces and rounds the price of one quote. It has no state: the thresholds are fixed.\n3. [IndividualSalesConditions.ApplyOn(Quote)](<noesis:behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn(Quote)>) calls it first, before the client and product discounts.\n\n# Around them\n\n- [OfferModifiers.ChooseFor](noesis:behavior|Sales.Pricing.OfferModifiers.ChooseFor) no longer asks about or offers three for two. The rest of its choice stays.\n- [SpecialOffersInForce](noesis:building_block|Sales.Pricing.SpecialOffers.SpecialOffersInForce) and [SqlSpecialOffersInForce](noesis:building_block|Sales.Pricing.SqlSpecialOffersInForce) lose the question whether three for two is in force.\n- [Money](noesis:building_block|Sales.Commons.Money) gains [Round](noesis:behavior|Sales.Commons.Money.Round).\n- Quick quotes, offers, offer confirmations and the maximum cost of an order all ask [CalculatePrices](noesis:building_block|Sales.Pricing.CalculatePrices), so they get the new prices without a change of their own.\n- Existing scenarios with ten boxes or two pallets either get the reduced price or an amount below the thresholds. Where a scenario has a table of examples, the table stays as it is.\n\n# Assumptions\n\n- [IndividualSalesConditions](noesis:building_block|Sales.Pricing.IndividualSalesConditions) is chosen only in wholesale and only when no special offer is in force. This follows from the rules of the model; the code was not read. It keeps the quantity discount out of online carts and out of every second box for half price.\n- While every second box for half price is in force, pallets get no quantity discount either.\n- The discount and its rounding are in zlotys. Prices in other currencies are converted afterwards, as today, and not rounded again.\n- The price after the client and product discounts is not rounded, as nobody asked for it.\n- The setting that puts three for two in force is stored outside the model. It is removed too, and the one of every second box for half price stays.\n\n# Open questions\n\n- Open question: Is the price of the whole amount rounded, or the price of one box or pallet? (Purchasing) The design rounds the whole amount, as quotes hold only that price.\n\n# Left for later\n\n- Changing the thresholds without a release.\n- Showing the discount as a separate line.\n",
+  "problems": {
+    "added": [
+      {
+        "id": "problem|Three for two gives away margin on small amounts",
+        "name": {
+          "changed": true,
+          "value": "Three for two gives away margin on small amounts",
+          "author": "agent"
+        },
+        "stakeholder": {
+          "changed": true,
+          "value": "Purchasing",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The three for two special offer gives a third of the price away already from three boxes or pallets, so margin is lost on small amounts.",
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "decisions": {
+    "added": [
+      {
+        "id": "decision|Quantity discounts instead of three for two",
+        "name": {
+          "changed": true,
+          "value": "Quantity discounts instead of three for two",
+          "author": "agent"
+        },
+        "circumstances": {
+          "changed": true,
+          "value": "Three for two rewards small amounts as much as big ones, and Purchasing regrets it. Every second box for half price is not in question.",
+          "author": "agent"
+        },
+        "options": {
+          "changed": true,
+          "value": [
+            {
+              "name": "Three for two",
+              "description": "The client pays for two of every three boxes or pallets, from three on."
+            },
+            {
+              "name": "Quantity discounts",
+              "description": "The more of one product in one unit the client buys, the bigger the discount off its base price, from 10 boxes or 2 pallets on."
+            }
+          ],
+          "author": "agent"
+        },
+        "choice": {
+          "changed": true,
+          "value": {
+            "option": "Quantity discounts",
+            "rationale": "Three for two gives away margin on small amounts."
+          },
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "modules": {
+    "added": [],
+    "removed": [],
+    "modified": [
+      {
+        "id": "module|Sales.Pricing.Discounts",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "module|Sales.Pricing.SpecialOffers",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ]
+  },
+  "buildingBlocks": {
+    "added": [
+      {
+        "id": "building_block|Sales.Pricing.Discounts.QuantityDiscounts",
+        "name": {
+          "changed": true,
+          "value": "QuantityDiscounts",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "domain_service",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Discounts for buying a lot of one product in one unit: the bigger the amount, the bigger the percentage off its base price.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": ["building_block|Sales.Pricing.SpecialOffers.ThreeForTwo"],
+    "modified": [
+      {
+        "id": "building_block|Sales.Commons.Money",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Pricing.SpecialOffers.SpecialOffersInForce",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Pricing.SqlSpecialOffersInForce",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ]
+  },
+  "behaviors": {
+    "added": [
+      {
+        "id": "behavior|Sales.Pricing.Discounts.QuantityDiscounts.ApplyOn",
+        "name": {
+          "changed": true,
+          "value": "ApplyOn",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Takes the discount for the highest threshold the amount of the quote reaches off its price and rounds the result to whole grosze. A quote that reaches no threshold keeps its price.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Commons.Money.Round",
+        "name": {
+          "changed": true,
+          "value": "Round",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The same money rounded to two decimal places, half away from zero.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [
+      "behavior|Sales.Pricing.SpecialOffers.ThreeForTwo.If",
+      "behavior|Sales.Pricing.SpecialOffers.ThreeForTwo.ApplyOn",
+      "behavior|Sales.Pricing.SpecialOffers.SpecialOffersInForce.IsThreeForTwoInForce",
+      "behavior|Sales.Pricing.SqlSpecialOffersInForce.IsThreeForTwoInForce"
+    ],
+    "modified": [
+      {
+        "id": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn(Quote)",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": true,
+          "value": "Takes the quantity discount off the base price first, then the bigger of the client discount and the product discount off the reduced price.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Pricing.OfferModifiers.ChooseFor",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ProductAmount, Currency)",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ImmutableArray<ProductAmount>, Currency)",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Calculate quick quote",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Calculate offer",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Confirm offer",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ]
+  },
+  "rules": {
+    "added": [
+      {
+        "id": "rule|Sales.Pricing.Big amounts of a product in one unit get a quantity discount",
+        "name": {
+          "changed": true,
+          "value": "Big amounts of a product in one unit get a quantity discount",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "In wholesale the amount of one product in one unit decides on a discount off its base price: from 10 boxes or 2 pallets 3%, from 50 boxes or 10 pallets 5%, from 100 boxes or 20 pallets 8%. Below 10 boxes and below 2 pallets there is none.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Pricing.Only the highest reached quantity threshold counts",
+        "name": {
+          "changed": true,
+          "value": "Only the highest reached quantity threshold counts",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The discounts of the thresholds an amount reaches do not add up: only that of the highest one is taken off.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Pricing.Single units get no quantity discount",
+        "name": {
+          "changed": true,
+          "value": "Single units get no quantity discount",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "However many single units of a product are bought, there is no quantity discount on them.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Pricing.Quantity discount counts each product in each unit on its own",
+        "name": {
+          "changed": true,
+          "value": "Quantity discount counts each product in each unit on its own",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Only the amount of the same product in the same unit counts towards a threshold. Boxes and pallets of one product do not add up, nor do boxes of different products.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Pricing.Client and product discounts are taken off the price reduced by the quantity discount",
+        "name": {
+          "changed": true,
+          "value": "Client and product discounts are taken off the price reduced by the quantity discount",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The quantity discount comes first. The bigger of the client discount and the product discount is then chosen and taken off the already reduced price.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Pricing.Quantity discount applies only in wholesale",
+        "name": {
+          "changed": true,
+          "value": "Quantity discount applies only in wholesale",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Prices in online sales never have a quantity discount, whatever the amount and the unit.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Pricing.Price reduced by the quantity discount is rounded to whole grosze",
+        "name": {
+          "changed": true,
+          "value": "Price reduced by the quantity discount is rounded to whole grosze",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The price of the whole amount in zlotys, once reduced by the quantity discount, is rounded to 0.01 PLN, half away from zero, before any other discount is taken off it.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Quick quotes, offers and confirmed offers have the same prices",
+        "name": {
+          "changed": true,
+          "value": "Quick quotes, offers and confirmed offers have the same prices",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The same amount of a product costs the client the same in a quick quote, in an offer and in a confirmed offer, the quantity discount included.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [
+      "rule|Sales.Pricing.With three for two the client pays for two of every three",
+      "rule|Sales.Pricing.When both special offers are in force only three for two applies"
+    ],
+    "modified": [
+      {
+        "id": "rule|Sales.Pricing.Special offer replaces discounts",
+        "name": {
+          "changed": false
+        },
+        "kind": {
+          "changed": false
+        },
+        "description": {
+          "changed": true,
+          "value": "While every second box for half price is in force, it alone changes the base prices, of pallets too: there is no quantity discount, client discount or product discount.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      }
+    ]
+  },
+  "scenarios": {
+    "added": [
+      {
+        "id": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.Nine boxes get no quantity discount",
+        "name": {
+          "changed": true,
+          "value": "Nine boxes get no quantity discount",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just below the first threshold, no discount.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a box of paper costs 100 PLN in the price list"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of nine boxes of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 900 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.Ten boxes cost 3% less",
+        "name": {
+          "changed": true,
+          "value": "Ten boxes cost 3% less",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The first threshold itself, 3% off.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a box of paper costs 100 PLN in the price list"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of ten boxes of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 970 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.Forty nine boxes cost 3% less",
+        "name": {
+          "changed": true,
+          "value": "Forty nine boxes cost 3% less",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just below the second threshold, still 3% off.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a box of paper costs 100 PLN in the price list"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of forty nine boxes of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 4753 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.Fifty boxes cost 5% less",
+        "name": {
+          "changed": true,
+          "value": "Fifty boxes cost 5% less",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The second threshold itself, 5% off.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a box of paper costs 100 PLN in the price list"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of fifty boxes of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 4750 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.Ninety nine boxes cost 5% less",
+        "name": {
+          "changed": true,
+          "value": "Ninety nine boxes cost 5% less",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just below the third threshold, still 5% off.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a box of paper costs 100 PLN in the price list"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of ninety nine boxes of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 9405 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.One pallet gets no quantity discount",
+        "name": {
+          "changed": true,
+          "value": "One pallet gets no quantity discount",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just below the first threshold of pallets, no discount.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a pallet of paper costs 3000 PLN in the price list"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of a pallet of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 3000 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.Two pallets cost 3% less",
+        "name": {
+          "changed": true,
+          "value": "Two pallets cost 3% less",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The first threshold of pallets itself.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a pallet of paper costs 3000 PLN in the price list"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of two pallets of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 5820 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.Nine pallets cost 3% less",
+        "name": {
+          "changed": true,
+          "value": "Nine pallets cost 3% less",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just below the second threshold of pallets.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a pallet of paper costs 3000 PLN in the price list"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of nine pallets of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 26190 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.Ten pallets cost 5% less",
+        "name": {
+          "changed": true,
+          "value": "Ten pallets cost 5% less",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The second threshold of pallets itself.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a pallet of paper costs 3000 PLN in the price list"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of ten pallets of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 28500 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.Nineteen pallets cost 5% less",
+        "name": {
+          "changed": true,
+          "value": "Nineteen pallets cost 5% less",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just below the third threshold of pallets.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a pallet of paper costs 3000 PLN in the price list"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of nineteen pallets of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 54150 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.Twenty pallets cost 8% less",
+        "name": {
+          "changed": true,
+          "value": "Twenty pallets cost 8% less",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The third threshold of pallets itself.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a pallet of paper costs 3000 PLN in the price list"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of twenty pallets of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 55200 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Only the highest reached quantity threshold counts.Hundred boxes cost 8% less",
+        "name": {
+          "changed": true,
+          "value": "Hundred boxes cost 8% less",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "All three thresholds are reached, and only the third one counts.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a box of paper costs 100 PLN in the price list"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of a hundred boxes of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 9200 PLN, not 8400 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Single units get no quantity discount.Hundred units of paper cost the full price",
+        "name": {
+          "changed": true,
+          "value": "Hundred units of paper cost the full price",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "As many units as would give boxes the biggest discount.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a unit of paper costs 10 PLN in the price list"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of a hundred units of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 1000 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Quantity discount counts each product in each unit on its own.Boxes and pallets of paper and boxes of pens do not add up",
+        "name": {
+          "changed": true,
+          "value": "Boxes and pallets of paper and boxes of pens do not add up",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Together there are eighteen boxes and a pallet, but nothing reaches its threshold alone.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a box of paper costs 100 PLN in the price list"
+            },
+            {
+              "kind": "given",
+              "text": "a pallet of paper costs 3000 PLN in the price list"
+            },
+            {
+              "kind": "given",
+              "text": "a box of pens costs 50 PLN in the price list"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale prices of nine boxes of paper, a pallet of paper and nine boxes of pens"
+            },
+            {
+              "kind": "then",
+              "text": "the prices are 900 PLN for the boxes of paper, 3000 PLN for the pallet of paper and 450 PLN for the pens"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Client and product discounts are taken off the price reduced by the quantity discount.Discount in money comes after the quantity discount",
+        "name": {
+          "changed": true,
+          "value": "Discount in money comes after the quantity discount",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A discount in money shows the order, percentages alone would not.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a box of paper costs 100 PLN in the price list"
+            },
+            {
+              "kind": "given",
+              "text": "boxes of paper have a product discount of 100 PLN"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of fifty boxes of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 4650 PLN, not 4655 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Client and product discounts are taken off the price reduced by the quantity discount.Client discount comes on top of the quantity discount",
+        "name": {
+          "changed": true,
+          "value": "Client discount comes on top of the quantity discount",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Both discounts apply, one after the other.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a box of paper costs 100 PLN in the price list"
+            },
+            {
+              "kind": "given",
+              "text": "the client has a client discount of 10%"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of ten boxes of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 873 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Quantity discount applies only in wholesale.Ten boxes online cost the full price",
+        "name": {
+          "changed": true,
+          "value": "Ten boxes online cost the full price",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The same ten boxes cost 970 PLN in wholesale.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a box of paper costs 100 PLN in the price list"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the online price of ten boxes of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 1000 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Price reduced by the quantity discount is rounded to whole grosze.Half a grosz is rounded up",
+        "name": {
+          "changed": true,
+          "value": "Half a grosz is rounded up",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "3% off 100.50 PLN is 97.485 PLN, exactly between two grosze.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a box of paper costs 10.05 PLN in the price list"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of ten boxes of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 97.49 PLN, not 97.48 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Special offer replaces discounts.Client discount does not apply with every second box for half price",
+        "name": {
+          "changed": true,
+          "value": "Client discount does not apply with every second box for half price",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Only the special offer changes the price.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a box of paper costs 100 PLN in the price list"
+            },
+            {
+              "kind": "given",
+              "text": "the client has a client discount of 30%"
+            },
+            {
+              "kind": "given",
+              "text": "every second box for half price is in force"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of ten boxes of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 750 PLN, with no discount"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Special offer replaces discounts.Quantity discount does not apply with every second box for half price",
+        "name": {
+          "changed": true,
+          "value": "Quantity discount does not apply with every second box for half price",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Pallets get nothing from the special offer, and no quantity discount either.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a pallet of paper costs 3000 PLN in the price list"
+            },
+            {
+              "kind": "given",
+              "text": "every second box for half price is in force"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of ten pallets of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 30000 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Price before discounts is the base price times the amount.Nine boxes cost nine times the base price of a box",
+        "name": {
+          "changed": true,
+          "value": "Nine boxes cost nine times the base price of a box",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The biggest amount of boxes without a quantity discount.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a box of paper costs 100 PLN in the price list"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the price of nine boxes of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 900 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Quick quotes, offers and confirmed offers have the same prices.Quick quote has the quantity discount",
+        "name": {
+          "changed": true,
+          "value": "Quick quote has the quantity discount",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Ten boxes at 100 PLN, 3% off.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the client asks for a quick quote for ten boxes of paper, before any order"
+            },
+            {
+              "kind": "then",
+              "text": "the quick quote is 970 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Quick quotes, offers and confirmed offers have the same prices.Offer has the quantity discount",
+        "name": {
+          "changed": true,
+          "value": "Offer has the quantity discount",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The same price as in the quick quote.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for an offer"
+            },
+            {
+              "kind": "then",
+              "text": "the offer is 970 PLN for ten boxes of paper"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Quick quotes, offers and confirmed offers have the same prices.Offer is confirmed with the quantity discount",
+        "name": {
+          "changed": true,
+          "value": "Offer is confirmed with the quantity discount",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The same price as in the offer.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "given",
+              "text": "an offer for the order"
+            },
+            {
+              "kind": "when",
+              "text": "the client confirms the offer"
+            },
+            {
+              "kind": "then",
+              "text": "the paper is confirmed at 970 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [
+      "scenario|Sales.Pricing.When both special offers are in force only three for two applies.Both special offers in force",
+      "scenario|Sales.Pricing.With three for two the client pays for two of every three.Three boxes for the price of two",
+      "scenario|Sales.Pricing.With three for two the client pays for two of every three.Three pallets for the price of two",
+      "scenario|Sales.Pricing.Special offer replaces discounts.Client discount does not apply with three for two",
+      "scenario|Sales.Pricing.Price before discounts is the base price times the amount.Ten boxes cost ten times the base price of a box"
+    ],
+    "modified": [
+      {
+        "id": "scenario|Sales.Pricing.Box and pallet of a product each have their own base price.Pallets are priced from the price of a pallet",
+        "name": {
+          "changed": false
+        },
+        "description": {
+          "changed": true,
+          "value": "Change note: two pallets now get a quantity discount, which this rule is not about.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a box of paper costs 100 PLN in the price list"
+            },
+            {
+              "kind": "given",
+              "text": "a pallet of paper costs 3000 PLN in the price list"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the price of a pallet of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 3000 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Client discount on a product replaces the general client discount.Client discount on paper is used for paper",
+        "name": {
+          "changed": false
+        },
+        "description": {
+          "changed": true,
+          "value": "Change note: five boxes at 200 PLN instead of ten at 100 PLN, so that there is no quantity discount and the examples stay.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a box of paper costs 200 PLN in the price list"
+            },
+            {
+              "kind": "given",
+              "text": "the client has a general client discount of 10%"
+            },
+            {
+              "kind": "given",
+              "text": "a client discount of <discountOnPaper>% on boxes of paper, in place of the general one"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of five boxes of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is <price> PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.In wholesale the bigger of the client discount and the product discount applies.The bigger discount applies",
+        "name": {
+          "changed": false
+        },
+        "description": {
+          "changed": true,
+          "value": "Change note: five boxes at 200 PLN instead of ten at 100 PLN, so that there is no quantity discount and the examples stay.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a box of paper costs 200 PLN in the price list"
+            },
+            {
+              "kind": "given",
+              "text": "the client has a client discount of <clientDiscount>%"
+            },
+            {
+              "kind": "given",
+              "text": "boxes of paper have a product discount of <productDiscount>%"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of five boxes of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is <price> PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Discount in money is taken off the price of the whole amount.Discount of 50 pln is taken off ten boxes together",
+        "name": {
+          "changed": false
+        },
+        "description": {
+          "changed": true,
+          "value": "Change note: ten boxes now cost 970 PLN before the product discount.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a box of paper costs 100 PLN in the price list"
+            },
+            {
+              "kind": "given",
+              "text": "boxes of paper have a product discount of 50 PLN"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the wholesale price of ten boxes of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 920 PLN, not 470 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Pricing.Prices in other currencies are converted from zlotys at the exchange rate.Price in euros is the price in zlotys divided by the exchange rate",
+        "name": {
+          "changed": false
+        },
+        "description": {
+          "changed": true,
+          "value": "Change note: five boxes instead of ten, so that there is no quantity discount.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a box of paper costs 100 PLN in the price list"
+            },
+            {
+              "kind": "given",
+              "text": "1 EUR costs 4 PLN"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for the price of five boxes of paper in euros"
+            },
+            {
+              "kind": "then",
+              "text": "the price is 125 EUR"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Offer is confirmed in the currency the client chose.Offer in euros is confirmed in euros",
+        "name": {
+          "changed": false
+        },
+        "description": {
+          "changed": true,
+          "value": "Change note: ten boxes now cost 970 PLN.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "1 EUR costs 4 PLN"
+            },
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "given",
+              "text": "an offer in euros for the order"
+            },
+            {
+              "kind": "when",
+              "text": "the client confirms the offer"
+            },
+            {
+              "kind": "then",
+              "text": "the paper is confirmed at 242.50 EUR"
+            },
+            {
+              "kind": "then",
+              "text": "the order can be placed"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Product is added only if the order then costs no more than risk management allows.Pens are added when the order then costs the maximum",
+        "name": {
+          "changed": false
+        },
+        "description": {
+          "changed": true,
+          "value": "Change note: ten boxes now cost 970 PLN, so the maximum is 1570 PLN.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "Risk Management allows the client orders of at most 1570 PLN"
+            },
+            {
+              "kind": "given",
+              "text": "an order of the client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it, for 970 PLN"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative adds six boxes of pens, for 600 PLN"
+            },
+            {
+              "kind": "then",
+              "text": "the pens are added"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Product is added only if the order then costs no more than risk management allows.Pens are not added when the order would then cost more than the maximum",
+        "name": {
+          "changed": false
+        },
+        "description": {
+          "changed": true,
+          "value": "Change note: ten boxes now cost 970 PLN.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "Risk Management allows the client orders of at most 1500 PLN"
+            },
+            {
+              "kind": "given",
+              "text": "an order of the client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it, for 970 PLN"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative adds six boxes of pens, for 600 PLN"
+            },
+            {
+              "kind": "then",
+              "text": "adding the pens is refused, as the order would cost 1570 PLN"
+            },
+            {
+              "kind": "then",
+              "text": "the client asks for an offer"
+            },
+            {
+              "kind": "then",
+              "text": "the offer is only for ten boxes of paper"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.Product is added only if the order then costs no more than its maximum.Confirmed prices count instead of current ones",
+        "name": {
+          "changed": false
+        },
+        "description": {
+          "changed": true,
+          "value": "Change note: ten boxes now cost 970 PLN at current prices.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order that may cost at most 1500 PLN, with ten boxes of paper"
+            },
+            {
+              "kind": "given",
+              "text": "the client confirmed 900 PLN for the paper, valid until tomorrow"
+            },
+            {
+              "kind": "given",
+              "text": "the current prices are 970 PLN for ten boxes of paper and 600 PLN for five boxes of pens"
+            },
+            {
+              "kind": "when",
+              "text": "five boxes of pens are added to the order"
+            },
+            {
+              "kind": "then",
+              "text": "the pens are added, as the order costs 1500 PLN with the confirmed price of the paper"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.Product is added only if the order then costs no more than its maximum.More of a product is counted at the current price",
+        "name": {
+          "changed": false
+        },
+        "description": {
+          "changed": true,
+          "value": "Change note: sixteen boxes at 100 PLN now cost 1552 PLN.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order that may cost at most 1500 PLN, with ten boxes of paper"
+            },
+            {
+              "kind": "given",
+              "text": "the client confirmed 900 PLN for the paper, valid until tomorrow"
+            },
+            {
+              "kind": "given",
+              "text": "the current price of a box of paper is 100 PLN"
+            },
+            {
+              "kind": "when",
+              "text": "six more boxes of paper are added, at the current price of 1552 PLN for sixteen boxes"
+            },
+            {
+              "kind": "then",
+              "text": "adding the paper is refused, as the confirmed price no longer holds for sixteen boxes"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.Product is added only if the order then costs no more than its maximum.Product is added while the order costs no more than its maximum",
+        "name": {
+          "changed": false
+        },
+        "description": {
+          "changed": true,
+          "value": "Change note: five boxes instead of ten for 1000 PLN, so that there is no quantity discount and the examples stay.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order that may cost at most 1500 PLN, with five boxes of paper"
+            },
+            {
+              "kind": "given",
+              "text": "the current prices are 1000 PLN for five boxes of paper and <priceOfPens> PLN for five boxes of pens"
+            },
+            {
+              "kind": "when",
+              "text": "five boxes of pens are added, and the order then costs <cost> PLN at the current prices"
+            },
+            {
+              "kind": "then",
+              "text": "the pens are added"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.Product is added only if the order then costs no more than its maximum.Product is not added when the order would cost more than its maximum",
+        "name": {
+          "changed": false
+        },
+        "description": {
+          "changed": true,
+          "value": "Change note: ten boxes now cost 970 PLN at current prices.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order that may cost at most 1500 PLN, with ten boxes of paper"
+            },
+            {
+              "kind": "given",
+              "text": "the current prices are 970 PLN for ten boxes of paper and 600 PLN for five boxes of pens"
+            },
+            {
+              "kind": "when",
+              "text": "five boxes of pens are added, and the order would then cost 1570 PLN at the current prices"
+            },
+            {
+              "kind": "then",
+              "text": "adding the pens is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the pens are not added"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Wholesale ordering.Client and sales representative ask for quick quotes before and during an order",
+        "name": {
+          "changed": false
+        },
+        "description": {
+          "changed": true,
+          "value": "Change note: ten boxes now cost 970 PLN.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the client asks for a quick quote for ten boxes of paper, before any order"
+            },
+            {
+              "kind": "then",
+              "text": "the quick quote is 970 PLN"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative creates an order for the client"
+            },
+            {
+              "kind": "when",
+              "text": "adds ten boxes of paper to it"
+            },
+            {
+              "kind": "when",
+              "text": "asks for a quick quote for five boxes of pens"
+            },
+            {
+              "kind": "then",
+              "text": "the quick quote is 500 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Wholesale ordering.Client places an order after confirming the offer",
+        "name": {
+          "changed": false
+        },
+        "description": {
+          "changed": true,
+          "value": "Change note: ten boxes now cost 970 PLN.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "the sales representative created an order for a client"
+            },
+            {
+              "kind": "given",
+              "text": "added ten boxes of paper to it"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for an offer"
+            },
+            {
+              "kind": "then",
+              "text": "the offer is 970 PLN for ten boxes of paper"
+            },
+            {
+              "kind": "when",
+              "text": "the client confirms the offer"
+            },
+            {
+              "kind": "then",
+              "text": "the confirmed prices are the offered ones"
+            },
+            {
+              "kind": "when",
+              "text": "the client places the order"
+            },
+            {
+              "kind": "then",
+              "text": "the order is placed today"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative looks at the order"
+            },
+            {
+              "kind": "then",
+              "text": "the order is placed, with ten boxes of paper agreed at 970 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      }
+    ]
+  },
+  "actors": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "manualProcesses": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "relations": {
+    "added": [
+      {
+        "kind": "decision_solves_problem",
+        "from": "decision|Quantity discounts instead of three for two",
+        "to": "problem|Three for two gives away margin on small amounts"
+      },
+      {
+        "kind": "decision_shapes_element",
+        "from": "decision|Quantity discounts instead of three for two",
+        "to": "building_block|Sales.Pricing.Discounts.QuantityDiscounts"
+      },
+      {
+        "kind": "decision_shapes_element",
+        "from": "decision|Quantity discounts instead of three for two",
+        "to": "behavior|Sales.Pricing.OfferModifiers.ChooseFor"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Pricing.Discounts",
+        "to": "building_block|Sales.Pricing.Discounts.QuantityDiscounts"
+      },
+      {
+        "kind": "extends",
+        "from": "building_block|Sales.Pricing.Discounts.QuantityDiscounts",
+        "to": "building_block|Sales.Pricing.QuoteModifier"
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Pricing.Discounts.QuantityDiscounts",
+        "to": "behavior|Sales.Pricing.Discounts.QuantityDiscounts.ApplyOn"
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Commons.Money",
+        "to": "behavior|Sales.Commons.Money.Round"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Pricing.Discounts.QuantityDiscounts.ApplyOn",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Pricing.Quote",
+          "author": "agent"
+        },
+        "name": "quote",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.Pricing.Discounts.QuantityDiscounts.ApplyOn",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Pricing.Quote",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.Commons.Money.Round",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Commons.Money",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Pricing.Discounts.QuantityDiscounts.ApplyOn",
+        "to": "behavior|Sales.Pricing.Discounts.PercentageDiscount.ApplyOn",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Pricing.Discounts.QuantityDiscounts.ApplyOn",
+        "to": "behavior|Sales.Commons.Money.Round",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Pricing.Discounts.QuantityDiscounts.ApplyOn",
+        "to": "behavior|Sales.Pricing.Quote.ChangePrice",
+        "order": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn(Quote)",
+        "to": "behavior|Sales.Pricing.Discounts.QuantityDiscounts.ApplyOn",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ProductAmount, Currency)",
+        "to": "rule|Sales.Pricing.Big amounts of a product in one unit get a quantity discount"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.Nine boxes get no quantity discount",
+        "to": "rule|Sales.Pricing.Big amounts of a product in one unit get a quantity discount"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.Ten boxes cost 3% less",
+        "to": "rule|Sales.Pricing.Big amounts of a product in one unit get a quantity discount"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.Forty nine boxes cost 3% less",
+        "to": "rule|Sales.Pricing.Big amounts of a product in one unit get a quantity discount"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.Fifty boxes cost 5% less",
+        "to": "rule|Sales.Pricing.Big amounts of a product in one unit get a quantity discount"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.Ninety nine boxes cost 5% less",
+        "to": "rule|Sales.Pricing.Big amounts of a product in one unit get a quantity discount"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.One pallet gets no quantity discount",
+        "to": "rule|Sales.Pricing.Big amounts of a product in one unit get a quantity discount"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.Two pallets cost 3% less",
+        "to": "rule|Sales.Pricing.Big amounts of a product in one unit get a quantity discount"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.Nine pallets cost 3% less",
+        "to": "rule|Sales.Pricing.Big amounts of a product in one unit get a quantity discount"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.Ten pallets cost 5% less",
+        "to": "rule|Sales.Pricing.Big amounts of a product in one unit get a quantity discount"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.Nineteen pallets cost 5% less",
+        "to": "rule|Sales.Pricing.Big amounts of a product in one unit get a quantity discount"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Big amounts of a product in one unit get a quantity discount.Twenty pallets cost 8% less",
+        "to": "rule|Sales.Pricing.Big amounts of a product in one unit get a quantity discount"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ProductAmount, Currency)",
+        "to": "rule|Sales.Pricing.Only the highest reached quantity threshold counts"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Only the highest reached quantity threshold counts.Hundred boxes cost 8% less",
+        "to": "rule|Sales.Pricing.Only the highest reached quantity threshold counts"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ProductAmount, Currency)",
+        "to": "rule|Sales.Pricing.Single units get no quantity discount"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Single units get no quantity discount.Hundred units of paper cost the full price",
+        "to": "rule|Sales.Pricing.Single units get no quantity discount"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ImmutableArray<ProductAmount>, Currency)",
+        "to": "rule|Sales.Pricing.Quantity discount counts each product in each unit on its own"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Quantity discount counts each product in each unit on its own.Boxes and pallets of paper and boxes of pens do not add up",
+        "to": "rule|Sales.Pricing.Quantity discount counts each product in each unit on its own"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ProductAmount, Currency)",
+        "to": "rule|Sales.Pricing.Client and product discounts are taken off the price reduced by the quantity discount"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Client and product discounts are taken off the price reduced by the quantity discount.Discount in money comes after the quantity discount",
+        "to": "rule|Sales.Pricing.Client and product discounts are taken off the price reduced by the quantity discount"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Client and product discounts are taken off the price reduced by the quantity discount.Client discount comes on top of the quantity discount",
+        "to": "rule|Sales.Pricing.Client and product discounts are taken off the price reduced by the quantity discount"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ProductAmount, Currency)",
+        "to": "rule|Sales.Pricing.Quantity discount applies only in wholesale"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Quantity discount applies only in wholesale.Ten boxes online cost the full price",
+        "to": "rule|Sales.Pricing.Quantity discount applies only in wholesale"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ProductAmount, Currency)",
+        "to": "rule|Sales.Pricing.Price reduced by the quantity discount is rounded to whole grosze"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Price reduced by the quantity discount is rounded to whole grosze.Half a grosz is rounded up",
+        "to": "rule|Sales.Pricing.Price reduced by the quantity discount is rounded to whole grosze"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Special offer replaces discounts.Client discount does not apply with every second box for half price",
+        "to": "rule|Sales.Pricing.Special offer replaces discounts"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Special offer replaces discounts.Quantity discount does not apply with every second box for half price",
+        "to": "rule|Sales.Pricing.Special offer replaces discounts"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Price before discounts is the base price times the amount.Nine boxes cost nine times the base price of a box",
+        "to": "rule|Sales.Pricing.Price before discounts is the base price times the amount"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Calculate quick quote",
+        "to": "rule|Sales.WholesaleOrdering.Quick quotes, offers and confirmed offers have the same prices"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Calculate offer",
+        "to": "rule|Sales.WholesaleOrdering.Quick quotes, offers and confirmed offers have the same prices"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Confirm offer",
+        "to": "rule|Sales.WholesaleOrdering.Quick quotes, offers and confirmed offers have the same prices"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Quick quotes, offers and confirmed offers have the same prices.Quick quote has the quantity discount",
+        "to": "rule|Sales.WholesaleOrdering.Quick quotes, offers and confirmed offers have the same prices"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Quick quotes, offers and confirmed offers have the same prices.Offer has the quantity discount",
+        "to": "rule|Sales.WholesaleOrdering.Quick quotes, offers and confirmed offers have the same prices"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Quick quotes, offers and confirmed offers have the same prices.Offer is confirmed with the quantity discount",
+        "to": "rule|Sales.WholesaleOrdering.Quick quotes, offers and confirmed offers have the same prices"
+      }
+    ],
+    "removed": [
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ProductAmount, Currency)",
+        "to": "rule|Sales.Pricing.When both special offers are in force only three for two applies"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Pricing.CalculatePrices.For(ClientId, SalesChannel, ProductAmount, Currency)",
+        "to": "rule|Sales.Pricing.With three for two the client pays for two of every three"
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Pricing.OfferModifiers.ChooseFor",
+        "to": "behavior|Sales.Pricing.SpecialOffers.SpecialOffersInForce.IsThreeForTwoInForce"
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Pricing.OfferModifiers.ChooseFor",
+        "to": "behavior|Sales.Pricing.SpecialOffers.ThreeForTwo.If"
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Pricing.SpecialOffers.ThreeForTwo.ApplyOn",
+        "to": "behavior|Sales.Pricing.Quote.ChangePrice"
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Pricing.SpecialOffers.SpecialOffersInForce",
+        "to": "behavior|Sales.Pricing.SpecialOffers.SpecialOffersInForce.IsThreeForTwoInForce"
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Pricing.SpecialOffers.ThreeForTwo",
+        "to": "behavior|Sales.Pricing.SpecialOffers.ThreeForTwo.ApplyOn"
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Pricing.SpecialOffers.ThreeForTwo",
+        "to": "behavior|Sales.Pricing.SpecialOffers.ThreeForTwo.If"
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Pricing.SqlSpecialOffersInForce",
+        "to": "behavior|Sales.Pricing.SqlSpecialOffersInForce.IsThreeForTwoInForce"
+      },
+      {
+        "kind": "extends",
+        "from": "building_block|Sales.Pricing.SpecialOffers.ThreeForTwo",
+        "to": "building_block|Sales.Pricing.SpecialOffers.SpecialOffer"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Pricing.SpecialOffers.ThreeForTwo.ApplyOn",
+        "to": "building_block|Sales.Pricing.Quote",
+        "name": "quote"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Pricing.SpecialOffers.ThreeForTwo.If",
+        "to": "primitive|boolean",
+        "name": "applies"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Pricing.SpecialOffers.ThreeForTwo.If",
+        "to": "building_block|Sales.Pricing.OfferModifier",
+        "name": "otherwise"
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.Pricing.SpecialOffers.SpecialOffersInForce.IsThreeForTwoInForce",
+        "to": "primitive|boolean",
+        "name": "result"
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.Pricing.SpecialOffers.ThreeForTwo.ApplyOn",
+        "to": "building_block|Sales.Pricing.Quote",
+        "name": "result"
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.Pricing.SpecialOffers.ThreeForTwo.If",
+        "to": "building_block|Sales.Pricing.SpecialOffers.ThreeForTwo",
+        "name": "result"
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.Pricing.SqlSpecialOffersInForce.IsThreeForTwoInForce",
+        "to": "primitive|boolean",
+        "name": "result"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Pricing.SpecialOffers",
+        "to": "building_block|Sales.Pricing.SpecialOffers.ThreeForTwo"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Price before discounts is the base price times the amount.Ten boxes cost ten times the base price of a box",
+        "to": "rule|Sales.Pricing.Price before discounts is the base price times the amount"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.Special offer replaces discounts.Client discount does not apply with three for two",
+        "to": "rule|Sales.Pricing.Special offer replaces discounts"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.When both special offers are in force only three for two applies.Both special offers in force",
+        "to": "rule|Sales.Pricing.When both special offers are in force only three for two applies"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.With three for two the client pays for two of every three.Three boxes for the price of two",
+        "to": "rule|Sales.Pricing.With three for two the client pays for two of every three"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Pricing.With three for two the client pays for two of every three.Three pallets for the price of two",
+        "to": "rule|Sales.Pricing.With three for two the client pays for two of every three"
+      }
+    ],
+    "modified": [
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn(Quote)",
+        "to": "behavior|Sales.Pricing.Discounts.ClientLevelDiscounts.ApplyOn(Quote)",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn(Quote)",
+        "to": "behavior|Sales.Pricing.Discounts.ProductLevelDiscounts.ApplyOn(Quote)",
+        "order": {
+          "changed": true,
+          "value": 4,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Pricing.IndividualSalesConditions.ApplyOn(Quote)",
+        "to": "behavior|Sales.Pricing.QuoteModifier.ApplyOn",
+        "order": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      }
+    ]
+  },
+  "implemented": false,
+  "implementedAt": null
+}

@@ -1,0 +1,8 @@
+{
+  "id": "2026-12-30-returns",
+  "name": "Returns",
+  "key": "",
+  "type": "feature",
+  "status": "discovery",
+  "description": "A client who received damaged or wrong products writes e-mails, and nobody knows which returns are open. Clients report returns in the system, the warehouse records what arrived, and a returns specialist accepts or rejects each return.\n\nReturns are a new bounded context of their own beside Sales. Refunds, money and printing labels are out of scope."
+}

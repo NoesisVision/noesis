@@ -1,0 +1,3871 @@
+{
+  "id": "2026-12-30-returns",
+  "name": "Returns",
+  "description": "Adds returns: a client reports products they send back, the warehouse records what arrived, and a returns specialist accepts or rejects the return.\n\n# Where it lands\n\n- [Returns](noesis:module|Returns), a new root module beside Sales that the user approved, answers [Nobody knows which returns are open](<noesis:problem|Nobody knows which returns are open>). It uses no type of Sales and knows an order, a client and a product only by id. Nothing in Sales changes.\n\n# Where to start reading\n\n1. [Returning products](<noesis:manual_process|Returning products>): the way from the report to the decision.\n2. [Return](noesis:building_block|Returns.Return): holds the lines, the state and the comment of a rejection, and keeps every rule about them. [ReturnState](noesis:building_block|Returns.ReturnState) draws its states.\n3. [ReturnsService](noesis:building_block|Returns.ReturnsService): the five things people do with a return.\n4. [ReturnAccepted](noesis:building_block|Returns.ReturnAccepted) and [ReturnRejected](noesis:building_block|Returns.ReturnRejected): what other parts of the system learn.\n\n# Around them\n\n- [ReturnLine](noesis:building_block|Returns.ReturnLine) is made from a [ReportedProduct](noesis:building_block|Returns.ReportedProduct) and completed by a [ReceivedProduct](noesis:building_block|Returns.ReceivedProduct).\n- [ReturnRepository](noesis:building_block|Returns.ReturnRepository) keeps returns; [ReturnEventsOutbox](noesis:building_block|Returns.ReturnEventsOutbox) announces decisions, both events being a [ReturnDecided](noesis:building_block|Returns.ReturnDecided).\n- [ReturnDetails](noesis:building_block|Returns.ReturnDetails) is what everybody sees of a return.\n- New actors: [Warehouse worker](<noesis:actor|Warehouse worker>) and [Returns specialist](<noesis:actor|Returns specialist>). The existing [Client](noesis:actor|Client) reports returns and looks at them.\n\n# Assumptions\n\n- One record covers the whole return: it names every product, with zero for what did not arrive ([Received pieces are recorded for every product of the return](<noesis:rule|Returns.Received pieces are recorded for every product of the return>)). A return may be decided whatever number arrived, zero included.\n- A second decision is refused, also when it is the same one ([Decision on a return is final](<noesis:rule|Returns.Decision on a return is final>)).\n- A comment of white space only is no comment.\n- An id no return has is refused as not found ([Only a reported return is found](<noesis:rule|Returns.Only a reported return is found>)), as Sales does with orders.\n- The system does not check the order: whether it exists, belongs to the client, holds the product in that number, or has another return already.\n- The system does not check who calls: neither the role nor whether the client looks at their own return.\n- The events also carry the id of the order, as other parts do not know returns. A decision and its announcement are saved together or not at all.\n- The return also shows its order and client.\n- HTTP endpoints, request validators and database adapters are left to the implementation.\n\n# Open questions\n\n- Open question: Is a list of open returns needed? A return is found only by its id, so the design answers the problem only in part. (returns specialists)\n- Open question: Must a client see only their own returns? (product owner)\n- Open question: Must a return be checked against the order, for its client, its products and pieces, and earlier returns? (product owner)\n- Open question: Does whoever looks at a rejected return see the comment? It is kept and announced, but not shown. (returns specialists)\n- Open question: Which part of the system reads the announcements first, and does it need more than they carry? (product owner)\n\n# Left out\n\nRefunds and money, and printing labels.\n",
+  "problems": {
+    "added": [
+      {
+        "id": "problem|Nobody knows which returns are open",
+        "name": {
+          "changed": true,
+          "value": "Nobody knows which returns are open",
+          "author": "agent"
+        },
+        "stakeholder": {
+          "changed": true,
+          "value": "",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A client who received damaged or wrong products writes e-mails, and nobody knows which returns are open.",
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "decisions": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "modules": {
+    "added": [
+      {
+        "id": "module|Returns",
+        "name": {
+          "changed": true,
+          "value": "Returns",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Products that clients send back: what was reported, what arrived and what was decided. Knows an order, a client and a product only by their ids.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "buildingBlocks": {
+    "added": [
+      {
+        "id": "building_block|Returns.ReturnId",
+        "name": {
+          "changed": true,
+          "value": "ReturnId",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Identifies a return.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Returns.OrderId",
+        "name": {
+          "changed": true,
+          "value": "OrderId",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Identifies the order whose products are returned.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Returns.ClientId",
+        "name": {
+          "changed": true,
+          "value": "ClientId",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Identifies the client who returns products.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Returns.ProductId",
+        "name": {
+          "changed": true,
+          "value": "ProductId",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Identifies a returned product.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Returns.ReturnReason",
+        "name": {
+          "changed": true,
+          "value": "ReturnReason",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Why a product is returned. One of: Damaged, WrongProduct, NotNeeded.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Returns.ReturnState",
+        "name": {
+          "changed": true,
+          "value": "ReturnState",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "How far a return is. One of: Reported, Received, Accepted, Rejected.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "stateDiagram-v2\n  accTitle: States of a return\n  [*] --> Reported: report\n  Reported --> Received: receive the products\n  Received --> Accepted: accept\n  Received --> Rejected: reject\n  Accepted --> [*]\n  Rejected --> [*]",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "building_block|Returns.ReportedProduct",
+        "name": {
+          "changed": true,
+          "value": "ReportedProduct",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A product the client wants to return, in how many pieces and why.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Returns.ReceivedProduct",
+        "name": {
+          "changed": true,
+          "value": "ReceivedProduct",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "How many pieces of a product arrived in the warehouse for a return; zero when none did.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Returns.ReturnLine",
+        "name": {
+          "changed": true,
+          "value": "ReturnLine",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "One product of a return: why it is returned, the pieces reported and, once the products are received, the pieces that arrived.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Returns.Return",
+        "name": {
+          "changed": true,
+          "value": "Return",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "aggregate",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Products of one order that a client sends back. It is reported, then its products are received, then it is accepted or rejected for good.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "erDiagram\n  accTitle: A return and its lines\n  Return ||--|{ ReturnLine : Lines\n  Return {\n    ReturnId Id\n    OrderId OrderId\n    ClientId ClientId\n    ReturnState State\n    string RejectionComment \"only when rejected\"\n  }\n  ReturnLine {\n    ProductId ProductId\n    ReturnReason Reason\n    integer ReportedPieces\n    integer ReceivedPieces \"once received\"\n  }",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "building_block|Returns.ReturnRepository",
+        "name": {
+          "changed": true,
+          "value": "ReturnRepository",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "repository",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Keeps all returns.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Returns.ReturnDecided",
+        "name": {
+          "changed": true,
+          "value": "ReturnDecided",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "event",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A return was accepted or rejected.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Returns.ReturnAccepted",
+        "name": {
+          "changed": true,
+          "value": "ReturnAccepted",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "event",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A return was accepted, with the pieces received of each of its products.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Returns.ReturnRejected",
+        "name": {
+          "changed": true,
+          "value": "ReturnRejected",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "event",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A return was rejected, with the comment that says why.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Returns.ReturnEventsOutbox",
+        "name": {
+          "changed": true,
+          "value": "ReturnEventsOutbox",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "publisher",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Announces decisions on returns to other parts of the system. A decision is announced if, and only if, it is saved.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Returns.ReportReturn",
+        "name": {
+          "changed": true,
+          "value": "ReportReturn",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "command",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Request to report a return of products of one order.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Returns.RecordReceivedProducts",
+        "name": {
+          "changed": true,
+          "value": "RecordReceivedProducts",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "command",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Request to record what arrived for a return.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Returns.AcceptReturn",
+        "name": {
+          "changed": true,
+          "value": "AcceptReturn",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "command",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Request to accept a return.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Returns.RejectReturn",
+        "name": {
+          "changed": true,
+          "value": "RejectReturn",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "command",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Request to reject a return, with a comment that says why.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Returns.GetReturn",
+        "name": {
+          "changed": true,
+          "value": "GetReturn",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "query",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Request to show a return.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Returns.ReturnDetails",
+        "name": {
+          "changed": true,
+          "value": "ReturnDetails",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "dto",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "What is shown of a return: its order and client, its lines with reported and received pieces, and its state.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Returns.ReturnsService",
+        "name": {
+          "changed": true,
+          "value": "ReturnsService",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "application_service",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "What clients, warehouse workers and returns specialists do with returns.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "behaviors": {
+    "added": [
+      {
+        "id": "behavior|Returns.ReturnId.New",
+        "name": {
+          "changed": true,
+          "value": "New",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Gives an id no other return has.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Returns.Return.Report",
+        "name": {
+          "changed": true,
+          "value": "Report",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Starts a return in the state Reported, with one line for each reported product and no pieces received yet.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Returns.Return.Receive",
+        "name": {
+          "changed": true,
+          "value": "Receive",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Records the pieces that arrived on the line of each product. The return is then in the state Received.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Returns.Return.Accept",
+        "name": {
+          "changed": true,
+          "value": "Accept",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Accepts the return for good and gives back the event with the received pieces of each line.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Returns.Return.Reject",
+        "name": {
+          "changed": true,
+          "value": "Reject",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Rejects the return for good, keeps the comment and gives back the event with it.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Returns.ReturnRepository.GetBy",
+        "name": {
+          "changed": true,
+          "value": "GetBy",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Gives the return with this id. When there is none, the request is refused as not found.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Returns.ReturnRepository.Save",
+        "name": {
+          "changed": true,
+          "value": "Save",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Stores a new or changed return. Refuses it when somebody else changed the return since it was read.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Returns.ReturnEventsOutbox.Add",
+        "name": {
+          "changed": true,
+          "value": "Add",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Takes a decision to announce, together with saving the return it is about.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Returns.ReturnDetails.From",
+        "name": {
+          "changed": true,
+          "value": "From",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Shows a return as it is now.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Returns.ReturnsService.Report return",
+        "name": {
+          "changed": true,
+          "value": "Report return",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A client reports products of one order they want to return and gets the id of the return.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Report a return\n  actor A as Client\n  participant S as ReturnsService\n  participant R as Return\n  participant D as ReturnRepository\n  A->>S: Report return(ReportReturn)\n  S->>R: Report(orderId, clientId, products)\n  R-->>S: return\n  S->>D: Save(return)\n  S-->>A: ReturnId",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "behavior|Returns.ReturnsService.Record received products",
+        "name": {
+          "changed": true,
+          "value": "Record received products",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A warehouse worker records how many pieces of each product arrived for a return.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Record the products received for a return\n  actor A as Warehouse worker\n  participant S as ReturnsService\n  participant D as ReturnRepository\n  participant R as Return\n  A->>S: Record received products(RecordReceivedProducts)\n  S->>D: GetBy(id)\n  D-->>S: return\n  S->>R: Receive(products)\n  S->>D: Save(return)",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "behavior|Returns.ReturnsService.Accept return",
+        "name": {
+          "changed": true,
+          "value": "Accept return",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A returns specialist accepts a return whose products are received.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Accept a return\n  actor A as Returns specialist\n  participant S as ReturnsService\n  participant D as ReturnRepository\n  participant R as Return\n  participant O as ReturnEventsOutbox\n  A->>S: Accept return(AcceptReturn)\n  S->>D: GetBy(id)\n  D-->>S: return\n  S->>R: Accept()\n  R-->>S: ReturnAccepted\n  S->>D: Save(return)\n  S->>O: Add(ReturnAccepted)",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "behavior|Returns.ReturnsService.Reject return",
+        "name": {
+          "changed": true,
+          "value": "Reject return",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A returns specialist rejects a return whose products are received and says why.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Reject a return\n  actor A as Returns specialist\n  participant S as ReturnsService\n  participant D as ReturnRepository\n  participant R as Return\n  participant O as ReturnEventsOutbox\n  A->>S: Reject return(RejectReturn)\n  S->>D: GetBy(id)\n  D-->>S: return\n  S->>R: Reject(comment)\n  R-->>S: ReturnRejected\n  S->>D: Save(return)\n  S->>O: Add(ReturnRejected)",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "behavior|Returns.ReturnsService.Get return",
+        "name": {
+          "changed": true,
+          "value": "Get return",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Shows a return to a client, a warehouse worker or a returns specialist.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Look at a return\n  actor A as Client, warehouse worker or returns specialist\n  participant S as ReturnsService\n  participant D as ReturnRepository\n  participant V as ReturnDetails\n  A->>S: Get return(GetReturn)\n  S->>D: GetBy(id)\n  D-->>S: return\n  S->>V: From(return)\n  V-->>S: details\n  S-->>A: ReturnDetails",
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "rules": {
+    "added": [
+      {
+        "id": "rule|Returns.Return has at least one product",
+        "name": {
+          "changed": true,
+          "value": "Return has at least one product",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A return without products is refused.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Returns.Reported pieces are above zero",
+        "name": {
+          "changed": true,
+          "value": "Reported pieces are above zero",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Every reported product has a whole number of pieces above zero; otherwise the whole return is refused.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Returns.Product is in at most one line of a return",
+        "name": {
+          "changed": true,
+          "value": "Product is in at most one line of a return",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A return that names the same product twice is refused, also when the reasons differ.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Returns.Reason of a return is one of three",
+        "name": {
+          "changed": true,
+          "value": "Reason of a return is one of three",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Every reported product has a reason: damaged, wrong product or not needed. A return with a missing or any other reason is refused.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Returns.Products of a return are received once",
+        "name": {
+          "changed": true,
+          "value": "Products of a return are received once",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "state_change",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Products are received only for a return in the state Reported. Once recorded, what arrived does not change.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Returns.No more pieces are received than were reported",
+        "name": {
+          "changed": true,
+          "value": "No more pieces are received than were reported",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A record with more pieces of any product than the return reports is refused as a whole. A product that was not reported has no pieces reported, so it is refused too.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Returns.Received pieces are recorded for every product of the return",
+        "name": {
+          "changed": true,
+          "value": "Received pieces are recorded for every product of the return",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "One record names every product of the return exactly once, each with a whole number of pieces, zero or more. Any other record is refused.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Returns.Return is decided only after its products are received",
+        "name": {
+          "changed": true,
+          "value": "Return is decided only after its products are received",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "state_change",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A return is accepted or rejected only when its products are received.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Returns.Decision on a return is final",
+        "name": {
+          "changed": true,
+          "value": "Decision on a return is final",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "state_change",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An accepted or rejected return is neither accepted nor rejected again. Of two decisions made at the same moment only one counts and the other is refused.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Returns.Return is rejected only with a comment",
+        "name": {
+          "changed": true,
+          "value": "Return is rejected only with a comment",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Rejecting without a comment is refused. An empty comment, or one of white space only, is no comment.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Returns.Comment of a rejection has at most 1000 characters",
+        "name": {
+          "changed": true,
+          "value": "Comment of a rejection has at most 1000 characters",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Rejecting with a longer comment is refused; the comment is not cut.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Returns.Accepted return is announced with the received pieces",
+        "name": {
+          "changed": true,
+          "value": "Accepted return is announced with the received pieces",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "post",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Other parts of the system learn that a return was accepted and how many pieces of each of its products were received, zero included.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Returns.Rejected return is announced with the comment",
+        "name": {
+          "changed": true,
+          "value": "Rejected return is announced with the comment",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "post",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Other parts of the system learn that a return was rejected and the comment given.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Returns.Only a reported return is found",
+        "name": {
+          "changed": true,
+          "value": "Only a reported return is found",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Looking at, receiving, accepting or rejecting a return that was never reported is refused as not found.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "scenarios": {
+    "added": [
+      {
+        "id": "scenario|Returns.Return has at least one product.Return without products is refused",
+        "name": {
+          "changed": true,
+          "value": "Return without products is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Nothing to send back.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "a return is reported for no products"
+            },
+            {
+              "kind": "then",
+              "text": "reporting is refused"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Reported pieces are above zero.One piece is reported",
+        "name": {
+          "changed": true,
+          "value": "One piece is reported",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The smallest number allowed.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "a return is reported for 1 piece of paper, damaged"
+            },
+            {
+              "kind": "then",
+              "text": "the return is reported with 1 piece of paper, damaged"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Reported pieces are above zero.Zero pieces are refused",
+        "name": {
+          "changed": true,
+          "value": "Zero pieces are refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just below the smallest number.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "a return is reported for 0 pieces of paper, damaged"
+            },
+            {
+              "kind": "then",
+              "text": "reporting is refused"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Product is in at most one line of a return.Same product with two reasons is refused",
+        "name": {
+          "changed": true,
+          "value": "Same product with two reasons is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Two lines of one product are not added up.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "a return is reported for 2 pieces of paper, damaged, and 1 piece of paper, not needed"
+            },
+            {
+              "kind": "then",
+              "text": "reporting is refused"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Reason of a return is one of three.Unknown reason is refused",
+        "name": {
+          "changed": true,
+          "value": "Unknown reason is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A reason outside the list.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the client reports a return of 1 piece of paper, too expensive"
+            },
+            {
+              "kind": "then",
+              "text": "reporting the return is refused"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Products of a return are received once.Products are not received again",
+        "name": {
+          "changed": true,
+          "value": "Products are not received again",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The first record stays.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return reported for 3 pieces of paper, damaged"
+            },
+            {
+              "kind": "given",
+              "text": "2 pieces of paper were received for the return"
+            },
+            {
+              "kind": "when",
+              "text": "3 pieces of paper are received for the return"
+            },
+            {
+              "kind": "then",
+              "text": "receiving is refused"
+            },
+            {
+              "kind": "then",
+              "text": "2 pieces of paper stay received"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.No more pieces are received than were reported.All reported pieces arrive",
+        "name": {
+          "changed": true,
+          "value": "All reported pieces arrive",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The limit itself.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return reported for 3 pieces of paper, damaged"
+            },
+            {
+              "kind": "when",
+              "text": "3 pieces of paper are received for the return"
+            },
+            {
+              "kind": "then",
+              "text": "the return is received with 3 pieces of paper"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.No more pieces are received than were reported.One piece too many is refused",
+        "name": {
+          "changed": true,
+          "value": "One piece too many is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just over the limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return reported for 3 pieces of paper, damaged"
+            },
+            {
+              "kind": "when",
+              "text": "4 pieces of paper are received for the return"
+            },
+            {
+              "kind": "then",
+              "text": "receiving is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the return still waits for its products"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.No more pieces are received than were reported.Product that was not reported is refused",
+        "name": {
+          "changed": true,
+          "value": "Product that was not reported is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Pens came instead of paper.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return reported for 3 pieces of paper, damaged"
+            },
+            {
+              "kind": "when",
+              "text": "3 pieces of paper and 1 piece of pens are received for the return"
+            },
+            {
+              "kind": "then",
+              "text": "receiving is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the return still waits for its products"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Received pieces are recorded for every product of the return.Product that did not arrive is recorded with zero pieces",
+        "name": {
+          "changed": true,
+          "value": "Product that did not arrive is recorded with zero pieces",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The smallest number allowed.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return reported for 3 pieces of paper, damaged, and 2 pieces of pens, not needed"
+            },
+            {
+              "kind": "when",
+              "text": "3 pieces of paper and 0 pieces of pens are received for the return"
+            },
+            {
+              "kind": "then",
+              "text": "the return is received with 3 pieces of paper and 0 pieces of pens"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Received pieces are recorded for every product of the return.Record without one of the products is refused",
+        "name": {
+          "changed": true,
+          "value": "Record without one of the products is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Nothing says what happened to the pens.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return reported for 3 pieces of paper, damaged, and 2 pieces of pens, not needed"
+            },
+            {
+              "kind": "when",
+              "text": "3 pieces of paper are received for the return"
+            },
+            {
+              "kind": "then",
+              "text": "receiving is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the return still waits for its products"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Received pieces are recorded for every product of the return.Negative pieces are refused",
+        "name": {
+          "changed": true,
+          "value": "Negative pieces are refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just below the smallest number.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return reported for 3 pieces of paper, damaged"
+            },
+            {
+              "kind": "when",
+              "text": "-1 pieces of paper are received for the return"
+            },
+            {
+              "kind": "then",
+              "text": "receiving is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the return still waits for its products"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Return is decided only after its products are received.Received return is accepted",
+        "name": {
+          "changed": true,
+          "value": "Received return is accepted",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The usual order.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return reported for 3 pieces of paper, damaged"
+            },
+            {
+              "kind": "given",
+              "text": "3 pieces of paper were received for the return"
+            },
+            {
+              "kind": "when",
+              "text": "the return is accepted"
+            },
+            {
+              "kind": "then",
+              "text": "the return is in the state accepted"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Return is decided only after its products are received.Return is not accepted before its products are received",
+        "name": {
+          "changed": true,
+          "value": "Return is not accepted before its products are received",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Too early.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return reported for 3 pieces of paper, damaged"
+            },
+            {
+              "kind": "when",
+              "text": "the return is accepted"
+            },
+            {
+              "kind": "then",
+              "text": "accepting is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the return still waits for its products"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Return is decided only after its products are received.Return is not rejected before its products are received",
+        "name": {
+          "changed": true,
+          "value": "Return is not rejected before its products are received",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Too early.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return reported for 3 pieces of paper, damaged"
+            },
+            {
+              "kind": "when",
+              "text": "the return is rejected with the comment \"Used\""
+            },
+            {
+              "kind": "then",
+              "text": "rejecting is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the return still waits for its products"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Decision on a return is final.Accepted return is not rejected",
+        "name": {
+          "changed": true,
+          "value": "Accepted return is not rejected",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The decision can not be turned around.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return reported for 3 pieces of paper, damaged"
+            },
+            {
+              "kind": "given",
+              "text": "3 pieces of paper were received for the return"
+            },
+            {
+              "kind": "given",
+              "text": "the return was accepted"
+            },
+            {
+              "kind": "when",
+              "text": "the return is rejected with the comment \"Used\""
+            },
+            {
+              "kind": "then",
+              "text": "rejecting is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the return is in the state accepted"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Decision on a return is final.Rejected return is not accepted",
+        "name": {
+          "changed": true,
+          "value": "Rejected return is not accepted",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The decision can not be turned around.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return reported for 3 pieces of paper, damaged"
+            },
+            {
+              "kind": "given",
+              "text": "3 pieces of paper were received for the return"
+            },
+            {
+              "kind": "given",
+              "text": "the return was rejected with the comment \"Used\""
+            },
+            {
+              "kind": "when",
+              "text": "the return is accepted"
+            },
+            {
+              "kind": "then",
+              "text": "accepting is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the return is in the state rejected"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Decision on a return is final.Accepted return is not accepted again",
+        "name": {
+          "changed": true,
+          "value": "Accepted return is not accepted again",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The same decision twice.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return reported for 3 pieces of paper, damaged"
+            },
+            {
+              "kind": "given",
+              "text": "3 pieces of paper were received for the return"
+            },
+            {
+              "kind": "given",
+              "text": "the return was accepted"
+            },
+            {
+              "kind": "when",
+              "text": "the return is accepted"
+            },
+            {
+              "kind": "then",
+              "text": "accepting is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the return is in the state accepted"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Return is rejected only with a comment.Return is rejected with a comment",
+        "name": {
+          "changed": true,
+          "value": "Return is rejected with a comment",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The usual case.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return reported for 3 pieces of paper, damaged"
+            },
+            {
+              "kind": "given",
+              "text": "3 pieces of paper were received for the return"
+            },
+            {
+              "kind": "when",
+              "text": "the return is rejected with the comment \"Used\""
+            },
+            {
+              "kind": "then",
+              "text": "the return is in the state rejected"
+            },
+            {
+              "kind": "then",
+              "text": "the comment of the rejection is \"Used\""
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Return is rejected only with a comment.Empty comment is refused",
+        "name": {
+          "changed": true,
+          "value": "Empty comment is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "No reason is given.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return reported for 3 pieces of paper, damaged"
+            },
+            {
+              "kind": "given",
+              "text": "3 pieces of paper were received for the return"
+            },
+            {
+              "kind": "when",
+              "text": "the return is rejected with the comment \"\""
+            },
+            {
+              "kind": "then",
+              "text": "rejecting is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the return still waits for a decision"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Comment of a rejection has at most 1000 characters.Comment of 1000 characters is accepted",
+        "name": {
+          "changed": true,
+          "value": "Comment of 1000 characters is accepted",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The limit itself.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return reported for 3 pieces of paper, damaged"
+            },
+            {
+              "kind": "given",
+              "text": "3 pieces of paper were received for the return"
+            },
+            {
+              "kind": "when",
+              "text": "the return is rejected with a comment of 1000 characters"
+            },
+            {
+              "kind": "then",
+              "text": "the return is in the state rejected"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Comment of a rejection has at most 1000 characters.Comment of 1001 characters is refused",
+        "name": {
+          "changed": true,
+          "value": "Comment of 1001 characters is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just over the limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return reported for 3 pieces of paper, damaged"
+            },
+            {
+              "kind": "given",
+              "text": "3 pieces of paper were received for the return"
+            },
+            {
+              "kind": "when",
+              "text": "the return is rejected with a comment of 1001 characters"
+            },
+            {
+              "kind": "then",
+              "text": "rejecting is refused"
+            },
+            {
+              "kind": "then",
+              "text": "the return still waits for a decision"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Accepted return is announced with the received pieces.Acceptance is announced with the pieces that arrived",
+        "name": {
+          "changed": true,
+          "value": "Acceptance is announced with the pieces that arrived",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Fewer pieces arrived than were reported.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "the client reported a return of 3 pieces of paper, damaged, and 2 pieces of pens, not needed"
+            },
+            {
+              "kind": "given",
+              "text": "the warehouse worker recorded 2 pieces of paper and 0 pieces of pens for the return"
+            },
+            {
+              "kind": "when",
+              "text": "the returns specialist accepts the return"
+            },
+            {
+              "kind": "then",
+              "text": "the acceptance of the return is announced with 2 pieces of paper and 0 pieces of pens"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Rejected return is announced with the comment.Rejection is announced with its comment",
+        "name": {
+          "changed": true,
+          "value": "Rejection is announced with its comment",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The comment is passed on as written.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "the client reported a return of 3 pieces of paper, damaged, and 2 pieces of pens, not needed"
+            },
+            {
+              "kind": "given",
+              "text": "the warehouse worker recorded 2 pieces of paper and 0 pieces of pens for the return"
+            },
+            {
+              "kind": "when",
+              "text": "the returns specialist rejects the return with the comment \"The paper was used\""
+            },
+            {
+              "kind": "then",
+              "text": "the rejection of the return is announced with the comment \"The paper was used\""
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Only a reported return is found.Return never reported is not shown",
+        "name": {
+          "changed": true,
+          "value": "Return never reported is not shown",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An unknown id.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return that was never reported"
+            },
+            {
+              "kind": "when",
+              "text": "the client looks at the return"
+            },
+            {
+              "kind": "then",
+              "text": "the return is not found"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Only a reported return is found.Products are not recorded for a return never reported",
+        "name": {
+          "changed": true,
+          "value": "Products are not recorded for a return never reported",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An unknown id.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return that was never reported"
+            },
+            {
+              "kind": "when",
+              "text": "the warehouse worker records 3 pieces of paper for the return"
+            },
+            {
+              "kind": "then",
+              "text": "the return is not found"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Only a reported return is found.Return never reported is not accepted",
+        "name": {
+          "changed": true,
+          "value": "Return never reported is not accepted",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An unknown id.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return that was never reported"
+            },
+            {
+              "kind": "when",
+              "text": "the returns specialist accepts the return"
+            },
+            {
+              "kind": "then",
+              "text": "the return is not found"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returns.Only a reported return is found.Return never reported is not rejected",
+        "name": {
+          "changed": true,
+          "value": "Return never reported is not rejected",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An unknown id.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a return that was never reported"
+            },
+            {
+              "kind": "when",
+              "text": "the returns specialist rejects the return with the comment \"The paper was used\""
+            },
+            {
+              "kind": "then",
+              "text": "the return is not found"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returning products.Return is reported, received and accepted",
+        "name": {
+          "changed": true,
+          "value": "Return is reported, received and accepted",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "From the report to the acceptance, with one piece missing.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the client reports a return of 3 pieces of paper, damaged, and 2 pieces of pens, not needed"
+            },
+            {
+              "kind": "when",
+              "text": "the client looks at the return"
+            },
+            {
+              "kind": "then",
+              "text": "the return is shown as reported, with 3 pieces of paper and 2 pieces of pens reported and none received yet"
+            },
+            {
+              "kind": "when",
+              "text": "the warehouse worker records 2 pieces of paper and 2 pieces of pens for the return"
+            },
+            {
+              "kind": "when",
+              "text": "the returns specialist looks at the return"
+            },
+            {
+              "kind": "then",
+              "text": "the return is shown as received, with 2 of 3 pieces of paper and 2 of 2 pieces of pens received"
+            },
+            {
+              "kind": "when",
+              "text": "the returns specialist accepts the return"
+            },
+            {
+              "kind": "then",
+              "text": "the acceptance of the return is announced with 2 pieces of paper and 2 pieces of pens"
+            },
+            {
+              "kind": "when",
+              "text": "the client looks at the return"
+            },
+            {
+              "kind": "then",
+              "text": "the return is shown as accepted"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Returning products.Return is reported, received and rejected",
+        "name": {
+          "changed": true,
+          "value": "Return is reported, received and rejected",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "From the report to the rejection.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the client reports a return of 1 piece of paper, not needed"
+            },
+            {
+              "kind": "when",
+              "text": "the warehouse worker records 1 piece of paper for the return"
+            },
+            {
+              "kind": "when",
+              "text": "the returns specialist rejects the return with the comment \"The paper was used\""
+            },
+            {
+              "kind": "then",
+              "text": "the rejection of the return is announced with the comment \"The paper was used\""
+            },
+            {
+              "kind": "when",
+              "text": "the client looks at the return"
+            },
+            {
+              "kind": "then",
+              "text": "the return is shown as rejected"
+            }
+          ],
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "actors": {
+    "added": [
+      {
+        "id": "actor|Warehouse worker",
+        "name": {
+          "changed": true,
+          "value": "Warehouse worker",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Takes in the products that clients send back and records what arrived.",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "actor|Returns specialist",
+        "name": {
+          "changed": true,
+          "value": "Returns specialist",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Decides whether a return is accepted or rejected.",
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": [
+      {
+        "id": "actor|Client",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        }
+      }
+    ]
+  },
+  "manualProcesses": {
+    "added": [
+      {
+        "id": "manual_process|Returning products",
+        "name": {
+          "changed": true,
+          "value": "Returning products",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A client sends back products of an order, the warehouse records what arrived and a returns specialist decides.",
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "relations": {
+    "added": [
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.ReturnId"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReturnId",
+        "to": {
+          "changed": true,
+          "value": "primitive|uuid",
+          "author": "agent"
+        },
+        "name": "Value",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.OrderId"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.OrderId",
+        "to": {
+          "changed": true,
+          "value": "primitive|uuid",
+          "author": "agent"
+        },
+        "name": "Value",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.ClientId"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ClientId",
+        "to": {
+          "changed": true,
+          "value": "primitive|uuid",
+          "author": "agent"
+        },
+        "name": "Value",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.ProductId"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ProductId",
+        "to": {
+          "changed": true,
+          "value": "primitive|uuid",
+          "author": "agent"
+        },
+        "name": "Value",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.ReturnReason"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.ReturnState"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.ReportedProduct"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReportedProduct",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ProductId",
+          "author": "agent"
+        },
+        "name": "ProductId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReportedProduct",
+        "to": {
+          "changed": true,
+          "value": "primitive|integer",
+          "author": "agent"
+        },
+        "name": "Pieces",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReportedProduct",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnReason",
+          "author": "agent"
+        },
+        "name": "Reason",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.ReceivedProduct"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReceivedProduct",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ProductId",
+          "author": "agent"
+        },
+        "name": "ProductId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReceivedProduct",
+        "to": {
+          "changed": true,
+          "value": "primitive|integer",
+          "author": "agent"
+        },
+        "name": "Pieces",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.ReturnLine"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReturnLine",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ProductId",
+          "author": "agent"
+        },
+        "name": "ProductId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReturnLine",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnReason",
+          "author": "agent"
+        },
+        "name": "Reason",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReturnLine",
+        "to": {
+          "changed": true,
+          "value": "primitive|integer",
+          "author": "agent"
+        },
+        "name": "ReportedPieces",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReturnLine",
+        "to": {
+          "changed": true,
+          "value": "primitive|integer",
+          "author": "agent"
+        },
+        "name": "ReceivedPieces",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.Return"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.Return",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnId",
+          "author": "agent"
+        },
+        "name": "Id",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.Return",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.OrderId",
+          "author": "agent"
+        },
+        "name": "OrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.Return",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ClientId",
+          "author": "agent"
+        },
+        "name": "ClientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.Return",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnLine",
+          "author": "agent"
+        },
+        "name": "Lines",
+        "cardinality": {
+          "changed": true,
+          "value": "*",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.Return",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnState",
+          "author": "agent"
+        },
+        "name": "State",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.Return",
+        "to": {
+          "changed": true,
+          "value": "primitive|string",
+          "author": "agent"
+        },
+        "name": "RejectionComment",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.ReturnRepository"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.ReturnDecided"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReturnDecided",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnId",
+          "author": "agent"
+        },
+        "name": "ReturnId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReturnDecided",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.OrderId",
+          "author": "agent"
+        },
+        "name": "OrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.ReturnAccepted"
+      },
+      {
+        "kind": "extends",
+        "from": "building_block|Returns.ReturnAccepted",
+        "to": "building_block|Returns.ReturnDecided"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReturnAccepted",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnId",
+          "author": "agent"
+        },
+        "name": "ReturnId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReturnAccepted",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.OrderId",
+          "author": "agent"
+        },
+        "name": "OrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReturnAccepted",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReceivedProduct",
+          "author": "agent"
+        },
+        "name": "ReceivedProducts",
+        "cardinality": {
+          "changed": true,
+          "value": "*",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.ReturnRejected"
+      },
+      {
+        "kind": "extends",
+        "from": "building_block|Returns.ReturnRejected",
+        "to": "building_block|Returns.ReturnDecided"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReturnRejected",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnId",
+          "author": "agent"
+        },
+        "name": "ReturnId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReturnRejected",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.OrderId",
+          "author": "agent"
+        },
+        "name": "OrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReturnRejected",
+        "to": {
+          "changed": true,
+          "value": "primitive|string",
+          "author": "agent"
+        },
+        "name": "Comment",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.ReturnEventsOutbox"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.ReportReturn"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReportReturn",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.OrderId",
+          "author": "agent"
+        },
+        "name": "OrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReportReturn",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ClientId",
+          "author": "agent"
+        },
+        "name": "ClientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReportReturn",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReportedProduct",
+          "author": "agent"
+        },
+        "name": "Products",
+        "cardinality": {
+          "changed": true,
+          "value": "*",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.RecordReceivedProducts"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.RecordReceivedProducts",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnId",
+          "author": "agent"
+        },
+        "name": "ReturnId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.RecordReceivedProducts",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReceivedProduct",
+          "author": "agent"
+        },
+        "name": "Products",
+        "cardinality": {
+          "changed": true,
+          "value": "*",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.AcceptReturn"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.AcceptReturn",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnId",
+          "author": "agent"
+        },
+        "name": "ReturnId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.RejectReturn"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.RejectReturn",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnId",
+          "author": "agent"
+        },
+        "name": "ReturnId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.RejectReturn",
+        "to": {
+          "changed": true,
+          "value": "primitive|string",
+          "author": "agent"
+        },
+        "name": "Comment",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.GetReturn"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.GetReturn",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnId",
+          "author": "agent"
+        },
+        "name": "ReturnId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.ReturnDetails"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReturnDetails",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnId",
+          "author": "agent"
+        },
+        "name": "ReturnId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReturnDetails",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.OrderId",
+          "author": "agent"
+        },
+        "name": "OrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReturnDetails",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ClientId",
+          "author": "agent"
+        },
+        "name": "ClientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReturnDetails",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnLine",
+          "author": "agent"
+        },
+        "name": "Lines",
+        "cardinality": {
+          "changed": true,
+          "value": "*",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Returns.ReturnDetails",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnState",
+          "author": "agent"
+        },
+        "name": "State",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Returns",
+        "to": "building_block|Returns.ReturnsService"
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Returns.ReturnId",
+        "to": "behavior|Returns.ReturnId.New"
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Returns.ReturnId.New",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnId",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Returns.Return",
+        "to": "behavior|Returns.Return.Report"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Returns.Return.Report",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.OrderId",
+          "author": "agent"
+        },
+        "name": "orderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Returns.Return.Report",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ClientId",
+          "author": "agent"
+        },
+        "name": "clientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Returns.Return.Report",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReportedProduct",
+          "author": "agent"
+        },
+        "name": "products",
+        "cardinality": {
+          "changed": true,
+          "value": "*",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Returns.Return.Report",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.Return",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Returns.Return.Report",
+        "to": "behavior|Returns.ReturnId.New",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Returns.Return",
+        "to": "behavior|Returns.Return.Receive"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Returns.Return.Receive",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReceivedProduct",
+          "author": "agent"
+        },
+        "name": "products",
+        "cardinality": {
+          "changed": true,
+          "value": "*",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Returns.Return",
+        "to": "behavior|Returns.Return.Accept"
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Returns.Return.Accept",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnAccepted",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Returns.Return",
+        "to": "behavior|Returns.Return.Reject"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Returns.Return.Reject",
+        "to": {
+          "changed": true,
+          "value": "primitive|string",
+          "author": "agent"
+        },
+        "name": "comment",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Returns.Return.Reject",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnRejected",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Returns.ReturnRepository",
+        "to": "behavior|Returns.ReturnRepository.GetBy"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Returns.ReturnRepository.GetBy",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnId",
+          "author": "agent"
+        },
+        "name": "id",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Returns.ReturnRepository.GetBy",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.Return",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Returns.ReturnRepository",
+        "to": "behavior|Returns.ReturnRepository.Save"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Returns.ReturnRepository.Save",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.Return",
+          "author": "agent"
+        },
+        "name": "return",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Returns.ReturnEventsOutbox",
+        "to": "behavior|Returns.ReturnEventsOutbox.Add"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Returns.ReturnEventsOutbox.Add",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnDecided",
+          "author": "agent"
+        },
+        "name": "returnDecided",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Returns.ReturnDetails",
+        "to": "behavior|Returns.ReturnDetails.From"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Returns.ReturnDetails.From",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.Return",
+          "author": "agent"
+        },
+        "name": "return",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Returns.ReturnDetails.From",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnDetails",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Returns.ReturnsService",
+        "to": "behavior|Returns.ReturnsService.Report return"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Returns.ReturnsService.Report return",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReportReturn",
+          "author": "agent"
+        },
+        "name": "input",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Returns.ReturnsService.Report return",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnId",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Returns.ReturnsService.Report return",
+        "to": "behavior|Returns.Return.Report",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Returns.ReturnsService.Report return",
+        "to": "behavior|Returns.ReturnRepository.Save",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Returns.ReturnsService",
+        "to": "behavior|Returns.ReturnsService.Record received products"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Returns.ReturnsService.Record received products",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.RecordReceivedProducts",
+          "author": "agent"
+        },
+        "name": "input",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Returns.ReturnsService.Record received products",
+        "to": "behavior|Returns.ReturnRepository.GetBy",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Returns.ReturnsService.Record received products",
+        "to": "behavior|Returns.Return.Receive",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Returns.ReturnsService.Record received products",
+        "to": "behavior|Returns.ReturnRepository.Save",
+        "order": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Returns.ReturnsService",
+        "to": "behavior|Returns.ReturnsService.Accept return"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Returns.ReturnsService.Accept return",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.AcceptReturn",
+          "author": "agent"
+        },
+        "name": "input",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Returns.ReturnsService.Accept return",
+        "to": "behavior|Returns.ReturnRepository.GetBy",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Returns.ReturnsService.Accept return",
+        "to": "behavior|Returns.Return.Accept",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Returns.ReturnsService.Accept return",
+        "to": "behavior|Returns.ReturnRepository.Save",
+        "order": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Returns.ReturnsService.Accept return",
+        "to": "behavior|Returns.ReturnEventsOutbox.Add",
+        "order": {
+          "changed": true,
+          "value": 4,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Returns.ReturnsService",
+        "to": "behavior|Returns.ReturnsService.Reject return"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Returns.ReturnsService.Reject return",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.RejectReturn",
+          "author": "agent"
+        },
+        "name": "input",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Returns.ReturnsService.Reject return",
+        "to": "behavior|Returns.ReturnRepository.GetBy",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Returns.ReturnsService.Reject return",
+        "to": "behavior|Returns.Return.Reject",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Returns.ReturnsService.Reject return",
+        "to": "behavior|Returns.ReturnRepository.Save",
+        "order": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Returns.ReturnsService.Reject return",
+        "to": "behavior|Returns.ReturnEventsOutbox.Add",
+        "order": {
+          "changed": true,
+          "value": 4,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Returns.ReturnsService",
+        "to": "behavior|Returns.ReturnsService.Get return"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Returns.ReturnsService.Get return",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.GetReturn",
+          "author": "agent"
+        },
+        "name": "input",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Returns.ReturnsService.Get return",
+        "to": {
+          "changed": true,
+          "value": "building_block|Returns.ReturnDetails",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Returns.ReturnsService.Get return",
+        "to": "behavior|Returns.ReturnRepository.GetBy",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Returns.ReturnsService.Get return",
+        "to": "behavior|Returns.ReturnDetails.From",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "actor_invokes_behavior",
+        "from": "actor|Client",
+        "to": "behavior|Returns.ReturnsService.Report return"
+      },
+      {
+        "kind": "actor_invokes_behavior",
+        "from": "actor|Client",
+        "to": "behavior|Returns.ReturnsService.Get return"
+      },
+      {
+        "kind": "actor_invokes_behavior",
+        "from": "actor|Warehouse worker",
+        "to": "behavior|Returns.ReturnsService.Record received products"
+      },
+      {
+        "kind": "actor_invokes_behavior",
+        "from": "actor|Warehouse worker",
+        "to": "behavior|Returns.ReturnsService.Get return"
+      },
+      {
+        "kind": "actor_invokes_behavior",
+        "from": "actor|Returns specialist",
+        "to": "behavior|Returns.ReturnsService.Accept return"
+      },
+      {
+        "kind": "actor_invokes_behavior",
+        "from": "actor|Returns specialist",
+        "to": "behavior|Returns.ReturnsService.Reject return"
+      },
+      {
+        "kind": "actor_invokes_behavior",
+        "from": "actor|Returns specialist",
+        "to": "behavior|Returns.ReturnsService.Get return"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Returns.Return.Report",
+        "to": "rule|Returns.Return has at least one product"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Return has at least one product.Return without products is refused",
+        "to": "rule|Returns.Return has at least one product"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Returns.Return.Report",
+        "to": "rule|Returns.Reported pieces are above zero"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Reported pieces are above zero.One piece is reported",
+        "to": "rule|Returns.Reported pieces are above zero"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Reported pieces are above zero.Zero pieces are refused",
+        "to": "rule|Returns.Reported pieces are above zero"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Returns.Return.Report",
+        "to": "rule|Returns.Product is in at most one line of a return"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Product is in at most one line of a return.Same product with two reasons is refused",
+        "to": "rule|Returns.Product is in at most one line of a return"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Returns.ReturnsService.Report return",
+        "to": "rule|Returns.Reason of a return is one of three"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Reason of a return is one of three.Unknown reason is refused",
+        "to": "rule|Returns.Reason of a return is one of three"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Returns.Return.Receive",
+        "to": "rule|Returns.Products of a return are received once"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Products of a return are received once.Products are not received again",
+        "to": "rule|Returns.Products of a return are received once"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Returns.Return.Receive",
+        "to": "rule|Returns.No more pieces are received than were reported"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.No more pieces are received than were reported.All reported pieces arrive",
+        "to": "rule|Returns.No more pieces are received than were reported"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.No more pieces are received than were reported.One piece too many is refused",
+        "to": "rule|Returns.No more pieces are received than were reported"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.No more pieces are received than were reported.Product that was not reported is refused",
+        "to": "rule|Returns.No more pieces are received than were reported"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Returns.Return.Receive",
+        "to": "rule|Returns.Received pieces are recorded for every product of the return"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Received pieces are recorded for every product of the return.Product that did not arrive is recorded with zero pieces",
+        "to": "rule|Returns.Received pieces are recorded for every product of the return"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Received pieces are recorded for every product of the return.Record without one of the products is refused",
+        "to": "rule|Returns.Received pieces are recorded for every product of the return"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Received pieces are recorded for every product of the return.Negative pieces are refused",
+        "to": "rule|Returns.Received pieces are recorded for every product of the return"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Returns.Return.Accept",
+        "to": "rule|Returns.Return is decided only after its products are received"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Returns.Return.Reject",
+        "to": "rule|Returns.Return is decided only after its products are received"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Return is decided only after its products are received.Received return is accepted",
+        "to": "rule|Returns.Return is decided only after its products are received"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Return is decided only after its products are received.Return is not accepted before its products are received",
+        "to": "rule|Returns.Return is decided only after its products are received"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Return is decided only after its products are received.Return is not rejected before its products are received",
+        "to": "rule|Returns.Return is decided only after its products are received"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Returns.Return.Accept",
+        "to": "rule|Returns.Decision on a return is final"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Returns.Return.Reject",
+        "to": "rule|Returns.Decision on a return is final"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Decision on a return is final.Accepted return is not rejected",
+        "to": "rule|Returns.Decision on a return is final"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Decision on a return is final.Rejected return is not accepted",
+        "to": "rule|Returns.Decision on a return is final"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Decision on a return is final.Accepted return is not accepted again",
+        "to": "rule|Returns.Decision on a return is final"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Returns.Return.Reject",
+        "to": "rule|Returns.Return is rejected only with a comment"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Return is rejected only with a comment.Return is rejected with a comment",
+        "to": "rule|Returns.Return is rejected only with a comment"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Return is rejected only with a comment.Empty comment is refused",
+        "to": "rule|Returns.Return is rejected only with a comment"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Returns.Return.Reject",
+        "to": "rule|Returns.Comment of a rejection has at most 1000 characters"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Comment of a rejection has at most 1000 characters.Comment of 1000 characters is accepted",
+        "to": "rule|Returns.Comment of a rejection has at most 1000 characters"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Comment of a rejection has at most 1000 characters.Comment of 1001 characters is refused",
+        "to": "rule|Returns.Comment of a rejection has at most 1000 characters"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Returns.ReturnsService.Accept return",
+        "to": "rule|Returns.Accepted return is announced with the received pieces"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Accepted return is announced with the received pieces.Acceptance is announced with the pieces that arrived",
+        "to": "rule|Returns.Accepted return is announced with the received pieces"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Returns.ReturnsService.Reject return",
+        "to": "rule|Returns.Rejected return is announced with the comment"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Rejected return is announced with the comment.Rejection is announced with its comment",
+        "to": "rule|Returns.Rejected return is announced with the comment"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Returns.ReturnsService.Get return",
+        "to": "rule|Returns.Only a reported return is found"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Returns.ReturnsService.Record received products",
+        "to": "rule|Returns.Only a reported return is found"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Returns.ReturnsService.Accept return",
+        "to": "rule|Returns.Only a reported return is found"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Returns.ReturnsService.Reject return",
+        "to": "rule|Returns.Only a reported return is found"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Only a reported return is found.Return never reported is not shown",
+        "to": "rule|Returns.Only a reported return is found"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Only a reported return is found.Products are not recorded for a return never reported",
+        "to": "rule|Returns.Only a reported return is found"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Only a reported return is found.Return never reported is not accepted",
+        "to": "rule|Returns.Only a reported return is found"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Returns.Only a reported return is found.Return never reported is not rejected",
+        "to": "rule|Returns.Only a reported return is found"
+      },
+      {
+        "kind": "manual_process_invokes_behavior",
+        "from": "manual_process|Returning products",
+        "to": "behavior|Returns.ReturnsService.Report return"
+      },
+      {
+        "kind": "manual_process_invokes_behavior",
+        "from": "manual_process|Returning products",
+        "to": "behavior|Returns.ReturnsService.Record received products"
+      },
+      {
+        "kind": "manual_process_invokes_behavior",
+        "from": "manual_process|Returning products",
+        "to": "behavior|Returns.ReturnsService.Accept return"
+      },
+      {
+        "kind": "manual_process_invokes_behavior",
+        "from": "manual_process|Returning products",
+        "to": "behavior|Returns.ReturnsService.Reject return"
+      },
+      {
+        "kind": "manual_process_invokes_behavior",
+        "from": "manual_process|Returning products",
+        "to": "behavior|Returns.ReturnsService.Get return"
+      },
+      {
+        "kind": "scenario_illustrates_manual_process",
+        "from": "scenario|Returning products.Return is reported, received and accepted",
+        "to": "manual_process|Returning products"
+      },
+      {
+        "kind": "scenario_illustrates_manual_process",
+        "from": "scenario|Returning products.Return is reported, received and rejected",
+        "to": "manual_process|Returning products"
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "implemented": false,
+  "implementedAt": null
+}

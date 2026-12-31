@@ -1,0 +1,2040 @@
+{
+  "id": "2026-12-30-find-a-client-s-wholesale-orders",
+  "name": "Find a client's wholesale orders",
+  "description": "This design lets a sales representative list the wholesale orders of a client, page by page. It adds one read-only use case to an existing service and changes no order.\n\n# Where it lands\n\n- [WholesaleOrdering](<noesis:module|Sales.WholesaleOrdering>) gains the list, because of [Sales representative cannot see which wholesale orders a client has](<noesis:problem|Sales representative cannot see which wholesale orders a client has>). No other module changes.\n\n# Where to start reading\n\n1. [Get wholesale orders of client](<noesis:behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client>) is the use case and governs every new rule.\n2. [GetClientOrders](<noesis:building_block|Sales.WholesaleOrdering.GetClientOrders>) is what the sales representative asks for: the client, the page and optionally only placed or only not placed orders.\n3. [ClientOrders](<noesis:building_block|Sales.WholesaleOrdering.ClientOrders>) is the answer: a page of [ClientOrderSummary](<noesis:building_block|Sales.WholesaleOrdering.ClientOrderSummary>) lines and the number of orders in all.\n4. [OrderDetailsFinder.FindClientOrders](<noesis:behavior|Sales.WholesaleOrdering.OrderDetailsFinder.FindClientOrders>) reads the page. As [Read only what the list shows](<noesis:decision|Read only what the list shows>) says, it narrows, sorts, counts and cuts the page where the orders are stored, and loads neither whole orders nor the orders of other pages.\n\n# Around them\n\n- [SqlOrderDetailsFinder](<noesis:building_block|Sales.WholesaleOrdering.SqlOrderDetailsFinder>) reads the same from the database. [GetClientOrders Validator](<noesis:building_block|Sales.WholesaleOrdering.GetClientOrders Validator>) refuses a request without a client or with a wrong page, as the validators of the other requests do.\n- [WholesaleOrderingEndpoints.MapWholesaleOrdering](<noesis:behavior|Sales.WholesaleOrdering.WholesaleOrderingEndpoints.MapWholesaleOrdering>) also offers the new use case, the way it offers the others. Its address is not designed here.\n- [Wholesale ordering](<noesis:manual_process|Wholesale ordering>) gains the way from the list to a single order.\n\n# Assumptions\n\n- A page size over 50 is refused, not cut to 50; the page number and size are always given ([Page holds from 1 to 50 orders](<noesis:rule|Sales.WholesaleOrdering.Page holds from 1 to 50 orders>), [Pages are numbered from 1](<noesis:rule|Sales.WholesaleOrdering.Pages are numbered from 1>)).\n- A page past the last order is empty, not an error.\n- A client the system does not know gets an empty list too: nothing checks that the client exists.\n- An order without products has no total. Orders placed at the same moment are listed by order id.\n\n# Open questions\n\n- Open question: does a total still show after the 24-hour price confirmation expired? (sales) The design shows it: [Total price is shown only when every product has an agreed price](<noesis:rule|Sales.WholesaleOrdering.Total price is shown only when every product has an agreed price>).\n- Open question: is one product ordered in boxes and in pallets one product or two? (sales) The design counts one: [Each product of an order is counted once](<noesis:rule|Sales.WholesaleOrdering.Each product of an order is counted once>).\n- Open question: when the list is narrowed to placed or not placed orders, does the number of orders in all cover only those? (sales) The design counts only those: [Number of orders covers all pages](<noesis:rule|Sales.WholesaleOrdering.Number of orders covers all pages>).\n\n# Left for later\n\n- Searching by product and exporting are out of scope.",
+  "problems": {
+    "added": [
+      {
+        "id": "problem|Sales representative cannot see which wholesale orders a client has",
+        "name": {
+          "changed": true,
+          "value": "Sales representative cannot see which wholesale orders a client has",
+          "author": "agent"
+        },
+        "stakeholder": {
+          "changed": true,
+          "value": "Sales representative",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A sales representative on the phone with a client cannot see which wholesale orders the client has. To look at an order they need its id.",
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "decisions": {
+    "added": [
+      {
+        "id": "decision|Read only what the list shows",
+        "name": {
+          "changed": true,
+          "value": "Read only what the list shows",
+          "author": "agent"
+        },
+        "circumstances": {
+          "changed": true,
+          "value": "Some clients have thousands of wholesale orders, and the list shows only a few facts about each.",
+          "author": "agent"
+        },
+        "options": {
+          "changed": true,
+          "value": [
+            {
+              "name": "Read only what the list shows",
+              "description": "The lines of one page and the number of orders are read directly, without the orders themselves."
+            },
+            {
+              "name": "Load the orders whole",
+              "description": "Every order of the client is loaded with all its products, and the list is built from them."
+            }
+          ],
+          "author": "agent"
+        },
+        "choice": {
+          "changed": true,
+          "value": {
+            "option": "Read only what the list shows",
+            "rationale": "Some clients have thousands of orders, so whole orders must not be loaded to build the list."
+          },
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "modules": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "buildingBlocks": {
+    "added": [
+      {
+        "id": "building_block|Sales.WholesaleOrdering.GetClientOrders",
+        "name": {
+          "changed": true,
+          "value": "GetClientOrders",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "query",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Asks for one page of the wholesale orders of a client: all of them, only the placed ones (IsPlaced true) or only the ones not placed yet (IsPlaced false).",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.WholesaleOrdering.GetClientOrders Validator",
+        "name": {
+          "changed": true,
+          "value": "GetClientOrders Validator",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "technical_service",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Checks that a request for the orders of a client names the client, a page number from 1 and a page size from 1 to 50.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.WholesaleOrdering.ClientOrders",
+        "name": {
+          "changed": true,
+          "value": "ClientOrders",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "dto",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "One page of the wholesale orders of a client, in the order of the list, and the number of orders on all pages together.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.WholesaleOrdering.ClientOrderSummary",
+        "name": {
+          "changed": true,
+          "value": "ClientOrderSummary",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "dto",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A wholesale order as one line of the list: when it was placed (nothing when it is not placed yet), how many products it has and its agreed total price, if it has one.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": [
+      {
+        "id": "building_block|Sales.WholesaleOrdering.WholesaleOrderingService",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.WholesaleOrdering.OrderDetailsFinder",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.WholesaleOrdering.SqlOrderDetailsFinder",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ]
+  },
+  "behaviors": {
+    "added": [
+      {
+        "id": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client",
+        "name": {
+          "changed": true,
+          "value": "Get wholesale orders of client",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Shows the sales representative one page of the wholesale orders of a client. Changes nothing.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Get wholesale orders of client\n  actor SR as Sales representative\n  participant S as WholesaleOrderingService\n  participant F as OrderDetailsFinder\n  SR->>S: Get wholesale orders of client (GetClientOrders)\n  alt no client, page number below 1 or page size not from 1 to 50\n    S-->>SR: refused\n  else\n    S->>F: FindClientOrders(query)\n    F-->>S: ClientOrders (page of ClientOrderSummary, total count)\n    S-->>SR: ClientOrders\n  end",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "behavior|Sales.WholesaleOrdering.OrderDetailsFinder.FindClientOrders",
+        "name": {
+          "changed": true,
+          "value": "FindClientOrders",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Finds one page of the wholesale orders of a client, and how many of them there are in all. A client without orders has an empty page.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.WholesaleOrdering.SqlOrderDetailsFinder.FindClientOrders",
+        "name": {
+          "changed": true,
+          "value": "FindClientOrders",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Finds one page of the wholesale orders of a client in the database, and how many of them there are in all.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": [
+      {
+        "id": "behavior|Sales.WholesaleOrdering.WholesaleOrderingEndpoints.MapWholesaleOrdering",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ]
+  },
+  "rules": {
+    "added": [
+      {
+        "id": "rule|Sales.WholesaleOrdering.Orders are listed only for a client",
+        "name": {
+          "changed": true,
+          "value": "Orders are listed only for a client",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A request that does not say for which client is refused.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Only orders of the client are listed",
+        "name": {
+          "changed": true,
+          "value": "Only orders of the client are listed",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The list holds the wholesale orders of the one client asked about, and of nobody else.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Online orders are never listed",
+        "name": {
+          "changed": true,
+          "value": "Online orders are never listed",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An order from online sales is neither in the list nor in the number of orders, whatever the list is narrowed to.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Client without orders gets an empty list",
+        "name": {
+          "changed": true,
+          "value": "Client without orders gets an empty list",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "For a client who has no wholesale orders the list is empty and the number of orders is 0. It is not an error.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.List is narrowed to placed or not placed orders on request",
+        "name": {
+          "changed": true,
+          "value": "List is narrowed to placed or not placed orders on request",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "When asked for placed orders only, the list holds just those with a placing time; when asked for not placed ones only, just those without it; when asked for neither, both.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Placed orders are listed first, the latest on top",
+        "name": {
+          "changed": true,
+          "value": "Placed orders are listed first, the latest on top",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Placed orders come before all not placed ones, from the latest placing time to the earliest. Orders placed at the same moment are listed by order id, ascending.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Not placed orders are listed by order id",
+        "name": {
+          "changed": true,
+          "value": "Not placed orders are listed by order id",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "After the placed orders come the not placed ones by order id, ascending, comparing ids in their text form.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Each product of an order is counted once",
+        "name": {
+          "changed": true,
+          "value": "Each product of an order is counted once",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The number of products is how many different products the order has, whatever their amounts. The same product in boxes and in pallets is one product. An order without products has 0.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Total price is shown only when every product has an agreed price",
+        "name": {
+          "changed": true,
+          "value": "Total price is shown only when every product has an agreed price",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The total is the sum of the agreed prices of everything in the order, in the currency they are agreed in. A price counts as agreed from its confirmation on, also after the confirmation expired. When any part of the order has no agreed price, or the order has no products, there is no total.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Page holds from 1 to 50 orders",
+        "name": {
+          "changed": true,
+          "value": "Page holds from 1 to 50 orders",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A request for a page of fewer than 1 or more than 50 orders is refused.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Pages are numbered from 1",
+        "name": {
+          "changed": true,
+          "value": "Pages are numbered from 1",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A request for a page with a number below 1 is refused.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Page continues where the previous one ended",
+        "name": {
+          "changed": true,
+          "value": "Page continues where the previous one ended",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A page holds the orders that follow those of the pages before it, up to the page size. A page past the last order is empty.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Number of orders covers all pages",
+        "name": {
+          "changed": true,
+          "value": "Number of orders covers all pages",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The answer says how many orders the list has on all pages together. A list narrowed to placed or not placed orders counts only those.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "scenarios": {
+    "added": [
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Orders are listed only for a client.Listing without a client is refused",
+        "name": {
+          "changed": true,
+          "value": "Listing without a client is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The client is missing.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the sales representative lists orders without saying for which client"
+            },
+            {
+              "kind": "then",
+              "text": "listing the orders is refused, for want of the client"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Only orders of the client are listed.Order of another client is not listed",
+        "name": {
+          "changed": true,
+          "value": "Order of another client is not listed",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Two clients have an order each.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of the client"
+            },
+            {
+              "kind": "given",
+              "text": "an order of another client"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the orders of the client, 50 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the list has only the order of the client"
+            },
+            {
+              "kind": "then",
+              "text": "there is 1 order in all"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Online orders are never listed.Online order is not listed",
+        "name": {
+          "changed": true,
+          "value": "Online order is not listed",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The client has one order of each kind.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a cart with two units of paper, priced for a client"
+            },
+            {
+              "kind": "given",
+              "text": "an online order for the cart"
+            },
+            {
+              "kind": "given",
+              "text": "a wholesale order of the same client"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the orders of the client, 50 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the list has only the wholesale order"
+            },
+            {
+              "kind": "then",
+              "text": "there is 1 order in all"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Client without orders gets an empty list.Client who never ordered has an empty list",
+        "name": {
+          "changed": true,
+          "value": "Client who never ordered has an empty list",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Nothing was ordered.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a client without orders"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the orders of the client, 50 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the list is empty"
+            },
+            {
+              "kind": "then",
+              "text": "there are 0 orders in all"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.List is narrowed to placed or not placed orders on request.Only placed orders are listed",
+        "name": {
+          "changed": true,
+          "value": "Only placed orders are listed",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The other order is left out.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of the client placed at 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "an order of the client that is not placed"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the placed orders of the client, 50 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the list has only the order placed at 9:00"
+            },
+            {
+              "kind": "then",
+              "text": "there is 1 order in all"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.List is narrowed to placed or not placed orders on request.Only not placed orders are listed",
+        "name": {
+          "changed": true,
+          "value": "Only not placed orders are listed",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The placed order is left out.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of the client placed at 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "an order of the client that is not placed"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the not placed orders of the client, 50 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the list has only the order that is not placed"
+            },
+            {
+              "kind": "then",
+              "text": "there is 1 order in all"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.List is narrowed to placed or not placed orders on request.Placed and not placed orders are listed together",
+        "name": {
+          "changed": true,
+          "value": "Placed and not placed orders are listed together",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Nothing narrows the list.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of the client placed at 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "an order of the client that is not placed"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the orders of the client, 50 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the list has both orders"
+            },
+            {
+              "kind": "then",
+              "text": "there are 2 orders in all"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Placed orders are listed first, the latest on top.Latest placed order is on top",
+        "name": {
+          "changed": true,
+          "value": "Latest placed order is on top",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The orders are created in another order than they are listed.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of the client that is not placed"
+            },
+            {
+              "kind": "given",
+              "text": "an order of the client placed at 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "an order of the client placed at 10:00"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the orders of the client, 50 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the first is the order placed at 10:00"
+            },
+            {
+              "kind": "then",
+              "text": "the second is the order placed at 9:00"
+            },
+            {
+              "kind": "then",
+              "text": "the third is the order that is not placed"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Placed orders are listed first, the latest on top.Orders placed at the same time are listed by id",
+        "name": {
+          "changed": true,
+          "value": "Orders placed at the same time are listed by id",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The order id breaks the tie.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of the client placed at 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "another order of the client placed at 9:00"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the orders of the client, 50 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the order with the lower id is first"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Not placed orders are listed by order id.Not placed order with the lower id is first",
+        "name": {
+          "changed": true,
+          "value": "Not placed order with the lower id is first",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Two orders wait to be placed.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of the client that is not placed"
+            },
+            {
+              "kind": "given",
+              "text": "another order of the client that is not placed"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the orders of the client, 50 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the order with the lower id is first"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Each product of an order is counted once.Two products are counted",
+        "name": {
+          "changed": true,
+          "value": "Two products are counted",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The amounts do not matter.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of the client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "given",
+              "text": "five boxes of pens in it"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the orders of the client, 50 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the order has 2 products"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Each product of an order is counted once.Boxes and a pallet of paper are one product",
+        "name": {
+          "changed": true,
+          "value": "Boxes and a pallet of paper are one product",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "One product is ordered in two units.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of the client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "given",
+              "text": "a pallet of paper in it"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the orders of the client, 50 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the order has 1 product"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Each product of an order is counted once.Order without products has none",
+        "name": {
+          "changed": true,
+          "value": "Order without products has none",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Nothing was added yet.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of the client without products"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the orders of the client, 50 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the order has 0 products"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Total price is shown only when every product has an agreed price.Total of agreed prices is shown",
+        "name": {
+          "changed": true,
+          "value": "Total of agreed prices is shown",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Paper costs 1000 PLN and pens cost 500 PLN.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of the client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "given",
+              "text": "five boxes of pens in it"
+            },
+            {
+              "kind": "given",
+              "text": "an offer for the order"
+            },
+            {
+              "kind": "given",
+              "text": "the offer confirmed by the client"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the orders of the client, 50 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the agreed total price of the order is 1500 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Total price is shown only when every product has an agreed price.Order with one price not agreed has no total",
+        "name": {
+          "changed": true,
+          "value": "Order with one price not agreed has no total",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Pens are added after the confirmation.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of the client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "given",
+              "text": "an offer for the order"
+            },
+            {
+              "kind": "given",
+              "text": "the offer confirmed by the client"
+            },
+            {
+              "kind": "given",
+              "text": "five boxes of pens added to the order afterwards"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the orders of the client, 50 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the order has no agreed total price"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Total price is shown only when every product has an agreed price.Expired confirmation still gives a total",
+        "name": {
+          "changed": true,
+          "value": "Expired confirmation still gives a total",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The confirmation is valid for 24 hours.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of the client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "given",
+              "text": "an offer for the order"
+            },
+            {
+              "kind": "given",
+              "text": "the offer confirmed by the client"
+            },
+            {
+              "kind": "given",
+              "text": "24 hours and 1 minute passed"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the orders of the client, 50 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the agreed total price of the order is 1000 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Total price is shown only when every product has an agreed price.Order without products has no total",
+        "name": {
+          "changed": true,
+          "value": "Order without products has no total",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "There is nothing to agree on.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of the client without products"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the orders of the client, 50 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the order has no agreed total price"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Page holds from 1 to 50 orders.Page of 50 orders is shown",
+        "name": {
+          "changed": true,
+          "value": "Page of 50 orders is shown",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The largest page there is.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "51 orders of the client"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the orders of the client, 50 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the list has 50 orders"
+            },
+            {
+              "kind": "then",
+              "text": "there are 51 orders in all"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Page holds from 1 to 50 orders.Page of 51 orders is refused",
+        "name": {
+          "changed": true,
+          "value": "Page of 51 orders is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "One over the limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the orders of the client, 51 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "listing the orders is refused"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Page holds from 1 to 50 orders.Page of 0 orders is refused",
+        "name": {
+          "changed": true,
+          "value": "Page of 0 orders is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "One under the limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the orders of the client, 0 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "listing the orders is refused"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Pages are numbered from 1.Page 0 is refused",
+        "name": {
+          "changed": true,
+          "value": "Page 0 is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "One under the limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 0 of the orders of the client, 50 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "listing the orders is refused"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Page continues where the previous one ended.Second page has the remaining order",
+        "name": {
+          "changed": true,
+          "value": "Second page has the remaining order",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Three orders make two pages of two.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of the client placed at 9:00"
+            },
+            {
+              "kind": "given",
+              "text": "an order of the client placed at 10:00"
+            },
+            {
+              "kind": "given",
+              "text": "an order of the client placed at 11:00"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 2 of the orders of the client, 2 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the list has only the order placed at 9:00"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Page continues where the previous one ended.Page past the last order is empty",
+        "name": {
+          "changed": true,
+          "value": "Page past the last order is empty",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Three orders make two pages of two.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "3 orders of the client"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 3 of the orders of the client, 2 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the list is empty"
+            },
+            {
+              "kind": "then",
+              "text": "there are 3 orders in all"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Number of orders covers all pages.Number of orders is larger than the page",
+        "name": {
+          "changed": true,
+          "value": "Number of orders is larger than the page",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "One of two orders is on the page.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "2 orders of the client"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the orders of the client, 1 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the list has 1 order"
+            },
+            {
+              "kind": "then",
+              "text": "there are 2 orders in all"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Wholesale ordering.Sales representative finds an order without knowing its id",
+        "name": {
+          "changed": true,
+          "value": "Sales representative finds an order without knowing its id",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The client calls about an order and the sales representative finds it in the list.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "the sales representative created an order for a client"
+            },
+            {
+              "kind": "given",
+              "text": "added ten boxes of paper to it"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists page 1 of the orders of the client, 50 orders a page"
+            },
+            {
+              "kind": "then",
+              "text": "the list has only that order, not placed, with 1 product and no agreed total price"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative looks at the order from the list"
+            },
+            {
+              "kind": "then",
+              "text": "the order of the client is not placed, and has ten boxes of paper without an agreed price"
+            }
+          ],
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "actors": {
+    "added": [],
+    "removed": [],
+    "modified": [
+      {
+        "id": "actor|Sales representative",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        }
+      }
+    ]
+  },
+  "manualProcesses": {
+    "added": [],
+    "removed": [],
+    "modified": [
+      {
+        "id": "manual_process|Wholesale ordering",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        }
+      }
+    ]
+  },
+  "relations": {
+    "added": [
+      {
+        "kind": "decision_solves_problem",
+        "from": "decision|Read only what the list shows",
+        "to": "problem|Sales representative cannot see which wholesale orders a client has"
+      },
+      {
+        "kind": "decision_shapes_element",
+        "from": "decision|Read only what the list shows",
+        "to": "behavior|Sales.WholesaleOrdering.OrderDetailsFinder.FindClientOrders"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.WholesaleOrdering",
+        "to": "building_block|Sales.WholesaleOrdering.GetClientOrders"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.WholesaleOrdering",
+        "to": "building_block|Sales.WholesaleOrdering.GetClientOrders Validator"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.WholesaleOrdering",
+        "to": "building_block|Sales.WholesaleOrdering.ClientOrders"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.WholesaleOrdering",
+        "to": "building_block|Sales.WholesaleOrdering.ClientOrderSummary"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.GetClientOrders",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "ClientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.GetClientOrders",
+        "to": {
+          "changed": true,
+          "value": "primitive|boolean",
+          "author": "agent"
+        },
+        "name": "IsPlaced",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.GetClientOrders",
+        "to": {
+          "changed": true,
+          "value": "primitive|integer",
+          "author": "agent"
+        },
+        "name": "PageNumber",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.GetClientOrders",
+        "to": {
+          "changed": true,
+          "value": "primitive|integer",
+          "author": "agent"
+        },
+        "name": "PageSize",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.ClientOrders",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.WholesaleOrdering.ClientOrderSummary",
+          "author": "agent"
+        },
+        "name": "Orders",
+        "cardinality": {
+          "changed": true,
+          "value": "*",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.ClientOrders",
+        "to": {
+          "changed": true,
+          "value": "primitive|integer",
+          "author": "agent"
+        },
+        "name": "TotalCount",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.ClientOrderSummary",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "OrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.ClientOrderSummary",
+        "to": {
+          "changed": true,
+          "value": "primitive|datetime",
+          "author": "agent"
+        },
+        "name": "PlacedOn",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.ClientOrderSummary",
+        "to": {
+          "changed": true,
+          "value": "primitive|integer",
+          "author": "agent"
+        },
+        "name": "ProductCount",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.ClientOrderSummary",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Commons.Money",
+          "author": "agent"
+        },
+        "name": "AgreedTotalPrice",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.WholesaleOrdering.WholesaleOrderingService",
+        "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client"
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.WholesaleOrdering.OrderDetailsFinder",
+        "to": "behavior|Sales.WholesaleOrdering.OrderDetailsFinder.FindClientOrders"
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.WholesaleOrdering.SqlOrderDetailsFinder",
+        "to": "behavior|Sales.WholesaleOrdering.SqlOrderDetailsFinder.FindClientOrders"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.WholesaleOrdering.GetClientOrders",
+          "author": "agent"
+        },
+        "name": "input",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.WholesaleOrdering.ClientOrders",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.WholesaleOrdering.OrderDetailsFinder.FindClientOrders",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.WholesaleOrdering.GetClientOrders",
+          "author": "agent"
+        },
+        "name": "query",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.WholesaleOrdering.OrderDetailsFinder.FindClientOrders",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.WholesaleOrdering.ClientOrders",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.WholesaleOrdering.SqlOrderDetailsFinder.FindClientOrders",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.WholesaleOrdering.GetClientOrders",
+          "author": "agent"
+        },
+        "name": "query",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.WholesaleOrdering.SqlOrderDetailsFinder.FindClientOrders",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.WholesaleOrdering.ClientOrders",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client",
+        "to": "behavior|Sales.WholesaleOrdering.OrderDetailsFinder.FindClientOrders",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "actor_invokes_behavior",
+        "from": "actor|Sales representative",
+        "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client"
+      },
+      {
+        "kind": "manual_process_invokes_behavior",
+        "from": "manual_process|Wholesale ordering",
+        "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client",
+        "to": "rule|Sales.WholesaleOrdering.Orders are listed only for a client"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Orders are listed only for a client.Listing without a client is refused",
+        "to": "rule|Sales.WholesaleOrdering.Orders are listed only for a client"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client",
+        "to": "rule|Sales.WholesaleOrdering.Only orders of the client are listed"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Only orders of the client are listed.Order of another client is not listed",
+        "to": "rule|Sales.WholesaleOrdering.Only orders of the client are listed"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client",
+        "to": "rule|Sales.WholesaleOrdering.Online orders are never listed"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Online orders are never listed.Online order is not listed",
+        "to": "rule|Sales.WholesaleOrdering.Online orders are never listed"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client",
+        "to": "rule|Sales.WholesaleOrdering.Client without orders gets an empty list"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Client without orders gets an empty list.Client who never ordered has an empty list",
+        "to": "rule|Sales.WholesaleOrdering.Client without orders gets an empty list"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client",
+        "to": "rule|Sales.WholesaleOrdering.List is narrowed to placed or not placed orders on request"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.List is narrowed to placed or not placed orders on request.Only placed orders are listed",
+        "to": "rule|Sales.WholesaleOrdering.List is narrowed to placed or not placed orders on request"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.List is narrowed to placed or not placed orders on request.Only not placed orders are listed",
+        "to": "rule|Sales.WholesaleOrdering.List is narrowed to placed or not placed orders on request"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.List is narrowed to placed or not placed orders on request.Placed and not placed orders are listed together",
+        "to": "rule|Sales.WholesaleOrdering.List is narrowed to placed or not placed orders on request"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client",
+        "to": "rule|Sales.WholesaleOrdering.Placed orders are listed first, the latest on top"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Placed orders are listed first, the latest on top.Latest placed order is on top",
+        "to": "rule|Sales.WholesaleOrdering.Placed orders are listed first, the latest on top"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Placed orders are listed first, the latest on top.Orders placed at the same time are listed by id",
+        "to": "rule|Sales.WholesaleOrdering.Placed orders are listed first, the latest on top"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client",
+        "to": "rule|Sales.WholesaleOrdering.Not placed orders are listed by order id"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Not placed orders are listed by order id.Not placed order with the lower id is first",
+        "to": "rule|Sales.WholesaleOrdering.Not placed orders are listed by order id"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client",
+        "to": "rule|Sales.WholesaleOrdering.Each product of an order is counted once"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Each product of an order is counted once.Two products are counted",
+        "to": "rule|Sales.WholesaleOrdering.Each product of an order is counted once"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Each product of an order is counted once.Boxes and a pallet of paper are one product",
+        "to": "rule|Sales.WholesaleOrdering.Each product of an order is counted once"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Each product of an order is counted once.Order without products has none",
+        "to": "rule|Sales.WholesaleOrdering.Each product of an order is counted once"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client",
+        "to": "rule|Sales.WholesaleOrdering.Total price is shown only when every product has an agreed price"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Total price is shown only when every product has an agreed price.Total of agreed prices is shown",
+        "to": "rule|Sales.WholesaleOrdering.Total price is shown only when every product has an agreed price"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Total price is shown only when every product has an agreed price.Order with one price not agreed has no total",
+        "to": "rule|Sales.WholesaleOrdering.Total price is shown only when every product has an agreed price"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Total price is shown only when every product has an agreed price.Expired confirmation still gives a total",
+        "to": "rule|Sales.WholesaleOrdering.Total price is shown only when every product has an agreed price"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Total price is shown only when every product has an agreed price.Order without products has no total",
+        "to": "rule|Sales.WholesaleOrdering.Total price is shown only when every product has an agreed price"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client",
+        "to": "rule|Sales.WholesaleOrdering.Page holds from 1 to 50 orders"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Page holds from 1 to 50 orders.Page of 50 orders is shown",
+        "to": "rule|Sales.WholesaleOrdering.Page holds from 1 to 50 orders"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Page holds from 1 to 50 orders.Page of 51 orders is refused",
+        "to": "rule|Sales.WholesaleOrdering.Page holds from 1 to 50 orders"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Page holds from 1 to 50 orders.Page of 0 orders is refused",
+        "to": "rule|Sales.WholesaleOrdering.Page holds from 1 to 50 orders"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client",
+        "to": "rule|Sales.WholesaleOrdering.Pages are numbered from 1"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Pages are numbered from 1.Page 0 is refused",
+        "to": "rule|Sales.WholesaleOrdering.Pages are numbered from 1"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client",
+        "to": "rule|Sales.WholesaleOrdering.Page continues where the previous one ended"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Page continues where the previous one ended.Second page has the remaining order",
+        "to": "rule|Sales.WholesaleOrdering.Page continues where the previous one ended"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Page continues where the previous one ended.Page past the last order is empty",
+        "to": "rule|Sales.WholesaleOrdering.Page continues where the previous one ended"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale orders of client",
+        "to": "rule|Sales.WholesaleOrdering.Number of orders covers all pages"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Number of orders covers all pages.Number of orders is larger than the page",
+        "to": "rule|Sales.WholesaleOrdering.Number of orders covers all pages"
+      },
+      {
+        "kind": "scenario_illustrates_manual_process",
+        "from": "scenario|Wholesale ordering.Sales representative finds an order without knowing its id",
+        "to": "manual_process|Wholesale ordering"
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "implemented": false,
+  "implementedAt": null
+}

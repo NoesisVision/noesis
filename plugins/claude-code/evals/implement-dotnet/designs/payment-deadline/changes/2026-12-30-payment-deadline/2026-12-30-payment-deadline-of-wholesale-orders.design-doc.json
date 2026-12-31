@@ -1,0 +1,2896 @@
+{
+  "id": "2026-12-30-payment-deadline-of-wholesale-orders",
+  "name": "Payment deadline of wholesale orders",
+  "description": "Every placed wholesale order gets a payment deadline that a payment closes. A daily check marks the deadlines that passed unpaid, announces them, and sales representatives can list them.\n\n# Where it lands\n\n- A new module, [PaymentDeadlines](<noesis:module|Sales.PaymentDeadlines>), beside the ordering modules. No existing element changes.\n- It answers [Unpaid wholesale orders are looked for by hand](<noesis:problem|Unpaid wholesale orders are looked for by hand>). For [Unpaid wholesale orders block products in the warehouse](<noesis:problem|Unpaid wholesale orders block products in the warehouse>) it shows and announces the orders; what frees the products is out of scope.\n\n# Where to start reading\n\n1. [PaymentDeadline](<noesis:building_block|Sales.PaymentDeadlines.PaymentDeadline>) holds the day due and its [status](<noesis:building_block|Sales.PaymentDeadlines.PaymentDeadlineStatus>), and decides every change of it.\n2. [Mark missed payment deadlines](<noesis:behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Mark missed payment deadlines>) is the daily check; [a failing deadline does not stop the others](<noesis:rule|Sales.PaymentDeadlines.One failing deadline does not stop the others>).\n3. [Record payment](<noesis:behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Record payment>) takes the payment that Payments reports, in time or late.\n\n# Around them\n\n- [Open payment deadline](<noesis:behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Open payment deadline>) follows the wholesale [OrderPlaced](<noesis:building_block|Sales.WholesaleOrdering.OrderPlaced>); [Record payment](<noesis:behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Record payment>) follows [PaymentRequestFulfilled](<noesis:building_block|Sales.Integrations.Payments.PaymentRequestFulfilled>).\n- [PaymentDeadlineMissed](<noesis:building_block|Sales.PaymentDeadlines.PaymentDeadlineMissed>) and [PaymentDeadlinePaidLate](<noesis:building_block|Sales.PaymentDeadlines.PaymentDeadlinePaidLate>) are announced through the existing [OrderEventsOutbox](<noesis:building_block|Sales.OrderEventsOutbox>).\n- [List missed payment deadlines](<noesis:behavior|Sales.PaymentDeadlines.PaymentDeadlineService.List missed payment deadlines>) reads through [MissedPaymentDeadlinesFinder](<noesis:building_block|Sales.PaymentDeadlines.MissedPaymentDeadlinesFinder>) and is reached through [PaymentDeadlineEndpoints](<noesis:building_block|Sales.PaymentDeadlines.PaymentDeadlineEndpoints>).\n- [PaymentDeadlineRepository](<noesis:building_block|Sales.PaymentDeadlines.PaymentDeadlineRepository>) keeps the deadlines; it and the finder have SQL adapters like those of the other modules.\n- [MissedPaymentDeadlinesJob](<noesis:building_block|Sales.PaymentDeadlines.MissedPaymentDeadlinesJob>) is what the scheduler starts.\n\n# Assumptions\n\n- A deadline is a calendar day, and the client can pay until its end: a deadline due on 15 March is missed from 16 March on.\n- Calendar days are taken in UTC.\n- A payment reported after the day due, but before the daily check marked the deadline, meets it. Only a deadline marked as missed is paid late.\n- The late payment is announced with the same data as the missed deadline.\n- A placing announced twice opens one deadline.\n- When a payment and the daily check reach the same deadline at once, the one that saves second is refused. The check takes the deadline again the next day; a report of a payment that failed is delivered again.\n- A deadline the check fails on is logged and is not part of the number. The number goes to the log.\n- The model shows no scheduler, so the design adds the job but not what starts it.\n- The list is open to the same people as the other wholesale actions of a sales representative; the model shows no rule about access.\n- Deadlines due on the same day are listed in any order.\n\n# Open questions\n\n- Open question: In which time zone does a calendar day begin and end? (Sales)\n- Open question: Does a payment that comes after the day due, but before the daily check, count as late? (Sales)\n- Open question: Do orders placed and unpaid before this goes live get a deadline? The design gives them none. (Sales)\n- Open question: Who asks Payments to collect the payment of a wholesale order? In the model nothing calls [PaymentsModule.AddPaymentRequestFor](<noesis:behavior|Sales.Integrations.Payments.PaymentsModule.AddPaymentRequestFor>); without a request no payment is reported and every deadline is missed. (development team)\n- Open question: What is the scheduler of the system, and at what time does the daily check start? (development team)\n\n# Left for later\n\n- Cancelling the order by itself, reminders before the deadline and online orders.",
+  "problems": {
+    "added": [
+      {
+        "id": "problem|Unpaid wholesale orders block products in the warehouse",
+        "name": {
+          "changed": true,
+          "value": "Unpaid wholesale orders block products in the warehouse",
+          "author": "agent"
+        },
+        "stakeholder": {
+          "changed": true,
+          "value": "",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Placed wholesale orders that nobody pays block products in the warehouse.",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "problem|Unpaid wholesale orders are looked for by hand",
+        "name": {
+          "changed": true,
+          "value": "Unpaid wholesale orders are looked for by hand",
+          "author": "agent"
+        },
+        "stakeholder": {
+          "changed": true,
+          "value": "",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Whether a placed wholesale order was paid is checked by people, by hand, on Fridays.",
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "decisions": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "modules": {
+    "added": [
+      {
+        "id": "module|Sales.PaymentDeadlines",
+        "name": {
+          "changed": true,
+          "value": "PaymentDeadlines",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The time clients have to pay for their placed wholesale orders, and what is known about the orders not paid in time.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "buildingBlocks": {
+    "added": [
+      {
+        "id": "building_block|Sales.PaymentDeadlines.PaymentDeadline",
+        "name": {
+          "changed": true,
+          "value": "PaymentDeadline",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "aggregate",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The day by which the client has to pay for a placed wholesale order, and whether that happened. An order has at most one, known by the id of the order.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "erDiagram\n  accTitle: Payment deadline of a wholesale order\n  PaymentDeadline {\n    OrderId OrderId PK\n    ClientId ClientId\n    date DueOn\n    PaymentDeadlineStatus Status\n  }\n  Order ||--o| PaymentDeadline : \"is paid by\"\n  Client ||--o{ PaymentDeadline : \"has to meet\"",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "building_block|Sales.PaymentDeadlines.PaymentDeadlineStatus",
+        "name": {
+          "changed": true,
+          "value": "PaymentDeadlineStatus",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Where a payment deadline stands: Open (not paid, not missed), Met (paid before it was missed), Missed (its day passed unpaid) or PaidLate (paid after it was missed).",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "stateDiagram-v2\n  accTitle: States of a payment deadline\n  [*] --> Open: order placed\n  Open --> Met: payment reported\n  Open --> Missed: day due passed\n  Missed --> PaidLate: payment reported\n  Met --> [*]\n  PaidLate --> [*]",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "building_block|Sales.PaymentDeadlines.PaymentDeadlineMissed",
+        "name": {
+          "changed": true,
+          "value": "PaymentDeadlineMissed",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "event",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A placed wholesale order was not paid by the day it was due.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.PaymentDeadlines.PaymentDeadlinePaidLate",
+        "name": {
+          "changed": true,
+          "value": "PaymentDeadlinePaidLate",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "event",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A wholesale order was paid after its payment deadline was missed.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.PaymentDeadlines.PaymentDeadlineRepository",
+        "name": {
+          "changed": true,
+          "value": "PaymentDeadlineRepository",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "repository",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "All payment deadlines.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.PaymentDeadlines.SqlPaymentDeadlineRepository",
+        "name": {
+          "changed": true,
+          "value": "SqlPaymentDeadlineRepository",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "out_adapter",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Payment deadlines kept in the database.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.PaymentDeadlines.MissedPaymentDeadlineDto",
+        "name": {
+          "changed": true,
+          "value": "MissedPaymentDeadlineDto",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "dto",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A missed, still unpaid deadline as the sales representative sees it: the order, its client and the day the payment was due.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.PaymentDeadlines.MissedPaymentDeadlinesFinder",
+        "name": {
+          "changed": true,
+          "value": "MissedPaymentDeadlinesFinder",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "repository",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Missed payment deadlines, for reading.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.PaymentDeadlines.SqlMissedPaymentDeadlinesFinder",
+        "name": {
+          "changed": true,
+          "value": "SqlMissedPaymentDeadlinesFinder",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "out_adapter",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Missed payment deadlines read from the database.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.PaymentDeadlines.PaymentDeadlineService",
+        "name": {
+          "changed": true,
+          "value": "PaymentDeadlineService",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "application_service",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Follows the payment deadlines of wholesale orders, from the placing of the order to its payment.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.PaymentDeadlines.PaymentDeadlineEndpoints",
+        "name": {
+          "changed": true,
+          "value": "PaymentDeadlineEndpoints",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "in_adapter",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Where sales representatives reach the payment deadlines.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.PaymentDeadlines.MissedPaymentDeadlinesJob",
+        "name": {
+          "changed": true,
+          "value": "MissedPaymentDeadlinesJob",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "in_adapter",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The daily check for missed payment deadlines, started by the scheduler of the system and by no person.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "behaviors": {
+    "added": [
+      {
+        "id": "behavior|Sales.PaymentDeadlines.PaymentDeadline.Open",
+        "name": {
+          "changed": true,
+          "value": "Open",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Gives a placed order its payment deadline. The deadline starts as Open.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.PaymentDeadlines.PaymentDeadline.RecordPayment",
+        "name": {
+          "changed": true,
+          "value": "RecordPayment",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Records that the order was paid: an Open deadline becomes Met, a Missed one PaidLate. The result is there only when the deadline became PaidLate now.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.PaymentDeadlines.PaymentDeadline.MarkMissed",
+        "name": {
+          "changed": true,
+          "value": "MarkMissed",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Marks an Open deadline as Missed when its day passed before today. The result is there only when the deadline became Missed now.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.PaymentDeadlines.PaymentDeadlineRepository.Find",
+        "name": {
+          "changed": true,
+          "value": "Find",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The payment deadline of the order, or nothing when the order has none.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.PaymentDeadlines.PaymentDeadlineRepository.FindOverdue",
+        "name": {
+          "changed": true,
+          "value": "FindOverdue",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The orders whose payment deadline is Open and was due before today.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.PaymentDeadlines.PaymentDeadlineRepository.Save",
+        "name": {
+          "changed": true,
+          "value": "Save",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Keeps a new or changed payment deadline. Refuses a second deadline of the same order, and a deadline that someone else changed since it was read.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.PaymentDeadlines.SqlPaymentDeadlineRepository.Find",
+        "name": {
+          "changed": true,
+          "value": "Find",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The payment deadline of the order, or nothing when the order has none.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.PaymentDeadlines.SqlPaymentDeadlineRepository.FindOverdue",
+        "name": {
+          "changed": true,
+          "value": "FindOverdue",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The orders whose payment deadline is Open and was due before today.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.PaymentDeadlines.SqlPaymentDeadlineRepository.Save",
+        "name": {
+          "changed": true,
+          "value": "Save",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Keeps a new or changed payment deadline. Refuses a second deadline of the same order, and a deadline that someone else changed since it was read.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.PaymentDeadlines.MissedPaymentDeadlinesFinder.Find",
+        "name": {
+          "changed": true,
+          "value": "Find",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The Missed payment deadlines, the earliest day due first, no more of them than the limit.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.PaymentDeadlines.SqlMissedPaymentDeadlinesFinder.Find",
+        "name": {
+          "changed": true,
+          "value": "Find",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The Missed payment deadlines, the earliest day due first, no more of them than the limit.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Open payment deadline",
+        "name": {
+          "changed": true,
+          "value": "Open payment deadline",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "When a wholesale order is placed, opens the payment deadline of the order, unless it has one.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Opening a payment deadline\n  participant W as WholesaleOrdering\n  participant S as PaymentDeadlineService\n  participant R as PaymentDeadlineRepository\n  participant D as PaymentDeadline\n  W-)S: OrderPlaced\n  S->>R: Find(orderId)\n  R-->>S: deadline or nothing\n  opt the order has no deadline\n    S->>D: Open(orderId, clientId, placedOn)\n    D-->>S: open deadline\n    S->>R: Save(deadline)\n  end",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Record payment",
+        "name": {
+          "changed": true,
+          "value": "Record payment",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "When Payments reports that an order is paid, records it on the payment deadline of the order, if there is one, and announces a late payment.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Recording a payment\n  participant P as Payments\n  participant S as PaymentDeadlineService\n  participant R as PaymentDeadlineRepository\n  participant D as PaymentDeadline\n  participant O as OrderEventsOutbox\n  P-)S: PaymentRequestFulfilled\n  S->>R: Find(orderId)\n  R-->>S: deadline or nothing\n  opt the order has a deadline\n    S->>D: RecordPayment()\n    D-->>S: PaymentDeadlinePaidLate or nothing\n    S->>R: Save(deadline)\n    opt paid late\n      S->>O: Add(PaymentDeadlinePaidLate)\n    end\n  end",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Mark missed payment deadlines",
+        "name": {
+          "changed": true,
+          "value": "Mark missed payment deadlines",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Marks every payment deadline whose day passed unpaid as Missed, announces each and says how many it marked.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Marking missed payment deadlines\n  participant J as MissedPaymentDeadlinesJob\n  participant S as PaymentDeadlineService\n  participant R as PaymentDeadlineRepository\n  participant D as PaymentDeadline\n  participant O as OrderEventsOutbox\n  J->>S: Mark missed payment deadlines\n  S->>R: FindOverdue(today)\n  R-->>S: order ids\n  loop each order, on its own\n    S->>R: Find(orderId)\n    R-->>S: deadline\n    S->>D: MarkMissed(today)\n    D-->>S: PaymentDeadlineMissed or nothing\n    opt marked now\n      S->>R: Save(deadline)\n      S->>O: Add(PaymentDeadlineMissed)\n    end\n  end\n  S-->>J: number of marked deadlines",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.List missed payment deadlines",
+        "name": {
+          "changed": true,
+          "value": "List missed payment deadlines",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Shows the sales representative the missed, still unpaid deadlines, the oldest first, at most 100.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Listing missed payment deadlines\n  actor U as Sales representative\n  participant S as PaymentDeadlineService\n  participant F as MissedPaymentDeadlinesFinder\n  U->>S: List missed payment deadlines\n  S->>F: Find(100)\n  F-->>S: missed deadlines, oldest first\n  S-->>U: missed deadlines",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "behavior|Sales.PaymentDeadlines.PaymentDeadlineEndpoints.MapPaymentDeadlines",
+        "name": {
+          "changed": true,
+          "value": "MapPaymentDeadlines",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Makes the list of missed payment deadlines available to sales representatives.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.PaymentDeadlines.MissedPaymentDeadlinesJob.Run",
+        "name": {
+          "changed": true,
+          "value": "Run",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Runs once a day: marks the missed payment deadlines and logs how many were marked.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "rules": {
+    "added": [
+      {
+        "id": "rule|Sales.PaymentDeadlines.Payment is due 14 days after placing",
+        "name": {
+          "changed": true,
+          "value": "Payment is due 14 days after placing",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The day due is the calendar day the order was placed on, plus 14 days. Calendar days are taken in UTC.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.PaymentDeadlines.Placed wholesale order has one payment deadline",
+        "name": {
+          "changed": true,
+          "value": "Placed wholesale order has one payment deadline",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "post",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "After a wholesale order is placed it has exactly one payment deadline, for its client. When the same placing is announced again, the deadline stays as it is.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.PaymentDeadlines.Payment meets an open deadline",
+        "name": {
+          "changed": true,
+          "value": "Payment meets an open deadline",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "state_change",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An Open deadline becomes Met when the payment is recorded, whatever the day. Met is final. Nothing is announced.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.PaymentDeadlines.Payment of a missed deadline is late",
+        "name": {
+          "changed": true,
+          "value": "Payment of a missed deadline is late",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "state_change",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A Missed deadline becomes PaidLate when the payment is recorded. PaidLate is final.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.PaymentDeadlines.Payment recorded again changes nothing",
+        "name": {
+          "changed": true,
+          "value": "Payment recorded again changes nothing",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "state_change",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A deadline that is Met or PaidLate stays as it is when a payment is recorded again.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.PaymentDeadlines.Payment for an order without a deadline changes nothing",
+        "name": {
+          "changed": true,
+          "value": "Payment for an order without a deadline changes nothing",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "state_change",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A payment reported for an order that has no payment deadline, such as an online order, is passed over: no deadline appears, nothing is announced and the report does not fail.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.PaymentDeadlines.Late payment is announced",
+        "name": {
+          "changed": true,
+          "value": "Late payment is announced",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "post",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "When a deadline becomes PaidLate, this is announced once, with the order, the client and the day the payment was due. The change and its announcement are kept together or not at all.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.PaymentDeadlines.Deadline is missed when its day passed unpaid",
+        "name": {
+          "changed": true,
+          "value": "Deadline is missed when its day passed unpaid",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "state_change",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An Open deadline becomes Missed when today is later than the day due. On the day due itself it stays Open.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.PaymentDeadlines.Only an open deadline is marked missed",
+        "name": {
+          "changed": true,
+          "value": "Only an open deadline is marked missed",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "state_change",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A deadline that is Met, Missed or PaidLate stays as it is, so a deadline is marked as missed, and announced, once.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.PaymentDeadlines.Missed deadline is announced",
+        "name": {
+          "changed": true,
+          "value": "Missed deadline is announced",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "post",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "When a deadline becomes Missed, this is announced once, with the order, the client and the day the payment was due. The mark and its announcement are kept together or not at all.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.PaymentDeadlines.One failing deadline does not stop the others",
+        "name": {
+          "changed": true,
+          "value": "One failing deadline does not stop the others",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "coordination",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Each deadline is marked and announced on its own. When one fails, the check goes on with the next one. The failed deadline stays Open and is not counted, and the next daily check takes it again.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.PaymentDeadlines.Check says how many deadlines it marked",
+        "name": {
+          "changed": true,
+          "value": "Check says how many deadlines it marked",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The result of a check is the number of deadlines that became Missed in this very check.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.PaymentDeadlines.Only missed and still unpaid deadlines are listed",
+        "name": {
+          "changed": true,
+          "value": "Only missed and still unpaid deadlines are listed",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The list holds the deadlines that are Missed, each with its order, its client and the day due. Open, Met and PaidLate deadlines are not on it.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.PaymentDeadlines.Oldest missed deadlines are listed first",
+        "name": {
+          "changed": true,
+          "value": "Oldest missed deadlines are listed first",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The list is ordered by the day due, the earliest first.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.PaymentDeadlines.At most 100 missed deadlines are listed",
+        "name": {
+          "changed": true,
+          "value": "At most 100 missed deadlines are listed",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "computation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "When more than 100 deadlines are missed, the list holds the 100 oldest.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "scenarios": {
+    "added": [
+      {
+        "id": "scenario|Sales.PaymentDeadlines.Payment is due 14 days after placing.Order placed on 1 March is due on 15 March",
+        "name": {
+          "changed": true,
+          "value": "Order placed on 1 March is due on 15 March",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The day due is counted from the day of placing.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "a payment deadline is opened for an order placed on 1 March 2027 at 9:00"
+            },
+            {
+              "kind": "then",
+              "text": "the payment is due on 15 March 2027"
+            },
+            {
+              "kind": "then",
+              "text": "the deadline is open"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.PaymentDeadlines.Placed wholesale order has one payment deadline.Placed order gets a payment deadline",
+        "name": {
+          "changed": true,
+          "value": "Placed order gets a payment deadline",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Placing the order is enough, nobody opens the deadline.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a wholesale order of a client without a payment deadline"
+            },
+            {
+              "kind": "when",
+              "text": "it is announced that the wholesale order was placed on 1 March 2027"
+            },
+            {
+              "kind": "then",
+              "text": "the order has an open payment deadline of the client, due on 15 March 2027"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.PaymentDeadlines.Placed wholesale order has one payment deadline.Placing announced twice opens one deadline",
+        "name": {
+          "changed": true,
+          "value": "Placing announced twice opens one deadline",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The second announcement changes nothing, whatever happened to the deadline since.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a wholesale order of a client, placed on 1 March 2027, with its payment deadline already met"
+            },
+            {
+              "kind": "when",
+              "text": "it is announced that the wholesale order was placed on 1 March 2027"
+            },
+            {
+              "kind": "then",
+              "text": "the order still has one payment deadline, and it is met"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.PaymentDeadlines.Payment meets an open deadline.Payment before the day due meets the deadline",
+        "name": {
+          "changed": true,
+          "value": "Payment before the day due meets the deadline",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The usual course.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an open payment deadline"
+            },
+            {
+              "kind": "when",
+              "text": "the payment is recorded on the deadline"
+            },
+            {
+              "kind": "then",
+              "text": "the deadline is met"
+            },
+            {
+              "kind": "then",
+              "text": "no late payment is announced"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.PaymentDeadlines.Payment of a missed deadline is late.Missed deadline becomes paid late",
+        "name": {
+          "changed": true,
+          "value": "Missed deadline becomes paid late",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A late payment is still recorded.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a missed payment deadline"
+            },
+            {
+              "kind": "when",
+              "text": "the payment is recorded on the deadline"
+            },
+            {
+              "kind": "then",
+              "text": "the deadline is paid late"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.PaymentDeadlines.Payment recorded again changes nothing.Met deadline stays met",
+        "name": {
+          "changed": true,
+          "value": "Met deadline stays met",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The same payment is reported twice in time.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a met payment deadline"
+            },
+            {
+              "kind": "when",
+              "text": "the payment is recorded on the deadline"
+            },
+            {
+              "kind": "then",
+              "text": "the deadline is still met"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.PaymentDeadlines.Payment recorded again changes nothing.Deadline paid late is not announced again",
+        "name": {
+          "changed": true,
+          "value": "Deadline paid late is not announced again",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The same payment is reported twice after the deadline was missed.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a payment deadline paid late"
+            },
+            {
+              "kind": "when",
+              "text": "the payment is recorded on the deadline"
+            },
+            {
+              "kind": "then",
+              "text": "the deadline is still paid late"
+            },
+            {
+              "kind": "then",
+              "text": "no late payment is announced"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.PaymentDeadlines.Payment for an order without a deadline changes nothing.Payment of an order without a deadline is passed over",
+        "name": {
+          "changed": true,
+          "value": "Payment of an order without a deadline is passed over",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Payments reports all orders, not only those with a deadline.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order without a payment deadline"
+            },
+            {
+              "kind": "when",
+              "text": "Payments reports that the order is paid"
+            },
+            {
+              "kind": "then",
+              "text": "the order still has no payment deadline"
+            },
+            {
+              "kind": "then",
+              "text": "nothing is announced about the order"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.PaymentDeadlines.Late payment is announced.Late payment is announced with the order, the client and the day due",
+        "name": {
+          "changed": true,
+          "value": "Late payment is announced with the order, the client and the day due",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The other parts of the system learn that a missed deadline was paid.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a wholesale order of a client with a missed payment deadline, due on 15 March 2027"
+            },
+            {
+              "kind": "when",
+              "text": "Payments reports that the order is paid"
+            },
+            {
+              "kind": "then",
+              "text": "the late payment is announced with the order, the client and 15 March 2027"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.PaymentDeadlines.Late payment is announced.Payment in time is not announced as late",
+        "name": {
+          "changed": true,
+          "value": "Payment in time is not announced as late",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A deadline that was met is no news.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a wholesale order of a client with an open payment deadline, due on 15 March 2027"
+            },
+            {
+              "kind": "when",
+              "text": "Payments reports that the order is paid"
+            },
+            {
+              "kind": "then",
+              "text": "the payment deadline of the order is met"
+            },
+            {
+              "kind": "then",
+              "text": "nothing is announced about the order"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.PaymentDeadlines.Deadline is missed when its day passed unpaid.Deadline is not missed on the day due",
+        "name": {
+          "changed": true,
+          "value": "Deadline is not missed on the day due",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The client can pay until the end of the day due.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an open payment deadline, due on 15 March 2027"
+            },
+            {
+              "kind": "when",
+              "text": "the deadline is checked on 15 March 2027"
+            },
+            {
+              "kind": "then",
+              "text": "the deadline is still open"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.PaymentDeadlines.Deadline is missed when its day passed unpaid.Deadline is missed the day after",
+        "name": {
+          "changed": true,
+          "value": "Deadline is missed the day after",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The first day on which the deadline can be missed.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an open payment deadline, due on 15 March 2027"
+            },
+            {
+              "kind": "when",
+              "text": "the deadline is checked on 16 March 2027"
+            },
+            {
+              "kind": "then",
+              "text": "the deadline is missed"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.PaymentDeadlines.Only an open deadline is marked missed.Missed deadline is not marked again",
+        "name": {
+          "changed": true,
+          "value": "Missed deadline is not marked again",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The next daily check comes across nothing new.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a missed payment deadline, due on 15 March 2027"
+            },
+            {
+              "kind": "when",
+              "text": "the deadline is checked on 17 March 2027"
+            },
+            {
+              "kind": "then",
+              "text": "the deadline is still missed"
+            },
+            {
+              "kind": "then",
+              "text": "no missed deadline is announced"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.PaymentDeadlines.Only an open deadline is marked missed.Met deadline is not marked missed",
+        "name": {
+          "changed": true,
+          "value": "Met deadline is not marked missed",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The order was paid.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a met payment deadline, due on 15 March 2027"
+            },
+            {
+              "kind": "when",
+              "text": "the deadline is checked on 16 March 2027"
+            },
+            {
+              "kind": "then",
+              "text": "the deadline is still met"
+            },
+            {
+              "kind": "then",
+              "text": "no missed deadline is announced"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.PaymentDeadlines.Missed deadline is announced.Missed deadline is announced with the order, the client and the day due",
+        "name": {
+          "changed": true,
+          "value": "Missed deadline is announced with the order, the client and the day due",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The other parts of the system learn which order was not paid in time.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a wholesale order of a client with an open payment deadline, due on 15 March 2027"
+            },
+            {
+              "kind": "when",
+              "text": "the daily check runs on 16 March 2027"
+            },
+            {
+              "kind": "then",
+              "text": "the payment deadline of the order is missed"
+            },
+            {
+              "kind": "then",
+              "text": "the missed deadline is announced with the order, the client and 15 March 2027"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.PaymentDeadlines.One failing deadline does not stop the others.Other deadlines are marked when one fails",
+        "name": {
+          "changed": true,
+          "value": "Other deadlines are marked when one fails",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A failure touches one order only.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "three open payment deadlines, due on 15 March 2027"
+            },
+            {
+              "kind": "given",
+              "text": "marking the second of them fails"
+            },
+            {
+              "kind": "when",
+              "text": "the daily check runs on 16 March 2027"
+            },
+            {
+              "kind": "then",
+              "text": "the first and the third deadline are missed and announced"
+            },
+            {
+              "kind": "then",
+              "text": "the second deadline is still open and not announced"
+            },
+            {
+              "kind": "then",
+              "text": "the check says it marked 2 deadlines"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.PaymentDeadlines.Check says how many deadlines it marked.Only deadlines marked in this check are counted",
+        "name": {
+          "changed": true,
+          "value": "Only deadlines marked in this check are counted",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Deadlines not yet passed, missed before or met do not count.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "two open payment deadlines, due on 15 March 2027"
+            },
+            {
+              "kind": "given",
+              "text": "an open payment deadline, due on 16 March 2027"
+            },
+            {
+              "kind": "given",
+              "text": "a missed payment deadline, due on 10 March 2027"
+            },
+            {
+              "kind": "given",
+              "text": "a met payment deadline, due on 15 March 2027"
+            },
+            {
+              "kind": "when",
+              "text": "the daily check runs on 16 March 2027"
+            },
+            {
+              "kind": "then",
+              "text": "the check says it marked 2 deadlines"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.PaymentDeadlines.Check says how many deadlines it marked.Check with nothing to mark says zero",
+        "name": {
+          "changed": true,
+          "value": "Check with nothing to mark says zero",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A day without missed deadlines.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an open payment deadline, due on 16 March 2027"
+            },
+            {
+              "kind": "when",
+              "text": "the daily check runs on 16 March 2027"
+            },
+            {
+              "kind": "then",
+              "text": "the check says it marked 0 deadlines"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.PaymentDeadlines.Only missed and still unpaid deadlines are listed.Deadline paid late is not listed",
+        "name": {
+          "changed": true,
+          "value": "Deadline paid late is not listed",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A missed deadline leaves the list when the order is paid.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a wholesale order of a client with a missed payment deadline, due on 15 March 2027"
+            },
+            {
+              "kind": "given",
+              "text": "another wholesale order with a payment deadline paid late"
+            },
+            {
+              "kind": "given",
+              "text": "another wholesale order with an open payment deadline"
+            },
+            {
+              "kind": "given",
+              "text": "another wholesale order with a met payment deadline"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists the missed payment deadlines"
+            },
+            {
+              "kind": "then",
+              "text": "the list has only the first order, with its client and 15 March 2027"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.PaymentDeadlines.Oldest missed deadlines are listed first.Deadline due earlier comes first",
+        "name": {
+          "changed": true,
+          "value": "Deadline due earlier comes first",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The order that has waited longest is on top.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a missed payment deadline, due on 15 March 2027"
+            },
+            {
+              "kind": "given",
+              "text": "a missed payment deadline, due on 10 March 2027"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists the missed payment deadlines"
+            },
+            {
+              "kind": "then",
+              "text": "the deadline due on 10 March 2027 comes before the one due on 15 March 2027"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.PaymentDeadlines.At most 100 missed deadlines are listed.Newest of 101 missed deadlines is left out",
+        "name": {
+          "changed": true,
+          "value": "Newest of 101 missed deadlines is left out",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "One more than fits on the list.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "100 missed payment deadlines, due on 10 March 2027"
+            },
+            {
+              "kind": "given",
+              "text": "a missed payment deadline, due on 15 March 2027"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists the missed payment deadlines"
+            },
+            {
+              "kind": "then",
+              "text": "the list has 100 deadlines, all due on 10 March 2027"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Review missed payment deadlines.Sales representative finds the orders not paid in time",
+        "name": {
+          "changed": true,
+          "value": "Sales representative finds the orders not paid in time",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "From the missed deadlines to a list that a late payment makes shorter.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a wholesale order of a client with a missed payment deadline, due on 10 March 2027"
+            },
+            {
+              "kind": "given",
+              "text": "another wholesale order of a client with a missed payment deadline, due on 15 March 2027"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists the missed payment deadlines"
+            },
+            {
+              "kind": "then",
+              "text": "the list has the order due on 10 March 2027 and then the one due on 15 March 2027"
+            },
+            {
+              "kind": "when",
+              "text": "Payments reports that the order due on 10 March 2027 is paid"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative lists the missed payment deadlines"
+            },
+            {
+              "kind": "then",
+              "text": "the list has only the order due on 15 March 2027"
+            }
+          ],
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "actors": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "manualProcesses": {
+    "added": [
+      {
+        "id": "manual_process|Review missed payment deadlines",
+        "name": {
+          "changed": true,
+          "value": "Review missed payment deadlines",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The sales representative finds out which placed wholesale orders were not paid in time and are still unpaid.",
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "relations": {
+    "added": [
+      {
+        "kind": "module_contains_module",
+        "from": "module|Sales",
+        "to": "module|Sales.PaymentDeadlines"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.PaymentDeadlines",
+        "to": "building_block|Sales.PaymentDeadlines.PaymentDeadline"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadline",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "OrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadline",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "ClientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadline",
+        "to": {
+          "changed": true,
+          "value": "primitive|date",
+          "author": "agent"
+        },
+        "name": "DueOn",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadline",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.PaymentDeadlines.PaymentDeadlineStatus",
+          "author": "agent"
+        },
+        "name": "Status",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.PaymentDeadlines",
+        "to": "building_block|Sales.PaymentDeadlines.PaymentDeadlineStatus"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.PaymentDeadlines",
+        "to": "building_block|Sales.PaymentDeadlines.PaymentDeadlineMissed"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadlineMissed",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "OrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadlineMissed",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "ClientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadlineMissed",
+        "to": {
+          "changed": true,
+          "value": "primitive|date",
+          "author": "agent"
+        },
+        "name": "DueOn",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "extends",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadlineMissed",
+        "to": "building_block|Sales.OrderEvent"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.PaymentDeadlines",
+        "to": "building_block|Sales.PaymentDeadlines.PaymentDeadlinePaidLate"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadlinePaidLate",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "OrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadlinePaidLate",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "ClientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadlinePaidLate",
+        "to": {
+          "changed": true,
+          "value": "primitive|date",
+          "author": "agent"
+        },
+        "name": "DueOn",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "extends",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadlinePaidLate",
+        "to": "building_block|Sales.OrderEvent"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.PaymentDeadlines",
+        "to": "building_block|Sales.PaymentDeadlines.PaymentDeadlineRepository"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.PaymentDeadlines",
+        "to": "building_block|Sales.PaymentDeadlines.SqlPaymentDeadlineRepository"
+      },
+      {
+        "kind": "extends",
+        "from": "building_block|Sales.PaymentDeadlines.SqlPaymentDeadlineRepository",
+        "to": "building_block|Sales.PaymentDeadlines.PaymentDeadlineRepository"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.PaymentDeadlines",
+        "to": "building_block|Sales.PaymentDeadlines.MissedPaymentDeadlineDto"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.PaymentDeadlines.MissedPaymentDeadlineDto",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "OrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.PaymentDeadlines.MissedPaymentDeadlineDto",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "ClientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.PaymentDeadlines.MissedPaymentDeadlineDto",
+        "to": {
+          "changed": true,
+          "value": "primitive|date",
+          "author": "agent"
+        },
+        "name": "DueOn",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.PaymentDeadlines",
+        "to": "building_block|Sales.PaymentDeadlines.MissedPaymentDeadlinesFinder"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.PaymentDeadlines",
+        "to": "building_block|Sales.PaymentDeadlines.SqlMissedPaymentDeadlinesFinder"
+      },
+      {
+        "kind": "extends",
+        "from": "building_block|Sales.PaymentDeadlines.SqlMissedPaymentDeadlinesFinder",
+        "to": "building_block|Sales.PaymentDeadlines.MissedPaymentDeadlinesFinder"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.PaymentDeadlines",
+        "to": "building_block|Sales.PaymentDeadlines.PaymentDeadlineService"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.PaymentDeadlines",
+        "to": "building_block|Sales.PaymentDeadlines.PaymentDeadlineEndpoints"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.PaymentDeadlines",
+        "to": "building_block|Sales.PaymentDeadlines.MissedPaymentDeadlinesJob"
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadline",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadline.Open"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadline.Open",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "orderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadline.Open",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "clientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadline.Open",
+        "to": {
+          "changed": true,
+          "value": "primitive|datetime",
+          "author": "agent"
+        },
+        "name": "placedOn",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadline.Open",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.PaymentDeadlines.PaymentDeadline",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadline",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadline.RecordPayment"
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadline.RecordPayment",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.PaymentDeadlines.PaymentDeadlinePaidLate",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadline",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadline.MarkMissed"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadline.MarkMissed",
+        "to": {
+          "changed": true,
+          "value": "primitive|date",
+          "author": "agent"
+        },
+        "name": "today",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadline.MarkMissed",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.PaymentDeadlines.PaymentDeadlineMissed",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadlineRepository",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadlineRepository.Find"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineRepository.Find",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "orderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineRepository.Find",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.PaymentDeadlines.PaymentDeadline",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadlineRepository",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadlineRepository.FindOverdue"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineRepository.FindOverdue",
+        "to": {
+          "changed": true,
+          "value": "primitive|date",
+          "author": "agent"
+        },
+        "name": "today",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineRepository.FindOverdue",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "*",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadlineRepository",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadlineRepository.Save"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineRepository.Save",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.PaymentDeadlines.PaymentDeadline",
+          "author": "agent"
+        },
+        "name": "paymentDeadline",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.PaymentDeadlines.SqlPaymentDeadlineRepository",
+        "to": "behavior|Sales.PaymentDeadlines.SqlPaymentDeadlineRepository.Find"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.PaymentDeadlines.SqlPaymentDeadlineRepository.Find",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "orderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.PaymentDeadlines.SqlPaymentDeadlineRepository.Find",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.PaymentDeadlines.PaymentDeadline",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.PaymentDeadlines.SqlPaymentDeadlineRepository",
+        "to": "behavior|Sales.PaymentDeadlines.SqlPaymentDeadlineRepository.FindOverdue"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.PaymentDeadlines.SqlPaymentDeadlineRepository.FindOverdue",
+        "to": {
+          "changed": true,
+          "value": "primitive|date",
+          "author": "agent"
+        },
+        "name": "today",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.PaymentDeadlines.SqlPaymentDeadlineRepository.FindOverdue",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "*",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.PaymentDeadlines.SqlPaymentDeadlineRepository",
+        "to": "behavior|Sales.PaymentDeadlines.SqlPaymentDeadlineRepository.Save"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.PaymentDeadlines.SqlPaymentDeadlineRepository.Save",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.PaymentDeadlines.PaymentDeadline",
+          "author": "agent"
+        },
+        "name": "paymentDeadline",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.PaymentDeadlines.MissedPaymentDeadlinesFinder",
+        "to": "behavior|Sales.PaymentDeadlines.MissedPaymentDeadlinesFinder.Find"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.PaymentDeadlines.MissedPaymentDeadlinesFinder.Find",
+        "to": {
+          "changed": true,
+          "value": "primitive|integer",
+          "author": "agent"
+        },
+        "name": "limit",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.PaymentDeadlines.MissedPaymentDeadlinesFinder.Find",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.PaymentDeadlines.MissedPaymentDeadlineDto",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "*",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.PaymentDeadlines.SqlMissedPaymentDeadlinesFinder",
+        "to": "behavior|Sales.PaymentDeadlines.SqlMissedPaymentDeadlinesFinder.Find"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.PaymentDeadlines.SqlMissedPaymentDeadlinesFinder.Find",
+        "to": {
+          "changed": true,
+          "value": "primitive|integer",
+          "author": "agent"
+        },
+        "name": "limit",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.PaymentDeadlines.SqlMissedPaymentDeadlinesFinder.Find",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.PaymentDeadlines.MissedPaymentDeadlineDto",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "*",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadlineService",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Open payment deadline"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Open payment deadline",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.WholesaleOrdering.OrderPlaced",
+          "author": "agent"
+        },
+        "name": "domainEvent",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Open payment deadline",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadlineRepository.Find",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Open payment deadline",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadline.Open",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Open payment deadline",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadlineRepository.Save",
+        "order": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadlineService",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Record payment"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Record payment",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Integrations.Payments.PaymentRequestFulfilled",
+          "author": "agent"
+        },
+        "name": "domainEvent",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Record payment",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadlineRepository.Find",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Record payment",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadline.RecordPayment",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Record payment",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadlineRepository.Save",
+        "order": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Record payment",
+        "to": "behavior|Sales.OrderEventsOutbox.Add",
+        "order": {
+          "changed": true,
+          "value": 4,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadlineService",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Mark missed payment deadlines"
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Mark missed payment deadlines",
+        "to": {
+          "changed": true,
+          "value": "primitive|integer",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Mark missed payment deadlines",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadlineRepository.FindOverdue",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Mark missed payment deadlines",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadlineRepository.Find",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Mark missed payment deadlines",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadline.MarkMissed",
+        "order": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Mark missed payment deadlines",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadlineRepository.Save",
+        "order": {
+          "changed": true,
+          "value": 4,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Mark missed payment deadlines",
+        "to": "behavior|Sales.OrderEventsOutbox.Add",
+        "order": {
+          "changed": true,
+          "value": 5,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadlineService",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.List missed payment deadlines"
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.List missed payment deadlines",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.PaymentDeadlines.MissedPaymentDeadlineDto",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "*",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.List missed payment deadlines",
+        "to": "behavior|Sales.PaymentDeadlines.MissedPaymentDeadlinesFinder.Find",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.PaymentDeadlines.PaymentDeadlineEndpoints",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadlineEndpoints.MapPaymentDeadlines"
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.PaymentDeadlines.MissedPaymentDeadlinesJob",
+        "to": "behavior|Sales.PaymentDeadlines.MissedPaymentDeadlinesJob.Run"
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.PaymentDeadlines.MissedPaymentDeadlinesJob.Run",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Mark missed payment deadlines",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadline.Open",
+        "to": "rule|Sales.PaymentDeadlines.Payment is due 14 days after placing"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.Payment is due 14 days after placing.Order placed on 1 March is due on 15 March",
+        "to": "rule|Sales.PaymentDeadlines.Payment is due 14 days after placing"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Open payment deadline",
+        "to": "rule|Sales.PaymentDeadlines.Placed wholesale order has one payment deadline"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.Placed wholesale order has one payment deadline.Placed order gets a payment deadline",
+        "to": "rule|Sales.PaymentDeadlines.Placed wholesale order has one payment deadline"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.Placed wholesale order has one payment deadline.Placing announced twice opens one deadline",
+        "to": "rule|Sales.PaymentDeadlines.Placed wholesale order has one payment deadline"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadline.RecordPayment",
+        "to": "rule|Sales.PaymentDeadlines.Payment meets an open deadline"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.Payment meets an open deadline.Payment before the day due meets the deadline",
+        "to": "rule|Sales.PaymentDeadlines.Payment meets an open deadline"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadline.RecordPayment",
+        "to": "rule|Sales.PaymentDeadlines.Payment of a missed deadline is late"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.Payment of a missed deadline is late.Missed deadline becomes paid late",
+        "to": "rule|Sales.PaymentDeadlines.Payment of a missed deadline is late"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadline.RecordPayment",
+        "to": "rule|Sales.PaymentDeadlines.Payment recorded again changes nothing"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.Payment recorded again changes nothing.Met deadline stays met",
+        "to": "rule|Sales.PaymentDeadlines.Payment recorded again changes nothing"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.Payment recorded again changes nothing.Deadline paid late is not announced again",
+        "to": "rule|Sales.PaymentDeadlines.Payment recorded again changes nothing"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Record payment",
+        "to": "rule|Sales.PaymentDeadlines.Payment for an order without a deadline changes nothing"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.Payment for an order without a deadline changes nothing.Payment of an order without a deadline is passed over",
+        "to": "rule|Sales.PaymentDeadlines.Payment for an order without a deadline changes nothing"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Record payment",
+        "to": "rule|Sales.PaymentDeadlines.Late payment is announced"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.Late payment is announced.Late payment is announced with the order, the client and the day due",
+        "to": "rule|Sales.PaymentDeadlines.Late payment is announced"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.Late payment is announced.Payment in time is not announced as late",
+        "to": "rule|Sales.PaymentDeadlines.Late payment is announced"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadline.MarkMissed",
+        "to": "rule|Sales.PaymentDeadlines.Deadline is missed when its day passed unpaid"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.Deadline is missed when its day passed unpaid.Deadline is not missed on the day due",
+        "to": "rule|Sales.PaymentDeadlines.Deadline is missed when its day passed unpaid"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.Deadline is missed when its day passed unpaid.Deadline is missed the day after",
+        "to": "rule|Sales.PaymentDeadlines.Deadline is missed when its day passed unpaid"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadline.MarkMissed",
+        "to": "rule|Sales.PaymentDeadlines.Only an open deadline is marked missed"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.Only an open deadline is marked missed.Missed deadline is not marked again",
+        "to": "rule|Sales.PaymentDeadlines.Only an open deadline is marked missed"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.Only an open deadline is marked missed.Met deadline is not marked missed",
+        "to": "rule|Sales.PaymentDeadlines.Only an open deadline is marked missed"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Mark missed payment deadlines",
+        "to": "rule|Sales.PaymentDeadlines.Missed deadline is announced"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.Missed deadline is announced.Missed deadline is announced with the order, the client and the day due",
+        "to": "rule|Sales.PaymentDeadlines.Missed deadline is announced"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Mark missed payment deadlines",
+        "to": "rule|Sales.PaymentDeadlines.One failing deadline does not stop the others"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.One failing deadline does not stop the others.Other deadlines are marked when one fails",
+        "to": "rule|Sales.PaymentDeadlines.One failing deadline does not stop the others"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.Mark missed payment deadlines",
+        "to": "rule|Sales.PaymentDeadlines.Check says how many deadlines it marked"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.Check says how many deadlines it marked.Only deadlines marked in this check are counted",
+        "to": "rule|Sales.PaymentDeadlines.Check says how many deadlines it marked"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.Check says how many deadlines it marked.Check with nothing to mark says zero",
+        "to": "rule|Sales.PaymentDeadlines.Check says how many deadlines it marked"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.List missed payment deadlines",
+        "to": "rule|Sales.PaymentDeadlines.Only missed and still unpaid deadlines are listed"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.Only missed and still unpaid deadlines are listed.Deadline paid late is not listed",
+        "to": "rule|Sales.PaymentDeadlines.Only missed and still unpaid deadlines are listed"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.List missed payment deadlines",
+        "to": "rule|Sales.PaymentDeadlines.Oldest missed deadlines are listed first"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.Oldest missed deadlines are listed first.Deadline due earlier comes first",
+        "to": "rule|Sales.PaymentDeadlines.Oldest missed deadlines are listed first"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.List missed payment deadlines",
+        "to": "rule|Sales.PaymentDeadlines.At most 100 missed deadlines are listed"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.PaymentDeadlines.At most 100 missed deadlines are listed.Newest of 101 missed deadlines is left out",
+        "to": "rule|Sales.PaymentDeadlines.At most 100 missed deadlines are listed"
+      },
+      {
+        "kind": "manual_process_invokes_behavior",
+        "from": "manual_process|Review missed payment deadlines",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.List missed payment deadlines"
+      },
+      {
+        "kind": "actor_invokes_behavior",
+        "from": "actor|Sales representative",
+        "to": "behavior|Sales.PaymentDeadlines.PaymentDeadlineService.List missed payment deadlines"
+      },
+      {
+        "kind": "scenario_illustrates_manual_process",
+        "from": "scenario|Review missed payment deadlines.Sales representative finds the orders not paid in time",
+        "to": "manual_process|Review missed payment deadlines"
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "implemented": false,
+  "implementedAt": null
+}

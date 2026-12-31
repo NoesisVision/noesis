@@ -1,0 +1,8 @@
+{
+  "id": "2026-12-30-loyalty-points",
+  "name": "Loyalty points",
+  "key": "",
+  "type": "feature",
+  "status": "discovery",
+  "description": "Clients who order a lot get something back: points for the orders they place and the statuses Silver and Gold. A sales representative can look at a client's points and status and give extra points by hand."
+}

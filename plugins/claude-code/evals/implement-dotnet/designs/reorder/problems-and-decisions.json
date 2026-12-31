@@ -1,0 +1,25 @@
+{
+  "problems": [
+    {
+      "id": "problem|Ordering the same products again starts from nothing",
+      "name": "Ordering the same products again starts from nothing",
+      "stakeholder": "Wholesale clients",
+      "definition": "Wholesale clients often order the same things again, and each time the products and amounts have to be put into a new order one by one."
+    },
+    {
+      "id": "problem|Wholesale order cannot carry the number the client knows it by",
+      "name": "Wholesale order cannot carry the number the client knows it by",
+      "stakeholder": "Wholesale clients",
+      "definition": "A client has a purchase order number of their own for an order, and there is no place for it on the order."
+    },
+    {
+      "id": "problem|Amount of a product in an order has no limit",
+      "name": "Amount of a product in an order has no limit",
+      "stakeholder": "",
+      "definition": "A client may add an amount of a product as big as they like."
+    }
+  ],
+  "decisions": [],
+  "relations": [],
+  "overwritten": []
+}

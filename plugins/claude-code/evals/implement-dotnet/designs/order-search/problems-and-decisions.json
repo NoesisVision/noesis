@@ -1,0 +1,44 @@
+{
+  "problems": [
+    {
+      "id": "problem|Sales representative cannot see which wholesale orders a client has",
+      "name": "Sales representative cannot see which wholesale orders a client has",
+      "stakeholder": "Sales representative",
+      "definition": "A sales representative on the phone with a client cannot see which wholesale orders the client has. To look at an order they need its id."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "decision|Read only what the list shows",
+      "name": "Read only what the list shows",
+      "circumstances": "Some clients have thousands of wholesale orders, and the list shows only a few facts about each.",
+      "options": [
+        {
+          "name": "Read only what the list shows",
+          "description": "The lines of one page and the number of orders are read directly, without the orders themselves."
+        },
+        {
+          "name": "Load the orders whole",
+          "description": "Every order of the client is loaded with all its products, and the list is built from them."
+        }
+      ],
+      "choice": {
+        "option": "Read only what the list shows",
+        "rationale": "Some clients have thousands of orders, so whole orders must not be loaded to build the list."
+      }
+    }
+  ],
+  "relations": [
+    {
+      "kind": "decision_solves_problem",
+      "from": "decision|Read only what the list shows",
+      "to": "problem|Sales representative cannot see which wholesale orders a client has"
+    },
+    {
+      "kind": "decision_shapes_element",
+      "from": "decision|Read only what the list shows",
+      "to": "behavior|Sales.WholesaleOrdering.OrderDetailsFinder.FindClientOrders"
+    }
+  ],
+  "overwritten": []
+}

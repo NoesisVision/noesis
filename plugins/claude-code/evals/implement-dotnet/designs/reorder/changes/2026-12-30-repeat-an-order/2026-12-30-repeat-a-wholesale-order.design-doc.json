@@ -1,0 +1,3321 @@
+{
+  "id": "2026-12-30-repeat-a-wholesale-order",
+  "name": "Repeat a wholesale order",
+  "description": "A client can repeat one of their placed wholesale orders, and give a wholesale order their own purchase order number until it is placed. One order has at most 10000 pieces of a product in one unit.\n\n## Where it lands\n\n- `Sales.WholesaleOrdering` gains two use cases and shows more in the order details: [Ordering the same products again starts from nothing](<noesis:problem|Ordering the same products again starts from nothing>), [Wholesale order cannot carry the number the client knows it by](<noesis:problem|Wholesale order cannot carry the number the client knows it by>).\n- `Sales.Orders` makes the repeated order, holds the number and keeps the limit: [Amount of a product in an order has no limit](<noesis:problem|Amount of a product in an order has no limit>).\n\n## Where to start reading\n\n1. [Client repeats a placed order](<noesis:scenario|Wholesale ordering.Client repeats a placed order>): the whole way, in the process there is.\n2. [Repeat wholesale order](<noesis:behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Repeat wholesale order>): checks whose order it is, and saves and announces the new one.\n3. [NewRepeating](<noesis:behavior|Sales.Orders.Order Factory.NewRepeating>): decides whether an order can be repeated, and makes the new one.\n4. [SetPurchaseOrderNumber](noesis:behavior|Sales.Orders.Order.SetPurchaseOrderNumber): refuses the number on a placed order.\n5. [One order has at most 10000 pieces of a product in one unit](<noesis:rule|Sales.Orders.One order has at most 10000 pieces of a product in one unit>): a new rule of [Add](noesis:behavior|Sales.Orders.Order.Add), kept by repeating too. The amount is checked before any price is asked for, so it is the amount the client hears about first.\n\n## Around them\n\n- [Order](noesis:building_block|Sales.Orders.Order) holds the [PurchaseOrderNumber](noesis:building_block|Sales.Orders.PurchaseOrderNumber), as only the order knows whether it is placed. [OrderHeader](noesis:building_block|Sales.Orders.OrderHeader) holds the id of the repeated order beside the client and the channel. [OrderHeader.New](noesis:behavior|Sales.Orders.OrderHeader.New) takes this id as an optional last input; creating a wholesale order and placing an online one give none.\n- [OrderDetails](noesis:building_block|Sales.WholesaleOrdering.OrderDetails) and the row behind it show both.\n- Storage: [OrderRow](noesis:building_block|Sales.Orders.OrderRow) and [OrderHeaderRow](noesis:building_block|Sales.Orders.OrderHeaderRow) each gain an optional column. The update of a stored order names its columns one by one, so it must name the new one too.\n- Two commands with validators, two announcements, and the refusals [OrderNotPlaced](noesis:building_block|Sales.Orders.OrderNotPlaced) and [MaximumProductAmountExceeded](noesis:building_block|Sales.Orders.MaximumProductAmountExceeded). [WholesaleOrderingEndpoints](noesis:building_block|Sales.WholesaleOrdering.WholesaleOrderingEndpoints) offers both use cases the way it offers the others; the model does not show endpoints one by one.\n\n## Open questions\n\n- Open question: May a purchase order number have letters outside A to Z, such as Ł? (not named yet) Until then it may not, as in a tax id.\n- Open question: May a client remove a purchase order number, not only change it? (not named yet) Until then they may not.\n- Open question: Must setting the purchase order number be refused to anyone but the client of the order, as repeating is? (not named yet) Until then the order id is enough, as when an offer is confirmed or an order placed.\n- Open question: Does the limit of 10000 hold for online orders too? (not named yet) Until then it holds only when products are added to an order or an order is repeated, which online ordering does not do.\n- Open question: When an order cannot be repeated whole, because it costs more than the maximum of today, has more than 10000 of a product, or has a product without a price today, should the client get a new order with a part of it? (not named yet) Until then repeating is refused and nothing is made.\n\n## Assumptions\n\n- The maximum total cost is checked already when an order is repeated, at the prices of today, as it is when a product is added.\n- An order not placed yet that already has more than 10000 of a product can still be confirmed and placed; nothing more of the product is added to it. A quick quote is not limited, as it is no order.\n- An order can be repeated any number of times, each time as a further new order. A repeated order can itself be repeated once it is placed; it names only the order it directly repeats.\n- A purchase order number has at least one character. Several orders may have the same number.\n- The notes of an order and its invoicing details are not repeated, as only products and amounts were named.\n- Repeating and setting the number are each announced with an event, as every change by the service is; nobody was named who reads them.\n- The sales representative neither repeats orders nor sets the number, as only the client was named. Adding products stays with the sales representative, though the request says that the client adds them.\n\nPayments and delivery do not get the purchase order number; nobody asked for it.\n",
+  "problems": {
+    "added": [
+      {
+        "id": "problem|Ordering the same products again starts from nothing",
+        "name": {
+          "changed": true,
+          "value": "Ordering the same products again starts from nothing",
+          "author": "agent"
+        },
+        "stakeholder": {
+          "changed": true,
+          "value": "Wholesale clients",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Wholesale clients often order the same things again, and each time the products and amounts have to be put into a new order one by one.",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "problem|Wholesale order cannot carry the number the client knows it by",
+        "name": {
+          "changed": true,
+          "value": "Wholesale order cannot carry the number the client knows it by",
+          "author": "agent"
+        },
+        "stakeholder": {
+          "changed": true,
+          "value": "Wholesale clients",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A client has a purchase order number of their own for an order, and there is no place for it on the order.",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "problem|Amount of a product in an order has no limit",
+        "name": {
+          "changed": true,
+          "value": "Amount of a product in an order has no limit",
+          "author": "agent"
+        },
+        "stakeholder": {
+          "changed": true,
+          "value": "",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A client may add an amount of a product as big as they like.",
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "decisions": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "modules": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "buildingBlocks": {
+    "added": [
+      {
+        "id": "building_block|Sales.Orders.PurchaseOrderNumber",
+        "name": {
+          "changed": true,
+          "value": "PurchaseOrderNumber",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The number under which a client keeps an order in their own books, such as `PO-2026/12/001`.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Orders.Order PurchaseOrderNumberSet",
+        "name": {
+          "changed": true,
+          "value": "Order PurchaseOrderNumberSet",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "event",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "An order got a purchase order number, its first one or another one.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Orders.OrderNotPlaced",
+        "name": {
+          "changed": true,
+          "value": "OrderNotPlaced",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The refusal of something that only a placed order allows.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Orders.MaximumProductAmountExceeded",
+        "name": {
+          "changed": true,
+          "value": "MaximumProductAmountExceeded",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "value_object",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The refusal of an order that would have more of one product in one unit than one order may have.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.WholesaleOrdering.RepeatOrder",
+        "name": {
+          "changed": true,
+          "value": "RepeatOrder",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "command",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The request of a client to order again what one of their orders has.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.WholesaleOrdering.RepeatOrder Validator",
+        "name": {
+          "changed": true,
+          "value": "RepeatOrder Validator",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "technical_service",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Refuses a request to repeat an order that does not say which order or which client.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.WholesaleOrdering.OrderRepeated",
+        "name": {
+          "changed": true,
+          "value": "OrderRepeated",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "event",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A client got a new wholesale order that repeats one of their placed orders.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.WholesaleOrdering.SetPurchaseOrderNumber",
+        "name": {
+          "changed": true,
+          "value": "SetPurchaseOrderNumber",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "command",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "The request of a client to put a purchase order number on a wholesale order.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.WholesaleOrdering.SetPurchaseOrderNumber Validator",
+        "name": {
+          "changed": true,
+          "value": "SetPurchaseOrderNumber Validator",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "technical_service",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Refuses a request to set a purchase order number that does not say which order or which number.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.WholesaleOrdering.PurchaseOrderNumberSet",
+        "name": {
+          "changed": true,
+          "value": "PurchaseOrderNumberSet",
+          "author": "agent"
+        },
+        "type": {
+          "changed": true,
+          "value": "event",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "A wholesale order got a purchase order number, its first one or another one.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": [
+      {
+        "id": "building_block|Sales.Orders.Order",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Orders.Order Factory",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Orders.OrderRow",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Orders.OrderHeader",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Orders.OrderHeader Created",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.Orders.OrderHeaderRow",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.WholesaleOrdering.OrderDetails",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.WholesaleOrdering.SqlOrderDetailsFinder OrderSummaryRow",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "building_block|Sales.WholesaleOrdering.WholesaleOrderingService",
+        "name": {
+          "changed": false
+        },
+        "type": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ]
+  },
+  "behaviors": {
+    "added": [
+      {
+        "id": "behavior|Sales.Orders.Order.SetPurchaseOrderNumber",
+        "name": {
+          "changed": true,
+          "value": "SetPurchaseOrderNumber",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Gives the order its purchase order number, or another one in place of the number it has.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Orders.Order Factory.NewRepeating",
+        "name": {
+          "changed": true,
+          "value": "NewRepeating",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Makes a new order of a client with the products and amounts of one of their placed orders, up to the maximum total cost the client has today.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Repeat wholesale order",
+        "name": {
+          "changed": true,
+          "value": "Repeat wholesale order",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Gives a client a new wholesale order with the products and amounts of one of their placed ones, ready for an offer.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Repeat a wholesale order\n  actor Client\n  participant Service as WholesaleOrderingService\n  participant Repository as Order Repository\n  participant Factory as Order Factory\n  participant Risk as RiskManagementIntegration\n  participant Repeated as Order (repeated)\n  participant Header as OrderHeader\n  participant Outbox as OrderEventsOutbox\n  Client->>Service: Repeat wholesale order (RepeatOrder)\n  Service->>Repository: GetWithClientBy (order id, Wholesale)\n  alt no such wholesale order, or it belongs to another client\n    Service-->>Client: the order is not found\n  else it is an order of the client\n    Repository-->>Service: repeated order, client id\n    Service->>Factory: NewRepeating (repeated order, client id, Wholesale, prices)\n    alt the order is not placed\n      Factory-->>Client: refused, OrderNotPlaced\n    else it has more than 10000 of a product in one unit\n      Factory-->>Client: refused, MaximumProductAmountExceeded\n    else it can be repeated\n      Factory->>Risk: GetMaxOrderTotalCostFor (client id)\n      Risk-->>Factory: maximum total cost of today\n      Factory->>Repeated: CalculateOffer (client id, Wholesale, PLN, prices)\n      Repeated-->>Factory: its products at the prices of today\n      alt they cost more than the maximum\n        Factory-->>Client: refused, MaximumTotalCostExceeded\n      else they cost no more\n        Factory-->>Service: new order, without agreed prices\n        Service->>Header: New (new order id, client id, Wholesale, repeated order id)\n        Service->>Repository: Save (new order)\n        Service->>Repository: Save (its header)\n        Service->>Outbox: Add (OrderRepeated)\n        Service-->>Client: OrderRepeated\n      end\n    end\n  end",
+          "author": "agent"
+        }
+      },
+      {
+        "id": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Set purchase order number of wholesale order",
+        "name": {
+          "changed": true,
+          "value": "Set purchase order number of wholesale order",
+          "author": "agent"
+        },
+        "definition": {
+          "changed": true,
+          "value": "Puts the purchase order number of the client on a wholesale order, or another one in place of the number it has.",
+          "author": "agent"
+        },
+        "diagram": {
+          "changed": true,
+          "value": "sequenceDiagram\n  accTitle: Set the purchase order number of a wholesale order\n  actor Client\n  participant Service as WholesaleOrderingService\n  participant Repository as Order Repository\n  participant Order\n  participant Outbox as OrderEventsOutbox\n  Client->>Service: Set purchase order number of wholesale order (SetPurchaseOrderNumber)\n  Note over Client,Service: a malformed number is refused before the order is read\n  Service->>Repository: GetWithClientBy (order id, Wholesale)\n  alt no such wholesale order\n    Repository-->>Client: the order is not found\n  else the order is found\n    Repository-->>Service: order\n    Service->>Order: SetPurchaseOrderNumber (number)\n    alt the order is placed\n      Order-->>Client: refused, OrderAlreadyPlaced\n    else it is not placed\n      Order-->>Service: Order PurchaseOrderNumberSet\n      Service->>Repository: Save (order)\n      Service->>Outbox: Add (PurchaseOrderNumberSet)\n      Service-->>Client: PurchaseOrderNumberSet\n    end\n  end",
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": [
+      {
+        "id": "behavior|Sales.Orders.Order.Add",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.Orders.OrderHeader.New",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      },
+      {
+        "id": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale order",
+        "name": {
+          "changed": false
+        },
+        "definition": {
+          "changed": false
+        },
+        "diagram": {
+          "changed": false
+        }
+      }
+    ]
+  },
+  "rules": {
+    "added": [
+      {
+        "id": "rule|Sales.Orders.Only a placed order is repeated",
+        "name": {
+          "changed": true,
+          "value": "Only a placed order is repeated",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An order is repeated only once it is placed. Repeating an order that is not placed yet is refused, and no new order is made.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Orders.New order has the products and amounts of the order it repeats, without agreed prices",
+        "name": {
+          "changed": true,
+          "value": "New order has the products and amounts of the order it repeats, without agreed prices",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "post",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The new order has each product of the repeated order in the same unit and the same amount, and nothing else. None of its prices is agreed, and it is not placed.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Orders.One order has at most 10000 pieces of a product in one unit",
+        "name": {
+          "changed": true,
+          "value": "One order has at most 10000 pieces of a product in one unit",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A piece is one of the unit the product is ordered in: one unit, one box or one pallet. When a product is added, its amount counts together with what the order already has of the product in this unit; each unit counts apart. More than 10000 is refused and the order stays as it was. An order with more than 10000 is not repeated.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.Orders.Purchase order number is set only until the order is placed",
+        "name": {
+          "changed": true,
+          "value": "Purchase order number is set only until the order is placed",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "As long as the order is not placed, its purchase order number can be set and changed any number of times. On a placed order this is refused, and the order keeps the number it was placed with, or none.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Order is repeated only by the client it belongs to",
+        "name": {
+          "changed": true,
+          "value": "Order is repeated only by the client it belongs to",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A client repeats only their own orders. To anyone else the order is not found, as if it did not exist, whether it is placed or not; no new order is made.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Only a wholesale order is repeated as wholesale",
+        "name": {
+          "changed": true,
+          "value": "Only a wholesale order is repeated as wholesale",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An online order is not found when it is repeated as a wholesale one, also by the client it belongs to.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Order is repeated only if the new one costs no more than risk management allows today",
+        "name": {
+          "changed": true,
+          "value": "Order is repeated only if the new one costs no more than risk management allows today",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The products of the repeated order are counted in zlotys at the prices of today and compared with the maximum total cost risk management allows the client today, not with the prices and the maximum of the repeated order. When they cost more, repeating is refused and no new order is made. The new order keeps this maximum, so it holds as for any other order when products are added, prices are confirmed and the order is placed.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Purchase order number is not repeated",
+        "name": {
+          "changed": true,
+          "value": "Purchase order number is not repeated",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "post",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A new order that repeats another one starts without a purchase order number, also when the repeated order has one. The repeated order keeps its number.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Purchase order number has at most 30 letters, digits, dashes and slashes",
+        "name": {
+          "changed": true,
+          "value": "Purchase order number has at most 30 letters, digits, dashes and slashes",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A purchase order number has 1 to 30 characters: letters from A to Z in upper or lower case, digits, dashes and slashes, in any order. Any other number is refused, and the order keeps what it had. An accepted number stays exactly as the client typed it.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Purchase order number is set only on a wholesale order",
+        "name": {
+          "changed": true,
+          "value": "Purchase order number is set only on a wholesale order",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "validation",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An online order, and an order that does not exist, is not found when a purchase order number is set on it.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Order details show the purchase order number",
+        "name": {
+          "changed": true,
+          "value": "Order details show the purchase order number",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "post",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The details of a wholesale order show its purchase order number, before and after the order is placed, or that it has none.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      },
+      {
+        "id": "rule|Sales.WholesaleOrdering.Order details show which order the order repeats",
+        "name": {
+          "changed": true,
+          "value": "Order details show which order the order repeats",
+          "author": "agent"
+        },
+        "kind": {
+          "changed": true,
+          "value": "post",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An order remembers for good which order it was made to repeat, and its details show it. The details of any other order show that it repeats none.",
+          "author": "agent"
+        },
+        "rationale": {
+          "changed": false
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "scenarios": {
+    "added": [
+      {
+        "id": "scenario|Sales.Orders.Only a placed order is repeated.Placed order is repeated",
+        "name": {
+          "changed": true,
+          "value": "Placed order is repeated",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The order can be repeated from the moment it is placed.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with ten boxes of paper"
+            },
+            {
+              "kind": "given",
+              "text": "the client confirmed 1000 PLN for the paper, valid until tomorrow"
+            },
+            {
+              "kind": "given",
+              "text": "the order was placed"
+            },
+            {
+              "kind": "when",
+              "text": "the order is repeated"
+            },
+            {
+              "kind": "then",
+              "text": "the new order has ten boxes of paper"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.Only a placed order is repeated.Order not placed yet is not repeated",
+        "name": {
+          "changed": true,
+          "value": "Order not placed yet is not repeated",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Confirmed prices are not enough: the order must be placed.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with ten boxes of paper"
+            },
+            {
+              "kind": "given",
+              "text": "the client confirmed 1000 PLN for the paper, valid until tomorrow"
+            },
+            {
+              "kind": "when",
+              "text": "the order is repeated"
+            },
+            {
+              "kind": "then",
+              "text": "repeating the order is refused, as it is not placed"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.New order has the products and amounts of the order it repeats, without agreed prices.Products and amounts are the same but no price is agreed",
+        "name": {
+          "changed": true,
+          "value": "Products and amounts are the same but no price is agreed",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The prices agreed for the repeated order do not come along.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with ten boxes of paper and five boxes of pens"
+            },
+            {
+              "kind": "given",
+              "text": "the client confirmed 1000 PLN for the paper and 250 PLN for the pens, valid until tomorrow"
+            },
+            {
+              "kind": "given",
+              "text": "the order was placed"
+            },
+            {
+              "kind": "when",
+              "text": "the order is repeated"
+            },
+            {
+              "kind": "then",
+              "text": "the new order has ten boxes of paper and five boxes of pens"
+            },
+            {
+              "kind": "then",
+              "text": "no price of the new order is agreed"
+            },
+            {
+              "kind": "then",
+              "text": "the new order is not placed"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.One order has at most 10000 pieces of a product in one unit.First amount of 10000 is added",
+        "name": {
+          "changed": true,
+          "value": "First amount of 10000 is added",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The limit itself is allowed.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with no products"
+            },
+            {
+              "kind": "when",
+              "text": "10000 boxes of paper are added to the order"
+            },
+            {
+              "kind": "then",
+              "text": "10000 boxes of paper are added"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.One order has at most 10000 pieces of a product in one unit.First amount of 10001 is refused",
+        "name": {
+          "changed": true,
+          "value": "First amount of 10001 is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Just over the limit at once.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with no products"
+            },
+            {
+              "kind": "when",
+              "text": "10001 boxes of paper are added to the order"
+            },
+            {
+              "kind": "then",
+              "text": "it is refused, as one order may have at most 10000 boxes of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the order still has no products"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.One order has at most 10000 pieces of a product in one unit.Amount that makes 10000 with what is there is added",
+        "name": {
+          "changed": true,
+          "value": "Amount that makes 10000 with what is there is added",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "What the order has counts too, up to the limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with 9990 boxes of paper"
+            },
+            {
+              "kind": "when",
+              "text": "ten more boxes of paper are added to the order"
+            },
+            {
+              "kind": "then",
+              "text": "the 9990 boxes of paper grow by ten"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.One order has at most 10000 pieces of a product in one unit.Amount that makes 10001 with what is there is refused",
+        "name": {
+          "changed": true,
+          "value": "Amount that makes 10001 with what is there is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Small additions do not get around the limit.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with 9990 boxes of paper"
+            },
+            {
+              "kind": "when",
+              "text": "eleven more boxes of paper are added to the order"
+            },
+            {
+              "kind": "then",
+              "text": "it is refused, as one order may have at most 10000 boxes of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the order still has 9990 boxes of paper"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.One order has at most 10000 pieces of a product in one unit.Largest number a request can carry is refused too",
+        "name": {
+          "changed": true,
+          "value": "Largest number a request can carry is refused too",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The sum with what is there must not overflow and pass as a small amount.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with ten boxes of paper"
+            },
+            {
+              "kind": "when",
+              "text": "2147483647 more boxes of paper are added to the order"
+            },
+            {
+              "kind": "then",
+              "text": "it is refused, as one order may have at most 10000 boxes of paper"
+            },
+            {
+              "kind": "then",
+              "text": "the order still has ten boxes of paper"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.One order has at most 10000 pieces of a product in one unit.Pallets do not count with boxes",
+        "name": {
+          "changed": true,
+          "value": "Pallets do not count with boxes",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Each unit has its own 10000.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with 10000 boxes of paper"
+            },
+            {
+              "kind": "when",
+              "text": "a pallet of paper is added to the order"
+            },
+            {
+              "kind": "then",
+              "text": "a pallet of paper is added apart from the boxes"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.One order has at most 10000 pieces of a product in one unit.Order with 10000 boxes is repeated",
+        "name": {
+          "changed": true,
+          "value": "Order with 10000 boxes is repeated",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The limit is the same for a repeated order.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with 10000 boxes of paper"
+            },
+            {
+              "kind": "given",
+              "text": "the client confirmed 10000 PLN for the paper, valid until tomorrow"
+            },
+            {
+              "kind": "given",
+              "text": "the order was placed"
+            },
+            {
+              "kind": "when",
+              "text": "the order is repeated"
+            },
+            {
+              "kind": "then",
+              "text": "the new order has 10000 boxes of paper"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.One order has at most 10000 pieces of a product in one unit.Order with 10001 boxes is not repeated",
+        "name": {
+          "changed": true,
+          "value": "Order with 10001 boxes is not repeated",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An order from before the limit may have more than one may order now.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with 10001 boxes of paper, from before the limit"
+            },
+            {
+              "kind": "given",
+              "text": "the client confirmed 10000 PLN for the paper, valid until tomorrow"
+            },
+            {
+              "kind": "given",
+              "text": "the order was placed"
+            },
+            {
+              "kind": "when",
+              "text": "the order is repeated"
+            },
+            {
+              "kind": "then",
+              "text": "it is refused, as one order may have at most 10000 boxes of paper"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.Purchase order number is set only until the order is placed.Number is set before the order is placed",
+        "name": {
+          "changed": true,
+          "value": "Number is set before the order is placed",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An order starts without a number.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with ten boxes of paper"
+            },
+            {
+              "kind": "when",
+              "text": "the purchase order number of the order is set to PO-2026/12/001"
+            },
+            {
+              "kind": "then",
+              "text": "the order has the purchase order number PO-2026/12/001"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.Purchase order number is set only until the order is placed.Number is changed before the order is placed",
+        "name": {
+          "changed": true,
+          "value": "Number is changed before the order is placed",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The new number takes the place of the old one.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with ten boxes of paper"
+            },
+            {
+              "kind": "given",
+              "text": "the purchase order number of the order is set to PO-2026/12/001"
+            },
+            {
+              "kind": "when",
+              "text": "the purchase order number of the order is set to PO-2026/12/002"
+            },
+            {
+              "kind": "then",
+              "text": "the order has the purchase order number PO-2026/12/002"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.Purchase order number is set only until the order is placed.Number is not changed after the order is placed",
+        "name": {
+          "changed": true,
+          "value": "Number is not changed after the order is placed",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The number the order was placed with stays.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with ten boxes of paper"
+            },
+            {
+              "kind": "given",
+              "text": "the purchase order number of the order is set to PO-2026/12/001"
+            },
+            {
+              "kind": "given",
+              "text": "the client confirmed 1000 PLN for the paper, valid until tomorrow"
+            },
+            {
+              "kind": "given",
+              "text": "the order was placed"
+            },
+            {
+              "kind": "when",
+              "text": "the purchase order number of the order is set to PO-2026/12/002"
+            },
+            {
+              "kind": "then",
+              "text": "setting the purchase order number is refused, as the order is placed"
+            },
+            {
+              "kind": "then",
+              "text": "the order still has the purchase order number PO-2026/12/001"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.Orders.Purchase order number is set only until the order is placed.First number is not set after the order is placed",
+        "name": {
+          "changed": true,
+          "value": "First number is not set after the order is placed",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An order placed without a number stays without one.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order with ten boxes of paper"
+            },
+            {
+              "kind": "given",
+              "text": "the client confirmed 1000 PLN for the paper, valid until tomorrow"
+            },
+            {
+              "kind": "given",
+              "text": "the order was placed"
+            },
+            {
+              "kind": "when",
+              "text": "the purchase order number of the order is set to PO-2026/12/001"
+            },
+            {
+              "kind": "then",
+              "text": "setting the purchase order number is refused, as the order is placed"
+            },
+            {
+              "kind": "then",
+              "text": "the order still has no purchase order number"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Order is repeated only by the client it belongs to.Client repeats their own order",
+        "name": {
+          "changed": true,
+          "value": "Client repeats their own order",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The new order belongs to the same client.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "given",
+              "text": "an offer for the order"
+            },
+            {
+              "kind": "given",
+              "text": "the offer confirmed by the client"
+            },
+            {
+              "kind": "given",
+              "text": "the order placed by the client"
+            },
+            {
+              "kind": "when",
+              "text": "the client repeats the order"
+            },
+            {
+              "kind": "then",
+              "text": "the client gets a new order"
+            },
+            {
+              "kind": "then",
+              "text": "the new order is the client's"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Order is repeated only by the client it belongs to.Order of another client is not found",
+        "name": {
+          "changed": true,
+          "value": "Order of another client is not found",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The answer does not give away that the order exists.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "given",
+              "text": "an offer for the order"
+            },
+            {
+              "kind": "given",
+              "text": "the offer confirmed by the client"
+            },
+            {
+              "kind": "given",
+              "text": "the order placed by the client"
+            },
+            {
+              "kind": "when",
+              "text": "another client repeats the order"
+            },
+            {
+              "kind": "then",
+              "text": "the order is not found"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Order is repeated only by the client it belongs to.Another client does not learn that the order is not placed",
+        "name": {
+          "changed": true,
+          "value": "Another client does not learn that the order is not placed",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Whose order it is comes before whether it is placed.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "when",
+              "text": "another client repeats the order"
+            },
+            {
+              "kind": "then",
+              "text": "the order is not found"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Order is repeated only by the client it belongs to.Order never created is not found",
+        "name": {
+          "changed": true,
+          "value": "Order never created is not found",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The same answer as for the order of another client.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the client repeats an order that was never created"
+            },
+            {
+              "kind": "then",
+              "text": "the order is not found"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Order is repeated only by the client it belongs to.Repeating without saying for which client is refused",
+        "name": {
+          "changed": true,
+          "value": "Repeating without saying for which client is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Without the client nobody can tell whose order it is.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "given",
+              "text": "an offer for the order"
+            },
+            {
+              "kind": "given",
+              "text": "the offer confirmed by the client"
+            },
+            {
+              "kind": "given",
+              "text": "the order placed by the client"
+            },
+            {
+              "kind": "when",
+              "text": "the order is repeated without saying for which client"
+            },
+            {
+              "kind": "then",
+              "text": "repeating the order is refused, for want of the client"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Only a wholesale order is repeated as wholesale.Online order is not found when it is repeated",
+        "name": {
+          "changed": true,
+          "value": "Online order is not found when it is repeated",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An online order is always placed, so only its channel stops it.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a cart with two units of paper, priced for a client"
+            },
+            {
+              "kind": "given",
+              "text": "an online order for the cart"
+            },
+            {
+              "kind": "when",
+              "text": "the client repeats the online order as a wholesale one"
+            },
+            {
+              "kind": "then",
+              "text": "the order is not found"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Order is repeated only if the new one costs no more than risk management allows today.Order is repeated when it costs the maximum of today",
+        "name": {
+          "changed": true,
+          "value": "Order is repeated when it costs the maximum of today",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The limit itself is allowed.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "Risk Management allows the client orders of at most 1600 PLN"
+            },
+            {
+              "kind": "given",
+              "text": "an order of the client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it, for 1000 PLN"
+            },
+            {
+              "kind": "given",
+              "text": "an offer for the order"
+            },
+            {
+              "kind": "given",
+              "text": "the offer confirmed by the client"
+            },
+            {
+              "kind": "given",
+              "text": "the order placed by the client"
+            },
+            {
+              "kind": "given",
+              "text": "Risk Management allows the client orders of at most 1000 PLN"
+            },
+            {
+              "kind": "when",
+              "text": "the client repeats the order"
+            },
+            {
+              "kind": "then",
+              "text": "the client gets a new order"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Order is repeated only if the new one costs no more than risk management allows today.Order is not repeated when it costs more than the maximum of today",
+        "name": {
+          "changed": true,
+          "value": "Order is not repeated when it costs more than the maximum of today",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The maximum went down since the order was placed.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "Risk Management allows the client orders of at most 1600 PLN"
+            },
+            {
+              "kind": "given",
+              "text": "an order of the client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it, for 1000 PLN"
+            },
+            {
+              "kind": "given",
+              "text": "an offer for the order"
+            },
+            {
+              "kind": "given",
+              "text": "the offer confirmed by the client"
+            },
+            {
+              "kind": "given",
+              "text": "the order placed by the client"
+            },
+            {
+              "kind": "given",
+              "text": "Risk Management allows the client orders of at most 999 PLN"
+            },
+            {
+              "kind": "when",
+              "text": "the client repeats the order"
+            },
+            {
+              "kind": "then",
+              "text": "repeating the order is refused, as the new order would cost 1000 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Order is repeated only if the new one costs no more than risk management allows today.Order is not repeated when it costs more than the maximum at the prices of today",
+        "name": {
+          "changed": true,
+          "value": "Order is not repeated when it costs more than the maximum at the prices of today",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The prices went up since the order was placed.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "Risk Management allows the client orders of at most 1000 PLN"
+            },
+            {
+              "kind": "given",
+              "text": "an order of the client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it, for 1000 PLN"
+            },
+            {
+              "kind": "given",
+              "text": "an offer for the order"
+            },
+            {
+              "kind": "given",
+              "text": "the offer confirmed by the client"
+            },
+            {
+              "kind": "given",
+              "text": "the order placed by the client"
+            },
+            {
+              "kind": "given",
+              "text": "the current price of a box of paper is 110 PLN"
+            },
+            {
+              "kind": "when",
+              "text": "the client repeats the order"
+            },
+            {
+              "kind": "then",
+              "text": "repeating the order is refused, as the new order would cost 1100 PLN"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Purchase order number is not repeated.New order has no purchase order number",
+        "name": {
+          "changed": true,
+          "value": "New order has no purchase order number",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The client gives the new order a number of its own.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "given",
+              "text": "the purchase order number PO-2026/12/001 set on the order by the client"
+            },
+            {
+              "kind": "given",
+              "text": "an offer for the order"
+            },
+            {
+              "kind": "given",
+              "text": "the offer confirmed by the client"
+            },
+            {
+              "kind": "given",
+              "text": "the order placed by the client"
+            },
+            {
+              "kind": "when",
+              "text": "the client repeats the order"
+            },
+            {
+              "kind": "then",
+              "text": "the details of the new order show no purchase order number"
+            },
+            {
+              "kind": "then",
+              "text": "the details of the repeated order show the purchase order number PO-2026/12/001"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Purchase order number has at most 30 letters, digits, dashes and slashes.Number with letters and digits and dashes and slashes is set",
+        "name": {
+          "changed": true,
+          "value": "Number with letters and digits and dashes and slashes is set",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "All allowed kinds of characters together.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "when",
+              "text": "the client sets the purchase order number Po-2026/12/001 on the order"
+            },
+            {
+              "kind": "then",
+              "text": "the order has the purchase order number Po-2026/12/001"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Purchase order number has at most 30 letters, digits, dashes and slashes.Number of 30 characters is set",
+        "name": {
+          "changed": true,
+          "value": "Number of 30 characters is set",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The longest number.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "when",
+              "text": "the client sets the purchase order number PO-2026/12/0000000000000000001 on the order"
+            },
+            {
+              "kind": "then",
+              "text": "the order has the purchase order number PO-2026/12/0000000000000000001"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Purchase order number has at most 30 letters, digits, dashes and slashes.Number of 31 characters is refused",
+        "name": {
+          "changed": true,
+          "value": "Number of 31 characters is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "One character too many.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "when",
+              "text": "the client sets the purchase order number PO-2026/12/00000000000000000001 on the order"
+            },
+            {
+              "kind": "then",
+              "text": "setting the purchase order number is refused, as the number is malformed"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Purchase order number has at most 30 letters, digits, dashes and slashes.Number with a space is refused",
+        "name": {
+          "changed": true,
+          "value": "Number with a space is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A space is none of the allowed characters.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "when",
+              "text": "the client sets the purchase order number \"PO 001\" on the order"
+            },
+            {
+              "kind": "then",
+              "text": "setting the purchase order number is refused, as the number is malformed"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Purchase order number has at most 30 letters, digits, dashes and slashes.Number with an underscore is refused",
+        "name": {
+          "changed": true,
+          "value": "Number with an underscore is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Of the marks only the dash and the slash are allowed.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "when",
+              "text": "the client sets the purchase order number PO_001 on the order"
+            },
+            {
+              "kind": "then",
+              "text": "setting the purchase order number is refused, as the number is malformed"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Purchase order number has at most 30 letters, digits, dashes and slashes.Empty number is refused",
+        "name": {
+          "changed": true,
+          "value": "Empty number is refused",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "A number has at least one character.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "when",
+              "text": "the client sets the purchase order number \"\" on the order"
+            },
+            {
+              "kind": "then",
+              "text": "setting the purchase order number is refused, as the number is malformed"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Purchase order number is set only on a wholesale order.Online order is not found when a purchase order number is set",
+        "name": {
+          "changed": true,
+          "value": "Online order is not found when a purchase order number is set",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "Only wholesale orders have purchase order numbers.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "a cart with two units of paper, priced for a client"
+            },
+            {
+              "kind": "given",
+              "text": "an online order for the cart"
+            },
+            {
+              "kind": "when",
+              "text": "the client sets the purchase order number PO-2026/12/001 on the online order as a wholesale one"
+            },
+            {
+              "kind": "then",
+              "text": "the order is not found"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Purchase order number is set only on a wholesale order.Order never created is not found",
+        "name": {
+          "changed": true,
+          "value": "Order never created is not found",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "There is nothing to set the number on.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "when",
+              "text": "the client sets the purchase order number PO-2026/12/001 on an order that was never created"
+            },
+            {
+              "kind": "then",
+              "text": "the order is not found"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Order details show the purchase order number.Purchase order number is shown",
+        "name": {
+          "changed": true,
+          "value": "Purchase order number is shown",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The number as the client typed it.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "given",
+              "text": "the purchase order number PO-2026/12/001 set on the order by the client"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative looks at the order"
+            },
+            {
+              "kind": "then",
+              "text": "the order has the purchase order number PO-2026/12/001"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Order details show the purchase order number.Order without a purchase order number is shown without it",
+        "name": {
+          "changed": true,
+          "value": "Order without a purchase order number is shown without it",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The number is optional.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative looks at the order"
+            },
+            {
+              "kind": "then",
+              "text": "the order has no purchase order number"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Order details show which order the order repeats.Repeated order is shown in the details of the new one",
+        "name": {
+          "changed": true,
+          "value": "Repeated order is shown in the details of the new one",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "The new order names the order the client repeated.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "given",
+              "text": "ten boxes of paper in it"
+            },
+            {
+              "kind": "given",
+              "text": "an offer for the order"
+            },
+            {
+              "kind": "given",
+              "text": "the offer confirmed by the client"
+            },
+            {
+              "kind": "given",
+              "text": "the order placed by the client"
+            },
+            {
+              "kind": "given",
+              "text": "a new order that repeats it"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative looks at the new order"
+            },
+            {
+              "kind": "then",
+              "text": "the new order repeats the placed one"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Sales.WholesaleOrdering.Order details show which order the order repeats.Order that repeats none is shown so",
+        "name": {
+          "changed": true,
+          "value": "Order that repeats none is shown so",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "An order created anew repeats nothing.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "an order of a client"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative looks at the order"
+            },
+            {
+              "kind": "then",
+              "text": "the order repeats no other order"
+            }
+          ],
+          "author": "agent"
+        }
+      },
+      {
+        "id": "scenario|Wholesale ordering.Client repeats a placed order",
+        "name": {
+          "changed": true,
+          "value": "Client repeats a placed order",
+          "author": "agent"
+        },
+        "description": {
+          "changed": true,
+          "value": "From a placed order to the next one with the same products, under a purchase order number of its own.",
+          "author": "agent"
+        },
+        "steps": {
+          "changed": true,
+          "value": [
+            {
+              "kind": "given",
+              "text": "the sales representative created an order for a client"
+            },
+            {
+              "kind": "given",
+              "text": "added ten boxes of paper to it"
+            },
+            {
+              "kind": "given",
+              "text": "an offer for the order"
+            },
+            {
+              "kind": "given",
+              "text": "the offer confirmed by the client"
+            },
+            {
+              "kind": "given",
+              "text": "the order placed by the client"
+            },
+            {
+              "kind": "when",
+              "text": "the client repeats the order"
+            },
+            {
+              "kind": "then",
+              "text": "the client gets a new order"
+            },
+            {
+              "kind": "when",
+              "text": "the client asks for an offer for the new order"
+            },
+            {
+              "kind": "then",
+              "text": "the offer is 1000 PLN for ten boxes of paper"
+            },
+            {
+              "kind": "when",
+              "text": "the client confirms the offer for the new order"
+            },
+            {
+              "kind": "then",
+              "text": "the confirmed prices are the offered ones"
+            },
+            {
+              "kind": "when",
+              "text": "the client sets the purchase order number PO-2026/12/002 on the new order"
+            },
+            {
+              "kind": "then",
+              "text": "the new order has the purchase order number PO-2026/12/002"
+            },
+            {
+              "kind": "when",
+              "text": "the client places the new order"
+            },
+            {
+              "kind": "then",
+              "text": "the new order is placed today"
+            },
+            {
+              "kind": "when",
+              "text": "the sales representative looks at the new order"
+            },
+            {
+              "kind": "then",
+              "text": "the new order is placed, with ten boxes of paper agreed at 1000 PLN"
+            },
+            {
+              "kind": "then",
+              "text": "the new order repeats the placed one"
+            },
+            {
+              "kind": "then",
+              "text": "the new order has the purchase order number PO-2026/12/002"
+            }
+          ],
+          "author": "agent"
+        }
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "actors": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "manualProcesses": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "relations": {
+    "added": [
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Orders",
+        "to": "building_block|Sales.Orders.PurchaseOrderNumber"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Orders.PurchaseOrderNumber",
+        "to": {
+          "changed": true,
+          "value": "primitive|string",
+          "author": "agent"
+        },
+        "name": "Value",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Orders",
+        "to": "building_block|Sales.Orders.Order PurchaseOrderNumberSet"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Orders.Order PurchaseOrderNumberSet",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.PurchaseOrderNumber",
+          "author": "agent"
+        },
+        "name": "PurchaseOrderNumber",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Orders",
+        "to": "building_block|Sales.Orders.OrderNotPlaced"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.Orders",
+        "to": "building_block|Sales.Orders.MaximumProductAmountExceeded"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Orders.Order",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.PurchaseOrderNumber",
+          "author": "agent"
+        },
+        "name": "PurchaseOrderNumber",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Orders.OrderRow",
+        "to": {
+          "changed": true,
+          "value": "primitive|string",
+          "author": "agent"
+        },
+        "name": "PurchaseOrderNumber",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Orders.OrderHeader",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "RepeatedOrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Orders.OrderHeader Created",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "RepeatedOrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.Orders.OrderHeaderRow",
+        "to": {
+          "changed": true,
+          "value": "primitive|uuid",
+          "author": "agent"
+        },
+        "name": "RepeatedOrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Orders.Order",
+        "to": "behavior|Sales.Orders.Order.SetPurchaseOrderNumber"
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Orders.Order.SetPurchaseOrderNumber",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.PurchaseOrderNumber",
+          "author": "agent"
+        },
+        "name": "purchaseOrderNumber",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.Orders.Order.SetPurchaseOrderNumber",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.Order StateChanged",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "*",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.Orders.Order Factory",
+        "to": "behavior|Sales.Orders.Order Factory.NewRepeating"
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Orders.Order Factory.NewRepeating",
+        "to": "behavior|Sales.Orders.Order Factory.NewWithMaxTotalCostFor",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.Orders.Order Factory.NewRepeating",
+        "to": "behavior|Sales.Orders.Order.CalculateOffer",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Orders.Order Factory.NewRepeating",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.Order",
+          "author": "agent"
+        },
+        "name": "repeatedOrder",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Orders.Order Factory.NewRepeating",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "clientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Orders.Order Factory.NewRepeating",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.SalesChannels.SalesChannel",
+          "author": "agent"
+        },
+        "name": "salesChannel",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Orders.Order Factory.NewRepeating",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Pricing.CalculatePrices",
+          "author": "agent"
+        },
+        "name": "calculatePrices",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 4,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.Orders.Order Factory.NewRepeating",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.Order",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.Orders.OrderHeader.New",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "repeatedOrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 5,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.WholesaleOrdering",
+        "to": "building_block|Sales.WholesaleOrdering.RepeatOrder"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.RepeatOrder",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "OrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.RepeatOrder",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "ClientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.WholesaleOrdering",
+        "to": "building_block|Sales.WholesaleOrdering.RepeatOrder Validator"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.WholesaleOrdering",
+        "to": "building_block|Sales.WholesaleOrdering.OrderRepeated"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.OrderRepeated",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "OrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.OrderRepeated",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Clients.ClientId",
+          "author": "agent"
+        },
+        "name": "ClientId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.OrderRepeated",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "RepeatedOrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "extends",
+        "from": "building_block|Sales.WholesaleOrdering.OrderRepeated",
+        "to": "building_block|Sales.OrderEvent"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.WholesaleOrdering",
+        "to": "building_block|Sales.WholesaleOrdering.SetPurchaseOrderNumber"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.SetPurchaseOrderNumber",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "OrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.SetPurchaseOrderNumber",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.PurchaseOrderNumber",
+          "author": "agent"
+        },
+        "name": "PurchaseOrderNumber",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.WholesaleOrdering",
+        "to": "building_block|Sales.WholesaleOrdering.SetPurchaseOrderNumber Validator"
+      },
+      {
+        "kind": "module_contains_block",
+        "from": "module|Sales.WholesaleOrdering",
+        "to": "building_block|Sales.WholesaleOrdering.PurchaseOrderNumberSet"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.PurchaseOrderNumberSet",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "OrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.PurchaseOrderNumberSet",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.PurchaseOrderNumber",
+          "author": "agent"
+        },
+        "name": "PurchaseOrderNumber",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "extends",
+        "from": "building_block|Sales.WholesaleOrdering.PurchaseOrderNumberSet",
+        "to": "building_block|Sales.OrderEvent"
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.OrderDetails",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.PurchaseOrderNumber",
+          "author": "agent"
+        },
+        "name": "PurchaseOrderNumber",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.OrderDetails",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.Orders.OrderId",
+          "author": "agent"
+        },
+        "name": "RepeatedOrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.SqlOrderDetailsFinder OrderSummaryRow",
+        "to": {
+          "changed": true,
+          "value": "primitive|string",
+          "author": "agent"
+        },
+        "name": "PurchaseOrderNumber",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_state",
+        "from": "building_block|Sales.WholesaleOrdering.SqlOrderDetailsFinder OrderSummaryRow",
+        "to": {
+          "changed": true,
+          "value": "primitive|uuid",
+          "author": "agent"
+        },
+        "name": "RepeatedOrderId",
+        "cardinality": {
+          "changed": true,
+          "value": "0..1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.WholesaleOrdering.WholesaleOrderingService",
+        "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Repeat wholesale order"
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Repeat wholesale order",
+        "to": "behavior|Sales.Orders.Order Repository.GetWithClientBy",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Repeat wholesale order",
+        "to": "behavior|Sales.Orders.Order Factory.NewRepeating",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Repeat wholesale order",
+        "to": "behavior|Sales.Orders.OrderHeader.New",
+        "order": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Repeat wholesale order",
+        "to": "behavior|Sales.Orders.Order Repository.Save(Order)",
+        "order": {
+          "changed": true,
+          "value": 4,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Repeat wholesale order",
+        "to": "behavior|Sales.Orders.Order Repository.Save(OrderHeader)",
+        "order": {
+          "changed": true,
+          "value": 5,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Repeat wholesale order",
+        "to": "behavior|Sales.OrderEventsOutbox.Add",
+        "order": {
+          "changed": true,
+          "value": 6,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Repeat wholesale order",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.WholesaleOrdering.RepeatOrder",
+          "author": "agent"
+        },
+        "name": "input",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Repeat wholesale order",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.WholesaleOrdering.OrderRepeated",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "exposes",
+        "from": "building_block|Sales.WholesaleOrdering.WholesaleOrderingService",
+        "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Set purchase order number of wholesale order"
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Set purchase order number of wholesale order",
+        "to": "behavior|Sales.Orders.Order Repository.GetWithClientBy",
+        "order": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Set purchase order number of wholesale order",
+        "to": "behavior|Sales.Orders.Order.SetPurchaseOrderNumber",
+        "order": {
+          "changed": true,
+          "value": 2,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Set purchase order number of wholesale order",
+        "to": "behavior|Sales.Orders.Order Repository.Save(Order)",
+        "order": {
+          "changed": true,
+          "value": 3,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "behavior_invokes_behavior",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Set purchase order number of wholesale order",
+        "to": "behavior|Sales.OrderEventsOutbox.Add",
+        "order": {
+          "changed": true,
+          "value": 4,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_input",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Set purchase order number of wholesale order",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.WholesaleOrdering.SetPurchaseOrderNumber",
+          "author": "agent"
+        },
+        "name": "input",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        },
+        "position": {
+          "changed": true,
+          "value": 1,
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "has_output",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Set purchase order number of wholesale order",
+        "to": {
+          "changed": true,
+          "value": "building_block|Sales.WholesaleOrdering.PurchaseOrderNumberSet",
+          "author": "agent"
+        },
+        "name": "result",
+        "cardinality": {
+          "changed": true,
+          "value": "1",
+          "author": "agent"
+        }
+      },
+      {
+        "kind": "actor_invokes_behavior",
+        "from": "actor|Client",
+        "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Repeat wholesale order"
+      },
+      {
+        "kind": "manual_process_invokes_behavior",
+        "from": "manual_process|Wholesale ordering",
+        "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Repeat wholesale order"
+      },
+      {
+        "kind": "actor_invokes_behavior",
+        "from": "actor|Client",
+        "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Set purchase order number of wholesale order"
+      },
+      {
+        "kind": "manual_process_invokes_behavior",
+        "from": "manual_process|Wholesale ordering",
+        "to": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Set purchase order number of wholesale order"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Orders.Order Factory.NewRepeating",
+        "to": "rule|Sales.Orders.Only a placed order is repeated"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.Only a placed order is repeated.Placed order is repeated",
+        "to": "rule|Sales.Orders.Only a placed order is repeated"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.Only a placed order is repeated.Order not placed yet is not repeated",
+        "to": "rule|Sales.Orders.Only a placed order is repeated"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Orders.Order Factory.NewRepeating",
+        "to": "rule|Sales.Orders.New order has the products and amounts of the order it repeats, without agreed prices"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.New order has the products and amounts of the order it repeats, without agreed prices.Products and amounts are the same but no price is agreed",
+        "to": "rule|Sales.Orders.New order has the products and amounts of the order it repeats, without agreed prices"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Orders.Order.Add",
+        "to": "rule|Sales.Orders.One order has at most 10000 pieces of a product in one unit"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Orders.Order Factory.NewRepeating",
+        "to": "rule|Sales.Orders.One order has at most 10000 pieces of a product in one unit"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.One order has at most 10000 pieces of a product in one unit.First amount of 10000 is added",
+        "to": "rule|Sales.Orders.One order has at most 10000 pieces of a product in one unit"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.One order has at most 10000 pieces of a product in one unit.First amount of 10001 is refused",
+        "to": "rule|Sales.Orders.One order has at most 10000 pieces of a product in one unit"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.One order has at most 10000 pieces of a product in one unit.Amount that makes 10000 with what is there is added",
+        "to": "rule|Sales.Orders.One order has at most 10000 pieces of a product in one unit"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.One order has at most 10000 pieces of a product in one unit.Amount that makes 10001 with what is there is refused",
+        "to": "rule|Sales.Orders.One order has at most 10000 pieces of a product in one unit"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.One order has at most 10000 pieces of a product in one unit.Largest number a request can carry is refused too",
+        "to": "rule|Sales.Orders.One order has at most 10000 pieces of a product in one unit"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.One order has at most 10000 pieces of a product in one unit.Pallets do not count with boxes",
+        "to": "rule|Sales.Orders.One order has at most 10000 pieces of a product in one unit"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.One order has at most 10000 pieces of a product in one unit.Order with 10000 boxes is repeated",
+        "to": "rule|Sales.Orders.One order has at most 10000 pieces of a product in one unit"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.One order has at most 10000 pieces of a product in one unit.Order with 10001 boxes is not repeated",
+        "to": "rule|Sales.Orders.One order has at most 10000 pieces of a product in one unit"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.Orders.Order.SetPurchaseOrderNumber",
+        "to": "rule|Sales.Orders.Purchase order number is set only until the order is placed"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.Purchase order number is set only until the order is placed.Number is set before the order is placed",
+        "to": "rule|Sales.Orders.Purchase order number is set only until the order is placed"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.Purchase order number is set only until the order is placed.Number is changed before the order is placed",
+        "to": "rule|Sales.Orders.Purchase order number is set only until the order is placed"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.Purchase order number is set only until the order is placed.Number is not changed after the order is placed",
+        "to": "rule|Sales.Orders.Purchase order number is set only until the order is placed"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.Orders.Purchase order number is set only until the order is placed.First number is not set after the order is placed",
+        "to": "rule|Sales.Orders.Purchase order number is set only until the order is placed"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Repeat wholesale order",
+        "to": "rule|Sales.WholesaleOrdering.Order is repeated only by the client it belongs to"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Order is repeated only by the client it belongs to.Client repeats their own order",
+        "to": "rule|Sales.WholesaleOrdering.Order is repeated only by the client it belongs to"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Order is repeated only by the client it belongs to.Order of another client is not found",
+        "to": "rule|Sales.WholesaleOrdering.Order is repeated only by the client it belongs to"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Order is repeated only by the client it belongs to.Another client does not learn that the order is not placed",
+        "to": "rule|Sales.WholesaleOrdering.Order is repeated only by the client it belongs to"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Order is repeated only by the client it belongs to.Order never created is not found",
+        "to": "rule|Sales.WholesaleOrdering.Order is repeated only by the client it belongs to"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Order is repeated only by the client it belongs to.Repeating without saying for which client is refused",
+        "to": "rule|Sales.WholesaleOrdering.Order is repeated only by the client it belongs to"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Repeat wholesale order",
+        "to": "rule|Sales.WholesaleOrdering.Only a wholesale order is repeated as wholesale"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Only a wholesale order is repeated as wholesale.Online order is not found when it is repeated",
+        "to": "rule|Sales.WholesaleOrdering.Only a wholesale order is repeated as wholesale"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Repeat wholesale order",
+        "to": "rule|Sales.WholesaleOrdering.Order is repeated only if the new one costs no more than risk management allows today"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Order is repeated only if the new one costs no more than risk management allows today.Order is repeated when it costs the maximum of today",
+        "to": "rule|Sales.WholesaleOrdering.Order is repeated only if the new one costs no more than risk management allows today"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Order is repeated only if the new one costs no more than risk management allows today.Order is not repeated when it costs more than the maximum of today",
+        "to": "rule|Sales.WholesaleOrdering.Order is repeated only if the new one costs no more than risk management allows today"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Order is repeated only if the new one costs no more than risk management allows today.Order is not repeated when it costs more than the maximum at the prices of today",
+        "to": "rule|Sales.WholesaleOrdering.Order is repeated only if the new one costs no more than risk management allows today"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Repeat wholesale order",
+        "to": "rule|Sales.WholesaleOrdering.Purchase order number is not repeated"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Purchase order number is not repeated.New order has no purchase order number",
+        "to": "rule|Sales.WholesaleOrdering.Purchase order number is not repeated"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Set purchase order number of wholesale order",
+        "to": "rule|Sales.WholesaleOrdering.Purchase order number has at most 30 letters, digits, dashes and slashes"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Purchase order number has at most 30 letters, digits, dashes and slashes.Number with letters and digits and dashes and slashes is set",
+        "to": "rule|Sales.WholesaleOrdering.Purchase order number has at most 30 letters, digits, dashes and slashes"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Purchase order number has at most 30 letters, digits, dashes and slashes.Number of 30 characters is set",
+        "to": "rule|Sales.WholesaleOrdering.Purchase order number has at most 30 letters, digits, dashes and slashes"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Purchase order number has at most 30 letters, digits, dashes and slashes.Number of 31 characters is refused",
+        "to": "rule|Sales.WholesaleOrdering.Purchase order number has at most 30 letters, digits, dashes and slashes"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Purchase order number has at most 30 letters, digits, dashes and slashes.Number with a space is refused",
+        "to": "rule|Sales.WholesaleOrdering.Purchase order number has at most 30 letters, digits, dashes and slashes"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Purchase order number has at most 30 letters, digits, dashes and slashes.Number with an underscore is refused",
+        "to": "rule|Sales.WholesaleOrdering.Purchase order number has at most 30 letters, digits, dashes and slashes"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Purchase order number has at most 30 letters, digits, dashes and slashes.Empty number is refused",
+        "to": "rule|Sales.WholesaleOrdering.Purchase order number has at most 30 letters, digits, dashes and slashes"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Set purchase order number of wholesale order",
+        "to": "rule|Sales.WholesaleOrdering.Purchase order number is set only on a wholesale order"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Purchase order number is set only on a wholesale order.Online order is not found when a purchase order number is set",
+        "to": "rule|Sales.WholesaleOrdering.Purchase order number is set only on a wholesale order"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Purchase order number is set only on a wholesale order.Order never created is not found",
+        "to": "rule|Sales.WholesaleOrdering.Purchase order number is set only on a wholesale order"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale order",
+        "to": "rule|Sales.WholesaleOrdering.Order details show the purchase order number"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Order details show the purchase order number.Purchase order number is shown",
+        "to": "rule|Sales.WholesaleOrdering.Order details show the purchase order number"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Order details show the purchase order number.Order without a purchase order number is shown without it",
+        "to": "rule|Sales.WholesaleOrdering.Order details show the purchase order number"
+      },
+      {
+        "kind": "behavior_governs_rule",
+        "from": "behavior|Sales.WholesaleOrdering.WholesaleOrderingService.Get wholesale order",
+        "to": "rule|Sales.WholesaleOrdering.Order details show which order the order repeats"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Order details show which order the order repeats.Repeated order is shown in the details of the new one",
+        "to": "rule|Sales.WholesaleOrdering.Order details show which order the order repeats"
+      },
+      {
+        "kind": "scenario_illustrates_rule",
+        "from": "scenario|Sales.WholesaleOrdering.Order details show which order the order repeats.Order that repeats none is shown so",
+        "to": "rule|Sales.WholesaleOrdering.Order details show which order the order repeats"
+      },
+      {
+        "kind": "scenario_illustrates_manual_process",
+        "from": "scenario|Wholesale ordering.Client repeats a placed order",
+        "to": "manual_process|Wholesale ordering"
+      }
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "implemented": false,
+  "implementedAt": null
+}
