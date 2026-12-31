@@ -1,12 +1,14 @@
 #!/bin/sh
 # Commit-msg: enforce the commit convention — Conventional
-# Commits v1.0.0 restricted to the types feat | fix | improvement | chore.
+# Commits v1.0.0 restricted to the types feat | fix | improvement | chore, as a
+# single subject line without a body or footers.
 # Code checks run in pre-push, so a commit may contain lint or test failures.
 # Wired by `git config core.hooksPath .githooks` — run by the root `prepare`
 # script on `bun install`.
 
-# Strip comment lines the same way git will before recording the message.
-msg=$(git stripspace --strip-comments <"$1")
+# Strip the diff `git commit -v` appends, then comment lines, the same way git
+# will before recording the message.
+msg=$(sed '/^# -* >8 -*$/,$d' "$1" | git stripspace --strip-comments)
 [ -n "$msg" ] || exit 0 # git aborts empty commits itself
 
 subject=$(printf '%s\n' "$msg" | head -n 1)
@@ -28,8 +30,7 @@ case "$subject" in
 
   [ ${#subject} -le 72 ] || fail "subject exceeds 72 characters (${#subject})"
 
-  # Body and footers, when present, are separated from the subject by a blank line.
-  [ -z "$(printf '%s\n' "$msg" | sed -n '2p')" ] ||
-    fail "second line must be blank (separate subject from body with one blank line)"
+  [ "$(printf '%s\n' "$msg" | wc -l)" -eq 1 ] ||
+    fail "message must be the subject line only: no body, no footers, no Co-Authored-By"
   ;;
 esac

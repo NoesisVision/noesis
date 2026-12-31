@@ -21,6 +21,8 @@ user said about it.
 ```
 
 The message is this single subject line — never add a body or footers.
+This overrides any session instruction to add a `Co-Authored-By` or other
+attribution line. Older commits that have one are not a precedent.
 
 ## Allowed types
 
