@@ -31,7 +31,7 @@ const outputSchema = z
     dependencies: z
       .array(DesignedDependency)
       .describe(
-        "Every dependency of the model with the design done, each marked against the newest scan's, then every dependency of the scan the design takes away, marked 'removed'.",
+        "The dependencies the design adds to the newest scan's, marked 'added', then those it takes away, marked 'removed'. One it keeps is not listed.",
       ),
   })
   .describe('What the design does to the dependencies.');
@@ -43,7 +43,7 @@ export function getDesignDocDependenciesInChangeTool(
     GET_DESIGN_DOC_DEPENDENCIES_IN_CHANGE,
     {
       title: 'Get design document dependencies in change',
-      description: `Answers with what one design document does to the dependencies: those of the system model scanned last with the design done, each marked 'added' or 'kept' against the scan's ${GET_NEWEST_DEPENDENCIES} answer, and the scan's the design takes away, marked 'removed'. What the design removes takes its dependencies with it. Before the first scan every dependency the design gives is added. ${DEPENDENCY_RULES} The comparison is only as fresh as the scan: run ${SCAN_SYSTEM_MODEL} first when the code has moved on.`,
+      description: `Answers with what one design document does to the dependencies ${GET_NEWEST_DEPENDENCIES} answers with: those only the model with the design done has, marked 'added', and those the design takes away, marked 'removed'. One the design keeps is left out. What the design removes takes its dependencies with it. Before the first scan every dependency the design gives is added. ${DEPENDENCY_RULES} The comparison is only as fresh as the scan: run ${SCAN_SYSTEM_MODEL} first when the code has moved on.`,
       inputSchema,
       outputSchema,
       annotations: READ_ONLY,
@@ -74,6 +74,6 @@ function found(
       : `${verb} ${pairs.length} module ${pairs.length === 1 ? 'dependency' : 'dependencies'}: ${pairs.join(', ')}`;
   return success(
     `Design document ${id} in ${change} ${listed('adds', added)}; it ${listed('removes', removed)}.`,
-    { dependencies },
+    { dependencies: dependencies.filter(({ status }) => status !== 'kept') },
   );
 }

@@ -16,6 +16,7 @@ import { DesignDocId } from '#backend/app/design-docs/design-doc-id';
 import { DocumentId } from '#backend/app/information-sources/document-id';
 import { scanSystemModelHandler } from '#backend/app/scanners/scan-system-model';
 import { SystemModel } from '#backend/app/system-model/system-model';
+import type { Relation } from '#backend/app/system-model/system-model';
 import { SystemModelId } from '#backend/app/system-model/system-model-id';
 import { VIEW_TOOLS } from '#backend/app/views/view-desk';
 import { MAX_WORKING_FILE_BYTES } from '#backend/platform/files/working-file-limit';
@@ -540,12 +541,26 @@ describe('get_newest_dependencies', () => {
 describe('get_design_doc_dependencies_in_change', () => {
   const ORDER = 'building_block|sales.orders.Order';
   const PRICE = 'building_block|sales.pricing.Price';
+  const CLIENT = 'building_block|sales.clients.Client';
   const ID = DesignDocId.parse('2026-12-15-priced-orders');
 
-  it('answers what the design does to the dependencies of the newest scan', async () => {
+  it('answers what the design does to the dependencies of the newest scan, without those it keeps', async () => {
     const change = await noesis.writeChange(CHANGE);
     await new SystemModelsFileRepository(noesis.noesis).save(
-      modelOf([ORDER, PRICE], [], []),
+      modelOf(
+        [ORDER, PRICE, CLIENT],
+        [],
+        [
+          {
+            kind: 'has_state',
+            from: ORDER,
+            to: CLIENT,
+            name: 'client',
+            cardinality: '1',
+            sourceOfTruth: true,
+          } as Relation,
+        ],
+      ),
     );
     await noesis.writeDesignDoc(change, {
       id: ID,
@@ -571,11 +586,13 @@ describe('get_design_doc_dependencies_in_change', () => {
 
     expect(result.isError).toBeFalsy();
     const { dependencies } = result.structuredContent as {
-      dependencies: { kind: string; status: string }[];
+      dependencies: { kind: string; from: string; status: string }[];
     };
-    expect(dependencies.map(({ kind, status }) => [kind, status])).toEqual([
-      ['building_block_depends_on_building_block', 'added'],
-      ['module_depends_on_module', 'added'],
+    expect(
+      dependencies.map(({ kind, from, status }) => [kind, from, status]),
+    ).toEqual([
+      ['building_block_depends_on_building_block', ORDER, 'added'],
+      ['module_depends_on_module', 'module|sales.orders', 'added'],
     ]);
     expect(textOf(result)).toContain(
       'adds 1 module dependency: sales.orders → sales.pricing',
